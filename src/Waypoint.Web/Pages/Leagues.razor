@@ -13,7 +13,10 @@
         <h1>Leagues</h1>
         <p class="subtitle">Leagues, their module choices and per-league settings</p>
     </div>
-    <button class="secondary" @onclick="Reload" disabled="@Runtime.IsBusy">Refresh</button>
+    <div class="row">
+        <button class="secondary" @onclick="BeginCreate" disabled="@(Runtime.IsBusy || _catalog is null)">New league…</button>
+        <button class="secondary" @onclick="Reload" disabled="@Runtime.IsBusy">Refresh</button>
+    </div>
 </div>
 
 @if (!string.IsNullOrEmpty(_message))
@@ -45,7 +48,61 @@ else
             }
         </div>
         <div>
-            @if (_selected is { } league)
+            @if (_creating && _createTemplate is not null)
+            {
+                <div class="card">
+                    <div class="row between">
+                        <h2>New league</h2>
+                        <button class="secondary" @onclick="CancelCreate">Cancel</button>
+                    </div>
+                    <p class="muted">Creates a separate league with its own characters and stashes. Existing leagues and saves are preserved. It becomes available after the next server start.</p>
+                    @if (!string.IsNullOrEmpty(_createMessage))
+                    {
+                        <div class="alert @(_createError ? "error" : "warn")">@_createMessage</div>
+                    }
+                    <label>Starting definition</label>
+                    <select @onchange="ChooseTemplate" style="width:100%">
+                        @foreach (var item in _templates)
+                        {
+                            <option value="@item.Name" selected="@(_createTemplate.Name == item.Name)">@item.DisplayName · @_catalog.Modes(item)</option>
+                        }
+                    </select>
+                    <label>New league name</label>
+                    <input type="text" maxlength="48" value="@_newName" @onchange="SetNewName" style="width:100%" />
+                    <div class="muted" style="margin-top:4px">3–48 English letters, numbers, spaces, underscores or hyphens, starting with a letter.</div>
+                    <label>Description shown in game</label>
+                    <textarea rows="3" maxlength="2000" @onchange="SetNewDescription">@_newDescription</textarea>
+                    <h2 style="margin-top:18px">Modules</h2>
+                    @foreach (var module in _catalog.Systems)
+                    {
+                        bool selected = _newModules.Contains(module.Path);
+                        bool required = _catalog.RequiredModules(_createTemplate).Contains(module.Path);
+                        bool offered = _catalog.ModuleOffered(_createTemplate, module.Path, forNewLeague: true);
+                        <div class="setting-card">
+                            <div class="setting-text">
+                                <strong>@module.DisplayTitle</strong>
+                                @if (!string.IsNullOrWhiteSpace(module.DisplayDescription))
+                                {
+                                    <div class="muted setting-desc">@module.DisplayDescription</div>
+                                }
+                                <div class="muted setting-key">@module.Path @(required ? " · required" : offered ? "" : " · not offered here")</div>
+                            </div>
+                            <div class="setting-control">
+                                <label class="check-row">
+                                    <input type="checkbox" checked="@selected" disabled="@(required || (!selected && !offered))"
+                                           @onchange="@(e => SetCreateModule(module.Path, e.Value is true))" />
+                                    <span>@(selected ? "Enabled" : "Disabled")</span>
+                                </label>
+                            </div>
+                        </div>
+                    }
+                    <div class="row" style="margin-top:14px">
+                        <button @onclick="CreateLeague" disabled="@Runtime.IsBusy">Create league</button>
+                        <span class="muted">Existing characters remain in their leagues.</span>
+                    </div>
+                </div>
+            }
+            else if (_selected is { } league)
             {
                 <div class="card">
                     <div class="row between">
@@ -159,6 +216,13 @@ else
     ModSettingsForm? _form;
     SettingsForm? _settingsRef;
     string? _formError;
+    bool _creating;
+    GameLeague[] _templates = [];
+    GameLeague? _createTemplate;
+    HashSet<string> _newModules = new(StringComparer.OrdinalIgnoreCase);
+    string _newName = "", _newDescription = "";
+    string? _createMessage;
+    bool _createError;
 
     protected override async Task OnInitializedAsync()
     {
@@ -198,7 +262,106 @@ else
     {
         _selected = league;
         _message = null;
+        _creating = false;
         LoadSelection();
+    }
+
+    void BeginCreate()
+    {
+        if (_catalog is null) return;
+        _message = null;
+        _templates = _catalog.Leagues.Where(l => !l.Custom && _catalog.Configurable(l) && _catalog.FlagOf(l) is not null && GameSystems.EmptyTemplate(l.Folder)).ToArray();
+        if (_templates.Length == 0)
+        {
+            _messageOk = false;
+            _message = "This checkout has no reusable source template to create a league from.";
+            return;
+        }
+        _createTemplate = _templates.FirstOrDefault(l => l.Name == _selected?.Name) ?? _templates[0];
+        _newName = "";
+        _newDescription = _createTemplate.Description;
+        _newModules = new(_createTemplate.Systems, StringComparer.OrdinalIgnoreCase);
+        _createMessage = null;
+        _createError = false;
+        _creating = true;
+    }
+
+    void CancelCreate()
+    {
+        _creating = false;
+        _createMessage = null;
+    }
+
+    void ChooseTemplate(ChangeEventArgs e)
+    {
+        string? name = e.Value?.ToString();
+        if (_catalog is null || _templates.FirstOrDefault(t => t.Name == name) is not { } next) return;
+        string oldDescription = _createTemplate?.Description ?? "";
+        _createTemplate = next;
+        if (_newDescription == oldDescription || _newDescription.Length == 0) _newDescription = next.Description;
+        _newModules = new(next.Systems, StringComparer.OrdinalIgnoreCase);
+        UpdateCreateMessage();
+    }
+
+    void SetNewName(ChangeEventArgs e)
+    {
+        _newName = e.Value?.ToString() ?? "";
+        UpdateCreateMessage();
+    }
+
+    void SetNewDescription(ChangeEventArgs e)
+    {
+        _newDescription = e.Value?.ToString() ?? "";
+        UpdateCreateMessage();
+    }
+
+    void SetCreateModule(string path, bool on)
+    {
+        if (on) _newModules.Add(path); else _newModules.Remove(path);
+        UpdateCreateMessage();
+    }
+
+    void UpdateCreateMessage()
+    {
+        if (_catalog is null || _createTemplate is null) return;
+        _createError = false;
+        string? nameError = _catalog.NewNameError(_newName);
+        string? composition = _catalog.CompositionError(_createTemplate, _newModules.ToArray(), forNewLeague: true);
+        if (_newName.Length == 0) { _createMessage = "Enter a league name."; return; }
+        if (nameError is not null) { _createError = true; _createMessage = nameError; return; }
+        if (composition is not null) { _createError = true; _createMessage = composition; return; }
+        var left = _catalog.BundleLeftOut(_createTemplate, _newModules);
+        _createMessage = left.Count > 0 ? "Without " + string.Join(", ", left.Select(m => m.DisplayTitle)) + ", the league keeps its mode but not all rules/content of its bundle." : "";
+    }
+
+    async Task CreateLeague()
+    {
+        if (_catalog is null || _createTemplate is null) return;
+        try
+        {
+            var request = _catalog.PlanCreate(_createTemplate, _newName, _newDescription, _newModules);
+            var result = await Runtime.CreateLeagueAsync(request);
+            if (result?.Ok == true)
+            {
+                string name = _newName;
+                _creating = false;
+                _messageOk = true;
+                _message = "League created. It becomes available after the next server start.";
+                BuildCatalog();
+                _selected = _catalog?.Leagues.FirstOrDefault(l => l.Name == name);
+                LoadSelection();
+            }
+            else
+            {
+                _createError = true;
+                _createMessage = result?.Message ?? "Another operation is already running.";
+            }
+        }
+        catch (Exception e) when (e is InvalidOperationException or InvalidDataException or IOException or UnauthorizedAccessException or JsonException or ArgumentException)
+        {
+            _createError = true;
+            _createMessage = e.Message;
+        }
     }
 
     void LoadSelection()

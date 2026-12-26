@@ -107,13 +107,12 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 - [x] Add `tests/Waypoint.Web.Tests` (xUnit) covering: `AdminUserStore` add/verify/remove/overwrite/validation;
       `LoginThrottle` 5 failures lock/expiry/window/key independence/success clear; `PendingConfirmations` binding,
       single use, expiry, null target; `AuditLog` JSONL fields; `WebOptions` parsing/validation; local certificate
-      generation/reuse/fingerprint. 18 tests pass.
+      generation/reuse/fingerprint. 19 tests pass.
 - [x] Add integration tests for login form/hub authorization/lockout/CSRF/header middleware. `WebHost.Build`
       was extracted so tests start the real middleware/endpoints on a loopback ephemeral port: anonymous redirects,
       security headers, missing antiforgery -> 400, wrong and correct login, cookie flags, protected download,
       cross-origin `/_blazor` -> 403 and same-origin -> 200, logout confirmation page and POST. 19 tests pass.
-- [ ] Add `WebRuntime` operation serialization tests (needs singleton adapter/host fixture).
-- [ ] Move/adapt the Edge CDP browser smoke test into a repeatable script (env password, no secret in repo).
+- [ ] Add `WebRuntime` operation serialization tests (needs singleton adapter/host fixture).- [ ] Move/adapt the Edge CDP browser smoke test into a repeatable script (env password, no secret in repo).
 - [x] Add `Waypoint.Web` and `Waypoint.Web.Tests` to `Waypoint.slnx` and `Waypoint.Linux.slnx`; `dotnet build` and
       `dotnet test Waypoint.slnx` pass on Windows (923+19 tests, 2 existing skips); `Waypoint.Linux.slnx` builds.
 - [x] Check `dotnet publish -c Release -r win-x64 --self-contained false` and `-r linux-x64`: both succeed and carry
@@ -130,12 +129,25 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       `data/modules/Game.json`; Leagues -> Standard -> untoggled one module -> Save `SaveLeagueModules` wrote
       `data/league-modules.json` (`remove: ["Core/Content/Abyss"]`). UI showed success messages; adapter auto-backups
       as usual.
-- [ ] Verify mod settings/enable/disable/build-reload, backups and accounts on a disposable fixture with installed
-      mods and a save database (the archived copy had neither). Ensure auto-backups and existing guards still apply.
-- [ ] Fix any write path issues found by real tests; ensure adapter staging files stay under `SettingsStore.DataDirectory/mod-downloads`.
-- [ ] Add Create League UI (`GameSystems.PlanCreate` + `CreateLeague`), currently read/toggle/settings only.
-- [ ] Verify release-install control (`RunInstallAsync`) semantics: `LocalExileTool.RunAsync` may stay alive for
-      `run --no-client`; need background job/detach and reliable stop/status.
+- [x] Verified mods on the disposable copy with a temporary script mod fixture (`webtest` with `settings.json`):
+      Mods -> Web Test Mod -> enabled bool + count 7 -> Save wrote `data/mods/webtest.json`
+      (`{"countTest":7,"enabledTest":true}`); Disable/Enable wrote `Mods/Binaries/mod-state.txt` (`webtest off` / `webtest on`).
+- [x] Verified Backups on the disposable copy with dummy SQLite `characters.db` + `auth.db`: Back up now created a backup
+      under the web data `backups/<key>/` folder (including `backup.json` and DB files), selected backup showed metadata,
+      Delete… -> confirmation -> Delete backup removed the folder; no browser exceptions.
+- [x] Found and fixed missing native helper hook: `Waypoint.Web` now calls `SqliteHelperCli.TryRun(args)` before CLI/UI
+      startup, so adapter SQLite backups/account helper commands (`--waypoint-helper save-backup`, etc.) work.
+- [ ] Verify mod build/reload (live Gateway), backup restore/mod-choice restore and Accounts on a fixture with a real
+      schema / running dev host. Current disposable copy had no full LocalExile schema or running Gateway.
+- [ ] Fix any remaining write path issues; ensure adapter staging files stay under `SettingsStore.DataDirectory/mod-downloads`.
+- [x] Add Create League UI (`GameSystems.PlanCreate` + `CreateLeague`). Verified in the disposable copy: "New league…"
+      → template, name, description, module checkboxes → Create league created `Leagues/WebTestLeague/` with
+      `.waypoint-league.json`, `league.json`, `modules.json`, `Source`; UI showed "League created. It becomes available
+      after the next server start."; no browser exceptions.
+- [x] Release-install control code fixed: `LocalExile.exe run --no-client --no-update-check --json` stays alive, so
+      start now runs it as a tracked background process, waits for the `ready` JSON event (streams output), and Stop all
+      calls `LocalExile stop` and waits up to 15 s for the launcher to exit; Start/restart stops a running launcher first.
+      Still needs a live test against a real release install (not available in this session).
 - [ ] Improve `SettingsForm`: honor `When` conditions/advanced flag; consider structured editors for groups, lists,
       maps, range; at least clear validation and JSON errors.
 - [ ] Check source checkout `live.ps1` start/stop/restart behavior on real prepared setup; port handling/confirmations.
@@ -154,6 +166,9 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 
 ### Phase E — LAN HTTPS verification
 
+- [x] Generated local CA/server certificate verified with Python OpenSSL (`ssl.create_default_context(cafile=.../waypoint-web-root-ca.pem)`):
+      GET `https://127.0.0.1:<port>/Login` returned 200 with full chain verification after adding Authority Key Identifier
+      to the leaf certificate. DER `.crt` remains for Windows `certutil`, PEM for OpenSSL/Python.
 - [ ] Start with `--listen https://0.0.0.0:8787`, open from Windows browser on another machine:
       copy `pki/waypoint-web-root-ca.crt`, import to Trusted Root, verify no warning and login works.
 - [ ] Check Windows Firewall/Linux firewall and document; verify SSH tunnel alternative

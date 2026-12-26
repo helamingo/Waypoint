@@ -26,6 +26,7 @@ public sealed class WebRuntime : IDisposable
     readonly object _outputLock = new();
     readonly StringBuilder _output = new();
     const int OutputLimit = 200_000;
+    Process? _installProcess;
 
     public RuntimeSnapshot? Snapshot { get; private set; }
     public string? InspectError { get; private set; }
@@ -281,20 +282,101 @@ public sealed class WebRuntime : IDisposable
     static IEnumerable<string> PowerShellScriptArgs(string script) =>
         ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script];
 
-    async Task<int> RunInstallAsync(WebLiveMode mode, CancellationToken cancellation)
+    async Task<int> RunInstallAsync(WebLiveMode mode, CancellationToken cancellation) =>
+        mode == WebLiveMode.StartServers
+            ? await StartInstallAsync(cancellation).ConfigureAwait(false)
+            : await StopInstallAsync(cancellation).ConfigureAwait(false);
+
+    async Task<int> StopInstallAsync(CancellationToken cancellation)
     {
-        var arguments = mode == WebLiveMode.StartServers
-            ? new[] { "run", "--no-client", "--no-update-check" }
-            : new[] { "stop" };
-        var events = new List<LocalExileEvent>();
-        var result = await LocalExileTool.RunAsync(RepoPath, arguments, e =>
+        var result = await LocalExileTool.RunAsync(RepoPath, ["stop"], e =>
         {
-            events.Add(e);
             if (!string.IsNullOrWhiteSpace(e.Message)) AppendOutput(e.Message);
-            else if (e.Name is { Length: > 0 }) AppendOutput(e.Name + (e.Value is { Length: > 0 } value ? $": {value}" : ""));
         }, output: AppendOutput, stop: cancellation).ConfigureAwait(false);
         if (!string.IsNullOrWhiteSpace(result.Error)) AppendOutput(result.Error);
+        if (_installProcess is { } child)
+        {
+            try
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+                timeout.CancelAfter(TimeSpan.FromSeconds(15));
+                await child.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                AppendOutput("The release launcher is still stopping; it exits when all servers finish.");
+            }
+            if (child.HasExited && ReferenceEquals(_installProcess, child)) _installProcess = null;
+        }
         return result.Code;
+    }
+
+    async Task<int> StartInstallAsync(CancellationToken cancellation)
+    {
+        if (_installProcess is { HasExited: false })
+        {
+            AppendOutput("Stopping the running release launcher before restarting servers…");
+            int stopCode = await StopInstallAsync(cancellation).ConfigureAwait(false);
+            if (stopCode != 0 && _installProcess is { HasExited: false }) return stopCode;
+        }
+        string exe = Path.Combine(RepoPath, LocalExileReleases.Launcher);
+        if (!File.Exists(exe)) throw new FileNotFoundException("LocalExile release launcher not found.", exe);
+        var info = new ProcessStartInfo(exe)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            WorkingDirectory = RepoPath,
+        };
+        foreach (string argument in new[] { "run", "--no-client", "--no-update-check", "--json" }) info.ArgumentList.Add(argument);
+        info.Environment.Remove(GitHubTokenStore.EnvironmentVariableName);
+        foreach (string key in info.Environment.Keys.Where(k => k.StartsWith("Game_", StringComparison.OrdinalIgnoreCase)).ToArray())
+            info.Environment.Remove(key);
+        var process = new Process { StartInfo = info, EnableRaisingEvents = true };
+        var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var exited = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var stdoutDone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void HandleLine(string line)
+        {
+            if (LocalExileEvent.Parse(line) is { } item)
+            {
+                if (!string.IsNullOrWhiteSpace(item.Message)) AppendOutput(item.Message);
+                else if (item.Name is { Length: > 0 }) AppendOutput(item.Name + (item.Value is { Length: > 0 } value ? $": {value}" : ""));
+                if (item.Name == "ready") ready.TrySetResult();
+            }
+            else if (line.Trim().Length > 0) AppendOutput(line);
+        }
+        process.OutputDataReceived += (_, e) => { if (e.Data is null) stdoutDone.TrySetResult(); else HandleLine(e.Data); };
+        process.ErrorDataReceived += (_, e) => { if (e.Data is not null) AppendOutput(e.Data); };
+        process.Exited += (_, _) =>
+        {
+            exited.TrySetResult();
+            if (ReferenceEquals(_installProcess, process)) _installProcess = null;
+            try { AppendOutput($"Release launcher exited with {process.ExitCode}"); }
+            catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+        };
+        _installProcess = process;
+        try
+        {
+            if (!process.Start()) throw new InvalidOperationException($"Could not start {exe}");
+        }
+        catch
+        {
+            if (ReferenceEquals(_installProcess, process)) _installProcess = null;
+            throw;
+        }
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+        using var registration = cancellation.Register(() =>
+        {
+            try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+            catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+        });
+        await Task.WhenAny(ready.Task, exited.Task).ConfigureAwait(false);
+        await Task.WhenAny(stdoutDone.Task, Task.Delay(750)).ConfigureAwait(false);
+        if (process.HasExited) return process.ExitCode;
+        return ready.Task.IsCompletedSuccessfully ? 0 : -1;
     }
 
     async Task<int> RunProcessAsync(string file, IReadOnlyList<string> arguments, CancellationToken cancellation)

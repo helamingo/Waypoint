@@ -72,8 +72,8 @@ The default data folder contains:
 - **Logs** – live tail of Gateway/Auth/Patch/Walk maps/Dev host/Client/Waypoint Web logs, clear view and download.
 - **Mods** – installed mods, enable/disable, build/build all, reload in game, mod settings editor.
 - **Modules** – module catalog, shared settings editor (`data/modules/<id>.json`).
-- **Leagues** – league list, visibility, module choices (`data/league-modules.json`), per-league settings
-  (`data/leagues/<name>.json`).
+- **Leagues** – league list, visibility, create a new league from a reusable template (name, description, module
+  choices), module choices (`data/league-modules.json`), per-league settings (`data/leagues/<name>.json`).
 - **Backups** – backup list, back up now, restore saves/mod choices and delete; destructive actions require a
   one-time confirmation token.
 - **Accounts** – accounts/characters from the save database, create, rename, set password, delete; changes are

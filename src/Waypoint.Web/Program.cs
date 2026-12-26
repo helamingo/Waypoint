@@ -1,5 +1,7 @@
 using Waypoint.Web;
 
+if (Launcher.Core.SqliteHelperCli.TryRun(args) is { } helperExit) return helperExit;
+
 var cli = args.FirstOrDefault();
 if (cli is "user" or "cert" or "help" or "--help" or "-h")
     return RunCli(args);
