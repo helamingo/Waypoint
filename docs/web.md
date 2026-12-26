@@ -205,5 +205,15 @@ dotnet publish src/Waypoint.Web -c Release -r win-x64 --self-contained false -o 
 dotnet publish src/Waypoint.Web -c Release -r linux-x64 --self-contained false -o out/web-linux
 ```
 
+Optional browser smoke test (Microsoft Edge or Chrome, Node.js 22+):
+
+```powershell
+$env:WAYPOINT_WEB_URL='http://127.0.0.1:8787'; $env:WAYPOINT_WEB_PASSWORD='<admin password>'
+node tests/web-e2e.mjs
+```
+
+It signs in, checks Refresh/Blazor interactivity, visits the main pages, signs out and fails on browser exceptions.
+`WAYPOINT_WEB_USER` (default `admin`) and `WAYPOINT_EDGE` (browser path) are optional env vars.
+
 The published folder contains the executable (`.exe` on Windows), `wwwroot/css/app.css`,
 `wwwroot/_framework/blazor.server.js` and `Waypoint.Web.staticwebassets.endpoints.json`.

@@ -176,11 +176,13 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 - [x] `docs/web.md`: install/run (Windows/Linux), local CA trust steps (`certutil -user -addstore Root ...`), reverse
       proxy/SSH tunnel, systemd unit, Windows Task Scheduler guidance, security notes, limitations, build/test/publish.
 - [x] `packaging/web/waypoint-web.service` sample systemd unit.
+- [x] Add a repeatable browser smoke script under `tests/web-e2e.mjs` (Edge headless/CDP, env
+      `WAYPOINT_WEB_URL`/`WAYPOINT_WEB_USER`/`WAYPOINT_WEB_PASSWORD`, no secrets in repo). Runs login, Blazor Refresh,
+      main pages and logout; verified against the local panel.
 - [ ] Update `docs/launcher.md` section map when adding Web project and docs/roadmap if upstreaming later.
 - [ ] Localization: current web UI is English; if upstreaming, route strings through `L.Text` and add ru/zh-CN
       catalogs (`tools/missing-translations.py`). Fork-only can stay English until requested.
 - [ ] README/docs links; no secrets/logs/binaries in git.
-- [ ] Add a repeatable browser smoke script under tests (the Edge CDP scripts used here live in temp).
 
 ### Phase E — LAN HTTPS verification
 
