@@ -3,6 +3,7 @@ using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.HttpOverrides;
 
@@ -40,6 +41,9 @@ public static class WebHost
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<LoginThrottle>();
         builder.Services.AddSingleton<WebRuntime>();
+        builder.Services.AddDataProtection()
+            .SetApplicationName("Waypoint.Web")
+            .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(options.DataDirectory, "dataprotection")));
         builder.Services.AddRazorPages(page => page.Conventions.AllowAnonymousToPage("/Login").AllowAnonymousToPage("/Setup"));
         builder.Services.Configure<FormOptions>(options => options.MultipartBodyLengthLimit = 600_000_000);
         builder.Services.AddServerSideBlazor();

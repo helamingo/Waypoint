@@ -1,4 +1,4 @@
-# Waypoint Web — working plan and state
+﻿# Waypoint Web вЂ” working plan and state
 
 This file is the working plan for the fork branch `feat/web-panel` (`helamingo/Waypoint`). It is not an upstream
 announcement and must be removed or replaced with user-facing docs before an upstream PR is opened.
@@ -58,9 +58,9 @@ Implemented:
   - `/modules`: module catalog, module details, shared settings form, save/reset via adapter `SaveContentSettings`.
   - `/leagues`: league list, visibility action, module choices via `SaveLeagueModules`, per-league settings.
   - `/mods`: installed mods, enable/disable, build, build all, reload, mod settings via `SaveModSettings`.
-  - `/backups`: backup list, Back up now, restore saves, restore mod choices, delete — with server-side confirmation
+  - `/backups`: backup list, Back up now, restore saves, restore mod choices, delete вЂ” with server-side confirmation
     tokens (`PendingConfirmations`, one-time, 2 minute lifetime, bound to user/action/target).
-  - `/accounts`: account/character list, create, rename, set password, delete — with confirmation tokens and
+  - `/accounts`: account/character list, create, rename, set password, delete вЂ” with confirmation tokens and
     read-only while servers/game run.
 - Shared `SettingsForm.razor`: bool/text/number/choice/choices controls, raw JSON textarea for list/map/group/range.
 - `WebRuntime`: serializes operations through one gate (one mutating operation at a time), invokes `RuntimeClient`
@@ -98,7 +98,7 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 
 ## Next phases (priority order)
 
-### Phase A — Security hardening (in progress)
+### Phase A вЂ” Security hardening (in progress)
 
 - [x] Login throttle/lockout: per remote IP + user, 5 failures -> 5 minutes, prunes expired entries; generic error
       while locked. Verified: 5 wrong attempts for `locktest`, 6th got "Too many failed attempts. Try again in 300 seconds."
@@ -121,33 +121,33 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 - [x] Maybe add rate limiting middleware for login endpoint and global circuit limits: login throttle covers credential
       attempts; circuit limits remain optional.
 
-### Phase B — Tests and CI
+### Phase B вЂ” Tests and CI
 
 - [x] Add `tests/Waypoint.Web.Tests` (xUnit) covering: `AdminUserStore` add/verify/remove/overwrite/validation;
       `LoginThrottle` 5 failures lock/expiry/window/key independence/success clear; `PendingConfirmations` binding,
       single use, expiry, null target; `AuditLog` JSONL fields; `WebOptions` parsing/validation; local certificate
       generation/reuse/fingerprint; `CheckoutLock` exclusion; empty-folder status, web settings store, first-run setup,
       release extraction Unix modes; LocalExile config editing, gateway-list encoding, host/port validation, Patch relay
-      forwarding/stop and player-pack contents. 34 tests pass.
+      forwarding/stop and player-pack contents. 35 tests pass.
 - [x] Add integration tests for login form/hub authorization/lockout/CSRF/header middleware. `WebHost.Build`
       was extracted so tests start the real middleware/endpoints on a loopback ephemeral port: anonymous redirects,
       security headers, missing antiforgery -> 400, wrong and correct login, cookie flags, protected download,
       cross-origin `/_blazor` -> 403 and same-origin -> 200, logout confirmation page and POST, first-run `/Setup`
-      creates the first administrator with the console code once, anonymous player-pack/upload downloads redirect. 34 tests pass.
+      creates the first administrator with the console code once, anonymous player-pack/upload downloads redirect. 35 tests pass.
 - [ ] Add `WebRuntime` operation serialization tests (needs singleton adapter/host fixture).
 - [x] Move/adapt the Edge CDP browser smoke test into `tests/web-e2e.mjs` (env password, no secret in repo).
 - [x] Add `Waypoint.Web` and `Waypoint.Web.Tests` to `Waypoint.slnx` and `Waypoint.Linux.slnx`; `dotnet build` and
-      `dotnet test Waypoint.slnx` pass on Windows (923 existing + 34 Web tests, 2 existing skips); `Waypoint.Linux.slnx` builds.
+      `dotnet test Waypoint.slnx` pass on Windows (923 existing + 35 Web tests, 2 existing skips); `Waypoint.Linux.slnx` builds.
 - [x] Check `dotnet publish -c Release -r win-x64 --self-contained false` and `-r linux-x64`: both succeed and carry
       app.css and blazor.server.js under `wwwroot`. The published Windows exe served Login/CSS/Blazor JS and allowed
       login on a temp data folder. Linux published binary was built but not executed (no Linux host in this session).
 - [ ] Add CI job for Web build/tests on Windows and Linux (only when upstreaming; in fork run locally/own CI).
 - [x] Run existing desktop checks after shared changes (`CheckoutLock` in `Launcher.Core`, `Shared`): `dotnet build
-      Waypoint.slnx`, `dotnet test Waypoint.slnx` (923 existing + 34 Web, 2 existing skips), `dotnet build
+      Waypoint.slnx`, `dotnet test Waypoint.slnx` (923 existing + 35 Web, 2 existing skips), `dotnet build
       Waypoint.Linux.slnx`, `Launcher.Checks` (331 checks) all pass. Adapter PowerShell suite was not rerun because
       no adapter script changed.
 
-### Phase C — Functional completeness / write tests
+### Phase C вЂ” Functional completeness / write tests
 
 - [x] Verified writes on a disposable `git archive HEAD` copy of LocalExile (no real checkout changes): Modules ->
       Core game rules -> `aiTimingMode` changed `base` -> `budgeted` -> Save `SaveContentSettings` wrote
@@ -159,7 +159,7 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       (`{"countTest":7,"enabledTest":true}`); Disable/Enable wrote `Mods/Binaries/mod-state.txt` (`webtest off` / `webtest on`).
 - [x] Verified Backups on the disposable copy with dummy SQLite `characters.db` + `auth.db`: Back up now created a backup
       under the web data `backups/<key>/` folder (including `backup.json` and DB files), selected backup showed metadata,
-      Delete… -> confirmation -> Delete backup removed the folder; Restore mod choices restored
+      DeleteвЂ¦ -> confirmation -> Delete backup removed the folder; Restore mod choices restored
       `Mods/Binaries/mod-state.txt` to `webtest on`; Restore saves restored `characters.db` to its backed-up content.
       No browser exceptions.
 - [x] Found and fixed missing native helper hook: `Waypoint.Web` now calls `SqliteHelperCli.TryRun(args)` before CLI/UI
@@ -171,8 +171,8 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 - [ ] Verify mod build/reload against a live Gateway (needs a running Gateway/game client).
 - [x] Adapter staging files are created under `SettingsStore.DataDirectory/mod-downloads/<guid>` and cleaned up;
       no write-path issues remained after the helper fix.
-- [x] Add Create League UI (`GameSystems.PlanCreate` + `CreateLeague`). Verified in the disposable copy: "New league…"
-      → template, name, description, module checkboxes → Create league created `Leagues/WebTestLeague/` with
+- [x] Add Create League UI (`GameSystems.PlanCreate` + `CreateLeague`). Verified in the disposable copy: "New leagueвЂ¦"
+      в†’ template, name, description, module checkboxes в†’ Create league created `Leagues/WebTestLeague/` with
       `.waypoint-league.json`, `league.json`, `modules.json`, `Source`; UI showed "League created. It becomes available
       after the next server start."; no browser exceptions.
 - [x] Release-install control code fixed: `LocalExile.exe run --no-client --no-update-check --json` stays alive, so
@@ -190,7 +190,7 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 - [ ] Optional: add `--no-client`/server start behavior test fixture once a prepared checkout is available.
 - [x] Cross-process checkout lock: `Launcher.Core.CheckoutLock` (hashed temp lock file, FileShare.None) acquired by
       desktop `Shared.RunLiveAsync`/`RunExclusiveAsync` and by `WebRuntime.OperateAsync`/`RunLiveAsync`; read-only
-      inspection stays lock-free. Added `CheckoutLockTests` (34 Web tests pass after installer/first-run/connect/server-only additions).
+      inspection stays lock-free. Added `CheckoutLockTests` (35 Web tests pass after installer/first-run/connect/server-only additions).
 - [x] Browser provisioning from an empty folder (`--repo` new/empty): verified on Windows with fresh temp repo/data:
       first-run `/Setup` with console code -> created admin -> signed in; `/install` listed GitHub releases
       (`v0.10.0-beta`), installed the win-x64 release zip (SHA-256 checked) into the empty folder, status showed
@@ -221,7 +221,7 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       `game-files.zip`, login keys or `Game.exe` (release Auth tool generates keys and a Steam-layout patched exe),
       optional Steam `Game.patched.exe`; writes `data/client-constants.json` with zero GGPK root hash (HNC mask from file
       or release SQL), enables marker `data/server-only/mode.json`. Verified on a release copy with `Client/` removed:
-      Enable API/UI -> Start servers started `app/GameServer.Patch`, `Gateway`, `Auth` directly (Patch 0 s, Gateway 15–25 s
+      Enable API/UI -> Start servers started `app/GameServer.Patch`, `Gateway`, `Auth` directly (Patch 0 s, Gateway 15вЂ“25 s
       building client.db from 337 MB SQL, Auth 0 s); services showed Ready in Inspect without client, Inspect requirements
       listed missing client (ignored by server-only mode), Stop all with confirmation closed all three ports. Fake data
       used (dummy `game-files.zip`, fake login keys and fake patched exe); real `Auth keygen/patch` with a real client exe
@@ -229,10 +229,21 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 - [x] Server-only upload page verified over HTTP: anonymous `/install/upload` -> 302 Login; signed-in multipart upload
       of a zip -> 302 `/install`, `data/game-files.zip` replaced byte-for-byte, temporary upload removed; unit tests cover
       invalid zip/keys rejection, partial import missing list, enable/disable, zero-root constants, Steam server-only pack.
-      Web tests now 34.
+      Web tests now 35.
+- [x] Linux host test (`vl@192.168.1.8`, Ubuntu 22.04.5 x86_64, i7-2670QM 4c/8t, 15 GiB RAM, .NET SDK 10.0.114, no
+      pwsh/node/umu): deployed the linux-x64 publish to `/home/vl/waypoint-web-lab/web`, data in `.../data`, release in
+      `.../repo` (`--listen https://0.0.0.0:8796`). TLS chain verified from Windows with `waypoint-web-root-ca.pem`
+      (SAN includes 192.168.1.8). In Edge headless from Windows: `/Setup` with the console code created admin, login, `/install`
+      installed `v0.10.0-beta` from GitHub on Linux (Linux launcher/Gateway/Auth executable bits worked), server-only
+      import of prepared older `game-files.zip` + `login-keys.json` (incomplete -> dummy `Game.patched.steam.exe` -> enable),
+      `/connect` remote settings saved (`192.168.1.8`, relay 12996), relay reachable from Windows, player pack zip
+      downloaded; Start servers ran Patch/Gateway/Auth directly without `Client/` (Gateway up in 208 s on first DB build),
+      Patch relay returned welcome 0x02 with 32 zero root bytes, login/gateway ports reachable from Windows; Stop all closed
+      them. No secrets in logs; login-keys mode 0600, DataProtection key under `<data>/dataprotection` mode 0600. Gateway
+      warned the reused older `game-files.zip` lacks 15 newer files; platform binaries/versions in lab only.
 - [ ] Verify server-only mode with a real Path of Exile `Game.exe`: release `GameServer.Auth keygen/patch` output,
       real Steam-layout player pack, player login through Patch relay, and Linux direct server startup (sh exec, PATH,
-      logs, Stop).
+      logs, Stop). (Linux direct startup with prepared data is now verified; real Game.exe/Auth generation is not.)
 - [ ] Verify a real remote player end-to-end: another PC with a real 3.29.3c/d client, hosts line, patched exe,
       `--patching-server <player>:<relay>` through the panel relay, gateway list pointed at the server, login and join.
       Also verify LocalExile's Patch welcome/web root behavior with real client data; a mismatch is expected to fail
@@ -242,7 +253,7 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 - [ ] Verify Linux runtime of `Waypoint.Web` binary, release extraction/run under Linux, and systemd unit on a real
       Linux host.
 
-### Phase D — Docs, packaging, localization
+### Phase D вЂ” Docs, packaging, localization
 
 - [x] `docs/web.md`: install/run (Windows/Linux), local CA trust steps (`certutil -user -addstore Root ...`), reverse
       proxy/SSH tunnel, systemd unit, Windows Task Scheduler guidance, security notes, limitations, build/test/publish.
@@ -255,7 +266,7 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       catalogs (`tools/missing-translations.py`). Fork-only can stay English until requested.
 - [ ] README/docs links; no secrets/logs/binaries in git.
 
-### Phase E — LAN HTTPS verification
+### Phase E вЂ” LAN HTTPS verification
 
 - [x] Generated local CA/server certificate verified with Python OpenSSL (`ssl.create_default_context(cafile=.../waypoint-web-root-ca.pem)`):
       GET `https://127.0.0.1:<port>/Login` returned 200 with full chain verification after adding Authority Key Identifier
@@ -292,9 +303,11 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   `-NoBuild`/`-NoExtract`/`-NoHotReload` based on settings; no per-service restart/stop in web UI yet.
 - `WebOptions` default listen is `http://127.0.0.1:8787`; HTTPS certificate leaf is regenerated when SAN names/IPs or
   expiry require it (CA stays trusted).
-- `WebOptions` accepts an empty/new `--repo` folder for browser installation and refuses a non-empty folder that is neither
-  a source checkout nor a release install. Release zips with Unix modes extract with those rwx bits on Linux; the
-  launcher falls back to executable when a zip carries no modes.
+- `WebOptions` accepts an empty/new `--repo` folder for browser installation, or one holding only the panel's own
+  `logs/waypoint-web.log` from an earlier start before LocalExile was installed, and refuses a non-empty folder that is
+  neither a source checkout nor a release install. DataProtection keys for panel cookies are persisted in
+  `<data>/dataprotection/` instead of the user profile. Release zips with Unix modes extract with those rwx bits on Linux;
+  the launcher falls back to executable when a zip carries no modes.
 - Integration details for the installer: GitHubs API is read with `Waypoint-Web` user agent; optional
   `WAYPOINT_GITHUB_TOKEN` is captured at startup/removed from children; DepotDownloader lives under
   `<data>/tools/DepotDownloader` (fetched from its pinned release unless embedded at build time) and keeps its own Steam

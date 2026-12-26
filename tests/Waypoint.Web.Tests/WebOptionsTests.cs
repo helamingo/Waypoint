@@ -61,6 +61,17 @@ public sealed class WebOptionsTests
     }
 
     [Fact]
+    public void Accepts_a_new_folder_that_only_holds_the_panel_log_from_an_earlier_start()
+    {
+        using var temp = new TempDirectory();
+        Directory.CreateDirectory(Path.Combine(temp.Path, "logs"));
+        File.WriteAllText(Path.Combine(temp.Path, "logs", "waypoint-web.log"), "starting");
+        Assert.Equal(temp.Path, WebOptions.Parse(["--repo", temp.Path]).RepoPath);
+        File.WriteAllText(Path.Combine(temp.Path, "logs", "other.log"), "someone else's file");
+        Assert.Throws<ArgumentException>(() => WebOptions.Parse(["--repo", temp.Path]));
+    }
+
+    [Fact]
     public void Rejects_folder_that_is_neither_checkout_nor_release()
     {
         using var temp = new TempDirectory();

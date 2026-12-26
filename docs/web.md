@@ -91,11 +91,15 @@ The default data folder contains:
 - `audit/audit-YYYY-MM.jsonl` – append-only audit log (login success/failure/lockout, logout, first-run setup, operations);
 - `pki/` – local CA and server certificate when HTTPS is enabled;
 - `data/` and `backups/` – adapter operation logs, staged operations and save backups;
+- `dataprotection/` – ASP.NET Core DataProtection keys for panel session cookies, kept in the panel data folder;
 - `web-settings.json` – panel preferences (currently only the remembered Steam account name; no tokens or passwords);
 - `tools/DepotDownloader/` – the official Steam download tool, fetched and checked by SHA-256 when a build does not
   carry it.
 
 ## Fresh server from the browser (Install & setup)
+
+The panel can be restarted against a still-empty folder: the only thing it leaves there before LocalExile is installed is
+its own `logs/waypoint-web.log`, and that is accepted as an empty folder again.
 
 1. Copy the published `Waypoint.Web` folder to the server and start it against an empty or new folder, for example
    `Waypoint.Web --repo /srv/LocalExile --data /var/lib/waypoint-web --listen https://0.0.0.0:8787`. The folder is created
@@ -161,9 +165,14 @@ signed-in administrator, has a 600 MB request limit and removes temporary upload
 starts the release's own server executables directly instead of `LocalExile.exe run --no-client` (which would require
 `Client/`); the rest of Waypoint's rules stay as they are.
 
-> Server-only mode was verified on Windows with prepared test data and fake keys (Patch, Gateway and Auth started directly
-> without `Client/`, services showed Ready, stop worked); generating keys and the patched executable with `GameServer.Auth`
-> was not run against a real Path of Exile executable in this environment.
+> Server-only mode was verified on Windows and Linux. On Linux (Ubuntu 22.04, .NET 10, release v0.10.0-beta installed by
+> the panel from GitHub into an empty folder) the browser first-run `/Setup`, release install, server-only import of
+> `game-files.zip` and `login-keys.json`, enabling remote play, downloading the Steam-layout pack, and direct starting and
+> stopping of `app/GameServer.Patch`, `Gateway` and `Auth` worked without `Client/`. The Gateway's first start built
+> `client.db`/`world.db` and took about 3.5 minutes on the VM; later starts use those databases. The prepared
+> `game-files.zip` reused from an older checkout was missing 15 files newer modules expect, so Gateway logged a missing-game-
+> data warning; use `game-files.zip` prepared by the same release/client. Generating keys and the patched executable with
+> `GameServer.Auth` was only exercised with release tool calls in unit tests, not with a real Path of Exile `Game.exe`.
 
 ## Players on other computers (Players & network)
 

@@ -55,7 +55,7 @@ public sealed record WebOptions(string RepoPath, string DataDirectory, string Li
         if (File.Exists(repo)) throw new ArgumentException($"The LocalExile folder is a file: {repo}");
         bool isCheckout = IsCheckout(repo);
         bool isInstall = Launcher.Core.LocalExileReleases.IsInstall(repo);
-        if (!isCheckout && !isInstall && Directory.Exists(repo) && Directory.EnumerateFileSystemEntries(repo).Any())
+        if (!isCheckout && !isInstall && Directory.Exists(repo) && !OnlyWaypointLogs(repo))
             throw new ArgumentException($"The folder is not empty and is not a LocalExile checkout or release install: {repo}");
         listen ??= "http://127.0.0.1:8787";
         if (!Uri.TryCreate(listen, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
@@ -65,6 +65,23 @@ public sealed record WebOptions(string RepoPath, string DataDirectory, string Li
 
     public static bool IsCheckout(string folder) =>
         File.Exists(Path.Combine(folder, "GameServer.slnx")) && File.Exists(Path.Combine(folder, "scripts", "dev", "live.ps1"));
+
+    /// <summary>A new folder that only holds the panel's own log from an earlier start (before LocalExile was installed)
+    /// is still empty for installation; nothing else may be there.</summary>
+    static bool OnlyWaypointLogs(string repo)
+    {
+        try
+        {
+            foreach (string entry in Directory.EnumerateFileSystemEntries(repo))
+            {
+                if (!Directory.Exists(entry) || !Path.GetFileName(entry).Equals("logs", StringComparison.OrdinalIgnoreCase)) return false;
+                foreach (string file in Directory.EnumerateFileSystemEntries(entry))
+                    if (!File.Exists(file) || !Path.GetFileName(file).Equals("waypoint-web.log", StringComparison.OrdinalIgnoreCase)) return false;
+            }
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
 
     static string Next(string[] args, ref int i, string option)
     {
