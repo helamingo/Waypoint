@@ -54,7 +54,7 @@
 @if (_uninstall is { } uninstallMod)
 {
     <div class="alert warn">
-        <strong>@L.Text("Uninstall mod {0}?", uninstallMod.DisplayTitle)</strong>
+        <strong>@L.Text("Uninstall mod {0}?", uninstallMod.Title)</strong>
         <p style="margin:6px 0 10px">@L.Text("The mod files will be removed from this server; previous files are archived under Mods/.replaced. Saves and settings stay.")</p>
         <div class="row">
             <button class="danger" @onclick="ConfirmUninstall" disabled="@Runtime.IsBusy">@L.Text("Uninstall")</button>
@@ -141,7 +141,7 @@ else
             {
                 <div class="list-row @(_selected?.Id == entry.Id ? "selected" : "")">
                     <button class="link" @onclick="() => Select(entry)">
-                        @entry.DisplayTitle
+                        @entry.Title
                         <div class="muted" style="font-weight:400; font-size:12px">
                             @entry.Version · @(entry.Enabled ? L.Text("enabled") : L.Text("disabled")) · @entry.Status
                         </div>
@@ -155,14 +155,14 @@ else
                 <div class="card">
                     <div class="row between">
                         <div>
-                            <h2>@mod.DisplayTitle</h2>
+                            <h2>@mod.Title</h2>
                             <p class="muted" style="margin-top:0">@mod.Id · @mod.Version · @mod.Kind</p>
                         </div>
                         <span class="badge @(mod.Enabled ? "good" : "")">@(mod.Enabled ? L.Text("enabled") : L.Text("disabled"))</span>
                     </div>
-                    @if (!string.IsNullOrWhiteSpace(mod.DisplayDescription))
+                    @if (!string.IsNullOrWhiteSpace(mod.Description))
                     {
-                        <p>@mod.DisplayDescription</p>
+                        <p>@mod.Description</p>
                     }
                     <dl class="kv">
                         <dt>@L.Text("Live state")</dt><dd>@mod.Status</dd>
@@ -313,7 +313,7 @@ else
         var result = await Runtime.UninstallModAsync(mod.Id, actor: user);
         _messageOk = result?.Ok == true;
         _message = result is null ? L.Text("Another operation is already running.")
-            : result.Ok ? L.Text("Mod {0} uninstalled.", mod.DisplayTitle) : result.Message;
+            : result.Ok ? L.Text("Mod {0} uninstalled.", mod.Title) : result.Message;
         LoadEntries();
         await LoadCatalogAsync(clearError: false);
     }

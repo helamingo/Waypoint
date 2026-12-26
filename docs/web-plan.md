@@ -260,7 +260,8 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       `unloaded zoom`, `Mods/Binaries/` clean again. Audit records `mod:install` and `UninstallMod`. Follow-up layout:
       mod offers use fixed right-hand action column (`.mod-offer`/`.mod-offer-text`/`.mod-offer-action`) so long
       descriptions like Death Recap wrap in the text column and the Install button stays at the right; verified in Edge
-      (`buttonTop=7`, button left after text right).
+      (`buttonTop=7`, button left after text right). Installed mod list/detail now show the raw manifest `Title` and
+      `Description` (same English names as the catalog, e.g. `Zoom`, `Death Recap`) instead of translated desktop names.
 - [x] Server-only Overview checks: Python showed `missing` in Setup checks while Tools & dependencies showed Python 3
       ready. `LinuxBridge.ps1` aliases `python` to `python3`; `Test-Python` read the alias and skipped it instead of the
       application. It now uses `Get-Command -CommandType Application`, so `Inspect` reports Python True on the Linux lab.
