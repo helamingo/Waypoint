@@ -1544,17 +1544,17 @@ public sealed class WebRuntime : IDisposable
         string playerHost = (request.PlayerHost ?? "").Trim();
         string gatewayHost = (request.GatewayHost ?? "").Trim();
         if (!LocalExileConfig.IsValidHost(playerHost))
-            return new(false, "Player address must be an IPv4 address or a hostname (letters, digits, dots and hyphens, no port).", Snapshot);
+            return new(false, L.Text("Player address must be an IPv4 address or a hostname (letters, digits, dots and hyphens, no port)."), Snapshot);
         if (!LocalExileConfig.IsValidHost(gatewayHost))
-            return new(false, "Gateway public address must be an IPv4 address or a hostname (no port).", Snapshot);
+            return new(false, L.Text("Gateway public address must be an IPv4 address or a hostname (no port)."), Snapshot);
         if (!LocalExileConfig.IsValidPort(request.LoginPort) || !LocalExileConfig.IsValidPort(request.GatewayPort)
             || !LocalExileConfig.IsValidPort(request.PatchPort) || !LocalExileConfig.IsValidPort(request.PatchRelayPort))
-            return new(false, "All ports must be between 1 and 65535.", Snapshot);
+            return new(false, L.Text("All ports must be between 1 and 65535."), Snapshot);
         int[] ports = [request.LoginPort, request.GatewayPort, request.PatchPort, request.PatchRelayPort];
         if (ports.Distinct().Count() != ports.Length)
-            return new(false, "Login, Gateway, Patch and Patch relay ports must all be different.", Snapshot);
+            return new(false, L.Text("Login, Gateway, Patch and Patch relay ports must all be different."), Snapshot);
         if (request.RemotePlayers && request.PatchPort == request.PatchRelayPort)
-            return new(false, "The Patch relay port must differ from the Patch port.", Snapshot);
+            return new(false, L.Text("The Patch relay port must differ from the Patch port."), Snapshot);
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
         if (checkoutLock is null) return new(false, "Another Waypoint instance is using this checkout.", Snapshot, Busy: true);
         if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, "Another operation is running.", Snapshot, Busy: true);
@@ -1577,10 +1577,10 @@ public sealed class WebRuntime : IDisposable
             if (_relay.Error is { Length: > 0 } relayError)
             {
                 Audit.Write(user, null, "network:save", "failed", $"{detail}; relay: {relayError}");
-                return new(false, $"Settings were saved, but the Patch relay is not running: {relayError}", Snapshot);
+                return new(false, L.Text("Settings were saved, but the Patch relay is not running: {0}", relayError), Snapshot);
             }
             Audit.Write(user, null, "network:save", "ok", detail);
-            return new(true, "Network settings saved. Restart LocalExile servers to apply address or port changes.", Snapshot);
+            return new(true, L.Text("Network settings saved. Restart LocalExile servers to apply address or port changes."), Snapshot);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
         {
@@ -2175,16 +2175,16 @@ public sealed class WebRuntime : IDisposable
         bool pwshReady = OperatingSystem.IsWindows() || pwsh != "pwsh";
         list.Add(new("pwsh", "PowerShell 7", pwshReady, pwshReady ? pwsh : null,
             pwshReady ? ToolVersion(pwsh, "-NoLogo", "-NoProfile", "-Command", "$PSVersionTable.PSVersion.ToString()") : null,
-            CanInstallTools && !pwshReady, "Runs LocalExile's adapter: Overview, Accounts, Backups, Modules, Leagues and Mods."));
+            CanInstallTools && !pwshReady, L.Text("Runs LocalExile's adapter: Overview, Accounts, Backups, Modules, Leagues and Mods.")));
         string? node = Platform.OnPath("node");
         list.Add(new("node", "Node.js", node is not null, node, node is null ? null : ToolVersion(node, "--version"),
-            CanInstallTools && node is null, "Used by adapter checks and bundle decompression (release zips also include Tools/node)."));
+            CanInstallTools && node is null, L.Text("Used by adapter checks and bundle decompression (release zips also include Tools/node).")));
         string? pythonPath = Platform.OnPath(Platform.Python);
         list.Add(new("python", "Python 3", pythonPath is not null, pythonPath, pythonPath is null ? null : ToolVersion(pythonPath, "--version"),
-            false, "System package, for example: sudo apt install -y python3"));
+            false, L.Text("System package, for example: sudo apt install -y python3")));
         string? git = Platform.OnPath("git");
         list.Add(new("git", "Git", git is not null, git, git is null ? null : ToolVersion(git, "--version"),
-            false, "System package, for example: sudo apt install -y git (needed for source checkouts and version checks)"));
+            false, L.Text("System package, for example: sudo apt install -y git (needed for source checkouts and version checks)")));
         return new ToolsStatus(ToolsDirectory, CanInstallTools, [.. list]);
     }, cancellation);
 
@@ -2194,11 +2194,11 @@ public sealed class WebRuntime : IDisposable
     public async Task<WebOperationResult?> InstallToolAsync(string tool, string? actor = null, CancellationToken cancellation = default)
     {
         if (!CanInstallTools)
-            return new(false, "Installing tools from the panel is available on 64-bit Linux servers. On Windows PowerShell is built in; install Node.js, Python and Git with their normal installers.", Snapshot);
-        if (tool is not ("pwsh" or "node")) return new(false, "Unknown tool.", Snapshot);
+            return new(false, L.Text("Installing tools from the panel is available on 64-bit Linux servers. On Windows PowerShell is built in; install Node.js, Python and Git with their normal installers."), Snapshot);
+        if (tool is not ("pwsh" or "node")) return new(false, L.Text("Unknown tool."), Snapshot);
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        string title = tool == "pwsh" ? "Install PowerShell 7" : "Install Node.js";
-        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, "Another operation is running.", Snapshot, Busy: true);
+        string title = tool == "pwsh" ? L.Text("Install PowerShell 7") : L.Text("Install Node.js");
+        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
         using var abort = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         Volatile.Write(ref _activeCancel, abort);
         Changed?.Invoke();
@@ -2214,7 +2214,7 @@ public sealed class WebRuntime : IDisposable
             string versionLine;
             if (tool == "pwsh")
             {
-                SetProgress("Looking up the latest PowerShell release…", force: true);
+                SetProgress(L.Text("Looking up the latest PowerShell release…"), force: true);
                 using var http = CreateToolHttpClient();
                 using var releaseResponse = await http.GetAsync(ToolDownloads.PowerShellLatest, abort.Token).ConfigureAwait(false);
                 releaseResponse.EnsureSuccessStatusCode();
@@ -2226,7 +2226,7 @@ public sealed class WebRuntime : IDisposable
                 string expected = ToolDownloads.FindSha256(sums, release.FileName)
                     ?? throw new InvalidDataException($"PowerShell release {release.Version} has no SHA-256 for {release.FileName}.");
                 await DownloadToolAsync(http, release.AssetUrl, archive, release.FileName, expected, $"PowerShell {release.Version}", abort.Token).ConfigureAwait(false);
-                SetProgress("Extracting PowerShell 7…", force: true);
+                SetProgress(L.Text("Extracting PowerShell 7…"), force: true);
                 // The PowerShell tarball has pwsh and Modules/ at its root, so nothing is stripped.
                 await ExtractTarGzAsync(archive, extract, abort.Token).ConfigureAwait(false);
                 string executable = Path.Combine(extract, "pwsh");
@@ -2238,12 +2238,12 @@ public sealed class WebRuntime : IDisposable
             }
             else
             {
-                SetProgress("Looking up the latest Node.js release…", force: true);
+                SetProgress(L.Text("Looking up the latest Node.js release…"), force: true);
                 using var http = CreateToolHttpClient();
                 string sums = await http.GetStringAsync(ToolDownloads.NodeLatestSums, abort.Token).ConfigureAwait(false);
                 var download = ToolDownloads.NodeLinuxX64(sums) ?? throw new InvalidOperationException("The Node.js download index has no linux-x64 archive.");
                 await DownloadToolAsync(http, download.Url, archive, download.FileName, download.Sha256, $"Node.js {download.Version}", abort.Token).ConfigureAwait(false);
-                SetProgress("Extracting Node.js…", force: true);
+                SetProgress(L.Text("Extracting Node.js…"), force: true);
                 // The Node.js tarball has one top-level folder (node-v<version>-linux-x64/): strip it.
                 await ExtractTarGzAsync(archive, extract, abort.Token, stripComponents: 1).ConfigureAwait(false);
                 string executable = Path.Combine(extract, "bin", "node");
@@ -2256,13 +2256,13 @@ public sealed class WebRuntime : IDisposable
             }
             AppendOutput($"{title}: installed {versionLine} in {(tool == "pwsh" ? ToolsPwshDirectory : ToolsNodeDirectory)}");
             Audit.Write(user, null, "tools:install", "ok", $"{tool} {versionLine}");
-            return new(true, $"{title} installed ({versionLine}). The panel uses it immediately and on later starts.", Snapshot);
+            return new(true, L.Text("{0} installed ({1}). The panel uses it immediately and on later starts.", title, versionLine), Snapshot);
         }
         catch (OperationCanceledException) when (abort.IsCancellationRequested || cancellation.IsCancellationRequested)
         {
             AppendOutput($"{title}: cancelled; nothing was installed.");
             Audit.Write(user, null, "tools:install", "cancelled", title);
-            return new(false, "Installation cancelled; nothing was installed.", Snapshot, Cancelled: true);
+            return new(false, L.Text("Installation cancelled; nothing was installed."), Snapshot, Cancelled: true);
         }
         catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException or InvalidDataException
             or JsonException or InvalidOperationException or TaskCanceledException or System.ComponentModel.Win32Exception or ArgumentException)
@@ -2284,7 +2284,7 @@ public sealed class WebRuntime : IDisposable
 
     async Task DownloadToolAsync(HttpClient http, string url, string archive, string fileName, string expectedSha256, string label, CancellationToken stop)
     {
-        SetProgress($"Downloading {label}…", 0, force: true);
+        SetProgress(L.Text("Downloading {0}…", label), 0, force: true);
         using var response = await GitHubDownload.GetAsync(http, url, stop).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
         long total = response.Content.Headers.ContentLength ?? 0, done = 0, last = 0;
@@ -2301,7 +2301,9 @@ public sealed class WebRuntime : IDisposable
                 if (now - last >= 150)
                 {
                     last = now;
-                    SetProgress(total > 0 ? $"Downloading {label}: {done / 1e6:0.#} of {total / 1e6:0.#} MB" : $"Downloading {label}: {done / 1e6:0.#} MB",
+                    SetProgress(total > 0
+                            ? L.Text("Downloading {0}: {1:0.#} of {2:0.#} MB", label, done / 1e6, total / 1e6)
+                            : L.Text("Downloading {0}: {1:0.#} MB", label, done / 1e6),
                         total > 0 ? (double)done / total : null);
                 }
             }

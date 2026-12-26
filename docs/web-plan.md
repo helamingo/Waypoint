@@ -251,6 +251,12 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       the PowerShell download reused the 30 s API client (now 15-minute tool client), and the Linux PowerShell tarball
       has no top-level folder (only Node's tarball is extracted with `--strip-components=1`). Added 3 `ToolDownloads`
       unit tests (Web tests now 38). Python 3.10.12 and Git 2.34.1 were already system-installed and shown as ready.
+- [x] Full web UI localization: moved all remaining page text (Accounts, Backups, Connect, Index, Install, Leagues, Logs,
+      Mods, Modules, Tools, SettingsForm, `_Host`, confirmations and status labels) through `L.Text`; added 400+ Russian
+      translations to `Strings.ru.resx` (English fallback for the new web-only strings in `Strings.zh-CN.resx` until
+      translated). Verified in Edge in Russian across all pages (`/`, `/install`, `/connect`, `/tools`, `/logs`, `/mods`,
+      `/modules`, `/leagues`, `/backups`, `/accounts`, `/install/upload`, `/Logout`): Russian UI present, no `вЂ`/replacement
+      character mojibake, no exceptions; panel left in Russian (`Language: "ru"`). `missing-translations.py` passes.
 - [x] Localization and mojibake fix: removed all double-encoded UTF-8 (`вЂ¦`, `В·`, `вЂ“`, `вЂ”`) from the web
       Razor pages (Accounts, Leagues, Mods, Modules) and added a sidebar **Language** selector persisted as `Language` in
       `web-settings.json`; `WebRuntime` applies the saved language with `L.Current.SetLanguage`. Moved the sidebar/

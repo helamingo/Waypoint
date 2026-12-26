@@ -3,29 +3,29 @@
 @inject WebRuntime Runtime
 @implements IDisposable
 
-<PageTitle>Waypoint Web - Logs</PageTitle>
+<PageTitle>Waypoint Web - @L.Text("Logs")</PageTitle>
 
 <div class="row between">
     <div>
-        <h1>Logs</h1>
-        <p class="subtitle">Live output of the server and panel logs</p>
+        <h1>@L.Text("Logs")</h1>
+        <p class="subtitle">@L.Text("Live output of the server and panel logs")</p>
     </div>
     <div class="row">
-        <label for="source" style="margin:0">Source</label>
+        <label for="source" style="margin:0">@L.Text("Source")</label>
         <select id="source" @onchange="SourceChanged">
             @foreach (var source in Runtime.Logs.Sources)
             {
                 <option value="@source.Name" selected="@(source.Name == _selectedName)">@source.Name</option>
             }
         </select>
-        <button class="secondary" @onclick="ClearView">Clear view</button>
-        <a class="button secondary" href="/logs/download/@Uri.EscapeDataString(_selectedName)">Download</a>
+        <button class="secondary" @onclick="ClearView">@L.Text("Clear view")</button>
+        <a class="button secondary" href="/logs/download/@Uri.EscapeDataString(_selectedName)">@L.Text("Download")</a>
     </div>
 </div>
 
 @if (_current is null)
 {
-    <div class="card"><p class="muted">Choose a log source.</p></div>
+    <div class="card"><p class="muted">@L.Text("Choose a log source.")</p></div>
 }
 else
 {

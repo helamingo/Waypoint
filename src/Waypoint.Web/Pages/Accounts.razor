@@ -6,14 +6,14 @@
 @inject AuthenticationStateProvider Auth
 @implements IDisposable
 
-<PageTitle>Waypoint Web - Accounts</PageTitle>
+<PageTitle>Waypoint Web - @L.Text("Accounts")</PageTitle>
 
 <div class="row between">
     <div>
-        <h1>Accounts</h1>
-        <p class="subtitle">Local accounts and their characters, read from the save database</p>
+        <h1>@L.Text("Accounts")</h1>
+        <p class="subtitle">@L.Text("Local accounts and their characters, read from the save database")</p>
     </div>
-    <button class="secondary" @onclick="() => _ = Load()" disabled="@Runtime.IsBusy">Refresh</button>
+    <button class="secondary" @onclick="() => _ = Load()" disabled="@Runtime.IsBusy">@L.Text("Refresh")</button>
 </div>
 
 @if (!string.IsNullOrEmpty(_message))
@@ -22,7 +22,7 @@
 }
 @if (Runtime.IsBusy)
 {
-    <div class="alert warn">Running: @Runtime.BusyWith</div>
+    <div class="alert warn">@L.Text("Running: {0}", Runtime.BusyWith)</div>
 }
 @if (_inventory is not null)
 {
@@ -32,22 +32,22 @@
     }
     @if (!Stopped)
     {
-        <div class="alert warn">Account changes are read-only while the game or LocalExile services are running. Stop all servers first.</div>
+        <div class="alert warn">@L.Text("Account changes are read-only while the game or LocalExile services are running. Stop all servers first.")</div>
     }
 }
 
 <div class="two-col">
     <div class="card" style="padding:10px; max-height:72vh; overflow:auto">
         <div class="list-row" style="border-bottom:1px solid var(--border); margin-bottom:6px; padding-bottom:8px">
-            <strong>Accounts@(_inventory is null ? "" : $" ({_inventory.Accounts.Length})")</strong>
+            <strong>@L.Text("Accounts")@(_inventory is null ? "" : $" ({_inventory.Accounts.Length})")</strong>
         </div>
         @if (_inventory is null)
         {
-            <p class="muted" style="padding:10px">@(_error ?? "Reading accounts from the save database…")</p>
+            <p class="muted" style="padding:10px">@(_error ?? L.Text("Reading accounts from the save database…"))</p>
         }
         else if (_inventory.Accounts.Length == 0)
         {
-            <p class="muted" style="padding:10px">No accounts yet. Register one below.</p>
+            <p class="muted" style="padding:10px">@L.Text("No accounts yet. Register one below.")</p>
         }
         @foreach (var item in _inventory?.Accounts ?? [])
         {
@@ -66,20 +66,20 @@
             <div class="card">
                 <h2>@account.Name</h2>
                 <dl class="kv">
-                    <dt>Id</dt><dd class="mono">@account.Id</dd>
-                    <dt>Created</dt><dd>@account.CreatedUtc</dd>
-                    <dt>Stash tabs</dt><dd>@account.StashTabs</dd>
-                    <dt>Writable</dt><dd>@(_inventory?.Writable == true ? "yes" : "no")</dd>
+                    <dt>@L.Text("Id")</dt><dd class="mono">@account.Id</dd>
+                    <dt>@L.Text("Created")</dt><dd>@account.CreatedUtc</dd>
+                    <dt>@L.Text("Stash tabs")</dt><dd>@account.StashTabs</dd>
+                    <dt>@L.Text("Writable")</dt><dd>@(_inventory?.Writable == true ? L.Text("yes") : L.Text("no"))</dd>
                 </dl>
-                <h2 style="margin-top:16px">Characters (@account.Characters.Length)</h2>
+                <h2 style="margin-top:16px">@L.Text("Characters ({0})", account.Characters.Length)</h2>
                 @if (account.Characters.Length == 0)
                 {
-                    <p class="muted">No characters.</p>
+                    <p class="muted">@L.Text("No characters.")</p>
                 }
                 else
                 {
                     <table>
-                        <thead><tr><th>Name</th><th>Level</th><th>Class</th><th>League</th><th>Last played</th></tr></thead>
+                        <thead><tr><th>@L.Text("Name")</th><th>@L.Text("Level")</th><th>@L.Text("Class")</th><th>@L.Text("League")</th><th>@L.Text("Last played")</th></tr></thead>
                         <tbody>
                             @foreach (var character in account.Characters)
                             {
@@ -97,27 +97,27 @@
             </div>
 
             <div class="card">
-                <h2>Change account</h2>
+                <h2>@L.Text("Change account")</h2>
                 @if (!CanModify)
                 {
-                    <div class="alert warn">Stop the game and all LocalExile servers, then reload the account list before changing accounts.</div>
+                    <div class="alert warn">@L.Text("Stop the game and all LocalExile servers, then reload the account list before changing accounts.")</div>
                 }
                 <div class="row">
                     <div style="flex:1; min-width:180px">
-                        <label>New account name (rename)</label>
+                        <label>@L.Text("New account name (rename)")</label>
                         <input type="text" maxlength="32" value="@_rename" @onchange="SetRename" disabled="@(!CanModify)" style="width:100%" />
                         <button class="secondary" style="margin-top:8px" disabled="@(!CanModify)" @onclick="() => RequestRename(account)">@L.Text("Rename…")</button>
                     </div>
                     <div style="flex:1; min-width:180px">
-                        <label>New password</label>
+                        <label>@L.Text("New password")</label>
                         <input type="password" maxlength="1024" value="@_newPassword" @onchange="SetNewPassword" disabled="@(!CanModify)" style="width:100%" />
-                        <label>Repeat password</label>
+                        <label>@L.Text("Repeat password")</label>
                         <input type="password" maxlength="1024" value="@_repeatPassword" @onchange="SetRepeatPassword" disabled="@(!CanModify)" style="width:100%" />
                         <button class="secondary" style="margin-top:8px" disabled="@(!CanModify)" @onclick="() => RequestPassword(account)">@L.Text("Set password…")</button>
                     </div>
                 </div>
                 <div style="margin-top:16px">
-                    <label>Type the exact account name to delete it</label>
+                    <label>@L.Text("Type the exact account name to delete it")</label>
                     <input type="text" maxlength="32" value="@_deleteConfirm" @onchange="SetDeleteConfirm" disabled="@(!CanModify)" />
                     <button class="danger" style="margin-top:8px; margin-left:8px" disabled="@(!CanModify)" @onclick="() => RequestDelete(account)">@L.Text("Delete…")</button>
                 </div>
@@ -125,23 +125,23 @@
         }
         else
         {
-            <div class="card"><p class="muted">Choose an account.</p></div>
+            <div class="card"><p class="muted">@L.Text("Choose an account.")</p></div>
         }
 
         <div class="card">
-            <h2>Create account</h2>
-            <p class="muted">Register a new local account. Log in with this name in the client's Email field. At least 4 characters in the password.</p>
+            <h2>@L.Text("Create account")</h2>
+            <p class="muted">@L.Text("Register a new local account. Log in with this name in the client's Email field. At least 4 characters in the password.")</p>
             <div class="row">
                 <div>
-                    <label>Account name</label>
+                    <label>@L.Text("Account name")</label>
                     <input type="text" maxlength="32" value="@_createName" @onchange="SetCreateName" disabled="@(!CanRegister)" />
                 </div>
                 <div>
-                    <label>Password</label>
+                    <label>@L.Text("Password")</label>
                     <input type="password" maxlength="1024" value="@_createPassword" @onchange="SetCreatePassword" disabled="@(!CanRegister)" />
                 </div>
                 <div>
-                    <label>Repeat password</label>
+                    <label>@L.Text("Repeat password")</label>
                     <input type="password" maxlength="1024" value="@_createRepeat" @onchange="SetCreateRepeat" disabled="@(!CanRegister)" />
                 </div>
                 <div style="align-self:flex-end">
@@ -159,7 +159,7 @@
         <p style="margin:6px 0 10px">@pending.Message</p>
         <div class="row">
             <button class="danger" @onclick="ConfirmPending" disabled="@Runtime.IsBusy">@pending.ActionLabel</button>
-            <button class="secondary" @onclick="() => _pending = null">Cancel</button>
+            <button class="secondary" @onclick="() => _pending = null">@L.Text("Cancel")</button>
         </div>
     </div>
 }
@@ -239,38 +239,38 @@
     async Task RequestRename(PlayerAccount account)
     {
         string name = _rename.Trim();
-        if (!AccountTools.ValidName(name)) { Fail("Enter a valid account name: 3-32 letters, digits, underscores or hyphens."); return; }
+        if (!AccountTools.ValidName(name)) { Fail(L.Text("Enter a valid account name: 3-32 letters, digits, underscores or hyphens.")); return; }
         var request = new AccountDataRequest("Rename", account.Id, account.Revision, name, ExpectedDatabase: SaveDatabase ?? "");
-        await CreatePending("account:Rename", name, null, request, "Rename account?",
-            $"Account \"{account.Name}\" will be renamed to \"{name}\". Characters and stashes are kept. A save backup is made first.", "Rename");
+        await CreatePending("account:Rename", name, null, request, L.Text("Rename account?"),
+            L.Text("Account \"{0}\" will be renamed to \"{1}\". Characters and stashes are kept. A save backup is made first.", account.Name, name), L.Text("Rename"));
     }
 
     async Task RequestPassword(PlayerAccount account)
     {
-        if (_newPassword.Length < 4) { Fail("The password must have at least 4 characters."); return; }
-        if (_newPassword != _repeatPassword) { Fail("The passwords do not match."); return; }
+        if (_newPassword.Length < 4) { Fail(L.Text("The password must have at least 4 characters.")); return; }
+        if (_newPassword != _repeatPassword) { Fail(L.Text("The passwords do not match.")); return; }
         var request = new AccountDataRequest("Password", account.Id, account.Revision, "", _newPassword, ExpectedDatabase: SaveDatabase ?? "");
-        await CreatePending("account:Password", account.Name, null, request, "Set account password?",
-            $"The login password of account \"{account.Name}\" will be changed. Saved client credentials will need to be entered again.", "Set password");
+        await CreatePending("account:Password", account.Name, null, request, L.Text("Set account password?"),
+            L.Text("The login password of account \"{0}\" will be changed. Saved client credentials will need to be entered again.", account.Name), L.Text("Set password"));
     }
 
     async Task RequestDelete(PlayerAccount account)
     {
-        if (_deleteConfirm != account.Name) { Fail("Type the exact account name to delete it. Nothing has been deleted."); return; }
+        if (_deleteConfirm != account.Name) { Fail(L.Text("Type the exact account name to delete it. Nothing has been deleted.")); return; }
         var request = new AccountDataRequest("Delete", account.Id, account.Revision, account.Name, ExpectedDatabase: SaveDatabase ?? "");
-        await CreatePending("account:Delete", account.Name, null, request, "Delete account?",
-            $"Account \"{account.Name}\", all its characters and progress will be deleted. Other accounts are unchanged. This cannot be undone.", "Delete account");
+        await CreatePending("account:Delete", account.Name, null, request, L.Text("Delete account?"),
+            L.Text("Account \"{0}\", all its characters and progress will be deleted. Other accounts are unchanged. This cannot be undone.", account.Name), L.Text("Delete account"));
     }
 
     async Task RequestCreate()
     {
         string name = _createName.Trim();
-        if (!AccountTools.ValidName(name)) { Fail("Enter a valid account name: 3-32 letters, digits, underscores or hyphens."); return; }
-        if (_createPassword.Length < 4) { Fail("The password must have at least 4 characters."); return; }
-        if (_createPassword != _createRepeat) { Fail("The passwords do not match."); return; }
+        if (!AccountTools.ValidName(name)) { Fail(L.Text("Enter a valid account name: 3-32 letters, digits, underscores or hyphens.")); return; }
+        if (_createPassword.Length < 4) { Fail(L.Text("The password must have at least 4 characters.")); return; }
+        if (_createPassword != _createRepeat) { Fail(L.Text("The passwords do not match.")); return; }
         var request = new AccountRequest(name, _createPassword, SaveDatabase ?? "");
-        await CreatePending("account:Create", name, request, null, "Create account?",
-            $"Account \"{name}\" will be created and the save database is backed up first if it exists.", "Create account");
+        await CreatePending("account:Create", name, request, null, L.Text("Create account?"),
+            L.Text("Account \"{0}\" will be created and the save database is backed up first if it exists.", name), L.Text("Create account"));
     }
 
     async Task CreatePending(string action, string target, AccountRequest? register, AccountDataRequest? manage,
@@ -289,7 +289,7 @@
         string user = (await Auth.GetAuthenticationStateAsync()).User.Identity?.Name ?? "";
         if (!Runtime.Confirmations.Consume(pending.Token, pending.ActionName, pending.Target, user))
         {
-            Fail("The confirmation expired or belongs to another session. Request it again.");
+            Fail(L.Text("The confirmation expired or belongs to another session. Request it again."));
             _pending = null;
             return;
         }
@@ -303,7 +303,7 @@
             await Load(clearMessage: false);
         }
         _messageOk = result?.Ok == true;
-        _message = result is null ? "The action could not be prepared." : result.Ok ? "Account change saved." : result.Message;
+        _message = result is null ? L.Text("The action could not be prepared.") : result.Ok ? L.Text("Account change saved.") : result.Message;
     }
 
     void Fail(string text)

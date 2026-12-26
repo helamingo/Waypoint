@@ -6,16 +6,16 @@
 @inject AuthenticationStateProvider Auth
 @implements IDisposable
 
-<PageTitle>Waypoint Web - Mods</PageTitle>
+<PageTitle>Waypoint Web - @L.Text("Mods")</PageTitle>
 
 <div class="row between">
     <div>
-        <h1>Mods</h1>
-        <p class="subtitle">Installed mods, their live state and shared settings</p>
+        <h1>@L.Text("Mods")</h1>
+        <p class="subtitle">@L.Text("Installed mods, their live state and shared settings")</p>
     </div>
     <div class="row">
-        <button class="secondary" @onclick="Reload" disabled="@Runtime.IsBusy">Refresh</button>
-        <button class="secondary" @onclick="BuildAll" disabled="@(Runtime.IsBusy || _entries.Length == 0)">Build all source mods</button>
+        <button class="secondary" @onclick="Reload" disabled="@Runtime.IsBusy">@L.Text("Refresh")</button>
+        <button class="secondary" @onclick="BuildAll" disabled="@(Runtime.IsBusy || _entries.Length == 0)">@L.Text("Build all source mods")</button>
     </div>
 </div>
 
@@ -25,23 +25,23 @@
 }
 @if (Runtime.IsBusy)
 {
-    <div class="alert warn">Running: @Runtime.BusyWith</div>
+    <div class="alert warn">@L.Text("Running: {0}", Runtime.BusyWith)</div>
 }
 
 @if (_modEnvironment is { Supported: false })
 {
-    <div class="card"><p class="muted">This LocalExile version has no supported mod host or no mod folder yet.</p></div>
+    <div class="card"><p class="muted">@L.Text("This LocalExile version has no supported mod host or no mod folder yet.")</p></div>
 }
 else
 {
     <div class="two-col">
         <div class="card" style="padding:10px; max-height:72vh; overflow:auto">
             <div class="list-row" style="border-bottom:1px solid var(--border); margin-bottom:6px; padding-bottom:8px">
-                <strong>Installed mods (@_entries.Length)</strong>
+                <strong>@L.Text("Installed mods ({0})", _entries.Length)</strong>
             </div>
             @if (_entries.Length == 0)
             {
-                <p class="muted" style="padding:10px">No mods are installed in this checkout.</p>
+                <p class="muted" style="padding:10px">@L.Text("No mods are installed in this checkout.")</p>
             }
             @foreach (var entry in _entries)
             {
@@ -49,7 +49,7 @@ else
                     <button class="link" @onclick="() => Select(entry)">
                         @entry.DisplayTitle
                         <div class="muted" style="font-weight:400; font-size:12px">
-                            @entry.Version · @(entry.Enabled ? "enabled" : "disabled") · @entry.Status
+                            @entry.Version · @(entry.Enabled ? L.Text("enabled") : L.Text("disabled")) · @entry.Status
                         </div>
                     </button>
                 </div>
@@ -64,59 +64,59 @@ else
                             <h2>@mod.DisplayTitle</h2>
                             <p class="muted" style="margin-top:0">@mod.Id · @mod.Version · @mod.Kind</p>
                         </div>
-                        <span class="badge @(mod.Enabled ? "good" : "")">@(mod.Enabled ? "enabled" : "disabled")</span>
+                        <span class="badge @(mod.Enabled ? "good" : "")">@(mod.Enabled ? L.Text("enabled") : L.Text("disabled"))</span>
                     </div>
                     @if (!string.IsNullOrWhiteSpace(mod.DisplayDescription))
                     {
                         <p>@mod.DisplayDescription</p>
                     }
                     <dl class="kv">
-                        <dt>Live state</dt><dd>@mod.Status</dd>
-                        <dt>Detail</dt><dd>@mod.DisplayDetail</dd>
-                        <dt>Folder</dt><dd class="mono">@mod.Folder</dd>
-                        <dt>Project</dt><dd class="mono">@(mod.Project.Length > 0 ? mod.Project : "—")</dd>
-                        <dt>Depends on</dt><dd>@(mod.Depends.Length > 0 ? string.Join(", ", mod.Depends) : "—")</dd>
+                        <dt>@L.Text("Live state")</dt><dd>@mod.Status</dd>
+                        <dt>@L.Text("Detail")</dt><dd>@mod.DisplayDetail</dd>
+                        <dt>@L.Text("Folder")</dt><dd class="mono">@mod.Folder</dd>
+                        <dt>@L.Text("Project")</dt><dd class="mono">@(mod.Project.Length > 0 ? mod.Project : L.Text("—"))</dd>
+                        <dt>@L.Text("Depends on")</dt><dd>@(mod.Depends.Length > 0 ? string.Join(", ", mod.Depends) : L.Text("—"))</dd>
                     </dl>
                     <div class="row" style="margin-top:14px">
                         <button class="@(mod.Enabled ? "secondary" : "")" @onclick="ToggleMod" disabled="@Runtime.IsBusy">
-                            @(mod.Enabled ? "Disable" : "Enable")
+                            @(mod.Enabled ? L.Text("Disable") : L.Text("Enable"))
                         </button>
                         @if (mod.Project.Length > 0)
                         {
-                            <button class="secondary" @onclick="BuildMod" disabled="@Runtime.IsBusy">Build</button>
+                            <button class="secondary" @onclick="BuildMod" disabled="@Runtime.IsBusy">@L.Text("Build")</button>
                         }
-                        <button class="secondary" @onclick="ReloadMod" disabled="@(Runtime.IsBusy || !CanReload)">Reload in game</button>
+                        <button class="secondary" @onclick="ReloadMod" disabled="@(Runtime.IsBusy || !CanReload)">@L.Text("Reload in game")</button>
                     </div>
                     @if (!CanReload && mod.Project.Length == 0)
                     {
-                        <p class="muted" style="margin-top:8px">Reload in game needs a running Gateway and the game client in game.</p>
+                        <p class="muted" style="margin-top:8px">@L.Text("Reload in game needs a running Gateway and the game client in game.")</p>
                     }
                 </div>
 
                 <div class="card">
-                    <h2>Mod settings</h2>
+                    <h2>@L.Text("Mod settings")</h2>
                     @if (_formError is not null)
                     {
                         <div class="alert warn">@_formError</div>
                     }
                     @if (_form is not null)
                     {
-                        <p class="muted">Saved to <span class="mono">data/mods/@(mod.Id).json</span>. The Gateway applies each setting when its declaration says.</p>
+                        <p class="muted">@L.Text("Saved to {0}. The Gateway applies each setting when its declaration says.", $"data/mods/{mod.Id}.json")</p>
                         <SettingsForm @ref="_settingsRef" Form="_form" />
                         <div class="row" style="margin-top:14px">
-                            <button @onclick="SaveSettings" disabled="@Runtime.IsBusy">Save settings</button>
-                            <button class="secondary" @onclick="ResetSettings" disabled="@Runtime.IsBusy">Reset to defaults</button>
+                            <button @onclick="SaveSettings" disabled="@Runtime.IsBusy">@L.Text("Save settings")</button>
+                            <button class="secondary" @onclick="ResetSettings" disabled="@Runtime.IsBusy">@L.Text("Reset to defaults")</button>
                         </div>
                     }
                     else if (_formError is null)
                     {
-                        <p class="muted">This mod exposes no settings declaration to edit here.</p>
+                        <p class="muted">@L.Text("This mod exposes no settings declaration to edit here.")</p>
                     }
                 </div>
             }
             else
             {
-                <div class="card"><p class="muted">Choose a mod.</p></div>
+                <div class="card"><p class="muted">@L.Text("Choose a mod.")</p></div>
             }
         </div>
     </div>
@@ -200,49 +200,49 @@ else
     {
         if (_selected is null) return;
         var result = await Runtime.ToggleModAsync(_selected.Id, !_selected.Enabled, actor: await User());
-        ApplyOperation(result, _selected.Enabled ? "Mod disabled." : "Mod enabled.");
+        ApplyOperation(result, _selected.Enabled ? L.Text("Mod disabled.") : L.Text("Mod enabled."));
     }
 
     async Task BuildMod()
     {
         if (_selected is null) return;
         var result = await Runtime.BuildModAsync(_selected.Id, _selected.Project, actor: await User());
-        ApplyOperation(result, "Mod built.");
+        ApplyOperation(result, L.Text("Mod built."));
     }
 
     async Task BuildAll()
     {
         var result = await Runtime.BuildAllModsAsync(actor: await User());
-        ApplyOperation(result, "Source mods built.");
+        ApplyOperation(result, L.Text("Source mods built."));
     }
 
     async Task ReloadMod()
     {
         if (_selected is null) return;
         var result = await Runtime.ReloadModAsync(_selected.Id, actor: await User());
-        ApplyOperation(result, "Reload requested.");
+        ApplyOperation(result, L.Text("Reload requested."));
     }
 
     async Task SaveSettings()
     {
         if (_selected is null || _form is null || _settingsRef is null) return;
-        if (!_settingsRef.TryBuildValues(false, out var values, out string? error)) { _messageOk = false; _message = error ?? "Invalid settings."; return; }
+        if (!_settingsRef.TryBuildValues(false, out var values, out string? error)) { _messageOk = false; _message = error ?? L.Text("Invalid settings."); return; }
         var result = await Runtime.SaveModSettingsAsync(_selected.Id, values, _form.UserHash, actor: await User());
-        ApplyOperation(result, "Mod settings saved.");
+        ApplyOperation(result, L.Text("Mod settings saved."));
     }
 
     async Task ResetSettings()
     {
         if (_selected is null || _form is null || _settingsRef is null) return;
-        if (!_settingsRef.TryBuildValues(true, out var values, out string? error)) { _messageOk = false; _message = error ?? "Invalid settings."; return; }
+        if (!_settingsRef.TryBuildValues(true, out var values, out string? error)) { _messageOk = false; _message = error ?? L.Text("Invalid settings."); return; }
         var result = await Runtime.SaveModSettingsAsync(_selected.Id, values, _form.UserHash, actor: await User());
-        ApplyOperation(result, "Mod settings reset to defaults.");
+        ApplyOperation(result, L.Text("Mod settings reset to defaults."));
     }
 
     void ApplyOperation(WebOperationResult? result, string okText)
     {
         _messageOk = result?.Ok == true;
-        _message = result is null ? "Another operation is already running." : result.Ok ? okText : result.Message;
+        _message = result is null ? L.Text("Another operation is already running.") : result.Ok ? okText : result.Message;
         if (result?.Ok == true)
         {
             string? id = _selected?.Id;

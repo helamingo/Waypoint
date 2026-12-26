@@ -5,15 +5,15 @@
 @inject AuthenticationStateProvider Auth
 @implements IDisposable
 
-<PageTitle>Waypoint Web - Tools &amp; dependencies</PageTitle>
+<PageTitle>Waypoint Web - @L.Text("Tools & dependencies")</PageTitle>
 
 <div class="row between">
     <div>
-        <h1>Tools &amp; dependencies</h1>
-        <p class="subtitle">Install PowerShell 7 and Node.js into the panel data folder on Linux; check Python and Git</p>
+        <h1>@L.Text("Tools & dependencies")</h1>
+        <p class="subtitle">@L.Text("Install PowerShell 7 and Node.js into the panel data folder on Linux; check Python and Git")</p>
     </div>
     <div class="row">
-        <button class="secondary" @onclick="() => ReloadAsync()" disabled="@Runtime.IsBusy">Refresh</button>
+        <button class="secondary" @onclick="() => ReloadAsync()" disabled="@Runtime.IsBusy">@L.Text("Refresh")</button>
     </div>
 </div>
 
@@ -25,10 +25,10 @@
 {
     <div class="alert warn">
         <div class="row between">
-            <strong>Running: @Runtime.BusyWith</strong>
+            <strong>@L.Text("Running: {0}", Runtime.BusyWith)</strong>
             @if (Runtime.CanCancel)
             {
-                <button class="danger" @onclick="Cancel">Stop</button>
+                <button class="danger" @onclick="Cancel">@L.Text("Stop")</button>
             }
         </div>
         @if (!string.IsNullOrWhiteSpace(Runtime.BusyDetail))
@@ -48,36 +48,31 @@
 
 @if (_status is not { } status)
 {
-    <div class="card"><p class="muted">Checking tools…</p></div>
+    <div class="card"><p class="muted">@L.Text("Checking tools…")</p></div>
 }
 else
 {
     <div class="card">
         <div class="row between">
-            <h2>Dependencies</h2>
+            <h2>@L.Text("Dependencies")</h2>
             @if (status.CanInstall && status.Tools.Any(t => t.CanInstall))
             {
-                <button @onclick="InstallMissing" disabled="@Runtime.IsBusy">Install all missing tools</button>
+                <button @onclick="InstallMissing" disabled="@Runtime.IsBusy">@L.Text("Install all missing tools")</button>
             }
         </div>
-        <p class="muted">On 64-bit Linux the panel can install <strong>PowerShell 7</strong> and <strong>Node.js</strong> itself from
-            their official releases, with the published SHA-256 checked before extraction. They go into
-            <span class="mono">@status.ToolsDirectory</span> (panel data folder, no root needed) and the panel immediately uses them and
-            adds them again at startup. Python and Git are part of the system; install them with the package manager shown below if
-            missing. On Windows PowerShell is built in and the other tools use their normal installers.</p>
+        <p class="muted">@L.Text("On 64-bit Linux the panel can install PowerShell 7 and Node.js itself from their official releases, with the published SHA-256 checked before extraction. They go into {0} (panel data folder, no root needed) and the panel immediately uses them and adds them again at startup. Python and Git are part of the system; install them with the package manager shown below if missing. On Windows PowerShell is built in and the other tools use their normal installers.", status.ToolsDirectory)</p>
         @if (!status.CanInstall)
         {
-            <div class="alert warn">Automatic installation from this page is available on 64-bit Linux servers only. On Windows install
-                Node.js, Python and Git with their normal installers; PowerShell is built in.</div>
+            <div class="alert warn">@L.Text("Automatic installation from this page is available on 64-bit Linux servers only. On Windows install Node.js, Python and Git with their normal installers; PowerShell is built in.")</div>
         }
         <table>
-            <thead><tr><th>Tool</th><th>Status</th><th>Path / version</th><th>What it is for</th><th></th></tr></thead>
+            <thead><tr><th>@L.Text("Tool")</th><th>@L.Text("Status")</th><th>@L.Text("Path / version")</th><th>@L.Text("What it is for")</th><th></th></tr></thead>
             <tbody>
                 @foreach (var tool in status.Tools)
                 {
                     <tr>
                         <td><strong>@tool.Name</strong></td>
-                        <td><span class="badge @(tool.Ready ? "good" : "warn")">@(tool.Ready ? "ready" : "missing")</span></td>
+                        <td><span class="badge @(tool.Ready ? "good" : "warn")">@(tool.Ready ? L.Text("ready") : L.Text("missing"))</span></td>
                         <td>
                             @if (tool.Ready)
                             {
@@ -89,29 +84,27 @@ else
                             }
                             else
                             {
-                                <span class="muted">not found</span>
+                                <span class="muted">@L.Text("not found")</span>
                             }
                         </td>
                         <td>@tool.Hint</td>
                         <td>
                             @if (tool.CanInstall)
                             {
-                                <button @onclick="() => InstallOne(tool.Id)" disabled="@Runtime.IsBusy">Install @tool.Name</button>
+                                <button @onclick="() => InstallOne(tool.Id)" disabled="@Runtime.IsBusy">@L.Text("Install {0}", tool.Name)</button>
                             }
                         </td>
                     </tr>
                 }
             </tbody>
         </table>
-        <p class="muted" style="margin-bottom:0">After installing PowerShell, the Overview snapshot, Accounts, Backups, Modules,
-            Leagues and Mods work without restarting the panel. A panel restart is safe; servers keep running and the installed tools
-            are picked up again from <span class="mono">@status.ToolsDirectory</span>.</p>
+        <p class="muted" style="margin-bottom:0">@L.Text("After installing PowerShell, the Overview snapshot, Accounts, Backups, Modules, Leagues and Mods work without restarting the panel. A panel restart is safe; servers keep running and the installed tools are picked up again from {0}.", status.ToolsDirectory)</p>
     </div>
 
     @if (Runtime.OperationOutput.Length > 0)
     {
         <div class="card">
-            <h2>Recent output</h2>
+            <h2>@L.Text("Recent output")</h2>
             <pre class="output">@Runtime.OperationOutput</pre>
         </div>
     }
@@ -140,7 +133,7 @@ else
         try { _status = await Runtime.ToolsStatusAsync(); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
-            Fail($"Could not check the tools: {e.Message}");
+            Fail(L.Text("Could not check the tools: {0}", e.Message));
         }
     }
 
@@ -149,7 +142,7 @@ else
         _message = null;
         var result = await Runtime.InstallToolAsync(id, actor: await UserName());
         _messageOk = result?.Ok == true;
-        _message = result?.Message ?? "Another operation is already running.";
+        _message = result?.Message ?? L.Text("Another operation is already running.");
         await ReloadAsync(clearMessage: false);
     }
 
@@ -172,7 +165,7 @@ else
             else
             {
                 allOk = false;
-                messages.Add(result?.Message ?? "Another operation is already running.");
+                messages.Add(result?.Message ?? L.Text("Another operation is already running."));
                 break;
             }
         }

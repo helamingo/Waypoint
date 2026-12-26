@@ -6,14 +6,14 @@
 @inject AuthenticationStateProvider Auth
 @implements IDisposable
 
-<PageTitle>Waypoint Web - Modules</PageTitle>
+<PageTitle>Waypoint Web - @L.Text("Modules")</PageTitle>
 
 <div class="row between">
     <div>
-        <h1>Modules</h1>
-        <p class="subtitle">Shared gameplay modules of this LocalExile checkout</p>
+        <h1>@L.Text("Modules")</h1>
+        <p class="subtitle">@L.Text("Shared gameplay modules of this LocalExile checkout")</p>
     </div>
-    <button class="secondary" @onclick="Reload" disabled="@Runtime.IsBusy">Refresh</button>
+    <button class="secondary" @onclick="Reload" disabled="@Runtime.IsBusy">@L.Text("Refresh")</button>
 </div>
 
 @if (!string.IsNullOrEmpty(_message))
@@ -23,14 +23,14 @@
 
 @if (_catalog is null)
 {
-    <div class="card"><p class="muted">No module catalog yet. Refresh the checkout.</p></div>
+    <div class="card"><p class="muted">@L.Text("No module catalog yet. Refresh the checkout.")</p></div>
 }
 else
 {
     <div class="two-col">
         <div class="card" style="padding:10px; max-height:72vh; overflow:auto">
             <div class="list-row" style="border-bottom:1px solid var(--border); margin-bottom:6px; padding-bottom:8px">
-                <strong>Modules (@ModuleList.Count())</strong>
+                <strong>@L.Text("Modules ({0})", ModuleList.Count())</strong>
             </div>
             @foreach (var item in ModuleList)
             {
@@ -52,36 +52,36 @@ else
                         <p class="muted">@module.DisplayDescription</p>
                     }
                     <dl class="kv">
-                        <dt>Id</dt><dd>@module.Id</dd>
-                        <dt>Path</dt><dd class="mono">@module.Path</dd>
-                        <dt>Depends on</dt><dd>@(module.Depends.Length > 0 ? string.Join(", ", module.Depends) : "—")</dd>
+                        <dt>@L.Text("Id")</dt><dd>@module.Id</dd>
+                        <dt>@L.Text("Path")</dt><dd class="mono">@module.Path</dd>
+                        <dt>@L.Text("Depends on")</dt><dd>@(module.Depends.Length > 0 ? string.Join(", ", module.Depends) : L.Text("—"))</dd>
                     </dl>
                 </div>
 
                 <div class="card">
-                    <h2>Shared settings</h2>
+                    <h2>@L.Text("Shared settings")</h2>
                     @if (_formError is not null)
                     {
                         <div class="alert warn">@_formError</div>
                     }
                     @if (_form is not null)
                     {
-                        <p class="muted">Changes affect every league using this module. Each setting shows when it takes effect.</p>
+                        <p class="muted">@L.Text("Changes affect every league using this module. Each setting shows when it takes effect.")</p>
                         <SettingsForm @ref="_settingsRef" Form="_form" />
                         <div class="row" style="margin-top:14px">
-                            <button @onclick="SaveSettings" disabled="@Runtime.IsBusy">Save settings</button>
-                            <button class="secondary" @onclick="ResetSettings" disabled="@Runtime.IsBusy">Reset to defaults</button>
+                            <button @onclick="SaveSettings" disabled="@Runtime.IsBusy">@L.Text("Save settings")</button>
+                            <button class="secondary" @onclick="ResetSettings" disabled="@Runtime.IsBusy">@L.Text("Reset to defaults")</button>
                         </div>
                     }
                     else if (_formError is null)
                     {
-                        <p class="muted">This module has no settings declaration to edit here.</p>
+                        <p class="muted">@L.Text("This module has no settings declaration to edit here.")</p>
                     }
                 </div>
             }
             else
             {
-                <div class="card"><p class="muted">Choose a module.</p></div>
+                <div class="card"><p class="muted">@L.Text("Choose a module.")</p></div>
             }
         </div>
     </div>
@@ -146,7 +146,7 @@ else
         if (!File.Exists(_selected.SettingsFile)) return;
         if (!environment.CanEditSettings)
         {
-            _formError = "This LocalExile version does not expose the shared module settings contract.";
+            _formError = L.Text("This LocalExile version does not expose the shared module settings contract.");
             return;
         }
         try
@@ -162,23 +162,23 @@ else
     async Task SaveSettings()
     {
         if (_selected is null || _form is null || _settingsRef is null) return;
-        if (!_settingsRef.TryBuildValues(false, out var values, out string? error)) { _messageOk = false; _message = error ?? "Invalid settings."; return; }
+        if (!_settingsRef.TryBuildValues(false, out var values, out string? error)) { _messageOk = false; _message = error ?? L.Text("Invalid settings."); return; }
         var result = await Runtime.SaveContentSettingsAsync(_selected.Id, "modules", values, _form.UserHash, actor: await User());
-        ApplySave(result, "Module settings saved.");
+        ApplySave(result, L.Text("Module settings saved."));
     }
 
     async Task ResetSettings()
     {
         if (_selected is null || _form is null || _settingsRef is null) return;
-        if (!_settingsRef.TryBuildValues(true, out var values, out string? error)) { _messageOk = false; _message = error ?? "Invalid settings."; return; }
+        if (!_settingsRef.TryBuildValues(true, out var values, out string? error)) { _messageOk = false; _message = error ?? L.Text("Invalid settings."); return; }
         var result = await Runtime.SaveContentSettingsAsync(_selected.Id, "modules", values, _form.UserHash, actor: await User());
-        ApplySave(result, "Module settings reset to defaults.");
+        ApplySave(result, L.Text("Module settings reset to defaults."));
     }
 
     void ApplySave(WebOperationResult? result, string okText)
     {
         _messageOk = result?.Ok == true;
-        _message = result is null ? "Another operation is already running." : result.Ok ? okText : result.Message;
+        _message = result is null ? L.Text("Another operation is already running.") : result.Ok ? okText : result.Message;
         if (result?.Ok == true)
         {
             string? id = _selected?.Id;

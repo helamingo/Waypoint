@@ -5,35 +5,35 @@
 @inject AuthenticationStateProvider Auth
 @implements IDisposable
 
-<PageTitle>Waypoint Web - Overview</PageTitle>
+<PageTitle>Waypoint Web - @L.Text("Server overview")</PageTitle>
 
 <div class="row between">
     <div>
-        <h1>Server overview</h1>
+        <h1>@L.Text("Server overview")</h1>
         <p class="subtitle">@Runtime.RepoPath</p>
     </div>
     <div class="row">
-        <button class="secondary" @onclick="Refresh" disabled="@Runtime.IsBusy">Refresh</button>
-        <button @onclick="StartServers" disabled="@(Runtime.IsBusy || !Runtime.HasLocalExile)">Start / restart servers</button>
-        <button class="danger" @onclick="RequestStopAll" disabled="@(Runtime.IsBusy || !Runtime.HasLocalExile)">Stop all</button>
+        <button class="secondary" @onclick="Refresh" disabled="@Runtime.IsBusy">@L.Text("Refresh")</button>
+        <button @onclick="StartServers" disabled="@(Runtime.IsBusy || !Runtime.HasLocalExile)">@L.Text("Start / restart servers")</button>
+        <button class="danger" @onclick="RequestStopAll" disabled="@(Runtime.IsBusy || !Runtime.HasLocalExile)">@L.Text("Stop all")</button>
     </div>
 </div>
 
 @if (_stopToken is not null)
 {
     <div class="alert warn">
-        <strong>Stop all?</strong>
-        <p style="margin:6px 0 10px">This stops the game client, servers and the dev host (live.ps1 -Stop / LocalExile stop). Running characters may not be saved cleanly.</p>
+        <strong>@L.Text("Stop all?")</strong>
+        <p style="margin:6px 0 10px">@L.Text("This stops the game client, servers and the dev host (live.ps1 -Stop / LocalExile stop). Running characters may not be saved cleanly.")</p>
         <div class="row">
-            <button class="danger" @onclick="ConfirmStopAll" disabled="@Runtime.IsBusy">Stop all</button>
-            <button class="secondary" @onclick="() => _stopToken = null">Cancel</button>
+            <button class="danger" @onclick="ConfirmStopAll" disabled="@Runtime.IsBusy">@L.Text("Stop all")</button>
+            <button class="secondary" @onclick="() => _stopToken = null">@L.Text("Cancel")</button>
         </div>
     </div>
 }
 
 @if (Runtime.IsBusy)
 {
-    <div class="alert warn">Running: @Runtime.BusyWith</div>
+    <div class="alert warn">@L.Text("Running: {0}", Runtime.BusyWith)</div>
 }
 @if (!string.IsNullOrEmpty(Runtime.InspectError))
 {
@@ -41,7 +41,7 @@
         @Runtime.InspectError
         @if (Runtime.InspectError.Contains("PowerShell 7", StringComparison.Ordinal))
         {
-            <span> <a href="/tools">Open Tools &amp; dependencies</a></span>
+            <span> <a href="/tools">@L.Text("Open Tools & dependencies")</a></span>
         }
     </div>
 }
@@ -53,24 +53,24 @@
 @if (Runtime.Snapshot is { } snapshot)
 {
     <div class="card">
-        <h2>Checkout</h2>
+        <h2>@L.Text("Checkout")</h2>
         <dl class="kv">
-            <dt>Folder</dt><dd>@snapshot.Root</dd>
-            <dt>Source</dt><dd>@(snapshot.SourceLabel.Length > 0 ? snapshot.SourceLabel : snapshot.SourceBranch)</dd>
-            <dt>Commit</dt><dd>@Short(snapshot.SourceCommit)</dd>
-            <dt>Build</dt><dd>@Short(snapshot.BuildCommit)</dd>
-            <dt>Save database</dt><dd>@snapshot.SaveDatabase</dd>
-            <dt>Setup ready</dt><dd>@(snapshot.SetupReady ? "yes" : "no")</dd>
-            <dt>Servers ready</dt><dd>@(snapshot.ServersReady ? "yes" : "no")</dd>
+            <dt>@L.Text("Folder")</dt><dd>@snapshot.Root</dd>
+            <dt>@L.Text("Source")</dt><dd>@(snapshot.SourceLabel.Length > 0 ? snapshot.SourceLabel : snapshot.SourceBranch)</dd>
+            <dt>@L.Text("Commit")</dt><dd>@Short(snapshot.SourceCommit)</dd>
+            <dt>@L.Text("Build")</dt><dd>@Short(snapshot.BuildCommit)</dd>
+            <dt>@L.Text("Save database")</dt><dd>@snapshot.SaveDatabase</dd>
+            <dt>@L.Text("Setup ready")</dt><dd>@(snapshot.SetupReady ? L.Text("yes") : L.Text("no"))</dd>
+            <dt>@L.Text("Servers ready")</dt><dd>@(snapshot.ServersReady ? L.Text("yes") : L.Text("no"))</dd>
         </dl>
     </div>
 
     @if (snapshot.Services.Length > 0)
     {
         <div class="card">
-            <h2>Services</h2>
+            <h2>@L.Text("Services")</h2>
             <table>
-                <thead><tr><th>Service</th><th>Status</th><th>PID</th><th>Ports</th><th>Memory</th><th>Uptime</th></tr></thead>
+                <thead><tr><th>@L.Text("Service")</th><th>@L.Text("Status")</th><th>PID</th><th>@L.Text("Ports")</th><th>@L.Text("Memory")</th><th>@L.Text("Uptime")</th></tr></thead>
                 <tbody>
                     @foreach (var service in snapshot.Services)
                     {
@@ -91,7 +91,7 @@
     @if (snapshot.Conflicts.Length > 0)
     {
         <div class="card">
-            <h2>Conflicts</h2>
+            <h2>@L.Text("Conflicts")</h2>
             @foreach (var conflict in snapshot.Conflicts)
             {
                 <div class="alert warn">@conflict</div>
@@ -102,15 +102,15 @@
     @if (snapshot.Requirements.Length > 0)
     {
         <div class="card">
-            <h2>Setup checks</h2>
+            <h2>@L.Text("Setup checks")</h2>
             <table>
-                <thead><tr><th>Requirement</th><th>Status</th><th>Detail</th></tr></thead>
+                <thead><tr><th>@L.Text("Requirement")</th><th>@L.Text("Status")</th><th>@L.Text("Detail")</th></tr></thead>
                 <tbody>
                     @foreach (var requirement in snapshot.Requirements)
                     {
                         <tr>
                             <td><strong>@requirement.Name</strong></td>
-                            <td><span class="badge @(requirement.Ready ? "good" : "bad")">@(requirement.Ready ? "ready" : "missing")</span></td>
+                            <td><span class="badge @(requirement.Ready ? "good" : "bad")">@(requirement.Ready ? L.Text("ready") : L.Text("missing"))</span></td>
                             <td>@requirement.Detail</td>
                         </tr>
                     }
@@ -121,21 +121,21 @@
 }
 else if (Runtime.HasLocalExile)
 {
-    <div class="card"><p class="muted">@(Runtime.IsBusy ? "Inspecting the checkout…" : "No snapshot yet. Press Refresh.")</p></div>
+    <div class="card"><p class="muted">@(Runtime.IsBusy ? L.Text("Inspecting the checkout…") : L.Text("No snapshot yet. Press Refresh."))</p></div>
 }
 else
 {
     <div class="card">
-        <h2>LocalExile is not installed in this folder yet</h2>
-        <p>Open Install &amp; setup to download a LocalExile release, get the game client and prepare the servers.</p>
-        <a class="button" href="/install">Open Install &amp; setup</a>
+        <h2>@L.Text("LocalExile is not installed in this folder yet")</h2>
+        <p>@L.Text("Open Install & setup to download a LocalExile release, get the game client and prepare the servers.")</p>
+        <a class="button" href="/install">@L.Text("Open Install & setup")</a>
     </div>
 }
 
 @if (Runtime.OperationOutput.Length > 0)
 {
     <div class="card">
-        <h2>Recent output</h2>
+        <h2>@L.Text("Recent output")</h2>
         <pre class="output">@Runtime.OperationOutput</pre>
     </div>
 }
@@ -167,7 +167,7 @@ else
         else if (result is { Ok: true })
         {
             _messageOk = true;
-            _message = "Checkout refreshed.";
+            _message = L.Text("Checkout refreshed.");
         }
     }
 
@@ -175,9 +175,9 @@ else
     {
         _message = null;
         int? code = await Runtime.RunLiveAsync(WebLiveMode.StartServers, actor: await CurrentUser());
-        if (code is null) { _messageOk = false; _message = "Another operation is already running."; return; }
+        if (code is null) { _messageOk = false; _message = L.Text("Another operation is already running."); return; }
         _messageOk = code == 0;
-        _message = code == 0 ? "Servers started / restarted." : $"live.ps1 exited with code {code}.";
+        _message = code == 0 ? L.Text("Servers started / restarted.") : L.Text("live.ps1 exited with code {0}.", code);
     }
 
     async Task RequestStopAll()
@@ -195,14 +195,14 @@ else
         if (!Runtime.Confirmations.Consume(token, "server:StopAll", null, user))
         {
             _messageOk = false;
-            _message = "The confirmation expired or belongs to another session. Request it again.";
+            _message = L.Text("The confirmation expired or belongs to another session. Request it again.");
             return;
         }
         _message = null;
         int? code = await Runtime.RunLiveAsync(WebLiveMode.StopAll, actor: user);
-        if (code is null) { _messageOk = false; _message = "Another operation is already running."; return; }
+        if (code is null) { _messageOk = false; _message = L.Text("Another operation is already running."); return; }
         _messageOk = code == 0;
-        _message = code == 0 ? "Stop requested." : $"Stop exited with code {code}.";
+        _message = code == 0 ? L.Text("Stop requested.") : L.Text("Stop exited with code {0}.", code);
     }
 
     async Task<string?> CurrentUser() => (await Auth.GetAuthenticationStateAsync()).User.Identity?.Name;

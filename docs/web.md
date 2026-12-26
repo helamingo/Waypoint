@@ -278,9 +278,11 @@ The **Language** selector in the sidebar changes the panel language immediately 
 `<data>/web-settings.json`; server restarts keep it. Login, first-run setup, logout, upload and the sidebar/navigation use
 the same catalogs, and the selected language is applied before the first page renders.
 
-Translations currently cover the sidebar/navigation, theme/language controls, Login, first-run Setup, Logout,
-server-only Upload, and the previously garbled labels on Accounts/Leagues/Mods. Longer page prose is still English and
-should be moved through `L.Text` when translated.
+All web pages (Overview, Install & setup, Players & network, Tools & dependencies, Logs, Mods, Modules, Leagues, Backups,
+Accounts, Settings forms, error/confirmation blocks) and the standalone pages use `L.Text`, with Russian translations
+for the interface; a few raw diagnostic/error strings coming from the adapter or logs stay in their original language.
+For Simplified Chinese, new web-only texts added after the initial migration use the English source as a fallback until
+translated with `tools/update-translation.py`.
 
 To add or update a translation (from the repository root, Python 3):
 

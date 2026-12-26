@@ -6,15 +6,15 @@
 @inject AuthenticationStateProvider Auth
 @implements IDisposable
 
-<PageTitle>Waypoint Web - Install &amp; setup</PageTitle>
+<PageTitle>Waypoint Web - @L.Text("Install & setup")</PageTitle>
 
 <div class="row between">
     <div>
-        <h1>Install &amp; setup</h1>
-        <p class="subtitle">Install a LocalExile release, get the game client and prepare the servers</p>
+        <h1>@L.Text("Install & setup")</h1>
+        <p class="subtitle">@L.Text("Install a LocalExile release, get the game client and prepare the servers")</p>
     </div>
     <div class="row">
-        <button class="secondary" @onclick="RefreshAll" disabled="@Runtime.IsBusy">Refresh</button>
+        <button class="secondary" @onclick="RefreshAll" disabled="@Runtime.IsBusy">@L.Text("Refresh")</button>
     </div>
 </div>
 
@@ -27,10 +27,10 @@
 {
     <div class="alert warn">
         <div class="row between">
-            <strong>Running: @Runtime.BusyWith</strong>
+            <strong>@L.Text("Running: {0}", Runtime.BusyWith)</strong>
             @if (Runtime.CanCancel)
             {
-                <button class="danger" @onclick="Cancel">Stop</button>
+                <button class="danger" @onclick="Cancel">@L.Text("Stop")</button>
             }
         </div>
         @if (!string.IsNullOrWhiteSpace(Runtime.BusyDetail))
@@ -51,79 +51,78 @@
 @if (_status is { } status)
 {
     <div class="card">
-        <h2>Status</h2>
+        <h2>@L.Text("Status")</h2>
         <dl class="kv">
-            <dt>Folder</dt>
+            <dt>@L.Text("Folder")</dt>
             <dd class="mono">@status.RepoPath</dd>
             <dt>LocalExile</dt>
             <dd>
                 @if (status.IsCheckout)
                 {
-                    <span class="badge">source checkout</span>
+                    <span class="badge">@L.Text("source checkout")</span>
                 }
                 else if (status.IsRelease)
                 {
-                    <span class="badge good">release @(status.ReleaseVersion ?? "unknown version")</span>
+                    <span class="badge good">@L.Text("release {0}", status.ReleaseVersion ?? L.Text("unknown version"))</span>
                 }
                 else
                 {
-                    <span class="badge warn">not installed</span>
+                    <span class="badge warn">@L.Text("not installed")</span>
                 }
             </dd>
             @if (status.IsRelease)
             {
-                <dt>Release commit</dt>
-                <dd class="mono">@(status.ReleaseCommit ?? "—")</dd>
-                <dt>Setup</dt>
+                <dt>@L.Text("Release commit")</dt>
+                <dd class="mono">@(status.ReleaseCommit ?? L.Text("—"))</dd>
+                <dt>@L.Text("Setup")</dt>
                 <dd>
                     @if (status.ServerOnly.Enabled && status.ServerOnly.Ready)
                     {
-                        <span class="badge good">server-only mode (no game client)</span>
+                        <span class="badge good">@L.Text("server-only mode (no game client)")</span>
                     }
                     else if (status.IsSetUp)
                     {
-                        <span class="badge good">ready</span>
+                        <span class="badge good">@L.Text("ready")</span>
                     }
                     else
                     {
-                        <span class="badge warn">not prepared</span>
+                        <span class="badge warn">@L.Text("not prepared")</span>
                     }
                 </dd>
             }
-            <dt>Game client</dt>
-            <dd>@(status.ServerOnly.Enabled ? "not used (server-only mode)" : ClientSummary(status))</dd>
-            <dt>Supported client versions</dt>
-            <dd>@(status.SupportedBuilds.Length > 0 ? string.Join(", ", status.SupportedBuilds) : "unknown")</dd>
-            <dt>Free space</dt>
-            <dd>@(status.FreeBytes is { } free ? $"{free / 1e9:0.#} GB" : "unknown")</dd>
+            <dt>@L.Text("Game client")</dt>
+            <dd>@(status.ServerOnly.Enabled ? L.Text("not used (server-only mode)") : ClientSummary(status))</dd>
+            <dt>@L.Text("Supported client versions")</dt>
+            <dd>@(status.SupportedBuilds.Length > 0 ? string.Join(", ", status.SupportedBuilds) : L.Text("unknown"))</dd>
+            <dt>@L.Text("Free space")</dt>
+            <dd>@(status.FreeBytes is { } free ? $"{free / 1e9:0.#} GB" : L.Text("unknown"))</dd>
         </dl>
     </div>
 }
 else
 {
-    <div class="card"><p class="muted">Loading status…</p></div>
+    <div class="card"><p class="muted">@L.Text("Loading status…")</p></div>
 }
 
 @if (_status?.IsCheckout == true)
 {
     <div class="card">
-        <h2>Source checkout</h2>
-        <p>This folder is a LocalExile source checkout. Release installation and the release setup wizard apply only to an
-            empty folder or a release install; use Overview &amp; control, Mods, Modules, Leagues and the other pages for this checkout.</p>
+        <h2>@L.Text("Source checkout")</h2>
+        <p>@L.Text("This folder is a LocalExile source checkout. Release installation and the release setup wizard apply only to an empty folder or a release install; use Overview & control, Mods, Modules, Leagues and the other pages for this checkout.")</p>
     </div>
 }
 else
 {
     <div class="card">
         <div class="row between">
-            <h2>LocalExile release</h2>
+            <h2>@L.Text("LocalExile release")</h2>
             <button class="secondary" @onclick="LoadReleasesAsync" disabled="@(_loadingReleases || Runtime.IsBusy)">
-                @(_loadingReleases ? "Checking…" : "Check releases")
+                @(_loadingReleases ? L.Text("Checking…") : L.Text("Check releases"))
             </button>
         </div>
         @if (_loadingReleases)
         {
-            <p class="muted">Loading releases from GitHub…</p>
+            <p class="muted">@L.Text("Loading releases from GitHub…")</p>
         }
         @if (_releasesError is not null)
         {
@@ -135,46 +134,46 @@ else
             <div class="row between">
                 <div>
                     <strong>@latest.Release.Tag</strong>
-                    <span class="muted"> · published @FormatDate(latest.Release.Published)</span>
+                    <span class="muted"> · @L.Text("published {0}", FormatDate(latest.Release.Published))</span>
                 </div>
                 <div class="row">
                     @if (latest.Installed)
                     {
-                        <span class="badge good">installed</span>
+                        <span class="badge good">@L.Text("installed")</span>
                     }
                     else if (latest.Newer && _status?.IsCheckout != true)
                     {
                         @if (Runtime.IsRelease)
                         {
-                            <button @onclick="() => RequestUpdate(latest.Release)" disabled="@(Runtime.IsBusy || ServersRunning)">Update to @latest.Release.Version</button>
+                            <button @onclick="() => RequestUpdate(latest.Release)" disabled="@(Runtime.IsBusy || ServersRunning)">@L.Text("Update to {0}", latest.Release.Version)</button>
                         }
                         else
                         {
-                            <button @onclick="() => RunInstallAsync(latest.Release.Tag)" disabled="@(Runtime.IsBusy || ServersRunning)">Install LocalExile @latest.Release.Version</button>
+                            <button @onclick="() => RunInstallAsync(latest.Release.Tag)" disabled="@(Runtime.IsBusy || ServersRunning)">@L.Text("Install LocalExile {0}", latest.Release.Version)</button>
                         }
                     }
                     else if (!latest.Newer)
                     {
-                        <span class="badge">newer than the latest published</span>
+                        <span class="badge">@L.Text("newer than the latest published")</span>
                     }
                 </div>
             </div>
             @if (ServersRunning && !latest.Installed)
             {
-                <p class="muted" style="margin-top:6px">Stop the game and all servers on Overview &amp; control before installing or updating LocalExile.</p>
+                <p class="muted" style="margin-top:6px">@L.Text("Stop the game and all servers on Overview & control before installing or updating LocalExile.")</p>
             }
             <p class="muted" style="margin-bottom:0">
-                Download size: @(latest.Release.ZipBytes > 0 ? $"{latest.Release.ZipBytes / 1e6:0} MB" : "unknown")
+                @L.Text("Download size: {0}", latest.Release.ZipBytes > 0 ? $"{latest.Release.ZipBytes / 1e6:0} MB" : L.Text("unknown"))
                 @if (latest.Release.Page.Length > 0)
                 {
-                    <span> · <a href="@latest.Release.Page" target="_blank" rel="noopener noreferrer">Release page</a></span>
+                    <span> · <a href="@latest.Release.Page" target="_blank" rel="noopener noreferrer">@L.Text("Release page")</a></span>
                 }
             </p>
-            <div class="release-notes">@(string.IsNullOrWhiteSpace(latest.Release.Notes) ? "No release notes." : latest.Release.Notes)</div>
+            <div class="release-notes">@(string.IsNullOrWhiteSpace(latest.Release.Notes) ? L.Text("No release notes.") : latest.Release.Notes)</div>
             @if (_releases.Length > 1)
             {
                 <details style="margin-top:10px">
-                    <summary>Earlier releases (@(_releases.Length - 1))</summary>
+                    <summary>@L.Text("Earlier releases ({0})", _releases.Length - 1)</summary>
                     @foreach (var item in _releases.Skip(1))
                     {
                         <div class="release-item">
@@ -182,31 +181,29 @@ else
                             <span class="muted"> · @FormatDate(item.Release.Published)</span>
                             @if (item.Installed)
                             {
-                                <span class="badge good">installed</span>
+                                <span class="badge good">@L.Text("installed")</span>
                             }
-                            <div class="release-notes">@(string.IsNullOrWhiteSpace(item.Release.Notes) ? "No release notes." : item.Release.Notes)</div>
+                            <div class="release-notes">@(string.IsNullOrWhiteSpace(item.Release.Notes) ? L.Text("No release notes.") : item.Release.Notes)</div>
                         </div>
                     }
                 </details>
             }
-            <p class="muted" style="margin-bottom:0">Installing a release into an empty folder needs no confirmation. Updating an existing release
-                backs up saves first and needs a confirmation; an older release is never installed over a newer one.</p>
+            <p class="muted" style="margin-bottom:0">@L.Text("Installing a release into an empty folder needs no confirmation. Updating an existing release backs up saves first and needs a confirmation; an older release is never installed over a newer one.")</p>
         }
         else if (!_loadingReleases && _releasesError is null)
         {
-            <p class="muted">Press Check releases to read the published LocalExile releases from GitHub.</p>
+            <p class="muted">@L.Text("Press Check releases to read the published LocalExile releases from GitHub.")</p>
         }
     </div>
 
     @if (_updateToken is not null)
     {
         <div class="alert warn">
-            <strong>Update LocalExile to @_updateTag?</strong>
-            <p style="margin:6px 0 10px">Release files are replaced with the new version. Your saves are backed up first, and saves,
-                accounts, login keys and the game client are kept. The game and all servers must be stopped.</p>
+            <strong>@L.Text("Update LocalExile to {0}?", _updateTag)</strong>
+            <p style="margin:6px 0 10px">@L.Text("Release files are replaced with the new version. Your saves are backed up first, and saves, accounts, login keys and the game client are kept. The game and all servers must be stopped.")</p>
             <div class="row">
-                <button @onclick="ConfirmUpdate" disabled="@Runtime.IsBusy">Update LocalExile</button>
-                <button class="secondary" @onclick="CancelUpdate">Cancel</button>
+                <button @onclick="ConfirmUpdate" disabled="@Runtime.IsBusy">@L.Text("Update LocalExile")</button>
+                <button class="secondary" @onclick="CancelUpdate">@L.Text("Cancel")</button>
             </div>
         </div>
     }
@@ -217,62 +214,59 @@ else
     @if (!release.ServerOnly.Enabled)
     {
     <div class="card">
-        <h2>Game client</h2>
+        <h2>@L.Text("Game client")</h2>
         <dl class="kv">
-            <dt>Client in folder</dt>
+            <dt>@L.Text("Client in folder")</dt>
             <dd>@ClientSummary(release)</dd>
             @if (release.ClientDirectoryExists)
             {
-                <dt>Layout</dt>
+                <dt>@L.Text("Client layout")</dt>
                 <dd>@release.ClientLayout</dd>
             }
-            <dt>Steam download</dt>
-            <dd>@(release.SteamAvailable ? "available" : "not available (already present, not supported here, or another build is kept)")</dd>
+            <dt>@L.Text("Steam download")</dt>
+            <dd>@(release.SteamAvailable ? L.Text("available") : L.Text("not available (already present, not supported here, or another build is kept)"))</dd>
         </dl>
         @if (release.HasClient)
         {
             @if (release.ClientIsLink)
             {
-                <div class="alert warn">The client folder is a link to another folder. LocalExile changes files in that folder; a copy of its own is safer.</div>
+                <div class="alert warn">@L.Text("The client folder is a link to another folder. LocalExile changes files in that folder; a copy of its own is safer.")</div>
             }
             @if (release.ClientBuild is { Length: > 0 } installedClient && release.SupportedBuilds.Length > 0 && !release.SupportedBuilds.Contains(installedClient))
             {
-                <div class="alert warn">This LocalExile runs @string.Join(", ", release.SupportedBuilds), and the client in this folder is @installedClient. Setup or the game may refuse it.</div>
+                <div class="alert warn">@L.Text("This LocalExile runs {0}, and the client in this folder is {1}. Setup or the game may refuse it.", string.Join(", ", release.SupportedBuilds), installedClient)</div>
             }
-            <p class="muted">The folder already has a usable game client. Run Prepare LocalExile below to prepare it.</p>
+            <p class="muted">@L.Text("The folder already has a usable game client. Run Prepare LocalExile below to prepare it.")</p>
         }
         else
         {
             @if (release.ClientDirectoryExists)
             {
-                <div class="alert warn">The Client folder exists but does not hold a usable client. Remove or replace it on the server, then prepare again.</div>
+                <div class="alert warn">@L.Text("The Client folder exists but does not hold a usable client. Remove or replace it on the server, then prepare again.")</div>
             }
-            <p>LocalExile needs a Path of Exile @(release.SupportedBuilds.Length > 0 ? string.Join(" / ", release.SupportedBuilds) : "") client.
-                Setup copies the client folder you choose; your original folder is only read.</p>
+            <p>@L.Text("LocalExile needs a Path of Exile {0} client. Setup copies the client folder you choose; your original folder is only read.", release.SupportedBuilds.Length > 0 ? string.Join(" / ", release.SupportedBuilds) : "")</p>
 
-            <label for="client-folder">Client folder on this server</label>
+            <label for="client-folder">@L.Text("Client folder on this server")</label>
             <div class="row">
                 <input id="client-folder" type="text" style="flex:1; min-width:260px" @bind="_clientFolder"
                        placeholder="/home/user/path-of-exile or D:\Games\Path of Exile" disabled="@Runtime.IsBusy" />
                 <button class="secondary" @onclick="FindClients" disabled="@(_scanning || Runtime.IsBusy)">
-                    @(_scanning ? "Searching…" : "Search this server")
+                    @(_scanning ? L.Text("Searching…") : L.Text("Search this server"))
                 </button>
             </div>
-            <p class="muted" style="margin-top:6px">Copy your Path of Exile client folder to the server (for example with <span class="mono">scp</span> or
-                <span class="mono">rsync</span>), then point to it here, or download it from Steam below.</p>
+            <p class="muted" style="margin-top:6px">@L.Text("Copy your Path of Exile client folder to the server (for example with scp or rsync), then point to it here, or download it from Steam below.")</p>
 
             @if (_found is { } found)
             {
-                <h3 style="margin-top:14px">Clients found on this server (@found.Clients.Length)</h3>
+                <h3 style="margin-top:14px">@L.Text("Clients found on this server ({0})", found.Clients.Length)</h3>
                 @if (found.Clients.Length == 0)
                 {
-                    <p class="muted">No usable Path of Exile client was found. Checked: @(found.Searched.Length > 0 ? string.Join(", ", found.Searched) : "the usual folders")
-                        @(found.Limited ? " (search limit reached)" : "").</p>
+                    <p class="muted">@L.Text("No usable Path of Exile client was found. Checked: {0}{1}.", found.Searched.Length > 0 ? string.Join(", ", found.Searched) : L.Text("the usual folders"), found.Limited ? " " + L.Text("(search limit reached)") : "")</p>
                 }
                 else
                 {
                     <table>
-                        <thead><tr><th>Folder</th><th>Client</th><th>Size</th><th></th></tr></thead>
+                        <thead><tr><th>@L.Text("Folder")</th><th>@L.Text("Client")</th><th>@L.Text("Size")</th><th></th></tr></thead>
                         <tbody>
                             @foreach (var client in found.Clients)
                             {
@@ -280,7 +274,7 @@ else
                                     <td class="mono">@client.Folder</td>
                                     <td>@FoundSummary(client)</td>
                                     <td>@(client.Bytes > 0 ? $"{client.Bytes / 1e9:0.#} GB" : "—")</td>
-                                    <td>@if (client.Usable) { <button class="secondary" @onclick="() => UseClient(client)" disabled="@Runtime.IsBusy">Use</button> }</td>
+                                    <td>@if (client.Usable) { <button class="secondary" @onclick="() => UseClient(client)" disabled="@Runtime.IsBusy">@L.Text("Use")</button> }</td>
                                 </tr>
                             }
                         </tbody>
@@ -288,24 +282,20 @@ else
                 }
             }
 
-            <h3 style="margin-top:16px">Download from Steam</h3>
-            <p>Steam has the Path of Exile client this LocalExile runs. The download uses Steam's sign-in QR code (scan it with the
-                Steam mobile app); the panel never sees your Steam password. The Steam account must have Path of Exile in its library
-                (it is free). Files are written into this folder's <span class="mono">Client</span> directory; a stopped download keeps
-                what it fetched and continues from there.</p>
+            <h3 style="margin-top:16px">@L.Text("Download from Steam")</h3>
+            <p>@L.Text("Steam has the Path of Exile client this LocalExile runs. The download uses Steam's sign-in QR code (scan it with the Steam mobile app); the panel never sees your Steam password. The Steam account must have Path of Exile in its library (it is free). Files are written into this folder's Client directory; a stopped download keeps what it fetched and continues from there.")</p>
             @if (!release.SteamAvailable)
             {
-                <p class="muted">The Steam download is not available: it needs a release install with no client and no kept other client,
-                    on 64-bit Windows or Linux.</p>
+                <p class="muted">@L.Text("The Steam download is not available: it needs a release install with no client and no kept other client, on 64-bit Windows or Linux.")</p>
             }
             <button class="secondary" @onclick="DownloadSteam" disabled="@(Runtime.IsBusy || _scanning || !release.SteamAvailable)">
-                @(Runtime.IsBusy ? "Download running…" : "Download from Steam")
+                @(Runtime.IsBusy ? L.Text("Download running…") : L.Text("Download from Steam"))
             </button>
             @if (Runtime.SteamQr is { } qr && qr.Length > 0 && qr[0].Length > 0)
             {
                 <div>
                     <div class="qr-box">
-                        <svg viewBox="0 0 @(qr[0].Length + 8) @(qr.Length + 8)" role="img" aria-label="Steam sign-in QR code">
+                        <svg viewBox="0 0 @(qr[0].Length + 8) @(qr.Length + 8)" role="img" aria-label="@L.Text("Steam sign-in QR code")">
                             <rect x="0" y="0" width="@(qr[0].Length + 8)" height="@(qr.Length + 8)" fill="#ffffff" />
                             @for (int row = 0; row < qr.Length; row++)
                             {
@@ -319,23 +309,23 @@ else
                             }
                         </svg>
                     </div>
-                    <p><strong>Scan this code with the Steam mobile app and approve the sign-in.</strong> The code may refresh while waiting.</p>
+                    <p><strong>@L.Text("Scan this code with the Steam mobile app and approve the sign-in.")</strong> @L.Text("The code may refresh while waiting.")</p>
                 </div>
             }
             else if (Runtime.IsBusy && Runtime.CanCancel)
             {
-                <p class="muted">Waiting for the download or sign-in… The QR code appears here when Steam asks for sign-in.</p>
+                <p class="muted">@L.Text("Waiting for the download or sign-in… The QR code appears here when Steam asks for sign-in.")</p>
             }
             @if (!string.IsNullOrEmpty(release.SteamAccount))
             {
-                <p class="muted">DepotDownloader remembers this server's Steam sign-in. The panel stores only the Steam account name; the sign-in token stays in DepotDownloader's own storage.</p>
+                <p class="muted">@L.Text("DepotDownloader remembers this server's Steam sign-in. The panel stores only the Steam account name; the sign-in token stays in DepotDownloader's own storage.")</p>
             }
             @if (release.ClientDirectoryExists)
             {
                 <div class="row" style="margin-top:10px">
-                    <button class="secondary" @onclick="RequestRemoveClient" disabled="@(Runtime.IsBusy || ServersRunning)">Remove game client…</button>
+                    <button class="secondary" @onclick="RequestRemoveClient" disabled="@(Runtime.IsBusy || ServersRunning)">@L.Text("Remove game client…")</button>
                 </div>
-                <p class="muted" style="margin-bottom:0">Removing the client lets you copy or download another one. Saves, accounts, login keys and game data stay.</p>
+                <p class="muted" style="margin-bottom:0">@L.Text("Removing the client lets you copy or download another one. Saves, accounts, login keys and game data stay.")</p>
             }
         }
     </div>
@@ -343,226 +333,202 @@ else
     @if (_removeToken is not null)
     {
         <div class="alert warn">
-            <strong>Remove the game client?</strong>
-            <p style="margin:6px 0 10px">The <span class="mono">Client</span> folder is deleted from this LocalExile folder.
-                Saves, accounts, login keys and extracted data stay; setup must run again after another client is in place.
-                The game and all servers must be stopped.</p>
+            <strong>@L.Text("Remove the game client?")</strong>
+            <p style="margin:6px 0 10px">@L.Text("The Client folder is deleted from this LocalExile folder. Saves, accounts, login keys and extracted data stay; setup must run again after another client is in place. The game and all servers must be stopped.")</p>
             <div class="row">
-                <button class="danger" @onclick="ConfirmRemoveClient" disabled="@Runtime.IsBusy">Remove game client</button>
-                <button class="secondary" @onclick="CancelRemoveClient">Cancel</button>
+                <button class="danger" @onclick="ConfirmRemoveClient" disabled="@Runtime.IsBusy">@L.Text("Remove game client")</button>
+                <button class="secondary" @onclick="CancelRemoveClient">@L.Text("Cancel")</button>
             </div>
         </div>
     }
 
     <div class="card">
-        <h2>Prepare LocalExile</h2>
-        <p>Runs <span class="mono">LocalExile setup</span>: checks the client, extracts the game data, creates the login keys, points
-            the client at this server and creates the first account when the install has none. This can take several minutes and
-            needs free disk space for the extracted data.</p>
+        <h2>@L.Text("Prepare LocalExile")</h2>
+        <p>@L.Text("Runs LocalExile setup: checks the client, extracts the game data, creates the login keys, points the client at this server and creates the first account when the install has none. This can take several minutes and needs free disk space for the extracted data.")</p>
         @if (release.IsSetUp)
         {
-            <p><span class="badge good">prepared</span> Setup has completed for this folder. Running it again checks what changed and continues from there.</p>
+            <p><span class="badge good">@L.Text("prepared")</span> @L.Text("Setup has completed for this folder. Running it again checks what changed and continues from there.")</p>
         }
         @if (!release.HasClient)
         {
-            <p class="muted">No game client is in <span class="mono">Client/</span> yet. Download it from Steam or choose a client folder above;
-                setup copies the chosen folder into <span class="mono">Client/</span>.</p>
+            <p class="muted">@L.Text("No game client is in Client/ yet. Download it from Steam or choose a client folder above; setup copies the chosen folder into Client/.")</p>
         }
         @if (!release.HasSaves)
         {
-            <h3>First account</h3>
-            <p class="muted">LocalExile needs one local account before the servers can start. The account name is typed in the game's Email field.
-                Name: 3–32 English letters, digits, <span class="mono">_</span> or <span class="mono">-</span>.
-                Password: at least 4 characters, English letters, digits and common symbols.</p>
+            <h3>@L.Text("First account")</h3>
+            <p class="muted">@L.Text("LocalExile needs one local account before the servers can start. The account name is typed in the game's Email field. Name: 3–32 English letters, digits, _ or -. Password: at least 4 characters, English letters, digits and common symbols.")</p>
             <div class="form-grid">
                 <div>
-                    <label for="account-name">Account name</label>
+                    <label for="account-name">@L.Text("Account name")</label>
                     <input id="account-name" type="text" @bind="_accountName" autocomplete="off" disabled="@Runtime.IsBusy" />
                 </div>
                 <div>
-                    <label for="account-password">Password</label>
+                    <label for="account-password">@L.Text("Password")</label>
                     <input id="account-password" type="password" @bind="_password" autocomplete="new-password" disabled="@Runtime.IsBusy" />
                 </div>
                 <div>
-                    <label for="account-repeat">Repeat password</label>
+                    <label for="account-repeat">@L.Text("Repeat password")</label>
                     <input id="account-repeat" type="password" @bind="_repeat" autocomplete="new-password" disabled="@Runtime.IsBusy" />
                 </div>
             </div>
         }
         else
         {
-            <p class="muted">This folder already has save data or accounts; they are kept as they are.</p>
+            <p class="muted">@L.Text("This folder already has save data or accounts; they are kept as they are.")</p>
         }
         <div class="row">
-            <button @onclick="SubmitSetup" disabled="@Runtime.IsBusy">@(release.IsSetUp ? "Run setup again" : "Prepare LocalExile")</button>
+            <button @onclick="SubmitSetup" disabled="@Runtime.IsBusy">@(release.IsSetUp ? L.Text("Run setup again") : L.Text("Prepare LocalExile"))</button>
         </div>
-        <p class="muted" style="margin-bottom:0">When setup finishes, go to <a href="/">Overview &amp; control</a> and start the servers.</p>
+        <p class="muted" style="margin-bottom:0">@L.Text("When setup finishes, go to Overview & control and start the servers.")</p>
     </div>
 
     <div class="card">
-        <h2>Server-only mode (no game client on this server)</h2>
-        <p>The LocalExile servers read their game data, keys and databases from <span class="mono">data/</span>; they do not need
-            the ~70 GB Path of Exile client after the data is extracted. Instead of downloading the client here, prepare this
-            same LocalExile release once on a PC that has the client, then copy the prepared files to the server (for example
-            with <span class="mono">scp</span>/<span class="mono">rsync</span>) and import them below. The panel then starts
-            the release's Patch, Gateway and Auth programs directly from <span class="mono">app/</span> without a client.</p>
+        <h2>@L.Text("Server-only mode (no game client on this server)")</h2>
+        <p>@L.Text("The LocalExile servers read their game data, keys and databases from data/; they do not need the ~70 GB Path of Exile client after the data is extracted. Instead of downloading the client here, prepare this same LocalExile release once on a PC that has the client, then copy the prepared files to the server (for example with scp/rsync) and import them below. The panel then starts the release's Patch, Gateway and Auth programs directly from app/ without a client.")</p>
         <dl class="kv">
             <dt>data/game-files.zip</dt>
             <dd>
                 @if (release.ServerOnly.HasGameFiles)
                 {
-                    <span class="badge good">present</span> <span class="muted">@((release.ServerOnly.GameFilesBytes / 1e6).ToString("0.#")) MB</span>
+                    <span class="badge good">@L.Text("present")</span> <span class="muted">@((release.ServerOnly.GameFilesBytes / 1e6).ToString("0.#")) MB</span>
                 }
                 else
                 {
-                    <span class="badge warn">missing</span> <span class="muted">from the prepared install's data/game-files.zip</span>
+                    <span class="badge warn">@L.Text("missing")</span> <span class="muted">@L.Text("from the prepared install's data/game-files.zip")</span>
                 }
             </dd>
             <dt>data/login-keys.json</dt>
             <dd>
                 @if (release.ServerOnly.HasLoginKeys)
                 {
-                    <span class="badge good">present</span>
+                    <span class="badge good">@L.Text("present")</span>
                 }
                 else
                 {
-                    <span class="badge warn">missing</span> <span class="muted">import keys, or Game.exe to generate them</span>
+                    <span class="badge warn">@L.Text("missing")</span> <span class="muted">@L.Text("import keys, or Game.exe to generate them")</span>
                 }
             </dd>
             <dt>Game.patched.steam.exe</dt>
             <dd>
                 @if (release.ServerOnly.HasPatchedExe)
                 {
-                    <span class="badge good">present</span> <span class="muted">for Steam-layout players</span>
+                    <span class="badge good">@L.Text("present")</span> <span class="muted">@L.Text("for Steam-layout players")</span>
                 }
                 else
                 {
-                    <span class="badge warn">missing</span> <span class="muted">built from Game.exe, or import a Steam-layout patched exe</span>
+                    <span class="badge warn">@L.Text("missing")</span> <span class="muted">@L.Text("built from Game.exe, or import a Steam-layout patched exe")</span>
                 }
             </dd>
-            <dt>Game.exe (optional)</dt>
+            <dt>Game.exe (@L.Text("optional"))</dt>
             <dd>
                 @if (release.ServerOnly.HasGameExe)
                 {
-                    <span class="badge good">present</span> @(release.ServerOnly.GameBuild is { Length: > 0 } build ? $"({build})" : "")
+                    <span class="badge good">@L.Text("present")</span> @(release.ServerOnly.GameBuild is { Length: > 0 } build ? $"({build})" : "")
                 }
                 else
                 {
-                    <span class="badge">not present</span>
+                    <span class="badge">@L.Text("not present")</span>
                 }
             </dd>
             <dt>data/client-constants.json</dt>
             <dd>
                 @if (release.ServerOnly.HasClientConstants)
                 {
-                    <span class="badge good">present</span> <span class="muted">server-only mode uses a zero root hash for Steam-layout clients</span>
+                    <span class="badge good">@L.Text("present")</span> <span class="muted">@L.Text("server-only mode uses a zero root hash for Steam-layout clients")</span>
                 }
                 else
                 {
-                    <span class="badge">generated on import</span>
+                    <span class="badge">@L.Text("generated on import")</span>
                 }
             </dd>
         </dl>
         @if (release.ServerOnly.Missing.Length > 0)
         {
-            <div class="alert warn">Still needed: @string.Join(", ", release.ServerOnly.Missing)</div>
+            <div class="alert warn">@L.Text("Still needed: {0}", string.Join(", ", release.ServerOnly.Missing))</div>
         }
         <div class="form-grid">
             <div>
-                <label for="so-gamefiles">Server path to game-files.zip</label>
+                <label for="so-gamefiles">@L.Text("Server path to game-files.zip")</label>
                 <input id="so-gamefiles" type="text" @bind="_soGameFilesPath" spellcheck="false" disabled="@Runtime.IsBusy"
                        placeholder="/tmp/localexile-prep/game-files.zip" />
             </div>
             <div>
-                <label for="so-loginkeys">Server path to login-keys.json (optional if Game.exe is given)</label>
+                <label for="so-loginkeys">@L.Text("Server path to login-keys.json (optional if Game.exe is given)")</label>
                 <input id="so-loginkeys" type="text" @bind="_soLoginKeysPath" spellcheck="false" disabled="@Runtime.IsBusy"
                        placeholder="/tmp/localexile-prep/login-keys.json" />
             </div>
             <div>
-                <label for="so-gameexe">Server path to Game.exe (original client executable, optional)</label>
+                <label for="so-gameexe">@L.Text("Server path to Game.exe (original client executable, optional)")</label>
                 <input id="so-gameexe" type="text" @bind="_soGameExePath" spellcheck="false" disabled="@Runtime.IsBusy"
                        placeholder="/tmp/localexile-prep/Game.exe" />
             </div>
             <div>
-                <label for="so-patched">Server path to Game.patched.exe (Steam layout, optional)</label>
+                <label for="so-patched">@L.Text("Server path to Game.patched.exe (Steam layout, optional)")</label>
                 <input id="so-patched" type="text" @bind="_soPatchedExePath" spellcheck="false" disabled="@Runtime.IsBusy"
                        placeholder="/tmp/localexile-prep/Game.patched.exe" />
             </div>
         </div>
         <div class="row" style="margin-top:12px">
-            <button @onclick="ImportServerOnly" disabled="@Runtime.IsBusy">Import files and enable server-only mode</button>
+            <button @onclick="ImportServerOnly" disabled="@Runtime.IsBusy">@L.Text("Import files and enable server-only mode")</button>
             @if (release.ServerOnly.Ready && !release.ServerOnly.Enabled)
             {
-                <button class="secondary" @onclick="EnableServerOnly" disabled="@Runtime.IsBusy">Enable server-only mode</button>
+                <button class="secondary" @onclick="EnableServerOnly" disabled="@Runtime.IsBusy">@L.Text("Enable server-only mode")</button>
             }
         </div>
-        <p class="muted" style="margin-bottom:0">The prepared install must have the same release/version. From it upload
-            <span class="mono">data/game-files.zip</span>, <span class="mono">data/login-keys.json</span> (or upload
-            <span class="mono">Client/Game.exe</span> renamed as <span class="mono">Game.exe</span> — the panel runs the release's
-            Auth tool to generate the keys and a Steam-layout <span class="mono">Game.patched.exe</span>), and optionally a
-            Steam-layout <span class="mono">Client/Game.patched.exe</span>. Login keys are stored with owner-only permissions on
-            Linux and are never shown or logged. Player packs on <a href="/connect">Players &amp; network</a> use the generated
-            Steam-layout executable; standalone remote clients still need their GGPK gateway list patched and a matching data
-            root hash, so Steam-layout clients are the supported handoff here.
-            <br /><a href="/install/upload">Upload prepared files from this PC instead of entering server paths…</a></p>
+        <p class="muted" style="margin-bottom:0">@L.Text("The prepared install must have the same release/version. From it upload data/game-files.zip, data/login-keys.json (or upload Client/Game.exe renamed as Game.exe — the panel runs the release's Auth tool to generate the keys and a Steam-layout Game.patched.exe), and optionally a Steam-layout Client/Game.patched.exe. Login keys are stored with owner-only permissions on Linux and are never shown or logged. Player packs on Players & network use the generated Steam-layout executable; standalone remote clients still need their GGPK gateway list patched and a matching data root hash, so Steam-layout clients are the supported handoff here.")</p>
+        <p class="muted" style="margin-bottom:0"><a href="/install/upload">@L.Text("Upload prepared files from this PC instead of entering server paths…")</a></p>
     </div>
     }
     else
     {
     <div class="card">
-        <h2>Server-only mode</h2>
-        <div class="alert ok">Server-only mode is enabled. LocalExile's Patch, Gateway and Auth servers start directly from
-            <span class="mono">app/</span> without a game client on this server. Use <a href="/">Overview &amp; control</a> to start
-            or stop them; player packs on <a href="/connect">Players &amp; network</a> use
-            <span class="mono">data/server-only/Game.patched.steam.exe</span> for Steam-layout clients.</div>
+        <h2>@L.Text("Server-only mode")</h2>
+        <div class="alert ok">@L.Text("Server-only mode is enabled. LocalExile's Patch, Gateway and Auth servers start directly from app/ without a game client on this server. Use Overview & control to start or stop them; player packs on Players & network use data/server-only/Game.patched.steam.exe for Steam-layout clients.")</div>
         <dl class="kv">
-            <dt>Game data</dt>
-            <dd>data/game-files.zip @(release.ServerOnly.GameFilesBytes > 0 ? $"({release.ServerOnly.GameFilesBytes / 1e6:0.#} MB)" : "(missing)")</dd>
-            <dt>Login keys</dt>
-            <dd>@(release.ServerOnly.HasLoginKeys ? "present (data/login-keys.json)" : "missing")</dd>
-            <dt>Patched executable</dt>
-            <dd class="mono">@release.ServerOnly.GamePatchedPath@(release.ServerOnly.HasPatchedExe ? "" : " (missing)")</dd>
+            <dt>@L.Text("Game data")</dt>
+            <dd>data/game-files.zip @(release.ServerOnly.GameFilesBytes > 0 ? $"({release.ServerOnly.GameFilesBytes / 1e6:0.#} MB)" : L.Text("(missing)"))</dd>
+            <dt>@L.Text("Login keys")</dt>
+            <dd>@(release.ServerOnly.HasLoginKeys ? L.Text("present (data/login-keys.json)") : L.Text("missing"))</dd>
+            <dt>@L.Text("Patched executable")</dt>
+            <dd class="mono">@release.ServerOnly.GamePatchedPath@(release.ServerOnly.HasPatchedExe ? "" : L.Text(" (missing)"))</dd>
             <dt>Game.exe</dt>
-            <dd>@(release.ServerOnly.HasGameExe ? $"present{(release.ServerOnly.GameBuild is { Length: > 0 } b ? $" ({b})" : "")}" : "not kept")</dd>
-            <dt>Client constants</dt>
-            <dd>data/client-constants.json @(release.ServerOnly.HasClientConstants ? "(present)" : "(missing)")</dd>
+            <dd>@(release.ServerOnly.HasGameExe ? L.Text("present") + (release.ServerOnly.GameBuild is { Length: > 0 } b ? $" ({b})" : "") : L.Text("not kept"))</dd>
+            <dt>@L.Text("Client constants")</dt>
+            <dd>data/client-constants.json @(release.ServerOnly.HasClientConstants ? L.Text("(present)") : L.Text("(missing)"))</dd>
         </dl>
         @if (release.ServerOnly.Missing.Length > 0)
         {
-            <div class="alert warn">Missing: @string.Join(", ", release.ServerOnly.Missing). Servers cannot start until these files are present.</div>
+            <div class="alert warn">@L.Text("Missing: {0}. Servers cannot start until these files are present.", string.Join(", ", release.ServerOnly.Missing))</div>
         }
         <div class="row">
-            <button class="secondary" @onclick="DisableServerOnly" disabled="@(Runtime.IsBusy || ServersRunning)">Turn off server-only mode</button>
+            <button class="secondary" @onclick="DisableServerOnly" disabled="@(Runtime.IsBusy || ServersRunning)">@L.Text("Turn off server-only mode")</button>
         </div>
-        <p class="muted" style="margin-bottom:0">Turning off keeps the prepared files; the normal client setup can then be used.</p>
+        <p class="muted" style="margin-bottom:0">@L.Text("Turning off keeps the prepared files; the normal client setup can then be used.")</p>
     </div>
     <div class="card">
-        <h2>Add or replace prepared files</h2>
-        <p>The server is already configured for server-only mode. To update the extracted data, keys or patched executable, copy
-            the new files to the server and import them here; importing verifies them and regenerates the patched executable when
-            <span class="mono">Game.exe</span> is given.</p>
-        <p class="muted" style="margin-top:0">Prefer uploading from your PC? <a href="/install/upload">Open the upload page</a> to
-            send the files through the browser instead of copying them to the server first.</p>
+        <h2>@L.Text("Add or replace prepared files")</h2>
+        <p>@L.Text("The server is already configured for server-only mode. To update the extracted data, keys or patched executable, copy the new files to the server and import them here; importing verifies them and regenerates the patched executable when Game.exe is given.")</p>
+        <p class="muted" style="margin-top:0">@L.Text("Prefer uploading from your PC?") <a href="/install/upload">@L.Text("Open the upload page")</a> @L.Text("to send the files through the browser instead of copying them to the server first.")</p>
         <div class="form-grid">
             <div>
-                <label for="so-gamefiles2">Server path to game-files.zip</label>
+                <label for="so-gamefiles2">@L.Text("Server path to game-files.zip")</label>
                 <input id="so-gamefiles2" type="text" @bind="_soGameFilesPath" spellcheck="false" disabled="@Runtime.IsBusy" />
             </div>
             <div>
-                <label for="so-gameexe2">Server path to Game.exe (optional)</label>
+                <label for="so-gameexe2">@L.Text("Server path to Game.exe (optional)")</label>
                 <input id="so-gameexe2" type="text" @bind="_soGameExePath" spellcheck="false" disabled="@Runtime.IsBusy" />
             </div>
             <div>
-                <label for="so-loginkeys2">Server path to login-keys.json (optional)</label>
+                <label for="so-loginkeys2">@L.Text("Server path to login-keys.json (optional)")</label>
                 <input id="so-loginkeys2" type="text" @bind="_soLoginKeysPath" spellcheck="false" disabled="@Runtime.IsBusy" />
             </div>
             <div>
-                <label for="so-patched2">Server path to Game.patched.exe (optional)</label>
+                <label for="so-patched2">@L.Text("Server path to Game.patched.exe (optional)")</label>
                 <input id="so-patched2" type="text" @bind="_soPatchedExePath" spellcheck="false" disabled="@Runtime.IsBusy" />
             </div>
         </div>
         <div class="row" style="margin-top:12px">
-            <button @onclick="ImportServerOnly" disabled="@Runtime.IsBusy">Import prepared files</button>
+            <button @onclick="ImportServerOnly" disabled="@Runtime.IsBusy">@L.Text("Import prepared files")</button>
         </div>
     </div>
     }
@@ -571,7 +537,7 @@ else
 @if (Runtime.OperationOutput.Length > 0)
 {
     <div class="card">
-        <h2>Operation output</h2>
+        <h2>@L.Text("Operation output")</h2>
         <pre class="output">@Runtime.OperationOutput</pre>
     </div>
 }
@@ -624,7 +590,7 @@ else
         try { _status = await Runtime.StatusAsync(); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
-            Fail($"Could not read the folder status: {e.Message}");
+            Fail(L.Text("Could not read the folder status: {0}", e.Message));
         }
     }
 
@@ -681,7 +647,7 @@ else
         string user = await UserName();
         if (!Runtime.Confirmations.Consume(_updateToken, "release:update", _updateTag, user))
         {
-            Fail("The confirmation expired or belongs to another session. Request it again.");
+            Fail(L.Text("The confirmation expired or belongs to another session. Request it again."));
             CancelUpdate();
             return;
         }
@@ -695,7 +661,7 @@ else
         _message = null;
         CancelUpdate();
         var result = await Runtime.InstallReleaseAsync(tag, actor: await UserName());
-        ApplyResult(result, $"LocalExile {tag} installed.");
+        ApplyResult(result, L.Text("LocalExile {0} installed.", tag));
         await ReloadStatusAsync();
         await LoadReleasesAsync();
     }
@@ -708,7 +674,7 @@ else
         try { _found = await Runtime.FindClientsAsync(); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
-            Fail($"The search failed: {e.Message}");
+            Fail(L.Text("The search failed: {0}", e.Message));
         }
         finally { _scanning = false; }
     }
@@ -717,7 +683,7 @@ else
     {
         _clientFolder = client.Folder;
         _messageOk = true;
-        _message = $"Selected client folder: {client.Folder}";
+        _message = L.Text("Selected client folder: {0}", client.Folder);
     }
 
     async Task RemoveClientRequest()
@@ -737,13 +703,13 @@ else
         string user = await UserName();
         if (!Runtime.Confirmations.Consume(_removeToken, "client:remove", null, user))
         {
-            Fail("The confirmation expired or belongs to another session. Request it again.");
+            Fail(L.Text("The confirmation expired or belongs to another session. Request it again."));
             _removeToken = null;
             return;
         }
         _removeToken = null;
         var result = await Runtime.RemoveClientAsync(actor: user);
-        ApplyResult(result, "Game client removed. Choose a new client and run Prepare LocalExile.");
+        ApplyResult(result, L.Text("Game client removed. Choose a new client and run Prepare LocalExile."));
         await ReloadStatusAsync();
         await LoadReleasesAsync();
     }
@@ -752,7 +718,7 @@ else
     {
         _message = null;
         var result = await Runtime.DownloadSteamClientAsync(actor: await UserName());
-        ApplyResult(result, "Path of Exile downloaded from Steam. Run Prepare LocalExile next.");
+        ApplyResult(result, L.Text("Path of Exile downloaded from Steam. Run Prepare LocalExile next."));
         await ReloadStatusAsync();
         await LoadReleasesAsync();
     }
@@ -763,13 +729,13 @@ else
         _message = null;
         if (!status.HasClient && string.IsNullOrWhiteSpace(_clientFolder) && !status.ClientDirectoryExists)
         {
-            Fail("Choose a game client first: download it from Steam or enter the client folder on this server.");
+            Fail(L.Text("Choose a game client first: download it from Steam or enter the client folder on this server."));
             return;
         }
         string? account = string.IsNullOrWhiteSpace(_accountName) ? null : _accountName.Trim();
         if (!status.HasSaves && account is null)
         {
-            Fail("This install has no account yet. Enter an account name and password for the first account.");
+            Fail(L.Text("This install has no account yet. Enter an account name and password for the first account."));
             return;
         }
         if (account is not null && LocalExileReleases.AccountProblem(account, _password, _repeat) is { } problem)
@@ -782,7 +748,7 @@ else
             new SetupRequest(account, account is null ? null : _password, account is null ? null : _repeat, client),
             actor: await UserName());
         if (result?.Ok == true) _password = _repeat = "";
-        ApplyResult(result, "LocalExile is set up. Go to Overview & control and start the servers.");
+        ApplyResult(result, L.Text("LocalExile is set up. Go to Overview & control and start the servers."));
         await ReloadStatusAsync();
         await LoadReleasesAsync();
     }
@@ -796,7 +762,7 @@ else
         {
             _soGameFilesPath = _soLoginKeysPath = _soGameExePath = _soPatchedExePath = "";
         }
-        ApplyResult(result, "Server-only mode is ready. No game client is needed on this server.");
+        ApplyResult(result, L.Text("Server-only mode is ready. No game client is needed on this server."));
         await ReloadStatusAsync();
         await LoadReleasesAsync();
     }
@@ -805,7 +771,7 @@ else
     {
         _message = null;
         var result = await Runtime.EnableServerOnlyAsync(actor: await UserName());
-        ApplyResult(result, "Server-only mode is enabled. Start the servers from Overview & control.");
+        ApplyResult(result, L.Text("Server-only mode is enabled. Start the servers from Overview & control."));
         await ReloadStatusAsync();
     }
 
@@ -813,7 +779,7 @@ else
     {
         _message = null;
         var result = await Runtime.DisableServerOnlyAsync(actor: await UserName());
-        ApplyResult(result, "Server-only mode is turned off. Prepared files are kept.");
+        ApplyResult(result, L.Text("Server-only mode is turned off. Prepared files are kept."));
         await ReloadStatusAsync();
     }
 
@@ -822,7 +788,7 @@ else
     void ApplyResult(WebOperationResult? result, string okText)
     {
         _messageOk = result?.Ok == true;
-        _message = result is null ? "Another operation is already running." : result.Ok ? okText : result.Message;
+        _message = result is null ? L.Text("Another operation is already running.") : result.Ok ? okText : result.Message;
     }
 
     void Fail(string text)
@@ -833,31 +799,31 @@ else
 
     async Task<string> UserName() => (await Auth.GetAuthenticationStateAsync()).User.Identity?.Name ?? "";
 
-    static string FormatDate(DateTimeOffset? value) => value?.LocalDateTime.ToString("yyyy-MM-dd") ?? "unknown date";
+    static string FormatDate(DateTimeOffset? value) => value?.LocalDateTime.ToString("yyyy-MM-dd") ?? L.Text("unknown date");
 
     static string StyleWidth(double fraction) => $"width:{Math.Clamp(fraction * 100d, 0d, 100d):0.#}%";
 
     static string ClientSummary(WebInstallStatus status)
     {
-        if (!status.ClientDirectoryExists) return "not present";
+        if (!status.ClientDirectoryExists) return L.Text("not present");
         if (status.HasClient)
-            return (status.ClientBuild is { Length: > 0 } build ? $"Path of Exile {build}" : "client present")
-                + (status.ClientIsLink ? " (link)" : "")
+            return (status.ClientBuild is { Length: > 0 } build ? L.Text("Path of Exile {0}", build) : L.Text("client present"))
+                + (status.ClientIsLink ? " " + L.Text("(link)") : "")
                 + (status.ClientBytes > 0 ? $" · {status.ClientBytes / 1e9:0.#} GB" : "");
-        if (status.ClientDetectedVersion is { Length: > 0 } detected) return $"unsupported build {detected}";
-        return $"unrecognized client folder ({status.ClientLayout})";
+        if (status.ClientDetectedVersion is { Length: > 0 } detected) return L.Text("unsupported build {0}", detected);
+        return L.Text("unrecognized client folder ({0})", status.ClientLayout);
     }
 
     static string FoundSummary(FoundClient client) =>
         (client.Kind switch
         {
-            ClientKind.Ready => "Prepared client",
-            ClientKind.Standalone => "Standalone client",
-            ClientKind.Steam => "Steam client",
-            _ => "Unsupported install"
+            ClientKind.Ready => L.Text("Prepared client"),
+            ClientKind.Standalone => L.Text("Standalone client"),
+            ClientKind.Steam => L.Text("Steam client"),
+            _ => L.Text("Unsupported install")
         })
         + (client.Build is { Length: > 0 } build ? $" · {build}" : client.DetectedVersion is { Length: > 0 } detected ? $" · {detected}" : "")
-        + (client.Usable ? "" : " (not usable)");
+        + (client.Usable ? "" : " " + L.Text("(not usable)"));
 
     public void Dispose()
     {

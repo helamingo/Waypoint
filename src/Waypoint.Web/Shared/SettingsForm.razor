@@ -6,13 +6,13 @@
 {
     @if (_form.Settings.Count == 0)
     {
-        <p class="muted">This declaration has no editable settings.</p>
+        <p class="muted">@L.Text("This declaration has no editable settings.")</p>
     }
     @if (_form.Settings.Any(s => s.Advanced))
     {
         <label class="check-row" style="margin:0 0 10px">
             <input type="checkbox" checked="@_showAdvanced" @onchange="@(e => _showAdvanced = e.Value is true)" />
-            <span>Show advanced settings</span>
+            <span>@L.Text("Show advanced settings")</span>
         </label>
     }
     @foreach (var setting in _form.Settings)
@@ -185,7 +185,7 @@
                 break;
             default:
                 try { value = JsonNode.Parse(_text.GetValueOrDefault(setting.Name) ?? "null"); }
-                catch (JsonException) { error = $"{L.Text(setting.Title)}: invalid JSON"; return false; }
+                catch (JsonException) { error = L.Text("{0}: invalid JSON", L.Text(setting.Title)); return false; }
                 break;
         }
         return true;
@@ -196,7 +196,7 @@
     {
         values = [];
         error = null;
-        if (_form is null) { error = "No settings loaded."; return false; }
+        if (_form is null) { error = L.Text("No settings loaded."); return false; }
         try
         {
             var edited = new Dictionary<string, JsonNode?>(StringComparer.Ordinal);
@@ -204,7 +204,7 @@
             {
                 if (!TryReadSetting(setting, defaults, out var value, out var readError))
                 {
-                    error = readError ?? $"Invalid value for {setting.Name}.";
+                    error = readError ?? L.Text("Invalid value for {0}.", setting.Name);
                     return false;
                 }
                 if (ModSettingsForm.Validate(setting, value) is { } validation)
