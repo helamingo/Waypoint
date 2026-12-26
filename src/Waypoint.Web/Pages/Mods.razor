@@ -15,7 +15,11 @@
     </div>
     <div class="row">
         <button class="secondary" @onclick="Reload" disabled="@Runtime.IsBusy">@L.Text("Refresh")</button>
-        <button class="secondary" @onclick="BuildAll" disabled="@(Runtime.IsBusy || _entries.Length == 0)">@L.Text("Build all source mods")</button>
+        @if (_entries.Any(e => e.Project.Length > 0))
+        {
+            <button class="secondary" @onclick="BuildAll" disabled="@(Runtime.IsBusy || _entries.Length == 0)"
+                    title="@L.Text("Build source projects under Mods/Source into Mods/Binaries")">@L.Text("Build all source mods")</button>
+        }
     </div>
 </div>
 
@@ -70,6 +74,7 @@ else
             <div>
                 <h2>@L.Text("Mod catalog (LocalExile-Mods)")</h2>
                 <p class="muted">@L.Text("Official mods from LocalExile/LocalExile-Mods. Install a mod here, then enable it in the installed list.")</p>
+                <p class="muted">@L.Text("Catalog mods are installed ready to use. Build is only for source projects in Mods/Source.")</p>
             </div>
             <button class="secondary" @onclick="() => LoadCatalogAsync()" disabled="@(Runtime.IsBusy || _catalogLoading)">
                 @(_catalogLoading ? L.Text("Loading catalog…") : L.Text("Refresh catalog"))
