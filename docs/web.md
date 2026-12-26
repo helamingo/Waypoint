@@ -254,7 +254,12 @@ Interface text uses the same `L.Text` / `Strings.<language>.resx` catalogs and t
 - **Overview & control** – checkout snapshot, services, setup checks, conflicts, output; **Start / restart servers**
   (`live.ps1 -NoClient` or release `LocalExile run --no-client`); **Stop all** with server-side confirmation.
 - **Logs** – live tail of Gateway/Auth/Patch/Walk maps/Dev host/Client/Waypoint Web logs, clear view and download.
-- **Mods** – installed mods, enable/disable, build/build all, reload in game, mod settings editor.
+- **Mods** – installed mods, enable/disable, build/build all, reload in game, mod settings editor, **Uninstall…** with a
+  server-side confirmation, and the official **LocalExile-Mods** catalog: **Install** downloads the newest release
+  (published SHA-256 checked), verifies the official repository publisher, installs fresh mods through the adapter and
+  refreshes the list. Updates are done by uninstalling and installing the new release; custom repositories and browser
+  upload of a mod zip are not included yet, and mods with a separate client-side part (LECE/`nativeClient`) only get the
+  server part installed here. The Gateway watches `Mods/Binaries/` and loaded/unloaded the test mod live.
 - **Modules** – module catalog, shared settings editor (`data/modules/<id>.json`).
 - **Leagues** – league list, visibility, create a new league from a reusable template (name, description, module
   choices), module choices (`data/league-modules.json`), per-league settings (`data/leagues/<name>.json`).
@@ -264,8 +269,9 @@ Interface text uses the same `L.Text` / `Strings.<language>.resx` catalogs and t
   read-only while the game or LocalExile services run.
 
 Not included in this version: launching the game client from the browser (the panel controls the servers; the client is
-started locally), mod browser/install/uninstall, Versions/git, Console/chat commands, Performance/timings, Tools
-(crafter/map/loot filter), multi-user roles and TOTP.
+started locally), custom third-party mod repositories/mod-zip upload, updating an installed mod in place (uninstall and
+install the new release instead), mod browser for source checkouts only (official release mods are targeted), Versions/git,
+Console/chat commands, Performance/timings, Tools (crafter/map/loot filter), multi-user roles and TOTP.
 
 ## Language and translations
 

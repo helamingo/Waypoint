@@ -251,6 +251,13 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       the PowerShell download reused the 30 s API client (now 15-minute tool client), and the Linux PowerShell tarball
       has no top-level folder (only Node's tarball is extracted with `--strip-components=1`). Added 3 `ToolDownloads`
       unit tests (Web tests now 38). Python 3.10.12 and Git 2.34.1 were already system-installed and shown as ready.
+- [x] Mod catalog in the web UI: `/mods` now lists the official LocalExile-Mods catalog with Install buttons (the newest
+      release is downloaded with SHA-256 verification, the official publisher is checked, and the adapter's InstallMod
+      installs it into `Mods/Binaries/<id>/`), shows installed/update/compatibility state, and adds Uninstall… with a
+      server-side confirmation token. Russian/Chinese labels added; `missing-translations.py` passes. Verified in Edge on
+      the Linux lab: catalog showed 30 official mods, installed `zoom` 1.2.3 through the browser, Gateway logged `loaded zoom
+      1.2.3` live, then uninstalled it through the confirmation dialog (`Мод Масштаб камеры удалён.`), Gateway logged
+      `unloaded zoom`, `Mods/Binaries/` clean again. Audit records `mod:install` and `UninstallMod`.
 - [x] Server-only Overview checks: Python showed `missing` in Setup checks while Tools & dependencies showed Python 3
       ready. `LinuxBridge.ps1` aliases `python` to `python3`; `Test-Python` read the alias and skipped it instead of the
       application. It now uses `Get-Command -CommandType Application`, so `Inspect` reports Python True on the Linux lab.

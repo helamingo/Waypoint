@@ -25,7 +25,38 @@
 }
 @if (Runtime.IsBusy)
 {
-    <div class="alert warn">@L.Text("Running: {0}", Runtime.BusyWith)</div>
+    <div class="alert warn">
+        <div class="row between">
+            <strong>@L.Text("Running: {0}", Runtime.BusyWith)</strong>
+            @if (Runtime.CanCancel)
+            {
+                <button class="danger" @onclick="Cancel">@L.Text("Stop")</button>
+            }
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Runtime.BusyDetail))
+        {
+            <div style="margin-top:6px">@Runtime.BusyDetail</div>
+        }
+        @if (Runtime.BusyPercent is { } fraction)
+        {
+            <div class="progress"><span style="@StyleWidth(fraction)"></span></div>
+        }
+        else if (Runtime.CanCancel)
+        {
+            <div class="progress"><span class="indeterminate"></span></div>
+        }
+    </div>
+}
+@if (_uninstall is { } uninstallMod)
+{
+    <div class="alert warn">
+        <strong>@L.Text("Uninstall mod {0}?", uninstallMod.DisplayTitle)</strong>
+        <p style="margin:6px 0 10px">@L.Text("The mod files will be removed from this server; previous files are archived under Mods/.replaced. Saves and settings stay.")</p>
+        <div class="row">
+            <button class="danger" @onclick="ConfirmUninstall" disabled="@Runtime.IsBusy">@L.Text("Uninstall")</button>
+            <button class="secondary" @onclick="CancelUninstall" disabled="@Runtime.IsBusy">@L.Text("Cancel")</button>
+        </div>
+    </div>
 }
 
 @if (_modEnvironment is { Supported: false })
@@ -34,6 +65,66 @@
 }
 else
 {
+    <div class="card">
+        <div class="row between">
+            <div>
+                <h2>@L.Text("Mod catalog (LocalExile-Mods)")</h2>
+                <p class="muted">@L.Text("Official mods from LocalExile/LocalExile-Mods. Install a mod here, then enable it in the installed list.")</p>
+            </div>
+            <button class="secondary" @onclick="() => LoadCatalogAsync()" disabled="@(Runtime.IsBusy || _catalogLoading)">
+                @(_catalogLoading ? L.Text("Loading catalog…") : L.Text("Refresh catalog"))
+            </button>
+        </div>
+        @if (_catalogError is not null)
+        {
+            <div class="alert error">@_catalogError</div>
+        }
+        @if (_offers.Length == 0 && !_catalogLoading && _catalogError is null)
+        {
+            <p class="muted">@L.Text("No mods in the official catalog.")</p>
+        }
+        @if (_offers.Length > 0)
+        {
+            <div style="max-height:440px; overflow:auto">
+                @foreach (var offer in _offers)
+                {
+                    <div class="list-row" style="align-items:flex-start; gap:10px">
+                        <div class="row between" style="width:100%; align-items:flex-start">
+                            <div style="min-width:0">
+                                <strong>@offer.Name</strong>
+                                <span class="muted mono">@offer.Id</span>
+                                <span class="badge">@offer.Version</span>
+                                <div class="muted" style="font-size:12px">@offer.Description</div>
+                                <div class="muted" style="font-size:12px">
+                                    @L.Text("Author: {0}", offer.Author)
+                                    @(offer.HasRelease ? "" : " · " + L.Text("no published release"))
+                                </div>
+                            </div>
+                            <div class="row" style="flex-shrink:0">
+                                @if (offer.Installed)
+                                {
+                                    <span class="badge good">@L.Text("installed {0}", offer.InstalledVersion ?? "")</span>
+                                }
+                                else if (!offer.HasRelease)
+                                {
+                                    <span class="badge warn">@L.Text("no release")</span>
+                                }
+                                else if (!offer.Compatible)
+                                {
+                                    <span class="badge warn">@L.Text("incompatible with this server version")</span>
+                                }
+                                else
+                                {
+                                    <button @onclick="() => InstallMod(offer)" disabled="@Runtime.IsBusy">@L.Text("Install")</button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
     <div class="two-col">
         <div class="card" style="padding:10px; max-height:72vh; overflow:auto">
             <div class="list-row" style="border-bottom:1px solid var(--border); margin-bottom:6px; padding-bottom:8px">
@@ -86,6 +177,7 @@ else
                             <button class="secondary" @onclick="BuildMod" disabled="@Runtime.IsBusy">@L.Text("Build")</button>
                         }
                         <button class="secondary" @onclick="ReloadMod" disabled="@(Runtime.IsBusy || !CanReload)">@L.Text("Reload in game")</button>
+                        <button class="danger" @onclick="() => RequestUninstall(mod)" disabled="@Runtime.IsBusy">@L.Text("Uninstall…")</button>
                     </div>
                     @if (!CanReload && mod.Project.Length == 0)
                     {
@@ -131,6 +223,12 @@ else
     string? _formError;
     string? _message;
     bool _messageOk;
+    WebModOffer[] _offers = [];
+    string? _catalogError;
+    bool _catalogLoading;
+    bool _catalogStarted;
+    ModEntry? _uninstall;
+    string? _uninstallToken;
 
     bool CanReload => Runtime.Snapshot is { } snapshot
         && snapshot.Services.Any(s => s.Name == "Gateway" && s.Status == "Ready")
@@ -142,6 +240,84 @@ else
         if (Runtime.Snapshot is null) await Runtime.RefreshAsync();
         LoadEntries();
     }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _catalogStarted) return;
+        _catalogStarted = true;
+        await LoadCatalogAsync();
+        StateHasChanged();
+    }
+
+    async Task LoadCatalogAsync(bool clearError = true)
+    {
+        if (_catalogLoading) return;
+        _catalogLoading = true;
+        if (clearError) _catalogError = null;
+        try
+        {
+            var catalog = await Runtime.ModCatalogAsync();
+            _offers = catalog.Mods.ToArray();
+            _catalogError = catalog.Error;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            _catalogError = e.Message;
+        }
+        finally
+        {
+            _catalogLoading = false;
+        }
+    }
+
+    async Task InstallMod(WebModOffer offer)
+    {
+        _message = null;
+        var result = await Runtime.InstallOfficialModAsync(offer.Id, actor: await User());
+        _messageOk = result?.Ok == true;
+        _message = result?.Message ?? L.Text("Another operation is already running.");
+        LoadEntries();
+        await LoadCatalogAsync(clearError: false);
+    }
+
+    async Task RequestUninstall(ModEntry mod)
+    {
+        _message = null;
+        _uninstall = mod;
+        _uninstallToken = Runtime.Confirmations.Create("mod:uninstall", mod.Id, await User() ?? "");
+        await Task.CompletedTask;
+    }
+
+    void CancelUninstall()
+    {
+        _uninstall = null;
+        _uninstallToken = null;
+    }
+
+    async Task ConfirmUninstall()
+    {
+        if (_uninstall is not { } mod || _uninstallToken is not { } token) return;
+        string user = await User() ?? "";
+        _uninstall = null;
+        _uninstallToken = null;
+        if (!Runtime.Confirmations.Consume(token, "mod:uninstall", mod.Id, user))
+        {
+            _messageOk = false;
+            _message = L.Text("The confirmation expired or belongs to another session. Request it again.");
+            return;
+        }
+        _message = null;
+        var result = await Runtime.UninstallModAsync(mod.Id, actor: user);
+        _messageOk = result?.Ok == true;
+        _message = result is null ? L.Text("Another operation is already running.")
+            : result.Ok ? L.Text("Mod {0} uninstalled.", mod.DisplayTitle) : result.Message;
+        LoadEntries();
+        await LoadCatalogAsync(clearError: false);
+    }
+
+    void Cancel() => Runtime.CancelCurrent();
+
+    static string StyleWidth(double fraction) => $"width:{Math.Clamp(fraction * 100d, 0d, 100d):0.#}%";
 
     void OnChanged() => _ = InvokeAsync(StateHasChanged);
 

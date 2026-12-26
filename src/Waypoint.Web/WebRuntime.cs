@@ -109,6 +109,13 @@ public sealed record ToolStatus(string Id, string Name, bool Ready, string? Path
 
 public sealed record ToolsStatus(string ToolsDirectory, bool CanInstall, ToolStatus[] Tools);
 
+/// <summary>One offer in the official LocalExile-Mods release catalogue.</summary>
+public sealed record WebModOffer(
+    string Id, string Name, string Description, string Author, string Version, string Kind,
+    string? InstalledVersion, bool Installed, bool Compatible, long ZipBytes, bool HasRelease);
+
+public sealed record WebModCatalog(IReadOnlyList<WebModOffer> Mods, string? Error);
+
 /// <summary>The web host's single owner of one LocalExile checkout. It uses only the same hooks the desktop Waypoint uses:
 /// the adapter (RuntimeBridge.ps1) and the checkout's live.ps1 / release launcher.</summary>
 public sealed class WebRuntime : IDisposable
@@ -376,6 +383,144 @@ public sealed class WebRuntime : IDisposable
 
     public Task<WebOperationResult?> ReloadModAsync(string id, CancellationToken cancellation = default, string? actor = null) =>
         OperateAsync("ReloadMod", "Reload mod", new ModRequest(Id: id), cancellation: cancellation, actor: actor);
+
+    /// <summary>The official LocalExile-Mods catalogue with the installed state for this checkout. Read-only and safe
+    /// while servers run; asks GitHub's raw release index first, then the releases API.</summary>
+    public async Task<WebModCatalog> ModCatalogAsync(CancellationToken cancellation = default)
+    {
+        if (!HasLocalExile) return new([], L.Text("LocalExile is not installed yet. Open Install & setup to download a release."));
+        try
+        {
+            if (Snapshot is null && !IsBusy) await RefreshAsync(cancellation).ConfigureAwait(false);
+            ModEntry[] installed = Snapshot is { } snapshot ? ModCatalog.Read(snapshot) : [];
+            using var http = CreateToolHttpClient();
+            var view = await ModRepository.ReadAsync(http, ModSource.Official, tryStaticReleaseIndex: true, cancellation).ConfigureAwait(false);
+            if (view.Publisher is not { Official: true })
+                return new([], L.Text("The official mod catalog could not be verified."));
+            var serverVersion = LocalExileReleases.Installed(RepoPath);
+            var installedById = installed.GroupBy(e => e.Id, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            var offers = new List<WebModOffer>();
+            foreach (var listing in view.Mods.OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ThenBy(m => m.Id, StringComparer.Ordinal))
+            {
+                var history = view.History.GetValueOrDefault(listing.Id);
+                var release = history is { Count: > 0 } ? history[0] : null;
+                installedById.TryGetValue(listing.Id, out var entry);
+                offers.Add(new(listing.Id, listing.Name, listing.Description, listing.Author, listing.Version, listing.Kind,
+                    entry?.Version, entry is not null, ClientCompatibility.Fits(listing.ClientVersions, serverVersion),
+                    release?.ZipBytes ?? 0, release is not null));
+            }
+            string? note = view.ReleasesError is { Length: > 0 } warning
+                ? L.Text("Some mod releases could not be read: {0}", warning) : null;
+            return new(offers, note);
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException or JsonException
+            or InvalidDataException or InvalidOperationException or UnauthorizedAccessException or ArgumentException)
+        {
+            return new([], L.Text("Could not read the official mod catalog: {0}", e.Message));
+        }
+    }
+
+    /// <summary>Downloads the newest release of an official LocalExile-Mods mod into the panel's staging folder (SHA-256
+    /// checked by <see cref="ModRepository.DownloadReleaseAsync"/>) and hands it to the adapter's InstallMod. Fresh
+    /// installs only; an installed mod is uninstalled first by the administrator.</summary>
+    public async Task<WebOperationResult?> InstallOfficialModAsync(string id, string? actor = null, CancellationToken cancellation = default)
+    {
+        if (!ModCatalog.ValidId(id)) return new(false, L.Text("Unsupported mod ID."), Snapshot);
+        if (!HasLocalExile) return new(false, L.Text("LocalExile is not installed yet. Open Install & setup to download a release."), Snapshot);
+        if (!PowerShellAvailable) return new(false, PowerShellMissingMessage, Snapshot);
+        using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
+        if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."), Snapshot, Busy: true);
+        string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
+        if (!await EnterAsync(L.Text("Install mod {0}", id)).ConfigureAwait(false))
+            return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
+        using var abort = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        Volatile.Write(ref _activeCancel, abort);
+        Changed?.Invoke();
+        StagedMod? staged = null;
+        try
+        {
+            AppendOutput($"> Install mod {id}");
+            if (Snapshot is null) await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
+            if (Snapshot?.ModEnvironment is not { Supported: true })
+                return new(false, L.Text("This LocalExile revision does not support mods."), Snapshot);
+            if (ModCatalog.Read(Snapshot).Any(m => m.Id.Equals(id, StringComparison.OrdinalIgnoreCase)))
+                return new(false, L.Text("Mod {0} is already installed. Uninstall it first to install another version.", id), Snapshot);
+            SetProgress(L.Text("Reading the official mod catalog…"), null, force: true);
+            using var http = CreateToolHttpClient();
+            var view = await ModRepository.ReadAsync(http, ModSource.Official, tryStaticReleaseIndex: true, abort.Token).ConfigureAwait(false);
+            if (view.Publisher is not { Official: true })
+                return new(false, L.Text("The official mod catalog could not be verified."), Snapshot);
+            var listing = view.Mods.FirstOrDefault(m => m.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+            if (listing is null) return new(false, L.Text("Mod {0} was not found in the official mod catalog.", id), Snapshot);
+            var releases = view.History.GetValueOrDefault(listing.Id);
+            var release = releases is { Count: > 0 } ? releases[0] : null;
+            if (release is null) return new(false, L.Text("Mod {0} has no published release to install.", listing.Name), Snapshot);
+            var serverVersion = LocalExileReleases.Installed(RepoPath);
+            if (!ClientCompatibility.Fits(listing.ClientVersions, serverVersion))
+                return new(false, L.Text("Mod {0} ({1}) is not compatible with this server version ({2}).", listing.Name, listing.Version, serverVersion?.ToString() ?? "?"), Snapshot);
+            if (release.Sha256 is null && release.HashAssetId == 0)
+                return new(false, L.Text("The release for {0} has no published SHA-256; it was not installed.", listing.Name), Snapshot);
+            SetProgress(L.Text("Downloading mod {0}…", listing.Name), 0, force: true);
+            long lastLog = 0;
+            int lastPercent = -1;
+            staged = await ModRepository.DownloadReleaseAsync(http, release, (done, total) =>
+            {
+                double? fraction = total > 0 ? Math.Clamp((double)done / total, 0d, 1d) : null;
+                SetProgress(total > 0
+                    ? L.Text("Downloading mod {0}: {1:0.#} of {2:0.#} MB", listing.Name, done / 1e6, total / 1e6)
+                    : L.Text("Downloading mod {0}…", listing.Name), fraction);
+                int percent = fraction is { } value ? (int)Math.Round(value * 100) : 0;
+                long now = Environment.TickCount64;
+                if (percent != lastPercent && now - lastLog >= 1500)
+                {
+                    lastLog = now;
+                    lastPercent = percent;
+                    AppendOutput($"Downloading mod {listing.Id}: {done / 1e6:0.#} / {total / 1e6:0.#} MB");
+                }
+            }, abort.Token).ConfigureAwait(false);
+            AppendOutput($"Downloaded mod {staged.Id} {staged.Version}.");
+            SetProgress(L.Text("Installing mod {0}…", listing.Name), null, force: true);
+            var result = await _client.RunAsync(Settings, "InstallMod", log: AppendOutput, cancellation: abort.Token,
+                progress: p => { if (!string.IsNullOrWhiteSpace(p.Detail)) AppendOutput($"[{p.Stage}] {p.Detail}"); },
+                mod: new ModRequest(Id: staged.Id, Staged: staged.Folder, Target: staged.Target)).ConfigureAwait(false);
+            if (result.Snapshot is not null) Snapshot = result.Snapshot;
+            LastFailure = result.Ok ? null : result.Message;
+            Audit.Write(user, null, "mod:install", result.Ok ? "ok" : "failed", $"{staged.Id} {staged.Version}");
+            AppendOutput(result.Ok ? L.Text("Mod {0} installed.", listing.Name) : $"Install mod {listing.Id}: {result.Message}");
+            string message = result.Ok
+                ? L.Text("Mod {0} installed. Restart the servers to apply it.", listing.Name)
+                : result.Message;
+            return new(result.Ok, message, Snapshot);
+        }
+        catch (OperationCanceledException) when (abort.IsCancellationRequested || cancellation.IsCancellationRequested)
+        {
+            AppendOutput($"Install mod {id}: cancelled");
+            Audit.Write(user, null, "mod:install", "cancelled", id);
+            return new(false, L.Text("Installing the mod was cancelled."), Snapshot, Cancelled: true);
+        }
+        catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException or InvalidDataException
+            or JsonException or InvalidOperationException or TaskCanceledException or System.ComponentModel.Win32Exception or ArgumentException)
+        {
+            LastFailure = e.Message;
+            AppendOutput($"Install mod {id}: failed: {e.Message}");
+            Audit.Write(user, null, "mod:install", "failed", $"{id}: {e.Message}");
+            return new(false, e.Message, Snapshot);
+        }
+        finally
+        {
+            if (staged is not null) ModRepository.Discard(staged);
+            Volatile.Write(ref _activeCancel, null);
+            Changed?.Invoke();
+            Leave();
+        }
+    }
+
+    /// <summary>Removes an installed mod through the adapter; the adapter archives replaced files under Mods/.replaced.</summary>
+    public Task<WebOperationResult?> UninstallModAsync(string id, CancellationToken cancellation = default, string? actor = null) =>
+        ModCatalog.ValidId(id)
+            ? OperateAsync("UninstallMod", L.Text("Uninstall mod {0}", id), new ModRequest(Id: id), cancellation: cancellation, actor: actor)
+            : Task.FromResult<WebOperationResult?>(new(false, L.Text("Unsupported mod ID."), Snapshot));
 
     public Task<WebOperationResult?> BackupAsync(CancellationToken cancellation = default, string? actor = null) =>
         OperateAsync("Backup", "Back up now", cancellation: cancellation, actor: actor);
