@@ -251,6 +251,10 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       the PowerShell download reused the 30 s API client (now 15-minute tool client), and the Linux PowerShell tarball
       has no top-level folder (only Node's tarball is extracted with `--strip-components=1`). Added 3 `ToolDownloads`
       unit tests (Web tests now 38). Python 3.10.12 and Git 2.34.1 were already system-installed and shown as ready.
+- [x] Server-only mode enabled UI: the **Add or replace prepared files** card on `/install` now links to `/install/upload`
+      (`Open the upload page`) instead of only showing server-path fields; previously the browser-upload link was shown
+      only while server-only mode was off. Verified in Edge on the redeployed Linux panel: link present on `/install`,
+      upload page renders all four file fields, no exceptions.
 - [x] Server-only upload page verified over HTTP: anonymous `/install/upload` -> 302 Login; signed-in multipart upload
       of a zip -> 302 `/install`, `data/game-files.zip` replaced byte-for-byte, temporary upload removed; unit tests cover
       invalid zip/keys rejection, partial import missing list, enable/disable, zero-root constants, Steam server-only pack.
