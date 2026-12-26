@@ -1,0 +1,58 @@
+using Waypoint.Web;
+
+namespace Waypoint.Web.Tests;
+
+public sealed class WebOptionsTests
+{
+    static TempDirectory Checkout()
+    {
+        var temp = new TempDirectory();
+        Directory.CreateDirectory(Path.Combine(temp.Path, "scripts", "dev"));
+        File.WriteAllText(Path.Combine(temp.Path, "GameServer.slnx"), "<Solution />");
+        File.WriteAllText(Path.Combine(temp.Path, "scripts", "dev", "live.ps1"), "# test");
+        return temp;
+    }
+
+    [Fact]
+    public void Defaults_to_loopback_http_and_accepts_a_checkout()
+    {
+        using var repo = Checkout();
+        using var data = new TempDirectory();
+        var options = WebOptions.Parse(["--repo", repo.Path, "--data", data.Path]);
+        Assert.Equal(repo.Path, options.RepoPath);
+        Assert.Equal(data.Path, options.DataDirectory);
+        Assert.Equal("http://127.0.0.1:8787", options.ListenUrl);
+        Assert.True(options.IsLoopback);
+        Assert.False(options.IsHttps);
+        Assert.False(options.AllowInsecureHttp);
+    }
+
+    [Fact]
+    public void Https_lan_address_is_not_loopback()
+    {
+        using var repo = Checkout();
+        using var data = new TempDirectory();
+        var options = WebOptions.Parse(["--repo", repo.Path, "--data", data.Path, "--listen", "https://0.0.0.0:8787/"]);
+        Assert.True(options.IsHttps);
+        Assert.False(options.IsLoopback);
+        Assert.Equal("https://0.0.0.0:8787", options.ListenUrl);
+    }
+
+    [Fact]
+    public void Rejects_unknown_or_missing_arguments()
+    {
+        using var repo = Checkout();
+        Assert.Throws<ArgumentException>(() => WebOptions.Parse(["--bogus"]));
+        Assert.Throws<ArgumentException>(() => WebOptions.Parse(["--data", repo.Path]));
+        Assert.Throws<ArgumentException>(() => WebOptions.Parse(["--repo", Path.Combine(repo.Path, "missing")]));
+        Assert.Throws<ArgumentException>(() => WebOptions.Parse(["--repo", repo.Path, "--listen", "ftp://127.0.0.1:1"]));
+        Assert.Throws<ArgumentException>(() => WebOptions.Parse(["--repo", repo.Path, "--listen"]));
+    }
+
+    [Fact]
+    public void Rejects_folder_that_is_neither_checkout_nor_release()
+    {
+        using var temp = new TempDirectory();
+        Assert.Throws<ArgumentException>(() => WebOptions.Parse(["--repo", temp.Path]));
+    }
+}

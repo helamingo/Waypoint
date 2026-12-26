@@ -21,7 +21,8 @@ Branch: `feat/web-panel`, commits:
 
 - `5d230b3 feat(web): add browser control panel MVP`
 - `356cbfe fix(web): read UTF-8 passwords from stdin and add user removal`
-- later commit: security hardening (login throttle, audit log, Stop all confirmation) + `docs/web-plan.md`
+- `cfa1d9c feat(web): harden login and record audit trail` + `docs/web-plan.md`
+- later commit: POST logout, hub Origin check, `tests/Waypoint.Web.Tests`, solution wiring
 
 New project: `src/Waypoint.Web` (`net10.0`, ASP.NET Core + Blazor Server). It references `src/Launcher.Core`; existing
 `Waypoint` / `Waypoint.Linux` projects are untouched.
@@ -95,27 +96,30 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       success/failure/lockout, logout and WebRuntime operations (`action`, result, title) recorded. Never log passwords.
 - [ ] Audit log follow-ups: include the acting user (and IP) in `Waypoint.Web` operation entries (currently `user="web"`),
       add retention/viewing if requested.
-- [ ] Change logout from GET `/Logout` to POST form (antiforgery) or documented equivalent.
+- [x] Change logout from GET `/Logout` to POST form (antiforgery); GET shows a confirmation form and POST signs out.
 - [x] Server-side confirmation for `Stop all` via `PendingConfirmations` (pending UI prompt; not executed in smoke test).
 - [x] Clean `WebLogHub` log directory creation (no one-shot flag / race).
-- [ ] Validate `Origin`/`Referer` for SignalR negotiate/connect and state-changing endpoints; review Antiforgery
-      coverage for Blazor Server circuits/forms.
+- [x] Validate `Origin` on `/_blazor` requests: cross-origin hub handshake gets 403; browser same-origin circuit works.
+- [ ] Review `Referer` / reverse proxy origin behavior; validate state-changing endpoints and Antiforgery coverage for
+      Blazor Server circuits/forms.
 - [ ] Trusted proxy handling for `ForwardedHeaders`: only loopback trusted by default; document reverse proxy setup.
 - [ ] Review all endpoints/DTOs for secret/path leakage; keep paths restricted to configured checkout/data folders.
 - [ ] Make sure `Secure` cookie policy works correctly behind HTTPS/reverse proxy, and `SameSite` covers login/Blazor.
 - [ ] Maybe add rate limiting middleware for login endpoint and global circuit limits.
-- [ ] Add tests for auth/throttle/confirm/token expiry/path validation/header presence.
 
 ### Phase B — Tests and CI
 
-- [ ] Add `tests/Waypoint.Web.Tests` (xUnit or existing test style) using `WebApplicationFactory`/TestServer and temp
-      data folders. Cover: user store add/remove/verify/stamp; login success/failure/lockout; auth required on
-      pages/hub/download; confirmation token one-time/wrong user/action/expiry; settings form validation; CLI
-      `cert`/user commands; `WebRuntime` operation serialization; log download allowlist.
+- [x] Add `tests/Waypoint.Web.Tests` (xUnit) covering: `AdminUserStore` add/verify/remove/overwrite/validation;
+      `LoginThrottle` 5 failures lock/expiry/window/key independence/success clear; `PendingConfirmations` binding,
+      single use, expiry, null target; `AuditLog` JSONL fields; `WebOptions` parsing/validation; local certificate
+      generation/reuse/fingerprint. 18 tests pass.
+- [ ] Add integration tests for login form/hub authorization/lockout/CSRF/header middleware and `WebRuntime` operation
+      serialization (needs a testable host/builder split from top-level `Program`).
 - [ ] Move/adapt the Edge CDP browser smoke test into a repeatable script (env password, no secret in repo).
-- [ ] Add `Waypoint.Web` to `Waypoint.slnx` / `Waypoint.Linux.slnx` (or a dedicated `Waypoint.Web.slnx`) and ensure
-      `dotnet build` warning-free on both. Check `dotnet publish` Windows/Linux and `UseStaticWebAssets` behavior.
-- [ ] Add CI job for Web build/tests on Windows and Linux (only when upstreaming; in fork we can run locally/own CI).
+- [x] Add `Waypoint.Web` and `Waypoint.Web.Tests` to `Waypoint.slnx` and `Waypoint.Linux.slnx`; `dotnet build` and
+      `dotnet test Waypoint.slnx` pass on Windows (923+18 passed, 2 existing skips); `Waypoint.Linux.slnx` builds.
+- [ ] Check `dotnet publish` Windows/Linux and `UseStaticWebAssets` behavior in published output.
+- [ ] Add CI job for Web build/tests on Windows and Linux (only when upstreaming; in fork run locally/own CI).
 - [ ] Run existing desktop checks (`dotnet test Waypoint.slnx`, launcher checks, adapter PS tests, translations)
       after any shared-file change; currently only new project added, none touched.
 

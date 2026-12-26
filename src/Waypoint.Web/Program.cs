@@ -50,6 +50,7 @@ builder.WebHost.UseUrls(options.ListenUrl);
 builder.Services.AddSingleton(options);
 builder.Services.AddSingleton(_ => new AdminUserStore(Path.Combine(options.DataDirectory, "auth")));
 builder.Services.AddSingleton(_ => new AuditLog(options.DataDirectory));
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<LoginThrottle>();
 builder.Services.AddSingleton<WebRuntime>();
 builder.Services.AddRazorPages(page => page.Conventions.AllowAnonymousToPage("/Login"));
@@ -87,6 +88,21 @@ var app = builder.Build();
 var runtime = app.Services.GetRequiredService<WebRuntime>();
 
 app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto });
+app.Use(async (context, next) =>
+{
+    // WebSocket/Blazor circuit handshakes bypass CORS in browsers: reject cross-origin hub requests explicitly.
+    if (context.Request.Path.StartsWithSegments("/_blazor"))
+    {
+        string? origin = context.Request.Headers.Origin;
+        if (origin is not null && (!Uri.TryCreate(origin, UriKind.Absolute, out var originUri)
+            || !string.Equals(originUri.Authority, context.Request.Host.Value, StringComparison.OrdinalIgnoreCase)))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+    }
+    await next();
+});
 app.Use(async (context, next) =>
 {
     context.Response.Headers["X-Content-Type-Options"] = "nosniff";

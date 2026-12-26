@@ -3,3 +3,31 @@
 @{
     Layout = null;
 }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Waypoint Web - Sign out</title>
+    <style>
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: "Segoe UI", system-ui, sans-serif; background: #f4f6fb; color: #1c2230; }
+        main { width: min(380px, 92vw); background: #fff; border: 1px solid #d7dceb; border-radius: 12px; padding: 28px; box-shadow: 0 12px 30px rgba(15, 25, 60, .08); }
+        h1 { font-size: 22px; margin: 0 0 8px; }
+        p { color: #5c6578; margin: 0 0 18px; }
+        button { width: 100%; padding: 10px; border: 0; border-radius: 7px; background: #b83535; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+        button:hover { background: #992828; }
+        a { display: block; text-align: center; margin-top: 12px; color: #2b5bd7; text-decoration: none; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Sign out</h1>
+    <p>Signed in as <strong>@User.Identity?.Name</strong>. Sign out of the Waypoint Web panel on this browser?</p>
+    <form method="post">
+        <button type="submit">Sign out</button>
+    </form>
+    <a href="/">Back to panel</a>
+</main>
+</body>
+</html>

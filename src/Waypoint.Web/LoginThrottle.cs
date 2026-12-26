@@ -4,7 +4,7 @@ namespace Waypoint.Web;
 
 /// <summary>Per remote IP + user login throttling. Five consecutive failures lock the pair for five minutes.
 /// State is in memory only; a restart clears it.</summary>
-public sealed class LoginThrottle
+public sealed class LoginThrottle(TimeProvider? clock = null)
 {
     sealed class State
     {
@@ -16,7 +16,9 @@ public sealed class LoginThrottle
     const int MaxFailures = 5;
     static readonly TimeSpan Window = TimeSpan.FromMinutes(15);
     static readonly TimeSpan LockDuration = TimeSpan.FromMinutes(5);
-    readonly ConcurrentDictionary<string, State> _states = new(StringComparer.Ordinal);
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string, State> _states = new(StringComparer.Ordinal);
+    readonly TimeProvider _clock = clock ?? TimeProvider.System;
+    DateTimeOffset Now => _clock.GetUtcNow();
 
     public static string Key(string? ip, string? user) => $"{(ip ?? "?")}|{(user ?? "").Trim().ToLowerInvariant()}";
 
@@ -26,18 +28,18 @@ public sealed class LoginThrottle
         if (!_states.TryGetValue(key, out var state)) return null;
         lock (state)
         {
-            if (state.LockedUntil <= DateTimeOffset.UtcNow) return null;
-            return state.LockedUntil - DateTimeOffset.UtcNow;
+            if (state.LockedUntil <= Now) return null;
+            return state.LockedUntil - Now;
         }
     }
 
     public void Fail(string key)
     {
         Prune();
-        var state = _states.GetOrAdd(key, _ => new State { FirstFailure = DateTimeOffset.UtcNow });
+        var state = _states.GetOrAdd(key, _ => new State { FirstFailure = Now });
         lock (state)
         {
-            var now = DateTimeOffset.UtcNow;
+            var now = Now;
             if (state.FirstFailure == default || now - state.FirstFailure > Window)
             {
                 state.FirstFailure = now;
@@ -58,7 +60,7 @@ public sealed class LoginThrottle
     void Prune()
     {
         if (_states.Count < 512) return;
-        var now = DateTimeOffset.UtcNow;
+        var now = Now;
         foreach (var (key, state) in _states)
         {
             bool expired;
