@@ -17,6 +17,7 @@ public sealed class WebRuntime : IDisposable
     public WebOptions Options { get; }
     public WebLogHub Logs { get; }
     public PendingConfirmations Confirmations { get; } = new();
+    public AuditLog Audit { get; }
     public string RepoPath => Options.RepoPath;
     public LauncherSettings Settings { get; }
 
@@ -35,9 +36,10 @@ public sealed class WebRuntime : IDisposable
     public event Action? Changed;
     public event Action<string>? Output;
 
-    public WebRuntime(WebOptions options)
+    public WebRuntime(WebOptions options, AuditLog audit)
     {
         Options = options;
+        Audit = audit;
         Directory.CreateDirectory(options.DataDirectory);
         SettingsStore.DataDirectory = Path.Combine(options.DataDirectory, "data");
         SettingsStore.BackupsDirectory = Path.Combine(options.DataDirectory, "backups");
@@ -204,6 +206,7 @@ public sealed class WebRuntime : IDisposable
                 account: account, backupId: backupId, mod: mod, accountData: accountData).ConfigureAwait(false);
             if (result.Snapshot is not null) Snapshot = result.Snapshot;
             LastFailure = result.Ok || result.Cancelled ? null : result.Message;
+            Audit.Write("web", null, action, result.Ok ? "ok" : result.Cancelled ? "cancelled" : "failed", title);
             AppendOutput(result.Ok ? $"{title}: done" : result.Cancelled ? $"{title}: cancelled" : $"{title}: {result.Message}");
             return new(result.Ok, result.Message, result.Snapshot, Cancelled: result.Cancelled);
         }
@@ -211,6 +214,7 @@ public sealed class WebRuntime : IDisposable
             or System.Text.Json.JsonException or System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             LastFailure = e.Message;
+            Audit.Write("web", null, action, "failed", title);
             AppendOutput($"{title}: failed: {e.Message}");
             return new(false, e.Message, Snapshot);
         }
@@ -230,11 +234,13 @@ public sealed class WebRuntime : IDisposable
                 code = await RunInstallAsync(mode, cancellation).ConfigureAwait(false);
             else
                 code = await RunSourceLiveAsync(mode, noBuild, noExtract, cancellation).ConfigureAwait(false);
+            Audit.Write("web", null, mode == WebLiveMode.StartServers ? "server:start" : "server:stop", code == 0 ? "ok" : "failed", $"exit {code}");
             Logs.Write($"live.ps1 exited with {code}", code == 0 ? Severity.Info : Severity.Error);
             return code;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
         {
+            Audit.Write("web", null, mode == WebLiveMode.StartServers ? "server:start" : "server:stop", "failed", e.Message);
             Logs.Write($"{name} failed: {e.Message}", Severity.Error);
             return -1;
         }

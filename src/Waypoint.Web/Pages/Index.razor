@@ -1,6 +1,8 @@
 @page "/"
 @attribute [Authorize]
+@using Microsoft.AspNetCore.Components.Authorization
 @inject WebRuntime Runtime
+@inject AuthenticationStateProvider Auth
 @implements IDisposable
 
 <PageTitle>Waypoint Web - Overview</PageTitle>
@@ -13,9 +15,21 @@
     <div class="row">
         <button class="secondary" @onclick="Refresh" disabled="@Runtime.IsBusy">Refresh</button>
         <button @onclick="StartServers" disabled="@Runtime.IsBusy">Start / restart servers</button>
-        <button class="danger" @onclick="StopAll" disabled="@Runtime.IsBusy">Stop all</button>
+        <button class="danger" @onclick="RequestStopAll" disabled="@Runtime.IsBusy">Stop all</button>
     </div>
 </div>
+
+@if (_stopToken is not null)
+{
+    <div class="alert warn">
+        <strong>Stop all?</strong>
+        <p style="margin:6px 0 10px">This stops the game client, servers and the dev host (live.ps1 -Stop / LocalExile stop). Running characters may not be saved cleanly.</p>
+        <div class="row">
+            <button class="danger" @onclick="ConfirmStopAll" disabled="@Runtime.IsBusy">Stop all</button>
+            <button class="secondary" @onclick="() => _stopToken = null">Cancel</button>
+        </div>
+    </div>
+}
 
 @if (Runtime.IsBusy)
 {
@@ -115,6 +129,7 @@ else
 @code {
     string? _message;
     bool _messageOk;
+    string? _stopToken;
 
     protected override void OnInitialized()
     {
@@ -151,8 +166,24 @@ else
         _message = code == 0 ? "Servers started / restarted." : $"live.ps1 exited with code {code}.";
     }
 
-    async Task StopAll()
+    async Task RequestStopAll()
     {
+        _message = null;
+        string user = (await Auth.GetAuthenticationStateAsync()).User.Identity?.Name ?? "";
+        _stopToken = Runtime.Confirmations.Create("server:StopAll", null, user);
+    }
+
+    async Task ConfirmStopAll()
+    {
+        string? token = _stopToken;
+        _stopToken = null;
+        string user = (await Auth.GetAuthenticationStateAsync()).User.Identity?.Name ?? "";
+        if (!Runtime.Confirmations.Consume(token, "server:StopAll", null, user))
+        {
+            _messageOk = false;
+            _message = "The confirmation expired or belongs to another session. Request it again.";
+            return;
+        }
         _message = null;
         int? code = await Runtime.RunLiveAsync(WebLiveMode.StopAll);
         if (code is null) { _messageOk = false; _message = "Another operation is already running."; return; }

@@ -113,7 +113,6 @@ public sealed class WebLogHub : IDisposable
     readonly Timer _timer;
     readonly Lock _lock = new();
     int _busy;
-    int _writtenToDisk;
 
     public WebLogHub(string repoPath, string dataDirectory)
     {
@@ -141,7 +140,7 @@ public sealed class WebLogHub : IDisposable
         try
         {
             string logs = Path.Combine(Environment.CurrentDirectory, "logs");
-            if (_writtenToDisk++ < 1) Directory.CreateDirectory(logs);
+            Directory.CreateDirectory(logs);
             File.AppendAllText(Path.Combine(logs, "waypoint-web.log"), $"{line.At:yyyy-MM-dd HH:mm:ss} [{line.Severity}] {line.Text}{Environment.NewLine}");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }

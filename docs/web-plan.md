@@ -1,0 +1,191 @@
+# Waypoint Web — working plan and state
+
+This file is the working plan for the fork branch `feat/web-panel` (`helamingo/Waypoint`). It is not an upstream
+announcement and must be removed or replaced with user-facing docs before an upstream PR is opened.
+
+## Working agreement
+
+- Work only in the fork (`fork` remote = `https://github.com/helamingo/Waypoint.git`).
+- Do **not** open upstream issues, PRs, comments or push branches to `LocalExile/Waypoint` until the user asks.
+- Keep the existing desktop Waypoint applications unchanged; the web panel is an additive host.
+- Support both Windows and Linux server hosts.
+- Security is mandatory: local admin only, loopback HTTP by default, HTTPS for LAN, server-side confirmations for
+  destructive actions, no arbitrary filesystem or command endpoints.
+- All changes stay in the fork until the user decides otherwise.
+- `B:\proj\localExile\LocalExile` is a real checkout used for read-only smoke tests. Do not save settings, create backups
+  or change accounts there without explicit permission or a disposable copy.
+
+## Current state
+
+Branch: `feat/web-panel`, commits:
+
+- `5d230b3 feat(web): add browser control panel MVP`
+- `356cbfe fix(web): read UTF-8 passwords from stdin and add user removal`
+- later commit: security hardening (login throttle, audit log, Stop all confirmation) + `docs/web-plan.md`
+
+New project: `src/Waypoint.Web` (`net10.0`, ASP.NET Core + Blazor Server). It references `src/Launcher.Core`; existing
+`Waypoint` / `Waypoint.Linux` projects are untouched.
+
+Implemented:
+
+- CLI:
+  - `Waypoint.Web --repo <LocalExile> [--data <folder>] [--listen <url>] [--allow-insecure-http]`
+  - `Waypoint.Web user add|remove <name> [--data <folder>] [--password-stdin]`
+  - `Waypoint.Web cert [--data <folder>]`
+- Default data folder: `%LOCALAPPDATA%\Waypoint-Web` on Windows, `~/.local/share/Waypoint-Web` on Linux (or `WAYPOINT_WEB_HOME`).
+- Local admin store (`auth/users.json`), password hashing with ASP.NET Core `PasswordHasher`, security stamps,
+  cookie authentication (`HttpOnly`, `SameSite=Strict`, 8h sliding expiration).
+- Local private CA and server certificate (`pki/`): generated with .NET `CertificateRequest`, SANs for localhost,
+  hostname and local IPs; `cert` prints paths/fingerprints. HTTPS via `--listen https://...`.
+- Loopback HTTP default; non-loopback plain HTTP refused unless `--allow-insecure-http` is explicit.
+- Security headers (CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, HSTS on HTTPS),
+  Razor Pages antiforgery, authenticated Blazor hub/fallback.
+- Pages:
+  - `/` Overview & control: snapshot, services, requirements, conflicts, Refresh, Start/restart servers, Stop all,
+    operation output.
+  - `/logs`: live log sources, Clear view, Download, logs follow via `LogHub`.
+  - `/modules`: module catalog, module details, shared settings form, save/reset via adapter `SaveContentSettings`.
+  - `/leagues`: league list, visibility action, module choices via `SaveLeagueModules`, per-league settings.
+  - `/mods`: installed mods, enable/disable, build, build all, reload, mod settings via `SaveModSettings`.
+  - `/backups`: backup list, Back up now, restore saves, restore mod choices, delete — with server-side confirmation
+    tokens (`PendingConfirmations`, one-time, 2 minute lifetime, bound to user/action/target).
+  - `/accounts`: account/character list, create, rename, set password, delete — with confirmation tokens and
+    read-only while servers/game run.
+- Shared `SettingsForm.razor`: bool/text/number/choice/choices controls, raw JSON textarea for list/map/group/range.
+- `WebRuntime`: serializes operations through one gate (one mutating operation at a time), invokes `RuntimeClient`
+  adapter or `live.ps1` / release launcher, emits `Changed`/`Output`; `WebLogHub` tails server/launcher/client logs.
+- Browser smoke test (Edge headless + CDP, temporary script `C:\Users\DF\AppData\Local\Temp\opencode\e2e-web.mjs`)
+  verified after security changes: login with Cyrillic password, cookie flags, Refresh interaction/Blazor circuit,
+  Modules (39, Core game rules 2 setting cards), Leagues selection + draft toggle enabling Save, Logs/Backups/Accounts/
+  Mods pages render, logout redirect; no console errors. Login throttle and audit JSONL verified separately.
+
+How to run locally:
+
+```powershell
+cd B:\proj\localExile\Waypoint
+dotnet build src/Waypoint.Web/Waypoint.Web.csproj -c Debug
+# create/update admin (asks password, min 12 chars)
+dotnet run --project src/Waypoint.Web -c Debug -- user add admin
+# start server (keep window open or run detached)
+dotnet run --project src/Waypoint.Web -c Debug -- --repo B:\proj\localExile\LocalExile --listen http://127.0.0.1:8787
+```
+
+Local state currently has administrator `admin`; password is the user's chosen password (not stored in this file).
+The web server may be running on `http://127.0.0.1:8787`; check with:
+
+```powershell
+Get-NetTCPConnection -LocalPort 8787 -State Listen -ErrorAction SilentlyContinue
+```
+
+If a background server started by the agent is gone after a session timeout, start it detached:
+
+```powershell
+$exe = 'B:\proj\localExile\Waypoint\src\Waypoint.Web\bin\Debug\net10.0\Waypoint.Web.exe'
+Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--listen','http://127.0.0.1:8787' `
+  -WorkingDirectory 'B:\proj\localExile\Waypoint' -WindowStyle Hidden
+```
+
+## Next phases (priority order)
+
+### Phase A — Security hardening (in progress)
+
+- [x] Login throttle/lockout: per remote IP + user, 5 failures -> 5 minutes, prunes expired entries; generic error
+      while locked. Verified: 5 wrong attempts for `locktest`, 6th got "Too many failed attempts. Try again in 300 seconds."
+- [x] Audit log: append-only JSON lines under `<data>/audit/audit-yyyy-MM.jsonl`, 0600/0700 on Linux; login
+      success/failure/lockout, logout and WebRuntime operations (`action`, result, title) recorded. Never log passwords.
+- [ ] Audit log follow-ups: include the acting user (and IP) in `Waypoint.Web` operation entries (currently `user="web"`),
+      add retention/viewing if requested.
+- [ ] Change logout from GET `/Logout` to POST form (antiforgery) or documented equivalent.
+- [x] Server-side confirmation for `Stop all` via `PendingConfirmations` (pending UI prompt; not executed in smoke test).
+- [x] Clean `WebLogHub` log directory creation (no one-shot flag / race).
+- [ ] Validate `Origin`/`Referer` for SignalR negotiate/connect and state-changing endpoints; review Antiforgery
+      coverage for Blazor Server circuits/forms.
+- [ ] Trusted proxy handling for `ForwardedHeaders`: only loopback trusted by default; document reverse proxy setup.
+- [ ] Review all endpoints/DTOs for secret/path leakage; keep paths restricted to configured checkout/data folders.
+- [ ] Make sure `Secure` cookie policy works correctly behind HTTPS/reverse proxy, and `SameSite` covers login/Blazor.
+- [ ] Maybe add rate limiting middleware for login endpoint and global circuit limits.
+- [ ] Add tests for auth/throttle/confirm/token expiry/path validation/header presence.
+
+### Phase B — Tests and CI
+
+- [ ] Add `tests/Waypoint.Web.Tests` (xUnit or existing test style) using `WebApplicationFactory`/TestServer and temp
+      data folders. Cover: user store add/remove/verify/stamp; login success/failure/lockout; auth required on
+      pages/hub/download; confirmation token one-time/wrong user/action/expiry; settings form validation; CLI
+      `cert`/user commands; `WebRuntime` operation serialization; log download allowlist.
+- [ ] Move/adapt the Edge CDP browser smoke test into a repeatable script (env password, no secret in repo).
+- [ ] Add `Waypoint.Web` to `Waypoint.slnx` / `Waypoint.Linux.slnx` (or a dedicated `Waypoint.Web.slnx`) and ensure
+      `dotnet build` warning-free on both. Check `dotnet publish` Windows/Linux and `UseStaticWebAssets` behavior.
+- [ ] Add CI job for Web build/tests on Windows and Linux (only when upstreaming; in fork we can run locally/own CI).
+- [ ] Run existing desktop checks (`dotnet test Waypoint.slnx`, launcher checks, adapter PS tests, translations)
+      after any shared-file change; currently only new project added, none touched.
+
+### Phase C — Functional completeness / write tests
+
+- [ ] Verify save operations on a disposable checkout or copy (module settings, league choices/visibility/league
+      settings, mod settings/enable/disable, backups, accounts). Ensure auto-backups and existing guards still apply.
+- [ ] Fix write path issues found by real tests; ensure adapter staging files stay under `SettingsStore.DataDirectory/mod-downloads`.
+- [ ] Add Create League UI (`GameSystems.PlanCreate` + `CreateLeague`), currently read/toggle/settings only.
+- [ ] Verify release-install control (`RunInstallAsync`) semantics: `LocalExileTool.RunAsync` may stay alive for
+      `run --no-client`; need background job/detach and reliable stop/status.
+- [ ] Improve `SettingsForm`: honor `When` conditions/advanced flag; consider structured editors for groups, lists,
+      maps, range; at least clear validation and JSON errors.
+- [ ] Check source checkout `live.ps1` start/stop/restart behavior on real prepared setup; port handling/confirmations.
+- [ ] Cross-platform verification on Linux: Dll/pwsh/Path handling, cert permissions, service run as non-root.
+- [ ] Possibly add a cross-process checkout lock so desktop Waypoint and `Waypoint.Web` cannot race on one checkout.
+
+### Phase D — Docs, packaging, localization
+
+- [ ] `docs/web.md`: installation/run (Windows/Linux), local CA trust steps (`certutil -user -addstore Root ...`),
+      reverse proxy/SSH tunnel, systemd unit, Windows Service/`sc.exe` or Task Scheduler, security notes, limitations.
+- [ ] Update `docs/launcher.md` section map when adding Web project and docs/roadmap if upstreaming later.
+- [ ] Add scripts/packaging for `win-x64` and `linux-x64` publish; do not commit binaries.
+- [ ] Localization: current web UI is English; if upstreaming, route strings through `L.Text` and add ru/zh-CN
+      catalogs (`tools/missing-translations.py`). Fork-only can stay English until requested.
+- [ ] README/docs links; no secrets/logs/binaries in git.
+
+### Phase E — LAN HTTPS verification
+
+- [ ] Start with `--listen https://0.0.0.0:8787`, open from Windows browser on another machine:
+      copy `pki/waypoint-web-root-ca.crt`, import to Trusted Root, verify no warning and login works.
+- [ ] Check Windows Firewall/Linux firewall and document; verify SSH tunnel alternative
+      (`ssh -N -L 8787:127.0.0.1:8787 user@linux`).
+- [ ] Regenerate leaf cert when IP changes; verify clients trusting CA don't need reimport.
+
+### Later / optional
+
+- [ ] Mods browser/install/uninstall, Versions/git, Console/chat commands, Performance/timings, Tools (crafter/map/
+      loot filter), Setup guide, multi-user roles, TOTP 2FA, backup download/upload.
+- [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
+      localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.
+
+## Known issues / notes
+
+- `Waypoint.Web` currently uses only `Launcher.Core` + its own host code; the desktop engine was not refactored yet.
+  This keeps desktop unchanged but duplicates small pieces (`live.ps1` runner, log tail, `Workspace`-like wrapper).
+  Decide later whether to extract a shared engine for maintainability/upstreaming.
+- `AccountStore` / `Inspect` failures on an unprepared checkout are expected (missing client, keys, save DB).
+- `LoginModel` currently catches everything by returning generic error; after throttle add same behavior while locked.
+- `SettingsForm` currently validates per declaration but raw JSON textareas for complex settings are not user-friendly.
+- `WebLogHub.Write` writes `logs/waypoint-web.log` relative to repo root; ensure log directory handling is robust and
+  consider separate data log.
+- `RunLiveAsync` for source `live.ps1` currently supports Start servers (`-NoClient`) and Stop all (`-Stop`), passes
+  `-NoBuild`/`-NoExtract`/`-NoHotReload` based on settings; no per-service restart/stop in web UI yet.
+- `WebOptions` default listen is `http://127.0.0.1:8787`; no HTTPS cert autorenew command beyond `cert`/startup.
+- Background process started by tooling may be killed by tool timeout; run detached with `Start-Process` if needed.
+
+## Useful commands
+
+```powershell
+# build new project
+dotnet build src/Waypoint.Web/Waypoint.Web.csproj -c Debug
+
+# run web panel
+dotnet run --project src/Waypoint.Web -c Debug -- --repo B:\proj\localExile\LocalExile --listen http://127.0.0.1:8787
+
+# admin user management (default data folder)
+dotnet run --project src/Waypoint.Web -c Debug -- user add admin
+dotnet run --project src/Waypoint.Web -c Debug -- user remove admin
+
+# certificate info (creates local CA/leaf if missing)
+dotnet run --project src/Waypoint.Web -c Debug -- cert
+```

@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Waypoint.Web.Pages;
 
 [AllowAnonymous]
-public sealed class LoginModel(AdminUserStore users) : PageModel
+public sealed class LoginModel(AdminUserStore users, LoginThrottle throttle, AuditLog audit) : PageModel
 {
     [BindProperty] public string? UserName { get; set; }
     [BindProperty] public string? Password { get; set; }
@@ -16,6 +16,8 @@ public sealed class LoginModel(AdminUserStore users) : PageModel
 
     public string? Error { get; private set; }
     public bool HasUsers => users.HasUsers;
+
+    string RemoteIp => HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
     public IActionResult OnGet(string? returnUrl = null)
     {
@@ -32,13 +34,25 @@ public sealed class LoginModel(AdminUserStore users) : PageModel
             Error = "No local administrator exists. Create one on the server machine first.";
             return Page();
         }
+        string key = LoginThrottle.Key(RemoteIp, UserName);
+        if (throttle.LockedFor(key) is { } locked)
+        {
+            int seconds = Math.Max(1, (int)Math.Ceiling(locked.TotalSeconds));
+            audit.Write(UserName ?? "", RemoteIp, "login", "locked", "too many failed attempts");
+            Error = $"Too many failed attempts. Try again in {seconds} seconds.";
+            return Page();
+        }
         var user = users.Verify(UserName, Password);
         if (user is null)
         {
+            throttle.Fail(key);
+            audit.Write(UserName ?? "", RemoteIp, "login", "failed", "incorrect user name or password");
             await Task.Delay(Random.Shared.Next(250, 500));
             Error = "Incorrect user name or password.";
             return Page();
         }
+        throttle.Succeed(key);
+        audit.Write(user.UserName, RemoteIp, "login", "ok");
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.UserName),

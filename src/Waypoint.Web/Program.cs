@@ -49,6 +49,8 @@ builder.WebHost.UseUrls(options.ListenUrl);
 
 builder.Services.AddSingleton(options);
 builder.Services.AddSingleton(_ => new AdminUserStore(Path.Combine(options.DataDirectory, "auth")));
+builder.Services.AddSingleton(_ => new AuditLog(options.DataDirectory));
+builder.Services.AddSingleton<LoginThrottle>();
 builder.Services.AddSingleton<WebRuntime>();
 builder.Services.AddRazorPages(page => page.Conventions.AllowAnonymousToPage("/Login"));
 builder.Services.AddServerSideBlazor();
