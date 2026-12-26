@@ -88,9 +88,10 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 - [x] Login throttle/lockout: per remote IP + user, 5 failures -> 5 minutes, prunes expired entries; generic error
       while locked. Verified: 5 wrong attempts for `locktest`, 6th got "Too many failed attempts. Try again in 300 seconds."
 - [x] Audit log: append-only JSON lines under `<data>/audit/audit-yyyy-MM.jsonl`, 0600/0700 on Linux; login
-      success/failure/lockout, logout and WebRuntime operations (`action`, result, title) recorded. Never log passwords.
-- [ ] Audit log follow-ups: include the acting user (and IP) in `Waypoint.Web` operation entries (currently `user="web"`),
-      add retention/viewing if requested.
+      success/failure/lockout, logout and WebRuntime operations recorded with the acting admin user (fallback `web`),
+      action, result and title. Never log passwords. Verified operation audit entries show `"user":"admin"`.
+- [ ] Audit log follow-ups: add retention/viewing if requested; include remote IP in operation audit entries when
+      available from the circuit.
 - [x] Change logout from GET `/Logout` to POST form (antiforgery); GET shows a confirmation form and POST signs out.
 - [x] Server-side confirmation for `Stop all` via `PendingConfirmations` (pending UI prompt; not executed in smoke test).
 - [x] Clean `WebLogHub` log directory creation (no one-shot flag / race).
@@ -107,11 +108,11 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 - [x] Add `tests/Waypoint.Web.Tests` (xUnit) covering: `AdminUserStore` add/verify/remove/overwrite/validation;
       `LoginThrottle` 5 failures lock/expiry/window/key independence/success clear; `PendingConfirmations` binding,
       single use, expiry, null target; `AuditLog` JSONL fields; `WebOptions` parsing/validation; local certificate
-      generation/reuse/fingerprint. 19 tests pass.
+      generation/reuse/fingerprint; `CheckoutLock` exclusion. 20 tests pass.
 - [x] Add integration tests for login form/hub authorization/lockout/CSRF/header middleware. `WebHost.Build`
       was extracted so tests start the real middleware/endpoints on a loopback ephemeral port: anonymous redirects,
       security headers, missing antiforgery -> 400, wrong and correct login, cookie flags, protected download,
-      cross-origin `/_blazor` -> 403 and same-origin -> 200, logout confirmation page and POST. 19 tests pass.
+      cross-origin `/_blazor` -> 403 and same-origin -> 200, logout confirmation page and POST. 20 tests pass.
 - [ ] Add `WebRuntime` operation serialization tests (needs singleton adapter/host fixture).- [ ] Move/adapt the Edge CDP browser smoke test into a repeatable script (env password, no secret in repo).
 - [x] Add `Waypoint.Web` and `Waypoint.Web.Tests` to `Waypoint.slnx` and `Waypoint.Linux.slnx`; `dotnet build` and
       `dotnet test Waypoint.slnx` pass on Windows (923+19 tests, 2 existing skips); `Waypoint.Linux.slnx` builds.
@@ -134,11 +135,14 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       (`{"countTest":7,"enabledTest":true}`); Disable/Enable wrote `Mods/Binaries/mod-state.txt` (`webtest off` / `webtest on`).
 - [x] Verified Backups on the disposable copy with dummy SQLite `characters.db` + `auth.db`: Back up now created a backup
       under the web data `backups/<key>/` folder (including `backup.json` and DB files), selected backup showed metadata,
-      Delete… -> confirmation -> Delete backup removed the folder; no browser exceptions.
+      Delete… -> confirmation -> Delete backup removed the folder; Restore mod choices restored
+      `Mods/Binaries/mod-state.txt` to `webtest on`; Restore saves restored `characters.db` to its backed-up content.
+      No browser exceptions.
 - [x] Found and fixed missing native helper hook: `Waypoint.Web` now calls `SqliteHelperCli.TryRun(args)` before CLI/UI
       startup, so adapter SQLite backups/account helper commands (`--waypoint-helper save-backup`, etc.) work.
-- [ ] Verify mod build/reload (live Gateway), backup restore/mod-choice restore and Accounts on a fixture with a real
-      schema / running dev host. Current disposable copy had no full LocalExile schema or running Gateway.
+- [ ] Verify Accounts create/rename/password/delete on a fixture with a full schema and running dev host; current
+      disposable copy only had dummy SQLite files with no AccountStore schema.
+- [ ] Verify mod build/reload against a live Gateway.
 - [ ] Fix any remaining write path issues; ensure adapter staging files stay under `SettingsStore.DataDirectory/mod-downloads`.
 - [x] Add Create League UI (`GameSystems.PlanCreate` + `CreateLeague`). Verified in the disposable copy: "New league…"
       → template, name, description, module checkboxes → Create league created `Leagues/WebTestLeague/` with
@@ -148,13 +152,15 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       start now runs it as a tracked background process, waits for the `ready` JSON event (streams output), and Stop all
       calls `LocalExile stop` and waits up to 15 s for the launcher to exit; Start/restart stops a running launcher first.
       Still needs a live test against a real release install (not available in this session).
-- [x] Improve `SettingsForm`: "Show advanced settings" toggle; `When` conditions evaluated against current inputs before
+- [x] SettingsForm: "Show advanced settings" toggle; `When` conditions evaluated against current inputs before
       showing a setting; shared read/validation path used by save; complex range/list/map/group still edited as JSON
-      textareas with validation. Re-verified module/league save after the change.
+      textareas with validation. Re-verified module/league save after the change, mod settings save on fixture mod.
 - [ ] Optional: structured editors for group/list/map/range instead of raw JSON textareas.
 - [ ] Check source checkout `live.ps1` start/stop/restart behavior on real prepared setup; port handling/confirmations.
 - [ ] Cross-platform verification on Linux: Dll/pwsh/Path handling, cert permissions, service run as non-root.
-- [ ] Possibly add a cross-process checkout lock so desktop Waypoint and `Waypoint.Web` cannot race on one checkout.
+- [x] Cross-process checkout lock: `Launcher.Core.CheckoutLock` (hashed temp lock file, FileShare.None) acquired by
+      desktop `Shared.RunLiveAsync`/`RunExclusiveAsync` and by `WebRuntime.OperateAsync`/`RunLiveAsync`; read-only
+      inspection stays lock-free. Added `CheckoutLockTests` (20 Web tests pass).
 
 ### Phase D — Docs, packaging, localization
 

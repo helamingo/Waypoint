@@ -286,8 +286,8 @@
         }
         _pending = null;
         WebOperationResult? result = pending.Register is { } register
-            ? await Runtime.RegisterAccountAsync(register)
-            : pending.Manage is { } manage ? await Runtime.ManageAccountAsync(manage) : null;
+            ? await Runtime.RegisterAccountAsync(register, actor: user)
+            : pending.Manage is { } manage ? await Runtime.ManageAccountAsync(manage, actor: user) : null;
         _messageOk = result?.Ok == true;
         _message = result is null ? "The action could not be prepared." : result.Ok ? "Account change saved." : result.Message;
         if (result?.Ok == true)

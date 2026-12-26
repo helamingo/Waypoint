@@ -3,6 +3,7 @@
 @using System.Text.Json
 @using Launcher.Core
 @inject WebRuntime Runtime
+@inject AuthenticationStateProvider Auth
 @implements IDisposable
 
 <PageTitle>Waypoint Web - Mods</PageTitle>
@@ -198,27 +199,27 @@ else
     async Task ToggleMod()
     {
         if (_selected is null) return;
-        var result = await Runtime.ToggleModAsync(_selected.Id, !_selected.Enabled);
+        var result = await Runtime.ToggleModAsync(_selected.Id, !_selected.Enabled, actor: await User());
         ApplyOperation(result, _selected.Enabled ? "Mod disabled." : "Mod enabled.");
     }
 
     async Task BuildMod()
     {
         if (_selected is null) return;
-        var result = await Runtime.BuildModAsync(_selected.Id, _selected.Project);
+        var result = await Runtime.BuildModAsync(_selected.Id, _selected.Project, actor: await User());
         ApplyOperation(result, "Mod built.");
     }
 
     async Task BuildAll()
     {
-        var result = await Runtime.BuildAllModsAsync();
+        var result = await Runtime.BuildAllModsAsync(actor: await User());
         ApplyOperation(result, "Source mods built.");
     }
 
     async Task ReloadMod()
     {
         if (_selected is null) return;
-        var result = await Runtime.ReloadModAsync(_selected.Id);
+        var result = await Runtime.ReloadModAsync(_selected.Id, actor: await User());
         ApplyOperation(result, "Reload requested.");
     }
 
@@ -226,7 +227,7 @@ else
     {
         if (_selected is null || _form is null || _settingsRef is null) return;
         if (!_settingsRef.TryBuildValues(false, out var values, out string? error)) { _messageOk = false; _message = error ?? "Invalid settings."; return; }
-        var result = await Runtime.SaveModSettingsAsync(_selected.Id, values, _form.UserHash);
+        var result = await Runtime.SaveModSettingsAsync(_selected.Id, values, _form.UserHash, actor: await User());
         ApplyOperation(result, "Mod settings saved.");
     }
 
@@ -234,7 +235,7 @@ else
     {
         if (_selected is null || _form is null || _settingsRef is null) return;
         if (!_settingsRef.TryBuildValues(true, out var values, out string? error)) { _messageOk = false; _message = error ?? "Invalid settings."; return; }
-        var result = await Runtime.SaveModSettingsAsync(_selected.Id, values, _form.UserHash);
+        var result = await Runtime.SaveModSettingsAsync(_selected.Id, values, _form.UserHash, actor: await User());
         ApplyOperation(result, "Mod settings reset to defaults.");
     }
 
@@ -250,6 +251,8 @@ else
             LoadSettings();
         }
     }
+
+    async Task<string?> User() => (await Auth.GetAuthenticationStateAsync()).User.Identity?.Name;
 
     public void Dispose() => Runtime.Changed -= OnChanged;
 }

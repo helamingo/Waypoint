@@ -160,7 +160,7 @@ else
     async Task StartServers()
     {
         _message = null;
-        int? code = await Runtime.RunLiveAsync(WebLiveMode.StartServers);
+        int? code = await Runtime.RunLiveAsync(WebLiveMode.StartServers, actor: await CurrentUser());
         if (code is null) { _messageOk = false; _message = "Another operation is already running."; return; }
         _messageOk = code == 0;
         _message = code == 0 ? "Servers started / restarted." : $"live.ps1 exited with code {code}.";
@@ -185,11 +185,13 @@ else
             return;
         }
         _message = null;
-        int? code = await Runtime.RunLiveAsync(WebLiveMode.StopAll);
+        int? code = await Runtime.RunLiveAsync(WebLiveMode.StopAll, actor: user);
         if (code is null) { _messageOk = false; _message = "Another operation is already running."; return; }
         _messageOk = code == 0;
         _message = code == 0 ? "Stop requested." : $"Stop exited with code {code}.";
     }
+
+    async Task<string?> CurrentUser() => (await Auth.GetAuthenticationStateAsync()).User.Identity?.Name;
 
     static string Short(string value) => value.Length > 12 ? value[..12] : value;
 

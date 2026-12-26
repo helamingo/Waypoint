@@ -4,6 +4,7 @@
 @using System.Text.Json.Nodes
 @using Launcher.Core
 @inject WebRuntime Runtime
+@inject AuthenticationStateProvider Auth
 @implements IDisposable
 
 <PageTitle>Waypoint Web - Leagues</PageTitle>
@@ -340,7 +341,7 @@ else
         try
         {
             var request = _catalog.PlanCreate(_createTemplate, _newName, _newDescription, _newModules);
-            var result = await Runtime.CreateLeagueAsync(request);
+            var result = await Runtime.CreateLeagueAsync(request, actor: await User());
             if (result?.Ok == true)
             {
                 string name = _newName;
@@ -421,7 +422,7 @@ else
                 ["choices"] = plan.DeepClone(),
                 ["review"] = _catalog.Review.DeepClone(),
             };
-            var result = await Runtime.SaveLeagueModulesAsync(request, _catalog.ChoicesHash);
+            var result = await Runtime.SaveLeagueModulesAsync(request, _catalog.ChoicesHash, actor: await User());
             ApplyResult(result, "League module choices saved. Restart servers to apply them.");
         }
         catch (Exception e) when (e is InvalidOperationException or InvalidDataException or IOException or UnauthorizedAccessException or JsonException)
@@ -441,7 +442,7 @@ else
             ["visible"] = visible,
             ["review"] = _catalog.Review.DeepClone(),
         };
-        var result = await Runtime.SetLeagueVisibilityAsync(request);
+        var result = await Runtime.SetLeagueVisibilityAsync(request, actor: await User());
         ApplyResult(result, "League visibility saved. It applies at the next server start.");
     }
 
@@ -449,7 +450,7 @@ else
     {
         if (_selected is null || _form is null || _settingsRef is null) return;
         if (!_settingsRef.TryBuildValues(false, out var values, out string? error)) { _messageOk = false; _message = error ?? "Invalid settings."; return; }
-        var result = await Runtime.SaveContentSettingsAsync(Path.GetFileName(_selected.Folder), "leagues", values, _form.UserHash);
+        var result = await Runtime.SaveContentSettingsAsync(Path.GetFileName(_selected.Folder), "leagues", values, _form.UserHash, actor: await User());
         ApplyResult(result, "League settings saved.");
     }
 
@@ -457,7 +458,7 @@ else
     {
         if (_selected is null || _form is null || _settingsRef is null) return;
         if (!_settingsRef.TryBuildValues(true, out var values, out string? error)) { _messageOk = false; _message = error ?? "Invalid settings."; return; }
-        var result = await Runtime.SaveContentSettingsAsync(Path.GetFileName(_selected.Folder), "leagues", values, _form.UserHash);
+        var result = await Runtime.SaveContentSettingsAsync(Path.GetFileName(_selected.Folder), "leagues", values, _form.UserHash, actor: await User());
         ApplyResult(result, "League settings reset to defaults.");
     }
 
@@ -473,6 +474,8 @@ else
             LoadSelection();
         }
     }
+
+    async Task<string?> User() => (await Auth.GetAuthenticationStateAsync()).User.Identity?.Name;
 
     public void Dispose() => Runtime.Changed -= OnChanged;
 }

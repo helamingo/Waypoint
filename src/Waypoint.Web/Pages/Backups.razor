@@ -128,7 +128,7 @@ else
     async Task BackUpNow()
     {
         _pending = null;
-        var result = await Runtime.BackupAsync();
+        var result = await Runtime.BackupAsync(actor: await UserName());
         ApplyResult(result, "Backup created.");
     }
 
@@ -164,9 +164,9 @@ else
         _pending = null;
         var result = pending.Kind switch
         {
-            ConfirmKind.RestoreSaves => await Runtime.RestoreBackupAsync(pending.Backup.Id),
-            ConfirmKind.RestoreMods => await Runtime.RestoreModChoicesAsync(pending.Backup.Id),
-            ConfirmKind.Delete => await Runtime.DeleteBackupAsync(pending.Backup.Id),
+            ConfirmKind.RestoreSaves => await Runtime.RestoreBackupAsync(pending.Backup.Id, actor: user),
+            ConfirmKind.RestoreMods => await Runtime.RestoreModChoicesAsync(pending.Backup.Id, actor: user),
+            ConfirmKind.Delete => await Runtime.DeleteBackupAsync(pending.Backup.Id, actor: user),
             _ => null
         };
         ApplyResult(result, pending.Kind switch

@@ -88,7 +88,7 @@ public sealed class WebRuntime : IDisposable
     }
 
     async Task<WebOperationResult?> StageAndRun(string action, string title, JsonObject payload, ModRequest? baseRequest = null,
-        string? fileHint = null, CancellationToken cancellation = default)
+        string? fileHint = null, CancellationToken cancellation = default, string? actor = null)
     {
         string folder = Path.Combine(SettingsStore.DataDirectory, "mod-downloads", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
@@ -99,7 +99,7 @@ public sealed class WebRuntime : IDisposable
             var request = baseRequest is null
                 ? new ModRequest(Staged: file)
                 : baseRequest with { Staged = file };
-            return await OperateAsync(action, title, mod: request, cancellation: cancellation).ConfigureAwait(false);
+            return await OperateAsync(action, title, mod: request, cancellation: cancellation, actor: actor).ConfigureAwait(false);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -113,46 +113,46 @@ public sealed class WebRuntime : IDisposable
     }
 
     public Task<WebOperationResult?> SaveContentSettingsAsync(string id, string kind, JsonObject values, string expectedHash,
-        CancellationToken cancellation = default) =>
+        CancellationToken cancellation = default, string? actor = null) =>
         StageAndRun("SaveContentSettings", "Save settings", values,
-            new ModRequest(Id: id, Target: kind == "modules" ? "Modules" : "Leagues", ExpectedHash: expectedHash), cancellation: cancellation);
+            new ModRequest(Id: id, Target: kind == "modules" ? "Modules" : "Leagues", ExpectedHash: expectedHash), cancellation: cancellation, actor: actor);
 
-    public Task<WebOperationResult?> SaveModSettingsAsync(string id, JsonObject values, string expectedHash, CancellationToken cancellation = default) =>
+    public Task<WebOperationResult?> SaveModSettingsAsync(string id, JsonObject values, string expectedHash, CancellationToken cancellation = default, string? actor = null) =>
         StageAndRun("SaveModSettings", "Save mod settings", values,
-            new ModRequest(Id: id, ExpectedHash: expectedHash), fileHint: id + ".json", cancellation: cancellation);
+            new ModRequest(Id: id, ExpectedHash: expectedHash), fileHint: id + ".json", cancellation: cancellation, actor: actor);
 
-    public Task<WebOperationResult?> SaveLeagueModulesAsync(JsonObject request, string expectedHash, CancellationToken cancellation = default) =>
-        StageAndRun("SaveLeagueModules", "Save league choices", request, new ModRequest(ExpectedHash: expectedHash), cancellation: cancellation);
+    public Task<WebOperationResult?> SaveLeagueModulesAsync(JsonObject request, string expectedHash, CancellationToken cancellation = default, string? actor = null) =>
+        StageAndRun("SaveLeagueModules", "Save league choices", request, new ModRequest(ExpectedHash: expectedHash), cancellation: cancellation, actor: actor);
 
-    public Task<WebOperationResult?> CreateLeagueAsync(JsonObject request, CancellationToken cancellation = default) =>
-        StageAndRun("CreateLeague", "Create league", request, cancellation: cancellation);
+    public Task<WebOperationResult?> CreateLeagueAsync(JsonObject request, CancellationToken cancellation = default, string? actor = null) =>
+        StageAndRun("CreateLeague", "Create league", request, cancellation: cancellation, actor: actor);
 
-    public Task<WebOperationResult?> SetLeagueVisibilityAsync(JsonObject request, CancellationToken cancellation = default) =>
-        StageAndRun("SetLeagueVisibility", "Save league visibility", request, cancellation: cancellation);
+    public Task<WebOperationResult?> SetLeagueVisibilityAsync(JsonObject request, CancellationToken cancellation = default, string? actor = null) =>
+        StageAndRun("SetLeagueVisibility", "Save league visibility", request, cancellation: cancellation, actor: actor);
 
-    public Task<WebOperationResult?> ToggleModAsync(string id, bool enabled, CancellationToken cancellation = default) =>
-        OperateAsync(enabled ? "EnableMod" : "DisableMod", enabled ? "Enable mod" : "Disable mod", new ModRequest(Id: id), cancellation: cancellation);
+    public Task<WebOperationResult?> ToggleModAsync(string id, bool enabled, CancellationToken cancellation = default, string? actor = null) =>
+        OperateAsync(enabled ? "EnableMod" : "DisableMod", enabled ? "Enable mod" : "Disable mod", new ModRequest(Id: id), cancellation: cancellation, actor: actor);
 
-    public Task<WebOperationResult?> BuildModAsync(string id, string project, CancellationToken cancellation = default) =>
-        OperateAsync("BuildMod", "Build mod", new ModRequest(Id: id, Project: project), cancellation: cancellation);
+    public Task<WebOperationResult?> BuildModAsync(string id, string project, CancellationToken cancellation = default, string? actor = null) =>
+        OperateAsync("BuildMod", "Build mod", new ModRequest(Id: id, Project: project), cancellation: cancellation, actor: actor);
 
-    public Task<WebOperationResult?> BuildAllModsAsync(CancellationToken cancellation = default) =>
-        OperateAsync("BuildMods", "Build all mods", cancellation: cancellation);
+    public Task<WebOperationResult?> BuildAllModsAsync(CancellationToken cancellation = default, string? actor = null) =>
+        OperateAsync("BuildMods", "Build all mods", cancellation: cancellation, actor: actor);
 
-    public Task<WebOperationResult?> ReloadModAsync(string id, CancellationToken cancellation = default) =>
-        OperateAsync("ReloadMod", "Reload mod", new ModRequest(Id: id), cancellation: cancellation);
+    public Task<WebOperationResult?> ReloadModAsync(string id, CancellationToken cancellation = default, string? actor = null) =>
+        OperateAsync("ReloadMod", "Reload mod", new ModRequest(Id: id), cancellation: cancellation, actor: actor);
 
-    public Task<WebOperationResult?> BackupAsync(CancellationToken cancellation = default) =>
-        OperateAsync("Backup", "Back up now", cancellation: cancellation);
+    public Task<WebOperationResult?> BackupAsync(CancellationToken cancellation = default, string? actor = null) =>
+        OperateAsync("Backup", "Back up now", cancellation: cancellation, actor: actor);
 
-    public Task<WebOperationResult?> RestoreBackupAsync(string backupId, CancellationToken cancellation = default) =>
-        OperateAsync("RestoreBackup", "Restore saves", backupId: backupId, cancellation: cancellation);
+    public Task<WebOperationResult?> RestoreBackupAsync(string backupId, CancellationToken cancellation = default, string? actor = null) =>
+        OperateAsync("RestoreBackup", "Restore saves", backupId: backupId, cancellation: cancellation, actor: actor);
 
-    public Task<WebOperationResult?> DeleteBackupAsync(string backupId, CancellationToken cancellation = default) =>
-        OperateAsync("DeleteBackup", "Delete backup", backupId: backupId, cancellation: cancellation);
+    public Task<WebOperationResult?> DeleteBackupAsync(string backupId, CancellationToken cancellation = default, string? actor = null) =>
+        OperateAsync("DeleteBackup", "Delete backup", backupId: backupId, cancellation: cancellation, actor: actor);
 
-    public Task<WebOperationResult?> RestoreModChoicesAsync(string backupId, CancellationToken cancellation = default) =>
-        OperateAsync("RestoreModChoices", "Restore mod choices", backupId: backupId, cancellation: cancellation);
+    public Task<WebOperationResult?> RestoreModChoicesAsync(string backupId, CancellationToken cancellation = default, string? actor = null) =>
+        OperateAsync("RestoreModChoices", "Restore mod choices", backupId: backupId, cancellation: cancellation, actor: actor);
 
     public async Task<(AccountInventory? Inventory, string? Error)> QueryAccountsAsync(CancellationToken cancellation = default)
     {
@@ -170,11 +170,11 @@ public sealed class WebRuntime : IDisposable
         finally { Leave(); }
     }
 
-    public Task<WebOperationResult?> ManageAccountAsync(AccountDataRequest request, CancellationToken cancellation = default) =>
-        OperateAsync("ManageAccount", "Change account", accountData: request, cancellation: cancellation);
+    public Task<WebOperationResult?> ManageAccountAsync(AccountDataRequest request, CancellationToken cancellation = default, string? actor = null) =>
+        OperateAsync("ManageAccount", "Change account", accountData: request, cancellation: cancellation, actor: actor);
 
-    public Task<WebOperationResult?> RegisterAccountAsync(AccountRequest request, CancellationToken cancellation = default) =>
-        OperateAsync("Register", "Create account", account: request, cancellation: cancellation);
+    public Task<WebOperationResult?> RegisterAccountAsync(AccountRequest request, CancellationToken cancellation = default, string? actor = null) =>
+        OperateAsync("Register", "Create account", account: request, cancellation: cancellation, actor: actor);
 
     public async Task<WebOperationResult?> RefreshAsync(CancellationToken cancellation = default)
     {
@@ -196,8 +196,11 @@ public sealed class WebRuntime : IDisposable
     }
 
     public async Task<WebOperationResult?> OperateAsync(string action, string title, ModRequest? mod = null, string? backupId = null,
-        AccountRequest? account = null, AccountDataRequest? accountData = null, CancellationToken cancellation = default)
+        AccountRequest? account = null, AccountDataRequest? accountData = null, CancellationToken cancellation = default, string? actor = null)
     {
+        using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
+        if (checkoutLock is null) return new(false, "Another Waypoint instance is using this checkout.", Snapshot, Busy: true);
+        string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
         if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, "Another operation is running.", Snapshot, Busy: true);
         try
         {
@@ -207,7 +210,7 @@ public sealed class WebRuntime : IDisposable
                 account: account, backupId: backupId, mod: mod, accountData: accountData).ConfigureAwait(false);
             if (result.Snapshot is not null) Snapshot = result.Snapshot;
             LastFailure = result.Ok || result.Cancelled ? null : result.Message;
-            Audit.Write("web", null, action, result.Ok ? "ok" : result.Cancelled ? "cancelled" : "failed", title);
+            Audit.Write(user, null, action, result.Ok ? "ok" : result.Cancelled ? "cancelled" : "failed", title);
             AppendOutput(result.Ok ? $"{title}: done" : result.Cancelled ? $"{title}: cancelled" : $"{title}: {result.Message}");
             return new(result.Ok, result.Message, result.Snapshot, Cancelled: result.Cancelled);
         }
@@ -215,7 +218,7 @@ public sealed class WebRuntime : IDisposable
             or System.Text.Json.JsonException or System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             LastFailure = e.Message;
-            Audit.Write("web", null, action, "failed", title);
+            Audit.Write(user, null, action, "failed", title);
             AppendOutput($"{title}: failed: {e.Message}");
             return new(false, e.Message, Snapshot);
         }
@@ -223,8 +226,11 @@ public sealed class WebRuntime : IDisposable
     }
 
     /// <summary>Checks the folder is a source checkout or release and starts/stops the servers the same way the launcher does.</summary>
-    public async Task<int?> RunLiveAsync(WebLiveMode mode, bool noBuild = false, bool noExtract = false, CancellationToken cancellation = default)
+    public async Task<int?> RunLiveAsync(WebLiveMode mode, bool noBuild = false, bool noExtract = false, CancellationToken cancellation = default, string? actor = null)
     {
+        using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
+        if (checkoutLock is null) return null;
+        string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
         string name = mode == WebLiveMode.StartServers ? "Start servers" : "Stop all";
         if (!await EnterAsync(name).ConfigureAwait(false)) return null;
         try
@@ -235,13 +241,13 @@ public sealed class WebRuntime : IDisposable
                 code = await RunInstallAsync(mode, cancellation).ConfigureAwait(false);
             else
                 code = await RunSourceLiveAsync(mode, noBuild, noExtract, cancellation).ConfigureAwait(false);
-            Audit.Write("web", null, mode == WebLiveMode.StartServers ? "server:start" : "server:stop", code == 0 ? "ok" : "failed", $"exit {code}");
+            Audit.Write(user, null, mode == WebLiveMode.StartServers ? "server:start" : "server:stop", code == 0 ? "ok" : "failed", $"exit {code}");
             Logs.Write($"live.ps1 exited with {code}", code == 0 ? Severity.Info : Severity.Error);
             return code;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            Audit.Write("web", null, mode == WebLiveMode.StartServers ? "server:start" : "server:stop", "failed", e.Message);
+            Audit.Write(user, null, mode == WebLiveMode.StartServers ? "server:start" : "server:stop", "failed", e.Message);
             Logs.Write($"{name} failed: {e.Message}", Severity.Error);
             return -1;
         }

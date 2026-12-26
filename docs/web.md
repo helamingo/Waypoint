@@ -187,7 +187,9 @@ a service wrapper such as NSSM if a Windows service is required.
 - The web host executes only the same adapter and `live.ps1` hooks as desktop Waypoint. It has no generic
   "read/write arbitrary file" or "run arbitrary command" endpoint; log downloads are limited to known log sources.
 - Existing Waypoint rules remain: automatic backups before risky adapter operations, no in-place save overwrites,
-  no automatic forced stop of the Gateway, one operation at a time per checkout.
+  no automatic forced stop of the Gateway, one operation at a time per checkout. A cross-process checkout lock also
+  prevents a running desktop Waypoint and `Waypoint.Web` from mutating the same checkout at once (read-only checks
+  remain allowed).
 
 ## Build and test
 
