@@ -148,8 +148,10 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       start now runs it as a tracked background process, waits for the `ready` JSON event (streams output), and Stop all
       calls `LocalExile stop` and waits up to 15 s for the launcher to exit; Start/restart stops a running launcher first.
       Still needs a live test against a real release install (not available in this session).
-- [ ] Improve `SettingsForm`: honor `When` conditions/advanced flag; consider structured editors for groups, lists,
-      maps, range; at least clear validation and JSON errors.
+- [x] Improve `SettingsForm`: "Show advanced settings" toggle; `When` conditions evaluated against current inputs before
+      showing a setting; shared read/validation path used by save; complex range/list/map/group still edited as JSON
+      textareas with validation. Re-verified module/league save after the change.
+- [ ] Optional: structured editors for group/list/map/range instead of raw JSON textareas.
 - [ ] Check source checkout `live.ps1` start/stop/restart behavior on real prepared setup; port handling/confirmations.
 - [ ] Cross-platform verification on Linux: Dll/pwsh/Path handling, cert permissions, service run as non-root.
 - [ ] Possibly add a cross-process checkout lock so desktop Waypoint and `Waypoint.Web` cannot race on one checkout.
