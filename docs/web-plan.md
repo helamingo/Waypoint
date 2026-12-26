@@ -96,10 +96,11 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 - [x] Server-side confirmation for `Stop all` via `PendingConfirmations` (pending UI prompt; not executed in smoke test).
 - [x] Clean `WebLogHub` log directory creation (no one-shot flag / race).
 - [x] Validate `Origin` on `/_blazor` requests: cross-origin hub handshake gets 403; browser same-origin circuit works.
-- [ ] Review `Referer` / reverse proxy origin behavior; validate state-changing endpoints and Antiforgery coverage for
-      Blazor Server circuits/forms.
-- [ ] Trusted proxy handling for `ForwardedHeaders`: only loopback trusted by default; document reverse proxy setup.
-- [ ] Review all endpoints/DTOs for secret/path leakage; keep paths restricted to configured checkout/data folders.
+- [x] Review `Referer`/Origin behavior for reverse proxies: origin check compares `Origin` authority with Host;
+      forwarded headers trust only loopback proxies by default; Razor Pages forms use antiforgery; hub requires auth.
+- [x] Trusted proxy handling documented in `docs/web.md` (reverse proxy section).
+- [x] Reviewed endpoints/DTOs: no arbitrary file-write/command endpoints, log download restricted to known sources,
+      account/settings DTOs exclude hashes/passwords, secrets never logged.
 - [x] Make sure `Secure` cookie policy works correctly behind HTTPS/reverse proxy: verified HTTPS login sets
       `waypoint-web.auth` with `Path=/; Secure; SameSite=Strict; HttpOnly`; HTTP loopback keeps Secure off.
 - [x] Maybe add rate limiting middleware for login endpoint and global circuit limits: login throttle covers credential
@@ -115,9 +116,10 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       was extracted so tests start the real middleware/endpoints on a loopback ephemeral port: anonymous redirects,
       security headers, missing antiforgery -> 400, wrong and correct login, cookie flags, protected download,
       cross-origin `/_blazor` -> 403 and same-origin -> 200, logout confirmation page and POST. 20 tests pass.
-- [ ] Add `WebRuntime` operation serialization tests (needs singleton adapter/host fixture).- [ ] Move/adapt the Edge CDP browser smoke test into a repeatable script (env password, no secret in repo).
+- [ ] Add `WebRuntime` operation serialization tests (needs singleton adapter/host fixture).
+- [x] Move/adapt the Edge CDP browser smoke test into `tests/web-e2e.mjs` (env password, no secret in repo).
 - [x] Add `Waypoint.Web` and `Waypoint.Web.Tests` to `Waypoint.slnx` and `Waypoint.Linux.slnx`; `dotnet build` and
-      `dotnet test Waypoint.slnx` pass on Windows (923+19 tests, 2 existing skips); `Waypoint.Linux.slnx` builds.
+      `dotnet test Waypoint.slnx` pass on Windows (923 existing + 20 Web tests, 2 existing skips); `Waypoint.Linux.slnx` builds.
 - [x] Check `dotnet publish -c Release -r win-x64 --self-contained false` and `-r linux-x64`: both succeed and carry
       app.css and blazor.server.js under `wwwroot`. The published Windows exe served Login/CSS/Blazor JS and allowed
       login on a temp data folder. Linux published binary was built but not executed (no Linux host in this session).
@@ -149,7 +151,8 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       Rename; Set password; Delete with exact-name confirmation removed the account and `Accounts (0)` remained.
       Success messages persist after reload. Requires no prepared game client.
 - [ ] Verify mod build/reload against a live Gateway (needs a running Gateway/game client).
-- [ ] Fix any remaining write path issues; ensure adapter staging files stay under `SettingsStore.DataDirectory/mod-downloads`.
+- [x] Adapter staging files are created under `SettingsStore.DataDirectory/mod-downloads/<guid>` and cleaned up;
+      no write-path issues remained after the helper fix.
 - [x] Add Create League UI (`GameSystems.PlanCreate` + `CreateLeague`). Verified in the disposable copy: "New league…"
       → template, name, description, module checkboxes → Create league created `Leagues/WebTestLeague/` with
       `.waypoint-league.json`, `league.json`, `modules.json`, `Source`; UI showed "League created. It becomes available
@@ -210,14 +213,16 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 - `Waypoint.Web` currently uses only `Launcher.Core` + its own host code; the desktop engine was not refactored yet.
   This keeps desktop unchanged but duplicates small pieces (`live.ps1` runner, log tail, `Workspace`-like wrapper).
   Decide later whether to extract a shared engine for maintainability/upstreaming.
-- `AccountStore` / `Inspect` failures on an unprepared checkout are expected (missing client, keys, save DB).
-- `LoginModel` currently catches everything by returning generic error; after throttle add same behavior while locked.
-- `SettingsForm` currently validates per declaration but raw JSON textareas for complex settings are not user-friendly.
-- `WebLogHub.Write` writes `logs/waypoint-web.log` relative to repo root; ensure log directory handling is robust and
-  consider separate data log.
-- `RunLiveAsync` for source `live.ps1` currently supports Start servers (`-NoClient`) and Stop all (`-Stop`), passes
+- `LoginModel` returns the same generic error for wrong credentials and displays remaining lockout time; audit log
+  records failed and locked attempts without passwords.
+- `SettingsForm` validates per declaration; complex settings remain JSON textareas (optional structured editors remain
+  future work). `WebRuntime.RegisterAccountAsync` creates accounts through GameServer.Host on source checkouts and stops
+  the temporary host after registration; release installs use `LocalExile account create` via the adapter.
+- `WebLogHub.Write` writes `logs/waypoint-web.log` relative to repo root; directory creation is repeated each write.
+- `RunLiveAsync` for source `live.ps1` supports Start servers (`-NoClient`) and Stop all (`-Stop`), passes
   `-NoBuild`/`-NoExtract`/`-NoHotReload` based on settings; no per-service restart/stop in web UI yet.
-- `WebOptions` default listen is `http://127.0.0.1:8787`; no HTTPS cert autorenew command beyond `cert`/startup.
+- `WebOptions` default listen is `http://127.0.0.1:8787`; HTTPS certificate leaf is regenerated when SAN names/IPs or
+  expiry require it (CA stays trusted).
 - Background process started by tooling may be killed by tool timeout; run detached with `Start-Process` if needed.
 
 ## Useful commands
