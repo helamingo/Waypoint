@@ -274,6 +274,8 @@ public sealed class NetworkTests
                     string ps = script.ReadToEnd();
                     Assert.Contains(@"Bundles2\_.index.bin", ps);
                     Assert.Contains("$packMods", ps);
+                    Assert.Contains("$inPlace", ps);
+                    Assert.Contains("Finishing the in-place installation", ps);
                 }
                 using (var launcher = new StreamReader(zip.GetEntry("Install-ClientAddons.cmd")!.Open()))
                     Assert.Contains("Install-ClientAddons.ps1", launcher.ReadToEnd());

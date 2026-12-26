@@ -1895,47 +1895,70 @@ public sealed class WebRuntime : IDisposable
         return $$"""
             param([string]$ClientDir = "")
             $ErrorActionPreference = "Stop"
+            $packRoot = [IO.Path]::GetFullPath($PSScriptRoot).TrimEnd('\')
+            $markerName = '{{marker}}'
             if (-not $ClientDir) {
-                $ClientDir = Read-Host "Path to your Path of Exile client folder (a copy you keep for LocalExile)"
+                if (Test-Path -LiteralPath (Join-Path $packRoot $markerName)) {
+                    $ClientDir = $packRoot
+                    Write-Host "Using this client folder: $ClientDir"
+                } else {
+                    $ClientDir = Read-Host "Path to your Path of Exile client folder (a copy you keep for LocalExile)"
+                }
             }
             $ClientDir = $ClientDir.Trim().Trim('"')
             if (-not (Test-Path -LiteralPath $ClientDir -PathType Container)) {
                 throw "Client folder '$ClientDir' was not found."
             }
             $targetRoot = [IO.Path]::GetFullPath($ClientDir).TrimEnd('\')
-            $packRoot = [IO.Path]::GetFullPath($PSScriptRoot).TrimEnd('\')
-            if ($targetRoot -ieq $packRoot) {
-                throw "Point to your Path of Exile client folder, not the extracted pack folder."
-            }
-            if (-not (Test-Path -LiteralPath (Join-Path $targetRoot '{{marker}}'))) {
-                throw "This pack is for a {{layoutName}} client, but '{{marker}}' was not found in '$targetRoot'. Point to your matching Path of Exile client copy."
-            }
-            Write-Host "Installing LocalExile client files into $targetRoot ..."
-            Copy-Item -Path (Join-Path $PSScriptRoot "lece\*") -Destination $targetRoot -Recurse -Force
-            $packMods = Join-Path $PSScriptRoot "Mods"
-            if (Test-Path -LiteralPath $packMods) {
-                $targetMods = Join-Path $targetRoot "Mods"
-                New-Item -ItemType Directory -Force -Path $targetMods | Out-Null
-                Get-ChildItem -LiteralPath $packMods -Directory | ForEach-Object {
-                    $existing = Join-Path $targetMods $_.Name
-                    if (Test-Path -LiteralPath $existing) {
-                        Remove-Item -LiteralPath $existing -Recurse -Force
-                    }
+            $inPlace = $targetRoot -ieq $packRoot
+            if (-not (Test-Path -LiteralPath (Join-Path $targetRoot $markerName))) {
+                if ($inPlace) {
+                    throw "This folder is the extracted pack, not a Path of Exile client ('$markerName' is missing). Extract the zip into a new folder and run the installer again, or extract it directly into your compatible {{layoutName}} client copy."
                 }
-                Copy-Item -Path (Join-Path $packMods "*") -Destination $targetMods -Recurse -Force
+                throw "This pack is for a {{layoutName}} client, but '$markerName' was not found in '$targetRoot'. Point to your matching Path of Exile client copy."
+            }
+            if ($inPlace) {
+                Write-Host "Finishing the in-place installation in $targetRoot ..."
+            } else {
+                Write-Host "Installing LocalExile client files into $targetRoot ..."
+            }
+            $leceFolder = Join-Path $packRoot "lece"
+            if (Test-Path -LiteralPath $leceFolder -PathType Container) {
+                Copy-Item -Path (Join-Path $leceFolder "*") -Destination $targetRoot -Recurse -Force
+                if ($inPlace) {
+                    Remove-Item -LiteralPath $leceFolder -Recurse -Force
+                }
+            } elseif (-not $inPlace -or -not (Test-Path -LiteralPath (Join-Path $targetRoot "LocalExile.ClientHost.dll"))) {
+                throw "The pack is incomplete: the 'lece' folder is missing. Extract the whole zip first."
+            }
+            if (-not $inPlace) {
+                $packMods = Join-Path $packRoot "Mods"
+                if (Test-Path -LiteralPath $packMods) {
+                    $targetMods = Join-Path $targetRoot "Mods"
+                    New-Item -ItemType Directory -Force -Path $targetMods | Out-Null
+                    Get-ChildItem -LiteralPath $packMods -Directory | ForEach-Object {
+                        $existing = Join-Path $targetMods $_.Name
+                        if (Test-Path -LiteralPath $existing) {
+                            Remove-Item -LiteralPath $existing -Recurse -Force
+                        }
+                    }
+                    Copy-Item -Path (Join-Path $packMods "*") -Destination $targetMods -Recurse -Force
+                }
             }
             $mergedCache = Join-Path $targetRoot "Mods\.merged-cache"
             if (Test-Path -LiteralPath $mergedCache) {
                 Remove-Item -LiteralPath $mergedCache -Recurse -Force
             }
-            Copy-Item -LiteralPath (Join-Path $PSScriptRoot "Game.patched.exe") -Destination (Join-Path $targetRoot "Game.patched.exe") -Force
-            Copy-Item -LiteralPath (Join-Path $PSScriptRoot "gateway_list.txt") -Destination (Join-Path $targetRoot "gateway_list.txt") -Force
-            $bundleGateway = Join-Path $PSScriptRoot "Bundles2\gateway_list.txt"
-            if (Test-Path -LiteralPath $bundleGateway) {
-                New-Item -ItemType Directory -Force -Path (Join-Path $targetRoot "Bundles2") | Out-Null
-                Copy-Item -LiteralPath $bundleGateway -Destination (Join-Path $targetRoot "Bundles2\gateway_list.txt") -Force
+            if (-not $inPlace) {
+                Copy-Item -LiteralPath (Join-Path $packRoot "Game.patched.exe") -Destination (Join-Path $targetRoot "Game.patched.exe") -Force
+                Copy-Item -LiteralPath (Join-Path $packRoot "gateway_list.txt") -Destination (Join-Path $targetRoot "gateway_list.txt") -Force
+                $bundleGateway = Join-Path $packRoot "Bundles2\gateway_list.txt"
+                if (Test-Path -LiteralPath $bundleGateway) {
+                    New-Item -ItemType Directory -Force -Path (Join-Path $targetRoot "Bundles2") | Out-Null
+                    Copy-Item -LiteralPath $bundleGateway -Destination (Join-Path $targetRoot "Bundles2\gateway_list.txt") -Force
+                }
+                Copy-Item -LiteralPath (Join-Path $packRoot "Play-LocalExile.cmd") -Destination (Join-Path $targetRoot "Play-LocalExile.cmd") -Force
             }
-            Copy-Item -LiteralPath (Join-Path $PSScriptRoot "Play-LocalExile.cmd") -Destination (Join-Path $targetRoot "Play-LocalExile.cmd") -Force
             Write-Host ""
             Write-Host "Done. Start the game with Play-LocalExile.cmd in $targetRoot"
             """;
@@ -2192,11 +2215,13 @@ public sealed class WebRuntime : IDisposable
               your client copy; never start this copy through the official launcher or Steam Play.
 
             HOW TO INSTALL
-            1. Extract this whole zip into a new folder, for example Downloads\LocalExilePack.
+            1. Extract this whole zip into a new folder, for example Downloads\LocalExilePack
+               (it also works if you extract it directly into your Path of Exile client copy).
             2. Double-click Install-ClientAddons.cmd.
             3. Enter (or drag here) the path to your Path of Exile client folder copy, for example:
                  D:\Games\PathOfExileLocalExile
-               The folder must contain your compatible {layout} client data.
+               The folder must contain your compatible {layout} client data. If the zip is already
+               inside that client folder, the installer detects it and needs no path.
                Or run the script from PowerShell in the extracted folder:
                  powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-ClientAddons.ps1 -ClientDir "D:\Games\PathOfExileLocalExile"
             4. The script copies Game.patched.exe, gateway lists, LECE, the client mods and

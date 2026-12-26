@@ -206,7 +206,9 @@ LocalExile normally binds its Login and Gateway servers to `127.0.0.1`. To let p
    `--patching-server` already set. LECE is fetched once from the official GitHub release with SHA-256 verification
    and cached under `<data>/data/lece-cache`; later downloads reuse it. The full pack is built when downloaded and
    removed afterwards. It contains client DLLs/payloads of enabled mods (including raw-access mods such as
-   Mercenaries 3.26), so share it only with your players; it still contains no game data or `login-keys.json`.
+   Mercenaries 3.26), so share it only with your players; it still contains no game data or `login-keys.json`. The
+   installer also works when the player extracts the zip directly into their client copy: it detects the client folder,
+   copies LECE into place, clears `.merged-cache` and finishes the install.
 6. Each player uses a copy of their own Path of Exile client matching the server's **layout** (Standalone or Steam) and
    **data build** (for example 3.29.3c). They either run the full pack's `Install-ClientAddons.cmd` once and start
    `Play-LocalExile.cmd`, or copy `Game.patched.exe`/apply the gateway list themselves and start the client only as

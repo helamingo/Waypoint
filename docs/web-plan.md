@@ -279,7 +279,9 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       zip also carries `Install-ClientAddons.cmd`/`.ps1` (verifies the target client layout, replaces only packed mod
       folders, clears `.merged-cache`, copies LECE/Game.patched.exe/gateway lists/`Play-LocalExile.cmd`) and
       `Play-LocalExile.cmd` (sets both `LECE_*` and `NATIVEMODS_*` paths and `--patching-server`). LECE auto-rebuilds
-      `.merged-cache` at client startup. Verified on the Linux lab with the real installed mods: the pack included
+      `.merged-cache` at client startup. The installer also supports extracting the zip directly into the client copy:
+      when the target folder already has the layout marker, it installs in place (prompt skipped, LECE copied out of
+      `lece\`, `.merged-cache` cleared) instead of rejecting the pack folder. Verified on the Linux lab with the real installed mods: the pack included
       `deathrecap` 1.2.3 and `mercenaries326` 1.2.5 client halves (82.2 MB, 238 entries), `mercenaries326` `.ui` was
       UTF-16LE BOM, raw-access flag shown in README, LECE 1.9.0 files present; `Install-ClientAddons.ps1` ran in Windows
       PowerShell against a fake Steam client folder (copied exe/LECE/mods/Play cmd, removed stale packed mod files and
