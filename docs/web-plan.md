@@ -17,12 +17,7 @@ announcement and must be removed or replaced with user-facing docs before an ups
 
 ## Current state
 
-Branch: `feat/web-panel`, commits:
-
-- `5d230b3 feat(web): add browser control panel MVP`
-- `356cbfe fix(web): read UTF-8 passwords from stdin and add user removal`
-- `cfa1d9c feat(web): harden login and record audit trail` + `docs/web-plan.md`
-- later commit: POST logout, hub Origin check, `tests/Waypoint.Web.Tests`, solution wiring
+Branch: `feat/web-panel`. See `git log origin/main..HEAD --oneline` for the current commits (all authored as the fork account).
 
 New project: `src/Waypoint.Web` (`net10.0`, ASP.NET Core + Blazor Server). It references `src/Launcher.Core`; existing
 `Waypoint` / `Waypoint.Linux` projects are untouched.
@@ -113,12 +108,17 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       `LoginThrottle` 5 failures lock/expiry/window/key independence/success clear; `PendingConfirmations` binding,
       single use, expiry, null target; `AuditLog` JSONL fields; `WebOptions` parsing/validation; local certificate
       generation/reuse/fingerprint. 18 tests pass.
-- [ ] Add integration tests for login form/hub authorization/lockout/CSRF/header middleware and `WebRuntime` operation
-      serialization (needs a testable host/builder split from top-level `Program`).
+- [x] Add integration tests for login form/hub authorization/lockout/CSRF/header middleware. `WebHost.Build`
+      was extracted so tests start the real middleware/endpoints on a loopback ephemeral port: anonymous redirects,
+      security headers, missing antiforgery -> 400, wrong and correct login, cookie flags, protected download,
+      cross-origin `/_blazor` -> 403 and same-origin -> 200, logout confirmation page and POST. 19 tests pass.
+- [ ] Add `WebRuntime` operation serialization tests (needs singleton adapter/host fixture).
 - [ ] Move/adapt the Edge CDP browser smoke test into a repeatable script (env password, no secret in repo).
 - [x] Add `Waypoint.Web` and `Waypoint.Web.Tests` to `Waypoint.slnx` and `Waypoint.Linux.slnx`; `dotnet build` and
-      `dotnet test Waypoint.slnx` pass on Windows (923+18 passed, 2 existing skips); `Waypoint.Linux.slnx` builds.
-- [ ] Check `dotnet publish` Windows/Linux and `UseStaticWebAssets` behavior in published output.
+      `dotnet test Waypoint.slnx` pass on Windows (923+19 tests, 2 existing skips); `Waypoint.Linux.slnx` builds.
+- [x] Check `dotnet publish -c Release -r win-x64 --self-contained false` and `-r linux-x64`: both succeed and carry
+      app.css and blazor.server.js under `wwwroot`. The published Windows exe served Login/CSS/Blazor JS and allowed
+      login on a temp data folder. Linux published binary was built but not executed (no Linux host in this session).
 - [ ] Add CI job for Web build/tests on Windows and Linux (only when upstreaming; in fork run locally/own CI).
 - [ ] Run existing desktop checks (`dotnet test Waypoint.slnx`, launcher checks, adapter PS tests, translations)
       after any shared-file change; currently only new project added, none touched.

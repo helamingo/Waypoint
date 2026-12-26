@@ -1,5 +1,8 @@
 namespace Waypoint.Web.Tests;
 
+[CollectionDefinition("web-host", DisableParallelization = true)]
+public sealed class WebHostCollection;
+
 sealed class TestClock(DateTimeOffset now) : TimeProvider
 {
     public DateTimeOffset Now { get; set; } = now;
