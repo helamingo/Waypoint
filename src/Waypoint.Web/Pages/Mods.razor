@@ -88,36 +88,34 @@ else
             <div style="max-height:440px; overflow:auto">
                 @foreach (var offer in _offers)
                 {
-                    <div class="list-row" style="align-items:flex-start; gap:10px">
-                        <div class="row between" style="width:100%; align-items:flex-start">
-                            <div style="min-width:0">
-                                <strong>@offer.Name</strong>
-                                <span class="muted mono">@offer.Id</span>
-                                <span class="badge">@offer.Version</span>
-                                <div class="muted" style="font-size:12px">@offer.Description</div>
-                                <div class="muted" style="font-size:12px">
-                                    @L.Text("Author: {0}", offer.Author)
-                                    @(offer.HasRelease ? "" : " · " + L.Text("no published release"))
-                                </div>
+                    <div class="list-row mod-offer">
+                        <div class="mod-offer-text">
+                            <strong>@offer.Name</strong>
+                            <span class="muted mono">@offer.Id</span>
+                            <span class="badge">@offer.Version</span>
+                            <div class="muted mod-offer-desc">@offer.Description</div>
+                            <div class="muted" style="font-size:12px">
+                                @L.Text("Author: {0}", offer.Author)
+                                @(offer.HasRelease ? "" : " · " + L.Text("no published release"))
                             </div>
-                            <div class="row" style="flex-shrink:0">
-                                @if (offer.Installed)
-                                {
-                                    <span class="badge good">@L.Text("installed {0}", offer.InstalledVersion ?? "")</span>
-                                }
-                                else if (!offer.HasRelease)
-                                {
-                                    <span class="badge warn">@L.Text("no release")</span>
-                                }
-                                else if (!offer.Compatible)
-                                {
-                                    <span class="badge warn">@L.Text("incompatible with this server version")</span>
-                                }
-                                else
-                                {
-                                    <button @onclick="() => InstallMod(offer)" disabled="@Runtime.IsBusy">@L.Text("Install")</button>
-                                }
-                            </div>
+                        </div>
+                        <div class="mod-offer-action">
+                            @if (offer.Installed)
+                            {
+                                <span class="badge good">@L.Text("installed {0}", offer.InstalledVersion ?? "")</span>
+                            }
+                            else if (!offer.HasRelease)
+                            {
+                                <span class="badge warn">@L.Text("no release")</span>
+                            }
+                            else if (!offer.Compatible)
+                            {
+                                <span class="badge warn">@L.Text("incompatible with this server version")</span>
+                            }
+                            else
+                            {
+                                <button @onclick="() => InstallMod(offer)" disabled="@Runtime.IsBusy">@L.Text("Install")</button>
+                            }
                         </div>
                     </div>
                 }

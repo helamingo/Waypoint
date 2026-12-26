@@ -64,6 +64,10 @@ label { font-size: 13px; font-weight: 600; display: block; margin: 10px 0 4px; }
 .list-row button.link { background: transparent; color: var(--text); padding: 2px 4px; text-align: left; font-weight: 600; width: 100%; }
 .list-row button.link:hover { background: var(--list-hover); }
 .list-row .grow { flex: 1; min-width: 0; }
+.mod-offer { display: flex; align-items: flex-start; gap: 12px; flex-wrap: nowrap; }
+.mod-offer-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.mod-offer-text .mod-offer-desc { font-size: 12px; overflow-wrap: anywhere; }
+.mod-offer-action { flex: 0 0 auto; display: flex; align-items: flex-start; justify-content: flex-end; gap: 8px; flex-wrap: nowrap; }
 .two-col { display: grid; grid-template-columns: minmax(230px, 300px) 1fr; gap: 18px; align-items: start; }
 .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; }
 .alert { padding: 10px 13px; border-radius: 8px; margin-bottom: 14px; font-size: 13.5px; }

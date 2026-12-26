@@ -257,7 +257,10 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       server-side confirmation token. Russian/Chinese labels added; `missing-translations.py` passes. Verified in Edge on
       the Linux lab: catalog showed 30 official mods, installed `zoom` 1.2.3 through the browser, Gateway logged `loaded zoom
       1.2.3` live, then uninstalled it through the confirmation dialog (`Мод Масштаб камеры удалён.`), Gateway logged
-      `unloaded zoom`, `Mods/Binaries/` clean again. Audit records `mod:install` and `UninstallMod`.
+      `unloaded zoom`, `Mods/Binaries/` clean again. Audit records `mod:install` and `UninstallMod`. Follow-up layout:
+      mod offers use fixed right-hand action column (`.mod-offer`/`.mod-offer-text`/`.mod-offer-action`) so long
+      descriptions like Death Recap wrap in the text column and the Install button stays at the right; verified in Edge
+      (`buttonTop=7`, button left after text right).
 - [x] Server-only Overview checks: Python showed `missing` in Setup checks while Tools & dependencies showed Python 3
       ready. `LinuxBridge.ps1` aliases `python` to `python3`; `Test-Python` read the alias and skipped it instead of the
       application. It now uses `Get-Command -CommandType Application`, so `Inspect` reports Python True on the Linux lab.
