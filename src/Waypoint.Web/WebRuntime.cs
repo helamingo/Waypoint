@@ -36,7 +36,8 @@ public sealed record WebInstallStatus(
     string[] SupportedBuilds,
     long? FreeBytes,
     bool SteamAvailable,
-    string? SteamAccount);
+    string? SteamAccount,
+    ServerOnlyStatus ServerOnly);
 
 /// <summary>The fields of the release setup wizard that need no interactive console.</summary>
 public sealed record SetupRequest(string? AccountName = null, string? Password = null, string? RepeatPassword = null, string? ClientFolder = null);
@@ -69,13 +70,39 @@ public sealed record NetworkState(
     string? RelayError,
     bool IsRelease,
     bool IsCheckout,
+    bool ServerOnly,
     bool HasPatchedClient,
     string? ClientLayout,
     string? ClientBuild,
     string[] SupportedBuilds,
-    string? PackProblem);
+    string? PackProblem,
+    ServerOnlyStatus ServerOnlyInfo);
 
 public sealed record PlayerPackResult(bool Ok, string Message, string? FilePath = null, string? FileName = null);
+
+/// <summary>Whether the release install has the files needed to run without a game client (prepared data, keys and a
+/// patched Steam-layout executable for players), imported from a machine that prepared the release with a client.</summary>
+public sealed record ServerOnlyStatus(
+    bool Enabled,
+    bool Ready,
+    bool HasGameFiles,
+    bool HasClientConstants,
+    bool HasLoginKeys,
+    bool HasGameExe,
+    bool HasPatchedExe,
+    string? GameBuild,
+    long GameFilesBytes,
+    string[] Missing,
+    string GamePatchedPath,
+    string ModePath);
+
+/// <summary>Server paths of prepared files to import for server-only mode. Only the given files are copied; keys are
+/// validated by shape and never logged.</summary>
+public sealed record ServerOnlyImportRequest(
+    string? GameFilesZipPath = null,
+    string? LoginKeysPath = null,
+    string? GameExePath = null,
+    string? PatchedExePath = null);
 
 /// <summary>The web host's single owner of one LocalExile checkout. It uses only the same hooks the desktop Waypoint uses:
 /// the adapter (RuntimeBridge.ps1) and the checkout's live.ps1 / release launcher.</summary>
@@ -96,6 +123,8 @@ public sealed class WebRuntime : IDisposable
     readonly PatchRelay _relay = new();
     const int OutputLimit = 200_000;
     const int DefaultPatchRelayPort = 12996;
+    readonly List<(string Name, Process Process)> _directServers = [];
+    volatile bool _stoppingDirectServers;
     Process? _installProcess;
     CancellationTokenSource? _activeCancel;
     bool[][]? _steamQr;
@@ -116,6 +145,14 @@ public sealed class WebRuntime : IDisposable
 
     /// <summary>A release install (LocalExile launcher and release.json).</summary>
     public bool IsRelease => LocalExileReleases.IsInstall(RepoPath);
+    public bool IsServerOnly => IsRelease && File.Exists(ServerOnlyModePath);
+    string ServerOnlyDir => Path.Combine(RepoPath, "data", "server-only");
+    string ServerOnlyModePath => Path.Combine(ServerOnlyDir, "mode.json");
+    string ServerOnlyGameExe => Path.Combine(ServerOnlyDir, "Game.exe");
+    string ServerOnlyPatchedExe => Path.Combine(ServerOnlyDir, "Game.patched.steam.exe");
+    string GameFilesPath => Path.Combine(RepoPath, "data", "game-files.zip");
+    string ClientConstantsPath => Path.Combine(RepoPath, "data", "client-constants.json");
+    string LoginKeysPath => Path.Combine(RepoPath, "data", "login-keys.json");
     /// <summary>A source checkout managed through live.ps1 and the adapter.</summary>
     public bool IsCheckout => WebOptions.IsCheckout(RepoPath);
     public bool HasLocalExile => IsRelease || IsCheckout;
@@ -571,6 +608,7 @@ public sealed class WebRuntime : IDisposable
 
     async Task<int> StopInstallAsync(CancellationToken cancellation)
     {
+        if (IsServerOnly || _directServers.Count > 0) return await StopServerOnlyAsync(cancellation).ConfigureAwait(false);
         var result = await LocalExileTool.RunAsync(RepoPath, ["stop"], e =>
         {
             if (!string.IsNullOrWhiteSpace(e.Message)) AppendOutput(e.Message);
@@ -595,6 +633,8 @@ public sealed class WebRuntime : IDisposable
 
     async Task<int> StartInstallAsync(CancellationToken cancellation)
     {
+        if (IsServerOnly) return await StartServerOnlyAsync(cancellation).ConfigureAwait(false);
+        if (_directServers.Count > 0) await StopServerOnlyAsync(cancellation).ConfigureAwait(false);
         if (_installProcess is { HasExited: false })
         {
             AppendOutput("Stopping the running release launcher before restarting servers…");
@@ -661,6 +701,199 @@ public sealed class WebRuntime : IDisposable
         return ready.Task.IsCompletedSuccessfully ? 0 : -1;
     }
 
+    async Task<int> StopServerOnlyAsync(CancellationToken cancellation)
+    {
+        _stoppingDirectServers = true;
+        int stopped = 0;
+        try
+        {
+        foreach (var (name, process) in _directServers.ToArray())
+        {
+            try
+            {
+                if (!process.HasExited)
+                {
+                    process.Kill(entireProcessTree: true);
+                    stopped++;
+                }
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+                timeout.CancelAfter(TimeSpan.FromSeconds(10));
+                await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+            }
+            catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or OperationCanceledException)
+            {
+                AppendOutput($"{name} server did not stop in time: {e.Message}");
+            }
+            finally { process.Dispose(); }
+        }
+        _directServers.Clear();
+        // Also stop anything of this install an earlier panel run left (LocalExile stop scans the install's processes).
+        int code = 0;
+        try
+        {
+            var result = await LocalExileTool.RunAsync(RepoPath, ["stop"], e =>
+            {
+                if (!string.IsNullOrWhiteSpace(e.Message)) AppendOutput(e.Message);
+            }, output: AppendOutput, stop: cancellation).ConfigureAwait(false);
+            if (!string.IsNullOrWhiteSpace(result.Error)) AppendOutput(result.Error);
+            code = result.Code;
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            AppendOutput($"LocalExile stop: {e.Message}");
+        }
+        AppendOutput(stopped > 0 ? $"Stopped {stopped} server-only process(es)." : "Server-only servers stopped.");
+        return code;
+        }
+        finally { _stoppingDirectServers = false; }
+    }
+
+    /// <summary>Starts the release's Patch, Gateway and Auth programs directly from app/ (server-only mode has no
+    /// LocalExile.exe run because that launcher insists on a full game client in Client/). Their output goes to the
+    /// usual logs/live-*.log and .err files, which the Logs page follows.</summary>
+    async Task<int> StartServerOnlyAsync(CancellationToken cancellation)
+    {
+        var status = GetServerOnlyStatus();
+        if (!status.Ready)
+            throw new InvalidOperationException("Server-only mode is not ready. Missing: " + string.Join(", ", status.Missing));
+        AppendOutput("> Start servers (server-only mode, no game client)");
+        await StopServerOnlyAsync(cancellation).ConfigureAwait(false);
+        EnsureSteamClientConstants();
+        Directory.CreateDirectory(Path.Combine(RepoPath, "logs"));
+        var config = LocalExileConfig.Read(RepoPath);
+        var started = new List<(string Name, Process Process)>();
+        void StopStarted()
+        {
+            foreach (var (_, process) in started)
+            {
+                try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+                try { process.WaitForExit(5000); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+                process.Dispose();
+            }
+            started.Clear();
+        }
+        try
+        {
+            started.Add(("Patch", StartServerOnlyProcess("Patch", [], "patch")));
+            await WaitForServerPortAsync("Patch", started[^1].Process, config.PatchPort, 60, "logs/live-patch.log", "logs/live-patch.err", cancellation).ConfigureAwait(false);
+            started.Add(("Gateway", StartServerOnlyProcess("Gateway", [], "gateway")));
+            await WaitForServerPortAsync("Gateway", started[^1].Process, config.GatewayPort, 600, "logs/live-gateway.log", "logs/live-gateway.err", cancellation).ConfigureAwait(false);
+            started.Add(("Auth", StartServerOnlyProcess("Auth", ["serve"], "auth")));
+            await WaitForServerPortAsync("Auth", started[^1].Process, config.LoginPort, 60, "logs/live-auth.log", "logs/live-auth.err", cancellation).ConfigureAwait(false);
+            foreach (var (name, process) in started)
+            {
+                process.Exited += (_, _) =>
+                {
+                    if (!_stoppingDirectServers)
+                    {
+                        try
+                        {
+                            int code = process.HasExited ? process.ExitCode : -1;
+                            AppendOutput($"{name} server exited with {code}.");
+                        }
+                        catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+                    }
+                    Changed?.Invoke();
+                };
+                if (process.HasExited) throw new InvalidOperationException($"{name} server stopped right after starting; see logs/live-{name.ToLowerInvariant()}.log.");
+            }
+            _directServers.AddRange(started);
+            AppendOutput("Server-only servers are running directly from app/ (no game client needed).");
+            return 0;
+        }
+        catch
+        {
+            StopStarted();
+            throw;
+        }
+    }
+
+    Process StartServerOnlyProcess(string name, IReadOnlyList<string> arguments, string logName)
+    {
+        string exe = ReleaseToolPath("GameServer." + name);
+        if (!File.Exists(exe)) throw new FileNotFoundException($"{name} server not found in the release app folder.", exe);
+        string relativeExe = Path.GetRelativePath(RepoPath, exe);
+        string relativeLog = Path.Combine("logs", $"live-{logName}.log");
+        string relativeErr = Path.Combine("logs", $"live-{logName}.err");
+        ProcessStartInfo info;
+        if (OperatingSystem.IsWindows())
+        {
+            string line = $"{QuoteCmd(relativeExe)} {string.Join(" ", arguments.Select(QuoteCmd))} > {QuoteCmd(relativeLog)} 2> {QuoteCmd(relativeErr)}";
+            info = new ProcessStartInfo("cmd.exe")
+            {
+                UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = RepoPath, RedirectStandardInput = true,
+                Arguments = $"/d /s /c \"{line}\"",
+            };
+        }
+        else
+        {
+            info = new ProcessStartInfo("/bin/sh")
+            {
+                UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = RepoPath, RedirectStandardInput = true,
+            };
+            info.ArgumentList.Add("-c");
+            info.ArgumentList.Add("log=\"$1\"; err=\"$2\"; shift 2; exec \"$@\" > \"$log\" 2> \"$err\"");
+            info.ArgumentList.Add("sh");
+            info.ArgumentList.Add(relativeLog);
+            info.ArgumentList.Add(relativeErr);
+            info.ArgumentList.Add(relativeExe);
+            foreach (string argument in arguments) info.ArgumentList.Add(argument);
+        }
+        info.Environment["PATH"] = Path.Combine(RepoPath, "Tools", "node") + Path.PathSeparator
+            + (info.Environment.TryGetValue("PATH", out string? path) ? path : Environment.GetEnvironmentVariable("PATH") ?? "");
+        info.Environment.Remove(GitHubTokenStore.EnvironmentVariableName);
+        foreach (string key in info.Environment.Keys.Where(k => k.StartsWith("Game_", StringComparison.OrdinalIgnoreCase)).ToArray())
+            info.Environment.Remove(key);
+        info.Environment["Game_GATEWAY_ENTER"] = "1";
+        info.Environment["Game_PACKET_DUMPS"] = Path.Combine("logs", "packets");
+        var process = new Process { StartInfo = info, EnableRaisingEvents = true };
+        if (!process.Start()) throw new InvalidOperationException($"Could not start the {name} server.");
+        try { process.StandardInput.Close(); } catch (IOException) { }
+        return process;
+    }
+
+    static string QuoteCmd(string value) => value.Any(char.IsWhiteSpace) ? $"\"{value}\"" : value;
+
+    static string TailOfFile(string relative)
+    {
+        try
+        {
+            string path = Path.GetFullPath(relative);
+            if (!File.Exists(path)) return "";
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(stream);
+            var lines = new Queue<string>();
+            while (reader.ReadLine() is { } line) { lines.Enqueue(line); if (lines.Count > 15) lines.Dequeue(); }
+            return string.Join('\n', lines);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return ""; }
+    }
+
+    async Task WaitForServerPortAsync(string name, Process process, int port, int seconds, string log, string err, CancellationToken cancellation)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        SetProgress($"Starting the {name} server…", null, force: true);
+        while (!IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(e => e.Port == port))
+        {
+            cancellation.ThrowIfCancellationRequested();
+            if (process.HasExited)
+            {
+                string tail = TailOfFile(log);
+                if (tail.Length == 0) tail = TailOfFile(err);
+                throw new InvalidOperationException($"The {name} server stopped while starting (exit {process.ExitCode}). {tail}".Trim());
+            }
+            if (clock.Elapsed.TotalSeconds > seconds)
+            {
+                string tail = TailOfFile(log);
+                throw new InvalidOperationException($"The {name} server did not listen on port {port} in {seconds} s. {tail}".Trim());
+            }
+            SetProgress($"Starting the {name} server on port {port}… ({(int)clock.Elapsed.TotalSeconds} s)");
+            await Task.Delay(250, cancellation).ConfigureAwait(false);
+        }
+        AppendOutput($"{name} is up on port {port} after {(int)clock.Elapsed.TotalSeconds} s.");
+    }
+
     async Task<int> RunProcessAsync(string file, IReadOnlyList<string> arguments, CancellationToken cancellation)
     {
         var info = new ProcessStartInfo(file)
@@ -719,7 +952,8 @@ public sealed class WebRuntime : IDisposable
         bool steam = release && DepotTool.Supported && layout == ClientLayout.None && kept == 0;
         return new WebInstallStatus(RepoPath, release, checkout, version, commit,
             release && LocalExileReleases.IsSetUp(RepoPath), hasSaves, hasClient, clientDirExists, clientBuild, detected,
-            described?.Bytes ?? 0, clientIsLink, layout.ToString(), supported, ClientCopy.FreeSpace(RepoPath), steam, SteamAccount);
+            described?.Bytes ?? 0, clientIsLink, layout.ToString(), supported, ClientCopy.FreeSpace(RepoPath), steam, SteamAccount,
+            GetServerOnlyStatus());
     }, cancellation);
 
     /// <summary>The newest releases from GitHub, newest version first, compared with the installed release.</summary>
@@ -1187,28 +1421,35 @@ public sealed class WebRuntime : IDisposable
         int relayPort = _webSettings.PatchRelayPort ?? DefaultPatchRelayPort;
 
         string clientDir = Path.Combine(RepoPath, "Client");
-        bool hasPatchedClient = File.Exists(Path.Combine(clientDir, "Game.patched.exe"));
+        bool serverOnly = IsServerOnly;
+        bool hasPatchedClient = File.Exists(serverOnly ? ServerOnlyPatchedExe : Path.Combine(clientDir, "Game.patched.exe"));
         var layout = ClientVersions.Layout(RepoPath);
-        string? layoutText = layout switch
-        {
-            ClientLayout.Standalone => "Standalone",
-            ClientLayout.Steam => "Steam",
-            ClientLayout.Link => "Link",
-            _ => null
-        };
-        string? clientBuild = hasPatchedClient && layout is ClientLayout.Standalone or ClientLayout.Steam ? ClientLocator.BuildOf(clientDir) : null;
+        string? layoutText = serverOnly
+            ? (File.Exists(ServerOnlyPatchedExe) ? "Steam" : null)
+            : layout switch
+            {
+                ClientLayout.Standalone => "Standalone",
+                ClientLayout.Steam => "Steam",
+                ClientLayout.Link => "Link",
+                _ => null
+            };
+        string? clientBuild = serverOnly
+            ? GetServerOnlyStatus().GameBuild
+            : hasPatchedClient && layout is ClientLayout.Standalone or ClientLayout.Steam ? ClientLocator.BuildOf(clientDir) : null;
         string[] supported = HasLocalExile ? (LocalExileBuilds.Of(RepoPath) ?? []).Select(b => b.Version).Distinct(StringComparer.Ordinal).ToArray() : [];
         string? packProblem = !HasLocalExile
             ? "LocalExile is not installed."
             : !hasPatchedClient
-                ? "Prepare LocalExile first: Client/Game.patched.exe is missing."
-                : layout is not (ClientLayout.Standalone or ClientLayout.Steam)
+                ? (serverOnly
+                    ? "Server-only mode needs data/server-only/Game.patched.steam.exe for the player pack."
+                    : "Prepare LocalExile first: Client/Game.patched.exe is missing.")
+                : !serverOnly && layout is not (ClientLayout.Standalone or ClientLayout.Steam)
                     ? "Client/ prefers a standalone or Steam Path of Exile client to make a player pack."
                     : null;
         return new(remote, playerHost, gatewayHost, config.LoginPort, config.GatewayPort, config.PatchPort, relayPort,
             config.LoginBindAddress, config.GatewayBindAddress, LocalExileConfig.PathFor(RepoPath), locals,
-            _relay.Running, _relay.ListenPort, _relay.TargetPort, _relay.Error, IsRelease, IsCheckout, hasPatchedClient,
-            layoutText, clientBuild, supported, packProblem);
+            _relay.Running, _relay.ListenPort, _relay.TargetPort, _relay.Error, IsRelease, IsCheckout, serverOnly, hasPatchedClient,
+            layoutText, clientBuild, supported, packProblem, GetServerOnlyStatus());
     }
 
     public Task<NetworkState> NetworkStateAsync(CancellationToken cancellation = default) =>
@@ -1306,11 +1547,12 @@ public sealed class WebRuntime : IDisposable
             temporary = Path.Combine(folder, $"tmp-{Guid.NewGuid():N}.zip");
             AppendOutput($"> {title}: {state.ClientLayout} client for {state.PlayerHost}:{state.LoginPort} (patch relay port {state.RelayListenPort})");
             byte[] gateway = LocalExileConfig.GatewayListBytes(state.PlayerHost, state.LoginPort);
+            string patchedSource = state.ServerOnly ? ServerOnlyPatchedExe : Path.Combine(RepoPath, "Client", "Game.patched.exe");
             string readme = BuildPlayerPackReadme(state);
             await using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
             using (var archive = new ZipArchive(file, ZipArchiveMode.Create, leaveOpen: false))
             {
-                await AddFileAsync(archive, "Game.patched.exe", Path.Combine(RepoPath, "Client", "Game.patched.exe"), cancellation).ConfigureAwait(false);
+                await AddFileAsync(archive, "Game.patched.exe", patchedSource, cancellation).ConfigureAwait(false);
                 AddBytes(archive, "gateway_list.txt", gateway);
                 if (state.ClientLayout == "Steam") AddBytes(archive, "Bundles2/gateway_list.txt", gateway);
                 AddBytes(archive, "README.txt", Encoding.UTF8.GetBytes(readme));
@@ -1442,6 +1684,395 @@ public sealed class WebRuntime : IDisposable
 
             In the game login screen choose the LocalExile gateway and sign in with the account name in the Email field.
             """;
+    }
+
+    string ReleaseToolPath(string name) => Path.Combine(RepoPath, "app", OperatingSystem.IsWindows() ? name + ".exe" : name);
+
+    ServerOnlyStatus GetServerOnlyStatus()
+    {
+        bool gameFiles = File.Exists(GameFilesPath) && new FileInfo(GameFilesPath).Length > 0;
+        bool constants = File.Exists(ClientConstantsPath);
+        bool keys = File.Exists(LoginKeysPath);
+        bool gameExe = File.Exists(ServerOnlyGameExe);
+        bool patched = File.Exists(ServerOnlyPatchedExe);
+        var missing = new List<string>();
+        if (!gameFiles) missing.Add("data/game-files.zip");
+        if (!keys) missing.Add("data/login-keys.json");
+        if (!patched) missing.Add("data/server-only/Game.patched.steam.exe");
+        foreach (string tool in new[] { "GameServer.Patch", "GameServer.Gateway", "GameServer.Auth" })
+            if (!File.Exists(ReleaseToolPath(tool))) missing.Add("app/" + Path.GetFileName(ReleaseToolPath(tool)));
+        string? build = null;
+        if (gameExe)
+        {
+            try { build = ClientLocator.BuildOf(ServerOnlyDir); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { }
+            if (string.IsNullOrEmpty(build)) build = null;
+        }
+        return new(IsServerOnly, missing.Count == 0, gameFiles, constants, keys, gameExe, patched, build,
+            gameFiles ? new FileInfo(GameFilesPath).Length : 0, [.. missing], ServerOnlyPatchedExe, ServerOnlyModePath);
+    }
+
+    static void ValidateLoginKeysFile(string path)
+    {
+        if (new FileInfo(path).Length > 16_384) throw new InvalidDataException("login-keys.json is too large to be LocalExile login keys.");
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        if (document.RootElement.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("login-keys.json is not a LocalExile login key file.");
+        foreach (string field in new[] { "dsaP", "dsaQ", "dsaG", "dsaY", "dsaX", "serverStaticPrivate", "clientStaticPublic" })
+        {
+            if (!document.RootElement.TryGetProperty(field, out var value) || value.ValueKind != JsonValueKind.String
+                || value.GetString() is not { Length: > 0 and <= 4096 } hex || !hex.All(Uri.IsHexDigit))
+                throw new InvalidDataException("login-keys.json is not a LocalExile login key file.");
+        }
+    }
+
+    static void RestrictSecretFile(string path)
+    {
+        if (OperatingSystem.IsWindows()) return;
+        try { File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    /// <summary>
+    /// Makes data/client-constants.json suitable for remote players using the Steam-layout patched client: its local
+    /// root hash is zero (no GGPK), so the Patch welcome carries zero 32 bytes; the HNC mask is kept from an existing
+    /// file or the release's client_constants SQL, otherwise zeroed (Gateway takes the real mask from client.db).
+    /// </summary>
+    void EnsureSteamClientConstants()
+    {
+        string mask = new('0', 128);
+        try
+        {
+            if (File.Exists(ClientConstantsPath))
+            {
+                using var existing = JsonDocument.Parse(File.ReadAllText(ClientConstantsPath));
+                if (existing.RootElement.TryGetProperty("HncMask", out var value) && value.ValueKind == JsonValueKind.String
+                    && value.GetString() is { Length: >= 2 } hex && hex.Length % 2 == 0 && hex.All(Uri.IsHexDigit))
+                    mask = hex;
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { }
+        if (mask.All(c => c == '0'))
+        {
+            try
+            {
+                string sql = Path.Combine(RepoPath, "sql");
+                if (Directory.Exists(sql))
+                    foreach (string file in Directory.EnumerateFiles(sql, "*client_constants*.sql", SearchOption.AllDirectories))
+                    {
+                        string text = File.ReadAllText(file);
+                        var match = System.Text.RegularExpressions.Regex.Match(text, @"'([0-9A-Fa-f]{128})'");
+                        if (match.Success) { mask = match.Groups[1].Value; break; }
+                    }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { }
+        }
+        Directory.CreateDirectory(Path.Combine(RepoPath, "data"));
+        string temporary = ClientConstantsPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        string json = new JsonObject { ["HncMask"] = mask, ["GgpkRootHash"] = new string('0', 64) }.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+        File.WriteAllText(temporary, json);
+        File.Move(temporary, ClientConstantsPath, true);
+    }
+
+    void WriteServerOnlyMarker()
+    {
+        Directory.CreateDirectory(ServerOnlyDir);
+        string build = GetServerOnlyStatus().GameBuild ?? "";
+        string json = new JsonObject { ["layout"] = "Steam", ["clientBuild"] = build, ["preparedAt"] = DateTimeOffset.UtcNow.ToString("O") }
+            .ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+        string temporary = ServerOnlyModePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        File.WriteAllText(temporary, json);
+        File.Move(temporary, ServerOnlyModePath, true);
+    }
+
+    async Task<(int Code, string Output)> RunReleaseToolAsync(string tool, IReadOnlyList<string> arguments, CancellationToken stop)
+    {
+        string file = ReleaseToolPath(tool);
+        if (!File.Exists(file)) throw new InvalidOperationException($"The release tool is missing: {file}");
+        var lines = new List<string>();
+        int code = await ToolProcess.RunAsync(file, arguments, RepoPath, line =>
+        {
+            lock (lines) { if (lines.Count < 200 && line.Trim().Length > 0) lines.Add(line.Trim()); }
+        }, stop, utf8: true).ConfigureAwait(false);
+        string output;
+        lock (lines) output = string.Join("\n", lines);
+        return (code, output);
+    }
+
+    async Task CopyWithProgressAsync(string source, string target, string label, CancellationToken stop)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(target))!);
+        long length = new FileInfo(source).Length, done = 0, last = 0;
+        await using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20, FileOptions.Asynchronous | FileOptions.SequentialScan);
+        await using var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 20, FileOptions.Asynchronous);
+        byte[] buffer = new byte[1 << 20];
+        int read;
+        while ((read = await input.ReadAsync(buffer, stop).ConfigureAwait(false)) > 0)
+        {
+            await output.WriteAsync(buffer.AsMemory(0, read), stop).ConfigureAwait(false);
+            done += read;
+            long now = Environment.TickCount64;
+            if (now - last >= 150)
+            {
+                last = now;
+                SetProgress($"{label}: {done / 1e6:0.#} of {length / 1e6:0.#} MB", length > 0 ? (double)done / length : null);
+            }
+        }
+        await output.FlushAsync(stop).ConfigureAwait(false);
+    }
+
+    string? ExistingFile(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        string path = Path.GetFullPath(value.Trim());
+        if (!File.Exists(path)) throw new InvalidOperationException($"File not found on the server: {path}");
+        return path;
+    }
+
+    /// <summary>
+    /// Imports prepared files for a server that runs LocalExile's servers directly without a game client: game data
+    /// extracted from a client, login keys (or an unpatched Game.exe from which the release's Auth tool makes the keys),
+    /// and a Steam-layout patched executable (generated from Game.exe or verified against the keys). When everything
+    /// needed is present, server-only mode is enabled and servers start directly from app/.
+    /// </summary>
+    public async Task<WebOperationResult?> ImportServerOnlyAsync(ServerOnlyImportRequest request, string? actor = null, CancellationToken cancellation = default)
+    {
+        string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
+        string title = "Import server-only files";
+        if (!IsRelease)
+            return new(false, "Server-only mode needs a LocalExile release install (not a source checkout).", Snapshot);
+        string? gameFilesSrc, keysSrc, gameExeSrc, patchedSrc;
+        try
+        {
+            gameFilesSrc = ExistingFile(request.GameFilesZipPath);
+            keysSrc = ExistingFile(request.LoginKeysPath);
+            gameExeSrc = ExistingFile(request.GameExePath);
+            patchedSrc = ExistingFile(request.PatchedExePath);
+        }
+        catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return new(false, e.Message, Snapshot);
+        }
+        if (gameFilesSrc is null && keysSrc is null && gameExeSrc is null && patchedSrc is null)
+            return new(false, "Give at least one prepared file path to import.", Snapshot);
+        using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
+        if (checkoutLock is null) return new(false, "Another Waypoint instance is using this checkout.", Snapshot, Busy: true);
+        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, "Another operation is running.", Snapshot, Busy: true);
+        using var abort = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        Volatile.Write(ref _activeCancel, abort);
+        Changed?.Invoke();
+        var temporaryFiles = new List<string>();
+        var temporaryDirs = new List<string>();
+        try
+        {
+            if (_directServers.Any(s => !s.Process.HasExited))
+                return new(false, "Stop the LocalExile servers before importing server-only files.", Snapshot);
+            var before = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
+            if (before is { HasServers: true } || before is { GameRunning: true } || _installProcess is { HasExited: false })
+                return new(false, "Stop the game and all LocalExile servers before importing server-only files.", before);
+            Directory.CreateDirectory(ServerOnlyDir);
+            Directory.CreateDirectory(Path.Combine(RepoPath, "data"));
+            bool keysChanged = false, gameExeChanged = false;
+            var imported = new List<string>();
+            string tempName(string target) => target + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            if (gameFilesSrc is not null)
+            {
+                AppendOutput($"> {title}: game-files.zip from {gameFilesSrc}");
+                string temp = tempName(GameFilesPath);
+                temporaryFiles.Add(temp);
+                SetProgress("Copying game-files.zip…", 0);
+                await CopyWithProgressAsync(gameFilesSrc, temp, "game-files.zip", abort.Token).ConfigureAwait(false);
+                try
+                {
+                    using var zip = ZipFile.OpenRead(temp);
+                    if (zip.Entries.Count == 0) throw new InvalidDataException("game-files.zip is empty.");
+                }
+                catch (InvalidDataException e)
+                {
+                    throw new InvalidDataException($"That file is not a valid game-files.zip: {e.Message}");
+                }
+                File.Move(temp, GameFilesPath, true);
+                imported.Add("data/game-files.zip");
+            }
+            if (keysSrc is not null)
+            {
+                AppendOutput($"> {title}: login-keys.json from {keysSrc}");
+                string temp = tempName(LoginKeysPath);
+                temporaryFiles.Add(temp);
+                await CopyWithProgressAsync(keysSrc, temp, "login-keys.json", abort.Token).ConfigureAwait(false);
+                ValidateLoginKeysFile(temp);
+                RestrictSecretFile(temp);
+                File.Move(temp, LoginKeysPath, true);
+                keysChanged = true;
+                imported.Add("data/login-keys.json");
+            }
+            if (gameExeSrc is not null)
+            {
+                AppendOutput($"> {title}: Game.exe from {gameExeSrc}");
+                string temp = tempName(ServerOnlyGameExe);
+                temporaryFiles.Add(temp);
+                await CopyWithProgressAsync(gameExeSrc, temp, "Game.exe", abort.Token).ConfigureAwait(false);
+                var build = await RunReleaseToolAsync("GameServer.Auth", ["build", temp], abort.Token).ConfigureAwait(false);
+                if (build.Code != 0)
+                    throw new InvalidDataException($"Game.exe is not a Path of Exile client executable LocalExile runs: {build.Output}");
+                AppendOutput("Game.exe: " + (build.Output.Length > 0 ? build.Output.Split('\n')[0] : "allowed client build"));
+                File.Move(temp, ServerOnlyGameExe, true);
+                gameExeChanged = true;
+                imported.Add("data/server-only/Game.exe");
+            }
+            if (!File.Exists(LoginKeysPath) && File.Exists(ServerOnlyGameExe))
+            {
+                SetProgress("Generating login keys with GameServer.Auth…");
+                var gen = await RunReleaseToolAsync("GameServer.Auth", ["keygen", ServerOnlyGameExe], abort.Token).ConfigureAwait(false);
+                if (gen.Code != 0 || !File.Exists(LoginKeysPath))
+                    throw new InvalidOperationException($"Generating login keys failed: {gen.Output}");
+                RestrictSecretFile(LoginKeysPath);
+                keysChanged = true;
+                AppendOutput("Generated data/login-keys.json from Game.exe.");
+                imported.Add("data/login-keys.json (generated)");
+            }
+            if (patchedSrc is not null)
+            {
+                if (!File.Exists(LoginKeysPath))
+                    throw new InvalidOperationException("A patched executable can only be verified with data/login-keys.json; import the matching login-keys.json or Game.exe too.");
+                AppendOutput($"> {title}: Game.patched.exe from {patchedSrc}");
+                string temp = tempName(ServerOnlyPatchedExe);
+                temporaryFiles.Add(temp);
+                await CopyWithProgressAsync(patchedSrc, temp, "Game.patched.exe", abort.Token).ConfigureAwait(false);
+                var verify = await RunReleaseToolAsync("GameServer.Auth", ["verify-patch", temp], abort.Token).ConfigureAwait(false);
+                if (verify.Code != 0)
+                    throw new InvalidDataException("That Game.patched.exe does not match this folder's login keys. " + verify.Output);
+                File.Move(temp, ServerOnlyPatchedExe, true);
+                imported.Add("data/server-only/Game.patched.steam.exe");
+            }
+            else if (File.Exists(ServerOnlyGameExe) && File.Exists(LoginKeysPath)
+                && (gameExeChanged || keysChanged || !File.Exists(ServerOnlyPatchedExe)))
+            {
+                SetProgress("Building the patched Steam-layout executable with GameServer.Auth…");
+                string tmpDir = Path.Combine(ServerOnlyDir, "patch-tmp-" + Guid.NewGuid().ToString("N"));
+                temporaryDirs.Add(tmpDir);
+                Directory.CreateDirectory(Path.Combine(tmpDir, "Bundles2"));
+                File.WriteAllBytes(Path.Combine(tmpDir, "Bundles2", "_.index.bin"), []);
+                string tmpOut = Path.Combine(tmpDir, "Game.patched.exe");
+                var patch = await RunReleaseToolAsync("GameServer.Auth", ["patch", ServerOnlyGameExe, tmpOut], abort.Token).ConfigureAwait(false);
+                if (patch.Code != 0 || !File.Exists(tmpOut))
+                    throw new InvalidOperationException($"Building Game.patched.exe failed: {patch.Output}");
+                if (new FileInfo(tmpOut).Length != new FileInfo(ServerOnlyGameExe).Length)
+                    throw new InvalidDataException("The patched executable has a different size from Game.exe.");
+                var verify = await RunReleaseToolAsync("GameServer.Auth", ["verify-patch", tmpOut], abort.Token).ConfigureAwait(false);
+                if (verify.Code != 0) throw new InvalidOperationException($"The generated patched executable failed verification: {verify.Output}");
+                File.Move(tmpOut, ServerOnlyPatchedExe, true);
+                imported.Add("data/server-only/Game.patched.steam.exe (generated)");
+                AppendOutput("Generated a Steam-layout Game.patched.exe from Game.exe and the login keys.");
+            }
+            else if (keysChanged && File.Exists(ServerOnlyPatchedExe))
+            {
+                var verify = await RunReleaseToolAsync("GameServer.Auth", ["verify-patch", ServerOnlyPatchedExe], abort.Token).ConfigureAwait(false);
+                if (verify.Code != 0)
+                {
+                    File.Delete(ServerOnlyPatchedExe);
+                    AppendOutput("The existing Game.patched.exe was made for other keys and was removed; import Game.exe or a matching patched executable.");
+                }
+            }
+            EnsureSteamClientConstants();
+            var status = GetServerOnlyStatus();
+            if (status.Ready)
+            {
+                WriteServerOnlyMarker();
+                imported.Add("server-only mode enabled");
+            }
+            else if (File.Exists(ServerOnlyModePath))
+            {
+                File.Delete(ServerOnlyModePath);
+            }
+            AppendOutput($"> {title}: " + (imported.Count > 0 ? "imported " + string.Join(", ", imported) : "nothing changed"));
+            string detail = string.Join(", ", imported);
+            if (status.Ready)
+            {
+                Audit.Write(user, null, "serveronly:import", "ok", detail);
+                return new(true, "Server-only mode is ready. No game client is needed on this server; start the servers from Overview & control.", Snapshot);
+            }
+            Audit.Write(user, null, "serveronly:import", "ok", "incomplete: " + detail);
+            return new(false, "Files imported, but server-only mode is not ready. Missing: " + string.Join(", ", status.Missing), Snapshot);
+        }
+        catch (OperationCanceledException) when (abort.IsCancellationRequested || cancellation.IsCancellationRequested)
+        {
+            Audit.Write(user, null, "serveronly:import", "cancelled", title);
+            return new(false, "Import cancelled.", Snapshot, Cancelled: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException
+            or InvalidOperationException or System.ComponentModel.Win32Exception or ArgumentException)
+        {
+            LastFailure = e.Message;
+            AppendOutput($"{title}: failed: {e.Message}");
+            Audit.Write(user, null, "serveronly:import", "failed", title);
+            return new(false, e.Message, Snapshot);
+        }
+        finally
+        {
+            foreach (string file in temporaryFiles)
+                try { if (File.Exists(file)) File.Delete(file); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            foreach (string dir in temporaryDirs)
+                try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            Volatile.Write(ref _activeCancel, null);
+            Changed?.Invoke();
+            Leave();
+        }
+    }
+
+    public async Task<WebOperationResult?> EnableServerOnlyAsync(string? actor = null, CancellationToken cancellation = default)
+    {
+        string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
+        if (!IsRelease) return new(false, "Server-only mode needs a LocalExile release install.", Snapshot);
+        using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
+        if (checkoutLock is null) return new(false, "Another Waypoint instance is using this checkout.", Snapshot, Busy: true);
+        if (!await EnterAsync("Enable server-only mode").ConfigureAwait(false)) return new(false, "Another operation is running.", Snapshot, Busy: true);
+        try
+        {
+            var before = await InspectWithinGateAsync(cancellation).ConfigureAwait(false);
+            if (before is { HasServers: true } || before is { GameRunning: true } || _directServers.Any(s => !s.Process.HasExited))
+                return new(false, "Stop the game and all LocalExile servers before enabling server-only mode.", before);
+            EnsureSteamClientConstants();
+            var status = GetServerOnlyStatus();
+            if (!status.Ready) return new(false, "Server-only mode is not ready. Missing: " + string.Join(", ", status.Missing), before);
+            WriteServerOnlyMarker();
+            AppendOutput("Server-only mode enabled: LocalExile servers will run directly from app/ without a game client.");
+            Audit.Write(user, null, "serveronly:enable", "ok", status.GameBuild ?? "");
+            return new(true, "Server-only mode is enabled. Start the servers from Overview & control.", before);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or JsonException)
+        {
+            AppendOutput($"Enable server-only mode failed: {e.Message}");
+            Audit.Write(user, null, "serveronly:enable", "failed", "Enable server-only mode");
+            return new(false, e.Message, Snapshot);
+        }
+        finally { Leave(); }
+    }
+
+    public async Task<WebOperationResult?> DisableServerOnlyAsync(string? actor = null, CancellationToken cancellation = default)
+    {
+        string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
+        if (!IsRelease) return new(false, "This is not a LocalExile release install.", Snapshot);
+        using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
+        if (checkoutLock is null) return new(false, "Another Waypoint instance is using this checkout.", Snapshot, Busy: true);
+        if (!await EnterAsync("Turn off server-only mode").ConfigureAwait(false)) return new(false, "Another operation is running.", Snapshot, Busy: true);
+        try
+        {
+            var before = await InspectWithinGateAsync(cancellation).ConfigureAwait(false);
+            if (before is { HasServers: true } || before is { GameRunning: true } || _directServers.Any(s => !s.Process.HasExited))
+                return new(false, "Stop the game and all LocalExile servers before turning off server-only mode.", before);
+            bool existed = File.Exists(ServerOnlyModePath);
+            if (existed) File.Delete(ServerOnlyModePath);
+            AppendOutput("Server-only mode turned off; prepared files are kept.");
+            Audit.Write(user, null, "serveronly:disable", "ok", existed ? "disabled" : "was not enabled");
+            return new(true, "Server-only mode is off. Prepared files are kept; use Install & setup for the normal client setup.", before);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            Audit.Write(user, null, "serveronly:disable", "failed", "Disable server-only mode");
+            return new(false, e.Message, Snapshot);
+        }
+        finally { Leave(); }
     }
 
     async Task<RuntimeSnapshot?> InspectWithinGateAsync(CancellationToken cancel)

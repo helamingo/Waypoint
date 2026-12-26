@@ -1,0 +1,68 @@
+@page "/install/upload"
+@model Waypoint.Web.Pages.ServerOnlyUploadModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Upload server-only files";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Waypoint Web - Upload server-only files</title>
+    <style>
+        :root { color-scheme: light dark; }
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: "Segoe UI", system-ui, sans-serif; background: #f4f6fb; color: #1c2230; }
+        main { width: min(620px, 94vw); background: #fff; border: 1px solid #d7dceb; border-radius: 12px; padding: 28px; box-shadow: 0 12px 30px rgba(15, 25, 60, .08); }
+        h1 { font-size: 22px; margin: 0 0 6px; }
+        p { margin: 0 0 16px; color: #5c6578; font-size: 14px; line-height: 1.45; }
+        label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 5px; }
+        input[type=file] { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #c4cbdc; border-radius: 7px; background: #fff; color: #1c2230; font: inherit; }
+        button { margin-top: 20px; padding: 10px 16px; border: 0; border-radius: 7px; background: #2b5bd7; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+        button:hover { background: #2249b3; }
+        .error { background: #fff0f0; border: 1px solid #e5b4b4; color: #8c1d1d; padding: 9px 11px; border-radius: 7px; font-size: 14px; margin-bottom: 12px; }
+        .ok { background: #e2f4e8; border: 1px solid #b6dfc4; color: #185c35; padding: 9px 11px; border-radius: 7px; font-size: 14px; margin-bottom: 12px; }
+        .hint { font-size: 12.5px; color: #6a7388; margin-top: 16px; line-height: 1.5; }
+        .mono { font-family: Consolas, monospace; font-size: 12.5px; }
+        a { color: #2b5bd7; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Upload server-only files</h1>
+    <p>The LocalExile servers can run without the game client on this server when the prepared data, login keys and a
+        patched Steam-layout executable are present. Upload the files you prepared on a PC with Path of Exile (from a
+        prepared install of the same LocalExile release), or upload <span class="mono">Client/Game.exe</span> and this
+        panel will make the keys and patched executable itself.</p>
+    @if (!string.IsNullOrEmpty(Model.Message))
+    {
+        <div class="@(Model.Ok ? "ok" : "error")">@Model.Message</div>
+    }
+    @if (!Model.ReleaseInstalled)
+    {
+        <p><strong>LocalExile is not installed in this folder yet.</strong> Install a release on
+            <a href="/install">Install &amp; setup</a> first.</p>
+        <p><a href="/install">Back to Install &amp; setup</a></p>
+    }
+    else
+    {
+        <form method="post" enctype="multipart/form-data">
+            <label for="game-files">game-files.zip (required, ~121 MB, from data/game-files.zip)</label>
+            <input id="game-files" name="GameFilesZip" type="file" accept=".zip,application/zip" />
+            <label for="login-keys">login-keys.json (needed unless Game.exe is uploaded)</label>
+            <input id="login-keys" name="LoginKeys" type="file" accept=".json,application/json" />
+            <label for="game-exe">Client/Game.exe — original client executable (optional; generates keys and patched exe)</label>
+            <input id="game-exe" name="GameExe" type="file" />
+            <label for="patched-exe">Client/Game.patched.exe — Steam-layout patched executable (optional if Game.exe is uploaded)</label>
+            <input id="patched-exe" name="PatchedExe" type="file" />
+            <button type="submit">Upload and import</button>
+        </form>
+        <div class="hint">Files are streamed into a temporary folder in the panel data directory, imported into the
+            LocalExile folder and the temporary copies are removed. Login keys are never shown or written to logs. For
+            very large files you can also copy them with scp/rsync and enter server paths on Install &amp; setup.
+            <br /><a href="/install">Back to Install &amp; setup</a></div>
+    }
+</main>
+</body>
+</html>

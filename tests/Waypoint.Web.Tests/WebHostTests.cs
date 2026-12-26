@@ -43,6 +43,8 @@ public sealed class WebHostTests
             Assert.Equal(HttpStatusCode.Redirect, protectedDownload.StatusCode);
             var protectedPack = await anonymous.GetAsync("/connect/player-pack.zip");
             Assert.Equal(HttpStatusCode.Redirect, protectedPack.StatusCode);
+            var protectedUpload = await anonymous.GetAsync("/install/upload");
+            Assert.Equal(HttpStatusCode.Redirect, protectedUpload.StatusCode);
 
             var loginPage = await anonymous.GetAsync("/Login");
             Assert.Equal(HttpStatusCode.OK, loginPage.StatusCode);

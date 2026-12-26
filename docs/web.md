@@ -5,8 +5,10 @@ ASP.NET Core / Blazor Server host that uses the same adapter, `live.ps1` hooks a
 does not modify or replace the Windows or Linux desktop applications, and it opens no ports unless started explicitly.
 
 A fresh machine can be taken from an empty folder to running servers in the browser: create the first administrator on
-`/Setup`, install a LocalExile release on **Install & setup**, download the Path of Exile client from Steam (or point to a
-client folder uploaded to the server), run LocalExile's setup, then start the servers on Overview & control.
+`/Setup`, install a LocalExile release on **Install & setup**, then either download the Path of Exile client from Steam
+(or use a client folder uploaded to the server) and run LocalExile's setup, or use **server-only mode**: import
+`game-files.zip`, login keys and a patched executable prepared on another PC and run the release's servers directly
+without any game client on the server. Start the servers on Overview & control.
 
 ## Requirements
 
@@ -14,8 +16,10 @@ client folder uploaded to the server), run LocalExile's setup, then start the se
   source);
 - an empty or new folder for the release install (the panel can create and fill it), or an existing LocalExile release
   install or source checkout;
-- for the Steam client download: 64-bit Windows or Linux, a Steam account with Path of Exile in its library (free), and
-  the Steam mobile app for the QR sign-in;
+- for the full client setup: a Path of Exile client folder on the server, or the Steam download (64-bit Windows or Linux,
+  a Steam account with Path of Exile in its library (free) and the Steam mobile app for the QR sign-in);
+- for server-only mode: no game client on the server; instead, prepared `game-files.zip`, login keys (or the original
+  `Game.exe`) and a patched executable from a PC that prepared the same LocalExile release with a client;
 - for a source checkout only: PowerShell 7 (`pwsh`) and the same tools the checkout's `live.ps1` / adapter need (Git,
   Python, Node.js as applicable);
 - permissions to read and write the LocalExile folder and run its processes under the service account.
@@ -117,6 +121,50 @@ The default data folder contains:
 A local source checkout is still supported for the other pages, but the in-browser installer/setup wizard handles release
 installs; it refuses to run over a source checkout.
 
+## Server-only mode (no game client on the server)
+
+LocalExile's servers (`GameServer.Auth`, `GameServer.Gateway`, `GameServer.Patch`) do not open the game client at runtime;
+they read `data/` (extracted game files, databases, login keys, constants). A fresh install normally needs a client once
+to extract `data/game-files.zip`, create `data/login-keys.json` from `Game.exe` and build `Game.patched.exe`, and the
+release launcher `LocalExile.exe` insists on a complete `Client/` folder on every start. **Server-only mode** avoids that
+on the server: prepare the release once on a PC with Path of Exile, upload the prepared files, and let the panel start the
+release's `app/GameServer.*` programs directly. Nothing under `Client/` is needed on the server.
+
+1. Install only the LocalExile release on the server (Install & setup → **LocalExile release**; no Steam download, no
+   client folder).
+2. On a PC that has a Path of Exile 3.29.3c/d client, set up the same LocalExile release normally (desktop Waypoint, or
+   the same **Install & setup** flow on that PC; using the Steam-layout client is recommended for remote players). From
+   that prepared folder collect:
+   - `data/game-files.zip` (~121 MB, required);
+   - `data/login-keys.json` (required unless `Game.exe` is supplied);
+   - `Client/Game.exe` (the original client executable; optional, lets the panel generate keys and the patched exe) or
+     `Client/Game.patched.exe` from a Steam-layout client (optional).
+3. On the server's **Install & setup** page, use **Server-only mode** to upload the files in the browser
+   (`/install/upload`, streamed to a temporary folder) or copy them with `scp`/`rsync` and enter their paths on the server.
+   The panel copies them into `data/` and `data/server-only/`, validates the zip and login keys, checks or builds the
+   patched executable with the release's `GameServer.Auth` tool, and writes `data/client-constants.json` with a zero GGPK
+   root hash (Steam-layout players have no GGPK; the HNC mask is kept from an existing file or the release's SQL). When
+   everything is present, server-only mode is enabled. The same panel can import a new `game-files.zip` or new files
+   later; **Turn off server-only mode** keeps the prepared files and returns to the normal setup path.
+4. **Overview & control → Start / restart servers** now starts `app/GameServer.Patch`, `app/GameServer.Gateway` and
+   `app/GameServer.Auth serve` directly (same order and logs `logs/live-*.log` / `.err` as LocalExile), and **Stop all**
+   stops them. Services, mods, modules, leagues, backups and accounts pages work the same; the first Gateway start builds
+   `data/client.db`/`world.db` from the release's `sql/` and can take a little while.
+5. **Players & network** works unchanged: the Patch relay forwards remote players to the local Patch port, and the player
+   pack uses `data/server-only/Game.patched.steam.exe` with the Steam-layout instructions. Server-only mode's player pack
+   targets Steam-layout clients; standalone remote clients still need their own GGPK gateway list patched and a matching
+   client data root hash and are not the supported handoff in this mode.
+
+Prepared files must come from the same LocalExile release version and an allowed client build; the panel does not
+distribute game data. Login keys are stored owner-only on Linux and never shown or logged. The upload page requires the
+signed-in administrator, has a 600 MB request limit and removes temporary uploads after the import attempt. This mode
+starts the release's own server executables directly instead of `LocalExile.exe run --no-client` (which would require
+`Client/`); the rest of Waypoint's rules stay as they are.
+
+> Server-only mode was verified on Windows with prepared test data and fake keys (Patch, Gateway and Auth started directly
+> without `Client/`, services showed Ready, stop worked); generating keys and the patched executable with `GameServer.Auth`
+> was not run against a real Path of Exile executable in this environment.
+
 ## Players on other computers (Players & network)
 
 LocalExile normally binds its Login and Gateway servers to `127.0.0.1`. To let players connect from other PCs:
@@ -169,7 +217,8 @@ needs no hosts edit. Use a name + hosts edit when the server's address is a priv
 ## Pages
 
 - **Install & setup** – status of the managed folder, LocalExile release install/update, game client (server folder or
-  Steam download with QR sign-in), first account and `LocalExile setup` for release installs.
+  Steam download with QR sign-in), first account and `LocalExile setup` for release installs, and **server-only mode**
+  (import/upload prepared files and start servers without a game client on the server).
 - **Players & network** – saves remote-play addresses/ports into `Config/localexile.conf`, shows firewall and hosts-file
   hints, runs the opt-in Patch relay, and builds/downloads the patched player client pack.
 - **Overview & control** – checkout snapshot, services, setup checks, conflicts, output; **Start / restart servers**
@@ -311,6 +360,12 @@ a service wrapper such as NSSM if a Windows service is required.
   caps concurrent connections and stops with the panel or when remote players are turned off. The player pack download
   requires sign-in and never includes `login-keys.json` or game data. Player addresses/hostnames and ports are validated;
   the page and pack are English like the rest of the web UI.
+- **Server-only mode** files are validated (zip readable and non-empty, login keys shape checked, `Game.exe` checked by
+  the release's `Auth build`, patched executable checked or generated by `Auth patch`/`verify-patch`); uploaded files go
+  to a temporary folder that is removed after the import, the upload page requires sign-in and has a 600 MB request
+  limit, and `login-keys.json` is stored owner-only on Linux and never logged. Turning server-only mode on or off and
+  importing files is refused while servers or the game run. `Game.patched.exe` generated in server-only mode is the
+  Steam-layout variant (`LooseFilesPatch`); remote standalone clients are not supported by that pack.
 - Release downloads come from the official LocalExile GitHub releases and are checked against the published SHA-256
   before extraction; a zip that would overwrite `Client/` or saves is refused. Steam sign-in is DepotDownloader's own QR
   flow: the panel never receives the Steam password; the sign-in token stays in DepotDownloader's storage and only the
@@ -336,7 +391,8 @@ dotnet test tests/Waypoint.Web.Tests/Waypoint.Web.Tests.csproj -c Release
 
 The tests cover admin/login/throttle/confirmations/audit, local certificates, host auth/CSRF/headers, cross-process
 checkout lock, the web settings store, first-run setup code/administrator creation, empty-folder status, release
-extraction Unix permissions, LocalExile config editing, gateway-list encoding, the Patch relay and player-pack contents.
+extraction Unix permissions, LocalExile config editing, gateway-list encoding, the Patch relay, player-pack contents and
+server-only mode import/enable/disable and its player pack.
 
 Publish framework-dependent builds:
 

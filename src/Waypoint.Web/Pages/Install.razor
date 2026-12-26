@@ -76,7 +76,11 @@
                 <dd class="mono">@(status.ReleaseCommit ?? "—")</dd>
                 <dt>Setup</dt>
                 <dd>
-                    @if (status.IsSetUp)
+                    @if (status.ServerOnly.Enabled && status.ServerOnly.Ready)
+                    {
+                        <span class="badge good">server-only mode (no game client)</span>
+                    }
+                    else if (status.IsSetUp)
                     {
                         <span class="badge good">ready</span>
                     }
@@ -87,7 +91,7 @@
                 </dd>
             }
             <dt>Game client</dt>
-            <dd>@ClientSummary(status)</dd>
+            <dd>@(status.ServerOnly.Enabled ? "not used (server-only mode)" : ClientSummary(status))</dd>
             <dt>Supported client versions</dt>
             <dd>@(status.SupportedBuilds.Length > 0 ? string.Join(", ", status.SupportedBuilds) : "unknown")</dd>
             <dt>Free space</dt>
@@ -210,6 +214,8 @@ else
 
 @if (_status is { IsRelease: true } release)
 {
+    @if (!release.ServerOnly.Enabled)
+    {
     <div class="card">
         <h2>Game client</h2>
         <dl class="kv">
@@ -392,6 +398,172 @@ else
         </div>
         <p class="muted" style="margin-bottom:0">When setup finishes, go to <a href="/">Overview &amp; control</a> and start the servers.</p>
     </div>
+
+    <div class="card">
+        <h2>Server-only mode (no game client on this server)</h2>
+        <p>The LocalExile servers read their game data, keys and databases from <span class="mono">data/</span>; they do not need
+            the ~70 GB Path of Exile client after the data is extracted. Instead of downloading the client here, prepare this
+            same LocalExile release once on a PC that has the client, then copy the prepared files to the server (for example
+            with <span class="mono">scp</span>/<span class="mono">rsync</span>) and import them below. The panel then starts
+            the release's Patch, Gateway and Auth programs directly from <span class="mono">app/</span> without a client.</p>
+        <dl class="kv">
+            <dt>data/game-files.zip</dt>
+            <dd>
+                @if (release.ServerOnly.HasGameFiles)
+                {
+                    <span class="badge good">present</span> <span class="muted">@((release.ServerOnly.GameFilesBytes / 1e6).ToString("0.#")) MB</span>
+                }
+                else
+                {
+                    <span class="badge warn">missing</span> <span class="muted">from the prepared install's data/game-files.zip</span>
+                }
+            </dd>
+            <dt>data/login-keys.json</dt>
+            <dd>
+                @if (release.ServerOnly.HasLoginKeys)
+                {
+                    <span class="badge good">present</span>
+                }
+                else
+                {
+                    <span class="badge warn">missing</span> <span class="muted">import keys, or Game.exe to generate them</span>
+                }
+            </dd>
+            <dt>Game.patched.steam.exe</dt>
+            <dd>
+                @if (release.ServerOnly.HasPatchedExe)
+                {
+                    <span class="badge good">present</span> <span class="muted">for Steam-layout players</span>
+                }
+                else
+                {
+                    <span class="badge warn">missing</span> <span class="muted">built from Game.exe, or import a Steam-layout patched exe</span>
+                }
+            </dd>
+            <dt>Game.exe (optional)</dt>
+            <dd>
+                @if (release.ServerOnly.HasGameExe)
+                {
+                    <span class="badge good">present</span> @(release.ServerOnly.GameBuild is { Length: > 0 } build ? $"({build})" : "")
+                }
+                else
+                {
+                    <span class="badge">not present</span>
+                }
+            </dd>
+            <dt>data/client-constants.json</dt>
+            <dd>
+                @if (release.ServerOnly.HasClientConstants)
+                {
+                    <span class="badge good">present</span> <span class="muted">server-only mode uses a zero root hash for Steam-layout clients</span>
+                }
+                else
+                {
+                    <span class="badge">generated on import</span>
+                }
+            </dd>
+        </dl>
+        @if (release.ServerOnly.Missing.Length > 0)
+        {
+            <div class="alert warn">Still needed: @string.Join(", ", release.ServerOnly.Missing)</div>
+        }
+        <div class="form-grid">
+            <div>
+                <label for="so-gamefiles">Server path to game-files.zip</label>
+                <input id="so-gamefiles" type="text" @bind="_soGameFilesPath" spellcheck="false" disabled="@Runtime.IsBusy"
+                       placeholder="/tmp/localexile-prep/game-files.zip" />
+            </div>
+            <div>
+                <label for="so-loginkeys">Server path to login-keys.json (optional if Game.exe is given)</label>
+                <input id="so-loginkeys" type="text" @bind="_soLoginKeysPath" spellcheck="false" disabled="@Runtime.IsBusy"
+                       placeholder="/tmp/localexile-prep/login-keys.json" />
+            </div>
+            <div>
+                <label for="so-gameexe">Server path to Game.exe (original client executable, optional)</label>
+                <input id="so-gameexe" type="text" @bind="_soGameExePath" spellcheck="false" disabled="@Runtime.IsBusy"
+                       placeholder="/tmp/localexile-prep/Game.exe" />
+            </div>
+            <div>
+                <label for="so-patched">Server path to Game.patched.exe (Steam layout, optional)</label>
+                <input id="so-patched" type="text" @bind="_soPatchedExePath" spellcheck="false" disabled="@Runtime.IsBusy"
+                       placeholder="/tmp/localexile-prep/Game.patched.exe" />
+            </div>
+        </div>
+        <div class="row" style="margin-top:12px">
+            <button @onclick="ImportServerOnly" disabled="@Runtime.IsBusy">Import files and enable server-only mode</button>
+            @if (release.ServerOnly.Ready && !release.ServerOnly.Enabled)
+            {
+                <button class="secondary" @onclick="EnableServerOnly" disabled="@Runtime.IsBusy">Enable server-only mode</button>
+            }
+        </div>
+        <p class="muted" style="margin-bottom:0">The prepared install must have the same release/version. From it upload
+            <span class="mono">data/game-files.zip</span>, <span class="mono">data/login-keys.json</span> (or upload
+            <span class="mono">Client/Game.exe</span> renamed as <span class="mono">Game.exe</span> — the panel runs the release's
+            Auth tool to generate the keys and a Steam-layout <span class="mono">Game.patched.exe</span>), and optionally a
+            Steam-layout <span class="mono">Client/Game.patched.exe</span>. Login keys are stored with owner-only permissions on
+            Linux and are never shown or logged. Player packs on <a href="/connect">Players &amp; network</a> use the generated
+            Steam-layout executable; standalone remote clients still need their GGPK gateway list patched and a matching data
+            root hash, so Steam-layout clients are the supported handoff here.
+            <br /><a href="/install/upload">Upload prepared files from this PC instead of entering server paths…</a></p>
+    </div>
+    }
+    else
+    {
+    <div class="card">
+        <h2>Server-only mode</h2>
+        <div class="alert ok">Server-only mode is enabled. LocalExile's Patch, Gateway and Auth servers start directly from
+            <span class="mono">app/</span> without a game client on this server. Use <a href="/">Overview &amp; control</a> to start
+            or stop them; player packs on <a href="/connect">Players &amp; network</a> use
+            <span class="mono">data/server-only/Game.patched.steam.exe</span> for Steam-layout clients.</div>
+        <dl class="kv">
+            <dt>Game data</dt>
+            <dd>data/game-files.zip @(release.ServerOnly.GameFilesBytes > 0 ? $"({release.ServerOnly.GameFilesBytes / 1e6:0.#} MB)" : "(missing)")</dd>
+            <dt>Login keys</dt>
+            <dd>@(release.ServerOnly.HasLoginKeys ? "present (data/login-keys.json)" : "missing")</dd>
+            <dt>Patched executable</dt>
+            <dd class="mono">@release.ServerOnly.GamePatchedPath@(release.ServerOnly.HasPatchedExe ? "" : " (missing)")</dd>
+            <dt>Game.exe</dt>
+            <dd>@(release.ServerOnly.HasGameExe ? $"present{(release.ServerOnly.GameBuild is { Length: > 0 } b ? $" ({b})" : "")}" : "not kept")</dd>
+            <dt>Client constants</dt>
+            <dd>data/client-constants.json @(release.ServerOnly.HasClientConstants ? "(present)" : "(missing)")</dd>
+        </dl>
+        @if (release.ServerOnly.Missing.Length > 0)
+        {
+            <div class="alert warn">Missing: @string.Join(", ", release.ServerOnly.Missing). Servers cannot start until these files are present.</div>
+        }
+        <div class="row">
+            <button class="secondary" @onclick="DisableServerOnly" disabled="@(Runtime.IsBusy || ServersRunning)">Turn off server-only mode</button>
+        </div>
+        <p class="muted" style="margin-bottom:0">Turning off keeps the prepared files; the normal client setup can then be used.</p>
+    </div>
+    <div class="card">
+        <h2>Add or replace prepared files</h2>
+        <p>The server is already configured for server-only mode. To update the extracted data, keys or patched executable, copy
+            the new files to the server and import them here; importing verifies them and regenerates the patched executable when
+            <span class="mono">Game.exe</span> is given.</p>
+        <div class="form-grid">
+            <div>
+                <label for="so-gamefiles2">Server path to game-files.zip</label>
+                <input id="so-gamefiles2" type="text" @bind="_soGameFilesPath" spellcheck="false" disabled="@Runtime.IsBusy" />
+            </div>
+            <div>
+                <label for="so-gameexe2">Server path to Game.exe (optional)</label>
+                <input id="so-gameexe2" type="text" @bind="_soGameExePath" spellcheck="false" disabled="@Runtime.IsBusy" />
+            </div>
+            <div>
+                <label for="so-loginkeys2">Server path to login-keys.json (optional)</label>
+                <input id="so-loginkeys2" type="text" @bind="_soLoginKeysPath" spellcheck="false" disabled="@Runtime.IsBusy" />
+            </div>
+            <div>
+                <label for="so-patched2">Server path to Game.patched.exe (optional)</label>
+                <input id="so-patched2" type="text" @bind="_soPatchedExePath" spellcheck="false" disabled="@Runtime.IsBusy" />
+            </div>
+        </div>
+        <div class="row" style="margin-top:12px">
+            <button @onclick="ImportServerOnly" disabled="@Runtime.IsBusy">Import prepared files</button>
+        </div>
+    </div>
+    }
 }
 
 @if (Runtime.OperationOutput.Length > 0)
@@ -414,6 +586,10 @@ else
     string _accountName = "";
     string _password = "";
     string _repeat = "";
+    string _soGameFilesPath = "";
+    string _soLoginKeysPath = "";
+    string _soGameExePath = "";
+    string _soPatchedExePath = "";
     string? _message;
     bool _messageOk;
     string? _updateToken;
@@ -607,6 +783,36 @@ else
         ApplyResult(result, "LocalExile is set up. Go to Overview & control and start the servers.");
         await ReloadStatusAsync();
         await LoadReleasesAsync();
+    }
+
+    async Task ImportServerOnly()
+    {
+        _message = null;
+        var result = await Runtime.ImportServerOnlyAsync(
+            new ServerOnlyImportRequest(_soGameFilesPath, _soLoginKeysPath, _soGameExePath, _soPatchedExePath), actor: await UserName());
+        if (result?.Ok == true)
+        {
+            _soGameFilesPath = _soLoginKeysPath = _soGameExePath = _soPatchedExePath = "";
+        }
+        ApplyResult(result, "Server-only mode is ready. No game client is needed on this server.");
+        await ReloadStatusAsync();
+        await LoadReleasesAsync();
+    }
+
+    async Task EnableServerOnly()
+    {
+        _message = null;
+        var result = await Runtime.EnableServerOnlyAsync(actor: await UserName());
+        ApplyResult(result, "Server-only mode is enabled. Start the servers from Overview & control.");
+        await ReloadStatusAsync();
+    }
+
+    async Task DisableServerOnly()
+    {
+        _message = null;
+        var result = await Runtime.DisableServerOnlyAsync(actor: await UserName());
+        ApplyResult(result, "Server-only mode is turned off. Prepared files are kept.");
+        await ReloadStatusAsync();
     }
 
     void Cancel() => Runtime.CancelCurrent();

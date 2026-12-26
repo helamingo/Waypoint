@@ -44,7 +44,9 @@ Implemented:
   - `/install` Install & setup (release installs): folder status; LocalExile release list/install/update from GitHub
     (SHA-256 checked, saves backed up, forward-only, confirmation, live progress/Stop); game client (server folder path,
     bounded server search, Steam download via DepotDownloader QR sign-in/progress/Stop, confirmed remove); release setup
-    wizard (`LocalExile setup --json`, client copy, first account over stdin, progress/Stop, needs-input handling).
+    wizard (`LocalExile setup --json`, client copy, first account over stdin, progress/Stop, needs-input handling);
+    server-only mode (import prepared files without a game client, turn on/off). `/install/upload` streams prepared files
+    from the browser for server-only mode (admin only, 600 MB limit).
   - `/connect` Players & network: remote address/ports saved into `Config/localexile.conf` (`Login.BindAddress`,
     `Gateway.BindAddress`, `Gateway.PublicAddress`, `Login.Port`, `Gateway.Port`, `Patch.Port`); hosts/firewall hints;
     opt-in Patch relay (raw TCP from `0.0.0.0:<relay port>` to loopback Patch port); player pack zip
@@ -126,22 +128,22 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       single use, expiry, null target; `AuditLog` JSONL fields; `WebOptions` parsing/validation; local certificate
       generation/reuse/fingerprint; `CheckoutLock` exclusion; empty-folder status, web settings store, first-run setup,
       release extraction Unix modes; LocalExile config editing, gateway-list encoding, host/port validation, Patch relay
-      forwarding/stop and player-pack contents. 33 tests pass.
+      forwarding/stop and player-pack contents. 34 tests pass.
 - [x] Add integration tests for login form/hub authorization/lockout/CSRF/header middleware. `WebHost.Build`
       was extracted so tests start the real middleware/endpoints on a loopback ephemeral port: anonymous redirects,
       security headers, missing antiforgery -> 400, wrong and correct login, cookie flags, protected download,
       cross-origin `/_blazor` -> 403 and same-origin -> 200, logout confirmation page and POST, first-run `/Setup`
-      creates the first administrator with the console code once, anonymous player-pack download redirects. 33 tests pass.
+      creates the first administrator with the console code once, anonymous player-pack/upload downloads redirect. 34 tests pass.
 - [ ] Add `WebRuntime` operation serialization tests (needs singleton adapter/host fixture).
 - [x] Move/adapt the Edge CDP browser smoke test into `tests/web-e2e.mjs` (env password, no secret in repo).
 - [x] Add `Waypoint.Web` and `Waypoint.Web.Tests` to `Waypoint.slnx` and `Waypoint.Linux.slnx`; `dotnet build` and
-      `dotnet test Waypoint.slnx` pass on Windows (923 existing + 33 Web tests, 2 existing skips); `Waypoint.Linux.slnx` builds.
+      `dotnet test Waypoint.slnx` pass on Windows (923 existing + 34 Web tests, 2 existing skips); `Waypoint.Linux.slnx` builds.
 - [x] Check `dotnet publish -c Release -r win-x64 --self-contained false` and `-r linux-x64`: both succeed and carry
       app.css and blazor.server.js under `wwwroot`. The published Windows exe served Login/CSS/Blazor JS and allowed
       login on a temp data folder. Linux published binary was built but not executed (no Linux host in this session).
 - [ ] Add CI job for Web build/tests on Windows and Linux (only when upstreaming; in fork run locally/own CI).
 - [x] Run existing desktop checks after shared changes (`CheckoutLock` in `Launcher.Core`, `Shared`): `dotnet build
-      Waypoint.slnx`, `dotnet test Waypoint.slnx` (923 existing + 33 Web, 2 existing skips), `dotnet build
+      Waypoint.slnx`, `dotnet test Waypoint.slnx` (923 existing + 34 Web, 2 existing skips), `dotnet build
       Waypoint.Linux.slnx`, `Launcher.Checks` (331 checks) all pass. Adapter PowerShell suite was not rerun because
       no adapter script changed.
 
@@ -188,7 +190,7 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 - [ ] Optional: add `--no-client`/server start behavior test fixture once a prepared checkout is available.
 - [x] Cross-process checkout lock: `Launcher.Core.CheckoutLock` (hashed temp lock file, FileShare.None) acquired by
       desktop `Shared.RunLiveAsync`/`RunExclusiveAsync` and by `WebRuntime.OperateAsync`/`RunLiveAsync`; read-only
-      inspection stays lock-free. Added `CheckoutLockTests` (33 Web tests pass after installer/first-run/connect additions).
+      inspection stays lock-free. Added `CheckoutLockTests` (34 Web tests pass after installer/first-run/connect/server-only additions).
 - [x] Browser provisioning from an empty folder (`--repo` new/empty): verified on Windows with fresh temp repo/data:
       first-run `/Setup` with console code -> created admin -> signed in; `/install` listed GitHub releases
       (`v0.10.0-beta`), installed the win-x64 release zip (SHA-256 checked) into the empty folder, status showed
@@ -215,6 +217,22 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       no `Bundles2` for standalone); temp zip removed after download; turning remote off restored loopback binds and
       stopped the relay. Unit tests cover UTF-16 gateway list, config update, relay byte forwarding/stop and Steam/Standalone
       pack contents.
+- [x] Server-only mode without Client on the server (`/install` card + `/install/upload`): import prepared
+      `game-files.zip`, login keys or `Game.exe` (release Auth tool generates keys and a Steam-layout patched exe),
+      optional Steam `Game.patched.exe`; writes `data/client-constants.json` with zero GGPK root hash (HNC mask from file
+      or release SQL), enables marker `data/server-only/mode.json`. Verified on a release copy with `Client/` removed:
+      Enable API/UI -> Start servers started `app/GameServer.Patch`, `Gateway`, `Auth` directly (Patch 0 s, Gateway 15–25 s
+      building client.db from 337 MB SQL, Auth 0 s); services showed Ready in Inspect without client, Inspect requirements
+      listed missing client (ignored by server-only mode), Stop all with confirmation closed all three ports. Fake data
+      used (dummy `game-files.zip`, fake login keys and fake patched exe); real `Auth keygen/patch` with a real client exe
+      not run here.
+- [x] Server-only upload page verified over HTTP: anonymous `/install/upload` -> 302 Login; signed-in multipart upload
+      of a zip -> 302 `/install`, `data/game-files.zip` replaced byte-for-byte, temporary upload removed; unit tests cover
+      invalid zip/keys rejection, partial import missing list, enable/disable, zero-root constants, Steam server-only pack.
+      Web tests now 34.
+- [ ] Verify server-only mode with a real Path of Exile `Game.exe`: release `GameServer.Auth keygen/patch` output,
+      real Steam-layout player pack, player login through Patch relay, and Linux direct server startup (sh exec, PATH,
+      logs, Stop).
 - [ ] Verify a real remote player end-to-end: another PC with a real 3.29.3c/d client, hosts line, patched exe,
       `--patching-server <player>:<relay>` through the panel relay, gateway list pointed at the server, login and join.
       Also verify LocalExile's Patch welcome/web root behavior with real client data; a mismatch is expected to fail
@@ -287,6 +305,16 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 - Players & network: `LocalExileConfig` edits only six address/port keys in `Config/localexile.conf` (comments and other
   keys preserved; missing keys default). Remote mode writes binds `0.0.0.0` and `Gateway.PublicAddress`; local mode writes
   `127.0.0.1`. `WebSettingsStore` adds `PlayerHost`, `GatewayHost`, `RemotePlayers`, `PatchRelayPort`.
+- Server-only mode: `data/server-only/mode.json` switches release start/stop from `LocalExile.exe run --no-client` to
+  `app/GameServer.Patch` + `app/GameServer.Gateway` + `app/GameServer.Auth serve` started directly, with stdout/stderr
+  redirected to `logs/live-*.log`/`.err` (Windows `cmd.exe /c`, Linux `/bin/sh -c exec`). This intentionally bypasses the
+  release launcher only in this mode because `LocalExile.exe` always calls `ClientInstall.Ensure`/`SelectLocalLogin`;
+  servers read `data/` only. Prerequisites: `data/game-files.zip`, `data/login-keys.json`, `data/server-only/Game.patched.steam.exe`
+  (Steam variant), generated `data/client-constants.json` zero root hash; release `app/` and `sql/` must be present.
+  `ImportServerOnlyAsync` invokes release `GameServer.Auth` (`build`, `keygen`, `patch`, `verify-patch`) for validation
+  and generation; never logs key contents. Upload page `/install/upload` is admin-only, 600 MB cap, temp folder cleaned.
+  Player pack in this mode uses the Steam variant and README warns Steam layout only. `EnsureSteamClientConstants` takes
+  HncMask from an existing constants file or SQL `*client_constants*.sql`, otherwise zeros.
 - `PatchRelay` is an opt-in raw TCP forwarder bound to `0.0.0.0:<PatchRelayPort>` to `127.0.0.1:<Patch.Port>` because
   LocalExile 0.10.0-beta's `GameServer.Patch` binds its protocol to loopback. It is started at panel startup only when
   `RemotePlayers` was saved true, stopped when disabled, and has a 64-connection cap; it does not parse/rewrite the
