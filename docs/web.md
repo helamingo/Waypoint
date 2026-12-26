@@ -117,10 +117,61 @@ The default data folder contains:
 A local source checkout is still supported for the other pages, but the in-browser installer/setup wizard handles release
 installs; it refuses to run over a source checkout.
 
+## Players on other computers (Players & network)
+
+LocalExile normally binds its Login and Gateway servers to `127.0.0.1`. To let players connect from other PCs:
+
+1. On **Players & network** tick **Accept players from other machines**, enter the player address (an IPv4 address, or a
+   name for which players add a hosts entry), the Gateway public address, and the ports. Saving writes only these keys in
+   `Config/localexile.conf`: `Login.BindAddress = 0.0.0.0`, `Gateway.BindAddress = 0.0.0.0`, `Gateway.PublicAddress`,
+   `Login.Port`, `Gateway.Port`, `Patch.Port`. Restart the game and LocalExile servers to apply address/port changes.
+2. Open the listed TCP ports on the server firewall (and forward them on the router/VPN when needed): Login, Gateway and
+   the **Patch relay** port. The panel's browser port is separate; keep it behind HTTPS, a reverse proxy or an SSH tunnel.
+3. Create an account per player on **Accounts** (the account name is typed in the game's Email field).
+4. Download the **player pack** from the same page and send it to the player. The pack is built when downloaded and
+   removed afterwards; it contains `Game.patched.exe` (the server's patched executable that trusts this server's login
+   keys), `gateway_list.txt` (UTF-16LE list pointing at the server's player address and Login port), `Bundles2/gateway_list.txt`
+   for a Steam-layout client and `README.txt` with steps. It never contains `data/login-keys.json` or game data.
+5. Each player uses a copy of their own Path of Exile client matching the server's **layout** (Standalone or Steam) and
+   **data build** (for example 3.29.3c). They copy `Game.patched.exe`, apply the gateway list, and start the client only as
+   `Game.patched.exe --patching-server <player-address>:<patch-relay-port>`. They must not start it through the official
+   launcher or Steam Play (it can update and replace the patched files).
+
+**Hosts file and non-public servers:** if the player address is a name (for example `localexile.lan`), each player maps it
+to the server's LAN/VPN/public IP in their hosts file (`C:\Windows\System32\drivers\etc\hosts` or `/etc/hosts`):
+
+```text
+192.168.1.50    localexile.lan
+```
+
+The page shows the exact line and the server's detected IPv4 addresses. An IPv4 address in the player address field
+needs no hosts edit. Use a name + hosts edit when the server's address is a private/VPN address or changes.
+
+**How patching and addresses work:**
+
+- LocalExile's Patch server and patch web root bind to localhost only (`127.0.0.1:12995` and `127.0.0.1:8080`). When
+  remote players are enabled and saved, the panel starts a small raw TCP relay on `0.0.0.0:<Patch relay port>` forwarding
+  to the Patch port on localhost. It does not parse or rewrite the protocol, and it is off otherwise. Keep the panel
+  running while players connect; stopping the panel closes the relay.
+- The patched client checks the local game data against the Patch server. A player whose client data matches the
+  server's client build gets "No patching required" and goes straight to the login screen. If the data differs, the client
+  tries to patch from the localhost patch web root advertised by LocalExile and fails safely (LocalExile never serves
+  real CDN files); the player needs a matching client copy. The panel does not distribute game data.
+- **Steam-layout clients** (loose `Bundles2` files) are the simplest handoff: copy `Game.patched.exe`, `gateway_list.txt`
+  and `Bundles2/gateway_list.txt`. **Standalone-layout clients** read `gateway_list.txt` from inside `Content.ggpk`, so
+  after copying `Game.patched.exe` the player must apply the login address to their `Content.ggpk` (for example with
+  LocalExile's `GameServer.Patch gateway <client folder> --login <player-address>:<login-port>` tool from its release
+  `app/` folder). The pack page shows the layout in use; using a Steam-layout client on the server (Download from Steam)
+  makes the pack complete for Steam-layout players.
+- `Game.patched.exe` is tied to this server's `data/login-keys.json` and to the client layout it was built for. Deleting
+  the keys or changing the client layout requires a new setup and a new pack.
+
 ## Pages
 
 - **Install & setup** – status of the managed folder, LocalExile release install/update, game client (server folder or
   Steam download with QR sign-in), first account and `LocalExile setup` for release installs.
+- **Players & network** – saves remote-play addresses/ports into `Config/localexile.conf`, shows firewall and hosts-file
+  hints, runs the opt-in Patch relay, and builds/downloads the patched player client pack.
 - **Overview & control** – checkout snapshot, services, setup checks, conflicts, output; **Start / restart servers**
   (`live.ps1 -NoClient` or release `LocalExile run --no-client`); **Stop all** with server-side confirmation.
 - **Logs** – live tail of Gateway/Auth/Patch/Walk maps/Dev host/Client/Waypoint Web logs, clear view and download.
@@ -255,6 +306,11 @@ a service wrapper such as NSSM if a Windows service is required.
   exists, `/Setup` redirects to `/Login`.
 - Destructive actions (Stop all, restore/delete backup, account changes, update/replace release, remove game client) use
   one-time server-side confirmation tokens bound to user, action and target with a two-minute lifetime.
+- **Players & network** is admin-only. Saving it writes only the documented address/port keys and starts the Patch relay
+  only when remote players are enabled; the relay listens on one chosen port, forwards only to `127.0.0.1:<Patch.Port>`,
+  caps concurrent connections and stops with the panel or when remote players are turned off. The player pack download
+  requires sign-in and never includes `login-keys.json` or game data. Player addresses/hostnames and ports are validated;
+  the page and pack are English like the rest of the web UI.
 - Release downloads come from the official LocalExile GitHub releases and are checked against the published SHA-256
   before extraction; a zip that would overwrite `Client/` or saves is refused. Steam sign-in is DepotDownloader's own QR
   flow: the panel never receives the Steam password; the sign-in token stays in DepotDownloader's storage and only the
@@ -279,8 +335,8 @@ dotnet test tests/Waypoint.Web.Tests/Waypoint.Web.Tests.csproj -c Release
 ```
 
 The tests cover admin/login/throttle/confirmations/audit, local certificates, host auth/CSRF/headers, cross-process
-checkout lock, the web settings store, first-run setup code/administrator creation, empty-folder status and release
-extraction Unix permissions.
+checkout lock, the web settings store, first-run setup code/administrator creation, empty-folder status, release
+extraction Unix permissions, LocalExile config editing, gateway-list encoding, the Patch relay and player-pack contents.
 
 Publish framework-dependent builds:
 

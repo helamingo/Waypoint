@@ -1,0 +1,332 @@
+@page "/connect"
+@attribute [Authorize]
+@using Launcher.Core
+@using Microsoft.AspNetCore.Components.Authorization
+@inject WebRuntime Runtime
+@inject AuthenticationStateProvider Auth
+@implements IDisposable
+
+<PageTitle>Waypoint Web - Players &amp; network</PageTitle>
+
+<div class="row between">
+    <div>
+        <h1>Players &amp; network</h1>
+        <p class="subtitle">Let other PCs connect: server address, ports and the patched player client pack</p>
+    </div>
+    <div class="row">
+        <button class="secondary" @onclick="() => ReloadAsync()" disabled="@Runtime.IsBusy">Refresh</button>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(_message))
+{
+    <div class="alert @(_messageOk ? "ok" : "error")">@_message</div>
+}
+@if (Runtime.IsBusy)
+{
+    <div class="alert warn">
+        <strong>Running: @Runtime.BusyWith</strong>
+        @if (!string.IsNullOrWhiteSpace(Runtime.BusyDetail))
+        {
+            <div style="margin-top:6px">@Runtime.BusyDetail</div>
+        }
+    </div>
+}
+
+@if (_network is not { } network)
+{
+    <div class="card"><p class="muted">Loading network settings…</p></div>
+}
+else if (!network.IsRelease && !network.IsCheckout)
+{
+    <div class="card">
+        <h2>LocalExile is not installed yet</h2>
+        <p>Install and prepare LocalExile on <a href="/install">Install &amp; setup</a> first.</p>
+    </div>
+}
+else
+{
+    <div class="card">
+        <h2>Server address and ports for players</h2>
+        <p class="muted">LocalExile's servers listen on localhost by default. Saving with remote players enabled writes
+            <span class="mono">Login.BindAddress</span>, <span class="mono">Gateway.BindAddress</span> and
+            <span class="mono">Gateway.PublicAddress</span> to <span class="mono">Config/localexile.conf</span>, and starts a small
+            forwarding relay in this panel because LocalExile's Patch server listens on localhost only. Restart the game and
+            LocalExile servers after saving for address/port changes to take effect.</p>
+
+        <label class="check-row" style="margin-top:10px">
+            <input type="checkbox" @bind="_remote" disabled="@Runtime.IsBusy" />
+            Accept players from other machines (binds Login and Gateway to 0.0.0.0)
+        </label>
+
+        <div class="form-grid">
+            <div>
+                <label for="player-host">Player address (hostname or IPv4)</label>
+                <input id="player-host" type="text" @bind="_playerHost" spellcheck="false" disabled="@(Runtime.IsBusy || !_remote)" />
+                <div class="muted" style="font-size:12px">What players use for the login list. A name (for example
+                    <span class="mono">localexile.lan</span>) can be mapped to the server's IP in each player's hosts file; an IPv4
+                    address needs no hosts edit.</div>
+            </div>
+            <div>
+                <label for="gateway-host">Gateway public address (hostname or IPv4)</label>
+                <input id="gateway-host" type="text" @bind="_gatewayHost" spellcheck="false" disabled="@(Runtime.IsBusy || !_remote)" />
+                <div class="muted" style="font-size:12px">The address Auth and the Gateway send players to for zones. Use the server's
+                    LAN/VPN/public IP or a name that resolves for players.</div>
+            </div>
+        </div>
+
+        <div class="form-grid">
+            <div>
+                <label for="login-port">Login port</label>
+                <input id="login-port" type="number" min="1" max="65535" @bind="_loginPort" disabled="@Runtime.IsBusy" />
+            </div>
+            <div>
+                <label for="gateway-port">Gateway port</label>
+                <input id="gateway-port" type="number" min="1" max="65535" @bind="_gatewayPort" disabled="@Runtime.IsBusy" />
+            </div>
+            <div>
+                <label for="patch-port">Patch port (LocalExile, localhost)</label>
+                <input id="patch-port" type="number" min="1" max="65535" @bind="_patchPort" disabled="@Runtime.IsBusy" />
+            </div>
+            <div>
+                <label for="relay-port">Patch relay port (this panel, public)</label>
+                <input id="relay-port" type="number" min="1" max="65535" @bind="_relayPort" disabled="@Runtime.IsBusy" />
+                <div class="muted" style="font-size:12px">Players pass this port to <span class="mono">--patching-server</span>.</div>
+            </div>
+        </div>
+
+        <dl class="kv" style="margin-top:8px">
+            <dt>Config file</dt>
+            <dd class="mono">@network.ConfigPath</dd>
+            <dt>Saved binds</dt>
+            <dd class="mono">Login @network.LoginBindAddress · Gateway @network.GatewayBindAddress</dd>
+            <dt>Patch relay</dt>
+            <dd>
+                @if (network.RelayRunning)
+                {
+                    <span class="badge good">running</span>
+                    <span class="mono"> 0.0.0.0:@network.RelayListenPort → 127.0.0.1:@network.RelayTargetPort</span>
+                }
+                else if (network.RelayError is { Length: > 0 } relayError)
+                {
+                    <span class="badge bad">failed</span> <span class="muted">@relayError</span>
+                }
+                else
+                {
+                    <span class="badge">stopped</span>
+                }
+            </dd>
+            <dt>Server IPv4 addresses</dt>
+            <dd class="mono">@(network.LocalAddresses.Length > 0 ? string.Join(", ", network.LocalAddresses) : "none detected")</dd>
+        </dl>
+
+        @if (ServersRunning)
+        {
+            <div class="alert warn" style="margin-top:10px">LocalExile servers are running. Restart them (Overview &amp; control →
+                Stop all, then Start servers) after saving so new bind/public addresses and ports are used.</div>
+        }
+        <div class="row" style="margin-top:12px">
+            <button @onclick="SaveNetworkAsync" disabled="@Runtime.IsBusy">Save network settings</button>
+        </div>
+        <p class="muted" style="margin-bottom:0">The panel's own browser port is separate (for example 8787); keep using HTTPS, a
+            reverse proxy or an SSH tunnel for the panel itself. The game ports above are plain TCP.</p>
+    </div>
+
+    <div class="card">
+        <h2>Hosts file and firewall</h2>
+        @{
+            string previewPlayer = string.IsNullOrWhiteSpace(_playerHost) ? network.PlayerHost : _playerHost.Trim();
+            string previewGateway = string.IsNullOrWhiteSpace(_gatewayHost) ? network.GatewayHost : _gatewayHost.Trim();
+            var namedHosts = new[] { previewPlayer, previewGateway }.Where(h => h.Length > 0 && !LocalExileConfig.IsIp(h))
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        }
+        @if (namedHosts.Length > 0)
+        {
+            <p>Players whose PC cannot resolve these names add one line per name to their hosts file
+                (<span class="mono">C:\Windows\System32\drivers\etc\hosts</span> as administrator, or <span class="mono">/etc/hosts</span>):</p>
+            <pre class="output">@foreach (var host in namedHosts)
+{<text>&lt;server-ip&gt;    @host
+</text>}</pre>
+            <p class="muted" style="margin-top:0">Replace <span class="mono">&lt;server-ip&gt;</span> with the server's address on your
+                LAN/VPN (one of the detected addresses above, its public IP, or a VPN address). If you use a public IP or DNS name
+                directly in the fields above, no hosts edit is needed.</p>
+        }
+        else
+        {
+            <p class="muted">The player and gateway addresses are IP addresses or empty, so no hosts file entry is needed.</p>
+        }
+        <p style="margin-bottom:4px"><strong>Allow these TCP ports on the server firewall</strong> (and forward them on your router/VPN
+            when the server is not on the same LAN):</p>
+        <ul style="margin-top:4px">
+            <li>Login: <span class="mono">@previewPlayer:@_loginPort</span> (or the IP players use)</li>
+            <li>Gateway: <span class="mono">@previewGateway:@_gatewayPort</span></li>
+            <li>Patch relay: <span class="mono">@previewPlayer:@_relayPort</span> → this panel → LocalExile Patch on
+                <span class="mono">127.0.0.1:@_patchPort</span></li>
+        </ul>
+        <p class="muted" style="margin-bottom:0">Add the admin browser port (for example 8787) only if you reach the panel directly
+            over the network, preferably with HTTPS; otherwise use an SSH tunnel or reverse proxy.</p>
+    </div>
+
+    <div class="card">
+        <h2>Patched player pack</h2>
+        @if (network.PackProblem is { Length: > 0 } packProblem)
+        {
+            <div class="alert warn">@packProblem</div>
+        }
+        else
+        {
+            <dl class="kv">
+                <dt>Client layout</dt>
+                <dd><span class="badge @(network.ClientLayout == "Steam" ? "good" : "warn")">@network.ClientLayout</span></dd>
+                <dt>Server client build</dt>
+                <dd>@(network.ClientBuild ?? "unknown (LocalExile's client check decides at launch)")</dd>
+                <dt>Supported builds</dt>
+                <dd>@(network.SupportedBuilds.Length > 0 ? string.Join(", ", network.SupportedBuilds) : "unknown")</dd>
+                <dt>Login list</dt>
+                <dd class="mono">@network.PlayerHost:@network.LoginPort</dd>
+                <dt>Gateway</dt>
+                <dd class="mono">@network.GatewayHost:@network.GatewayPort</dd>
+                <dt>Patching server</dt>
+                <dd class="mono">@network.PlayerHost:@network.RelayListenPort</dd>
+            </dl>
+            @if (network.ClientLayout == "Standalone")
+            {
+                <div class="alert warn">This server's client is in Standalone layout (<span class="mono">Content.ggpk</span>). The
+                    pack's <span class="mono">Game.patched.exe</span> only fits standalone player clients, and players must apply the
+                    login address to <span class="mono">gateway_list.txt</span> inside their <span class="mono">Content.ggpk</span>
+                    (using LocalExile's <span class="mono">GameServer.Patch gateway</span> tool); a loose gateway list is not read by
+                    a standalone client. The pack includes <span class="mono">gateway_list.txt</span> and instructions. For the
+                    simplest player handoff, use a Steam-layout client on the server (Install &amp; setup → Download from Steam).</div>
+            }
+            else if (network.ClientLayout == "Steam")
+            {
+                <p class="muted">The pack fits Steam-layout clients (<span class="mono">Bundles2</span> game files): players copy
+                    <span class="mono">Game.patched.exe</span> and <span class="mono">gateway_list.txt</span> into their client folder,
+                    and <span class="mono">Bundles2/gateway_list.txt</span> into <span class="mono">Bundles2</span>.</p>
+            }
+            <p>Each player gets a copy of their own client files plus the server's patched executable. The pack contains
+                <span class="mono">Game.patched.exe</span>, <span class="mono">gateway_list.txt</span> pointing at
+                <span class="mono">@network.PlayerHost:@network.LoginPort</span>, <span class="mono">Bundles2/gateway_list.txt</span>
+                (Steam layout) and <span class="mono">README.txt</span> with hosts and launch instructions. It does not contain the game
+                data; the player needs their own Path of Exile @string.Join(" / ", network.SupportedBuilds) client of the same layout.</p>
+            @if (!network.RemotePlayers)
+            {
+                <div class="alert warn">Remote players are off. Enable them above and save the network settings first.</div>
+            }
+            else if (!network.RelayRunning)
+            {
+                <div class="alert warn">The Patch relay is not running@(network.RelayError is { Length: > 0 } error ? $": {error}" : "").
+                    Fix the relay port and save network settings before downloading the pack.</div>
+            }
+            @if (network.RemotePlayers && network.RelayRunning)
+            {
+                <a class="button" href="/connect/player-pack.zip">Download player pack (.zip)</a>
+            }
+            else
+            {
+                <button disabled>Download player pack (.zip)</button>
+            }
+            <p class="muted" style="margin-bottom:0">The zip is generated when downloaded and removed from the panel data folder after
+                the download finishes. It contains the public patched executable, never <span class="mono">data/login-keys.json</span>.</p>
+        }
+    </div>
+
+    <div class="card">
+        <h2>What each player needs</h2>
+        <ol>
+            <li>Create an account for the player on the <a href="/accounts">Accounts</a> page (account name, password, repeat). The
+                game login uses the account name in the Email field.</li>
+            <li>The server administrator saves the network settings, restarts LocalExile servers and opens the TCP ports above.</li>
+            <li>The administrator downloads the player pack and sends it to the player.</li>
+            <li>The player copies <span class="mono">Game.patched.exe</span> and the gateway list into a copy of their own Path of
+                Exile client (Steam layout; standalone players also patch <span class="mono">Content.ggpk</span>), adds the hosts line
+                if a name is used, and starts the game only through
+                <span class="mono">Game.patched.exe --patching-server @network.PlayerHost:@network.RelayListenPort</span>.</li>
+            <li>The player signs in with their account and selects the local gateway. Never launch this copy through the official
+                launcher or Steam Play; it can update and replace the patched files.</li>
+        </ol>
+        <p class="muted" style="margin-bottom:0">The Pack always matches this server's client layout and patched executable. A player
+            whose client layout/version differs (standalone versus Steam, or another game data build) needs a matching client copy;
+            the panel never changes or downloads client game data for players.</p>
+    </div>
+}
+
+@code {
+    NetworkState? _network;
+    bool _started;
+    string? _message;
+    bool _messageOk;
+    bool _remote;
+    string _playerHost = "";
+    string _gatewayHost = "";
+    int _loginPort = 20493;
+    int _gatewayPort = 6112;
+    int _patchPort = 12995;
+    int _relayPort = 12996;
+
+    bool ServersRunning => Runtime.Snapshot is { } snapshot && (snapshot.HasServers || snapshot.GameRunning);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _started) return;
+        _started = true;
+        Runtime.Changed += OnChanged;
+        await ReloadAsync();
+        StateHasChanged();
+    }
+
+    void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    async Task ReloadAsync(bool clearMessage = true)
+    {
+        if (clearMessage) _message = null;
+        try
+        {
+            _network = await Runtime.NetworkStateAsync();
+            if (_network is { } state)
+            {
+                _remote = state.RemotePlayers;
+                _playerHost = state.PlayerHost;
+                _gatewayHost = state.GatewayHost;
+                _loginPort = state.LoginPort;
+                _gatewayPort = state.GatewayPort;
+                _patchPort = state.PatchPort;
+                _relayPort = state.PatchRelayPort;
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            Fail($"Could not read the network settings: {e.Message}");
+        }
+    }
+
+    async Task SaveNetworkAsync()
+    {
+        _message = null;
+        var result = await Runtime.SaveNetworkAsync(new NetworkRequest(_remote, _playerHost, _gatewayHost,
+            _loginPort, _gatewayPort, _patchPort, _relayPort), actor: await UserName());
+        if (result is null)
+        {
+            Fail("Another operation is already running.");
+        }
+        else
+        {
+            _messageOk = result.Ok;
+            _message = result.Message;
+        }
+        await ReloadAsync(clearMessage: false);
+    }
+
+    void Fail(string text)
+    {
+        _messageOk = false;
+        _message = text;
+    }
+
+    async Task<string> UserName() => (await Auth.GetAuthenticationStateAsync()).User.Identity?.Name ?? "";
+
+    public void Dispose()
+    {
+        Runtime.Changed -= OnChanged;
+    }
+}

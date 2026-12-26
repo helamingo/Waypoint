@@ -4,15 +4,21 @@ namespace Waypoint.Web;
 
 /// <summary>Small panel-level preferences kept beside the admin store and audit log. Never holds passwords or tokens:
 /// the Steam account name is only used to reuse DepotDownloader's own remembered sign-in; the sign-in itself stays in
-/// DepotDownloader's isolated storage.</summary>
+/// DepotDownloader's isolated storage. Player-facing addresses and the patch relay port are preferences; the server's
+/// bind/public address itself lives in the LocalExile config file.</summary>
 public sealed class WebSettingsStore
 {
-    sealed record Data(string? SteamAccount = null);
+    sealed record Data(
+        string? SteamAccount = null,
+        string? PlayerHost = null,
+        string? GatewayHost = null,
+        bool? RemotePlayers = null,
+        int? PatchRelayPort = null);
 
     static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true, WriteIndented = true };
     readonly object _gate = new();
     readonly string _path;
-    string? _steamAccount;
+    Data _data = new();
 
     public WebSettingsStore(string dataDirectory)
     {
@@ -21,11 +27,11 @@ public sealed class WebSettingsStore
         {
             if (!File.Exists(_path)) return;
             var data = JsonSerializer.Deserialize<Data>(File.ReadAllText(_path), JsonOptions);
-            _steamAccount = data?.SteamAccount;
+            if (data is not null) _data = data;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {
-            _steamAccount = null;
+            _data = new();
         }
     }
 
@@ -33,24 +39,49 @@ public sealed class WebSettingsStore
 
     public string? SteamAccount
     {
-        get { lock (_gate) return _steamAccount; }
-        set
-        {
-            lock (_gate)
-            {
-                _steamAccount = string.IsNullOrWhiteSpace(value) ? null : value;
-                Save();
-            }
-        }
+        get { lock (_gate) return _data.SteamAccount; }
+        set { lock (_gate) Save(_data with { SteamAccount = string.IsNullOrWhiteSpace(value) ? null : value }); }
     }
 
-    void Save()
+    public string? PlayerHost
     {
+        get { lock (_gate) return _data.PlayerHost; }
+    }
+
+    public string? GatewayHost
+    {
+        get { lock (_gate) return _data.GatewayHost; }
+    }
+
+    public bool? RemotePlayers
+    {
+        get { lock (_gate) return _data.RemotePlayers; }
+    }
+
+    public int? PatchRelayPort
+    {
+        get { lock (_gate) return _data.PatchRelayPort; }
+    }
+
+    public void SaveNetwork(string playerHost, string gatewayHost, bool remotePlayers, int patchRelayPort)
+    {
+        lock (_gate) Save(_data with
+        {
+            PlayerHost = playerHost,
+            GatewayHost = gatewayHost,
+            RemotePlayers = remotePlayers,
+            PatchRelayPort = patchRelayPort,
+        });
+    }
+
+    void Save(Data data)
+    {
+        _data = data;
         try
         {
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(_path)!);
             string temporary = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            File.WriteAllText(temporary, JsonSerializer.Serialize(new Data(_steamAccount), JsonOptions));
+            File.WriteAllText(temporary, JsonSerializer.Serialize(_data, JsonOptions));
             if (!OperatingSystem.IsWindows())
                 File.SetUnixFileMode(temporary, UnixFileMode.UserRead | UnixFileMode.UserWrite);
             File.Move(temporary, _path, true);

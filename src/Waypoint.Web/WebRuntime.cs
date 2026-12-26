@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -40,6 +41,42 @@ public sealed record WebInstallStatus(
 /// <summary>The fields of the release setup wizard that need no interactive console.</summary>
 public sealed record SetupRequest(string? AccountName = null, string? Password = null, string? RepeatPassword = null, string? ClientFolder = null);
 
+/// <summary>What the Connect (players &amp; network) page saves.</summary>
+public sealed record NetworkRequest(
+    bool RemotePlayers,
+    string PlayerHost,
+    string GatewayHost,
+    int LoginPort,
+    int GatewayPort,
+    int PatchPort,
+    int PatchRelayPort);
+
+public sealed record NetworkState(
+    bool RemotePlayers,
+    string PlayerHost,
+    string GatewayHost,
+    int LoginPort,
+    int GatewayPort,
+    int PatchPort,
+    int PatchRelayPort,
+    string LoginBindAddress,
+    string GatewayBindAddress,
+    string ConfigPath,
+    string[] LocalAddresses,
+    bool RelayRunning,
+    int RelayListenPort,
+    int RelayTargetPort,
+    string? RelayError,
+    bool IsRelease,
+    bool IsCheckout,
+    bool HasPatchedClient,
+    string? ClientLayout,
+    string? ClientBuild,
+    string[] SupportedBuilds,
+    string? PackProblem);
+
+public sealed record PlayerPackResult(bool Ok, string Message, string? FilePath = null, string? FileName = null);
+
 /// <summary>The web host's single owner of one LocalExile checkout. It uses only the same hooks the desktop Waypoint uses:
 /// the adapter (RuntimeBridge.ps1) and the checkout's live.ps1 / release launcher.</summary>
 public sealed class WebRuntime : IDisposable
@@ -56,7 +93,9 @@ public sealed class WebRuntime : IDisposable
     readonly object _outputLock = new();
     readonly StringBuilder _output = new();
     readonly WebSettingsStore _webSettings;
+    readonly PatchRelay _relay = new();
     const int OutputLimit = 200_000;
+    const int DefaultPatchRelayPort = 12996;
     Process? _installProcess;
     CancellationTokenSource? _activeCancel;
     bool[][]? _steamQr;
@@ -107,6 +146,15 @@ public sealed class WebRuntime : IDisposable
         Directory.CreateDirectory(SettingsStore.DataDirectory);
         Directory.CreateDirectory(SettingsStore.BackupsDirectory);
         _webSettings = new WebSettingsStore(options.DataDirectory);
+        try
+        {
+            if (_webSettings.RemotePlayers == true)
+                _relay.Apply(true, _webSettings.PatchRelayPort ?? DefaultPatchRelayPort, LocalExileConfig.Read(options.RepoPath).PatchPort);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            // A relay that cannot start is reported on the Connect page and never prevents the panel from starting.
+        }
         GitHubTokenStore.CaptureEnvironmentToken();
         Directory.SetCurrentDirectory(options.RepoPath);
         if (OperatingSystem.IsWindows()) Platform.UseWindowsPowerShellModules();
@@ -1104,6 +1152,298 @@ public sealed class WebRuntime : IDisposable
         }
     }
 
+    /// <summary>The local IPv4 addresses a player on the same network could use; empty when none can be found.</summary>
+    static string[] LocalIpv4Addresses()
+    {
+        try
+        {
+            return NetworkInterface.GetAllNetworkInterfaces()
+                .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+                .SelectMany(n => n.GetIPProperties().UnicastAddresses)
+                .Select(a => a.Address)
+                .Where(a => a.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a))
+                .Select(a => a.ToString())
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+        }
+        catch (Exception e) when (e is NetworkInformationException or PlatformNotSupportedException or InvalidOperationException)
+        {
+            return [];
+        }
+    }
+
+    NetworkState BuildNetworkState()
+    {
+        var config = LocalExileConfig.Read(RepoPath);
+        string[] locals = LocalIpv4Addresses();
+        string[] allBinds = ["0.0.0.0", "::", "*"];
+        bool configRemote = allBinds.Contains(config.LoginBindAddress.Trim()) && allBinds.Contains(config.GatewayBindAddress.Trim());
+        bool remote = _webSettings.RemotePlayers ?? configRemote;
+        string suggested = locals.FirstOrDefault() ?? "127.0.0.1";
+        string gatewayHost = remote
+            ? config.GatewayPublicAddress
+            : _webSettings.GatewayHost ?? (config.GatewayPublicAddress is "127.0.0.1" or "::1" or "localhost" ? suggested : config.GatewayPublicAddress);
+        string playerHost = _webSettings.PlayerHost ?? (remote ? config.GatewayPublicAddress : gatewayHost);
+        int relayPort = _webSettings.PatchRelayPort ?? DefaultPatchRelayPort;
+
+        string clientDir = Path.Combine(RepoPath, "Client");
+        bool hasPatchedClient = File.Exists(Path.Combine(clientDir, "Game.patched.exe"));
+        var layout = ClientVersions.Layout(RepoPath);
+        string? layoutText = layout switch
+        {
+            ClientLayout.Standalone => "Standalone",
+            ClientLayout.Steam => "Steam",
+            ClientLayout.Link => "Link",
+            _ => null
+        };
+        string? clientBuild = hasPatchedClient && layout is ClientLayout.Standalone or ClientLayout.Steam ? ClientLocator.BuildOf(clientDir) : null;
+        string[] supported = HasLocalExile ? (LocalExileBuilds.Of(RepoPath) ?? []).Select(b => b.Version).Distinct(StringComparer.Ordinal).ToArray() : [];
+        string? packProblem = !HasLocalExile
+            ? "LocalExile is not installed."
+            : !hasPatchedClient
+                ? "Prepare LocalExile first: Client/Game.patched.exe is missing."
+                : layout is not (ClientLayout.Standalone or ClientLayout.Steam)
+                    ? "Client/ prefers a standalone or Steam Path of Exile client to make a player pack."
+                    : null;
+        return new(remote, playerHost, gatewayHost, config.LoginPort, config.GatewayPort, config.PatchPort, relayPort,
+            config.LoginBindAddress, config.GatewayBindAddress, LocalExileConfig.PathFor(RepoPath), locals,
+            _relay.Running, _relay.ListenPort, _relay.TargetPort, _relay.Error, IsRelease, IsCheckout, hasPatchedClient,
+            layoutText, clientBuild, supported, packProblem);
+    }
+
+    public Task<NetworkState> NetworkStateAsync(CancellationToken cancellation = default) =>
+        Task.Run(BuildNetworkState, cancellation);
+
+    /// <summary>
+    /// Saves the player address/ports for remote play: writes only the server address keys in Config/localexile.conf,
+    /// remembers panel-side choices, and turns the loopback-only Patch forwarding relay on or off. Address and port
+    /// changes apply when LocalExile's servers next start.
+    /// </summary>
+    public async Task<WebOperationResult?> SaveNetworkAsync(NetworkRequest request, string? actor = null, CancellationToken cancellation = default)
+    {
+        string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
+        string title = "Save network settings";
+        string playerHost = (request.PlayerHost ?? "").Trim();
+        string gatewayHost = (request.GatewayHost ?? "").Trim();
+        if (!LocalExileConfig.IsValidHost(playerHost))
+            return new(false, "Player address must be an IPv4 address or a hostname (letters, digits, dots and hyphens, no port).", Snapshot);
+        if (!LocalExileConfig.IsValidHost(gatewayHost))
+            return new(false, "Gateway public address must be an IPv4 address or a hostname (no port).", Snapshot);
+        if (!LocalExileConfig.IsValidPort(request.LoginPort) || !LocalExileConfig.IsValidPort(request.GatewayPort)
+            || !LocalExileConfig.IsValidPort(request.PatchPort) || !LocalExileConfig.IsValidPort(request.PatchRelayPort))
+            return new(false, "All ports must be between 1 and 65535.", Snapshot);
+        int[] ports = [request.LoginPort, request.GatewayPort, request.PatchPort, request.PatchRelayPort];
+        if (ports.Distinct().Count() != ports.Length)
+            return new(false, "Login, Gateway, Patch and Patch relay ports must all be different.", Snapshot);
+        if (request.RemotePlayers && request.PatchPort == request.PatchRelayPort)
+            return new(false, "The Patch relay port must differ from the Patch port.", Snapshot);
+        using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
+        if (checkoutLock is null) return new(false, "Another Waypoint instance is using this checkout.", Snapshot, Busy: true);
+        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, "Another operation is running.", Snapshot, Busy: true);
+        try
+        {
+            LocalExileConfig.Update(RepoPath, new Dictionary<string, string>
+            {
+                [LocalExileConfig.LoginBindKey] = request.RemotePlayers ? "0.0.0.0" : "127.0.0.1",
+                [LocalExileConfig.GatewayBindKey] = request.RemotePlayers ? "0.0.0.0" : "127.0.0.1",
+                [LocalExileConfig.LoginPortKey] = request.LoginPort.ToString(),
+                [LocalExileConfig.GatewayPortKey] = request.GatewayPort.ToString(),
+                [LocalExileConfig.PatchPortKey] = request.PatchPort.ToString(),
+                [LocalExileConfig.GatewayPublicKey] = request.RemotePlayers ? gatewayHost : "127.0.0.1",
+            });
+            _webSettings.SaveNetwork(playerHost, gatewayHost, request.RemotePlayers, request.PatchRelayPort);
+            _relay.Apply(request.RemotePlayers, request.PatchRelayPort, request.PatchPort);
+            AppendOutput($"> Network settings saved: remote {(request.RemotePlayers ? "on" : "off")}, player address {playerHost}, "
+                + $"login {request.LoginPort}, gateway {gatewayHost}:{request.GatewayPort}, patch {request.PatchPort}, relay {request.PatchRelayPort} ({( _relay.Running ? "running" : "stopped")})");
+            string detail = $"remote={(request.RemotePlayers ? "on" : "off")} player={playerHost} login={request.LoginPort} gateway={gatewayHost}:{request.GatewayPort} patch={request.PatchPort} relay={request.PatchRelayPort}";
+            if (_relay.Error is { Length: > 0 } relayError)
+            {
+                Audit.Write(user, null, "network:save", "failed", $"{detail}; relay: {relayError}");
+                return new(false, $"Settings were saved, but the Patch relay is not running: {relayError}", Snapshot);
+            }
+            Audit.Write(user, null, "network:save", "ok", detail);
+            return new(true, "Network settings saved. Restart LocalExile servers to apply address or port changes.", Snapshot);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        {
+            Audit.Write(user, null, "network:save", "failed", title);
+            AppendOutput($"{title}: failed: {e.Message}");
+            return new(false, e.Message, Snapshot);
+        }
+        finally { Leave(); }
+    }
+
+    /// <summary>
+    /// Builds a temporary zip with the patched executable, the gateway list pointing at the player address and a README
+    /// with connection steps. Needs remote players saved and the Patch relay running, and a prepared client with the same
+    /// layout as the server's Client folder. The caller serves the file and deletes it after the response.
+    /// </summary>
+    public async Task<PlayerPackResult> BuildPlayerPackAsync(string? actor = null, CancellationToken cancellation = default)
+    {
+        string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
+        string title = "Build player pack";
+        using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
+        if (checkoutLock is null) return new(false, "Another Waypoint instance is using this checkout.");
+        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, "Another operation is running.");
+        string? temporary = null;
+        bool completed = false;
+        try
+        {
+            var state = BuildNetworkState();
+            if (state.PackProblem is { Length: > 0 } problem) return new(false, problem);
+            if (!state.RemotePlayers) return new(false, "Enable remote players and save the network settings first.");
+            if (!state.RelayRunning) return new(false, state.RelayError is { Length: > 0 } error
+                ? $"The Patch relay is not running: {error}"
+                : "The Patch relay is not running. Save the network settings with a free Patch relay port first.");
+            if (state.ClientLayout is not ("Standalone" or "Steam")) return new(false, "The client layout must be standalone or Steam.");
+            string folder = Path.Combine(Options.DataDirectory, "packs");
+            Directory.CreateDirectory(folder);
+            foreach (string stale in Directory.EnumerateFiles(folder, "tmp-*.zip"))
+            {
+                try { if (DateTime.UtcNow - File.GetLastWriteTimeUtc(stale) > TimeSpan.FromHours(1)) File.Delete(stale); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
+            temporary = Path.Combine(folder, $"tmp-{Guid.NewGuid():N}.zip");
+            AppendOutput($"> {title}: {state.ClientLayout} client for {state.PlayerHost}:{state.LoginPort} (patch relay port {state.RelayListenPort})");
+            byte[] gateway = LocalExileConfig.GatewayListBytes(state.PlayerHost, state.LoginPort);
+            string readme = BuildPlayerPackReadme(state);
+            await using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+            using (var archive = new ZipArchive(file, ZipArchiveMode.Create, leaveOpen: false))
+            {
+                await AddFileAsync(archive, "Game.patched.exe", Path.Combine(RepoPath, "Client", "Game.patched.exe"), cancellation).ConfigureAwait(false);
+                AddBytes(archive, "gateway_list.txt", gateway);
+                if (state.ClientLayout == "Steam") AddBytes(archive, "Bundles2/gateway_list.txt", gateway);
+                AddBytes(archive, "README.txt", Encoding.UTF8.GetBytes(readme));
+            }
+            string fileName = $"localexile-player-pack-{SanitizeFileName(state.ClientLayout)}.zip";
+            AppendOutput($"Player pack built ({new FileInfo(temporary).Length / 1e6:0.#} MB).");
+            Audit.Write(user, null, "players:pack", "ok", $"Player pack for {state.PlayerHost}:{state.LoginPort}, {state.ClientLayout}");
+            completed = true;
+            return new(true, "Player pack ready.", temporary, fileName);
+        }
+        catch (OperationCanceledException)
+        {
+            Audit.Write(user, null, "players:pack", "cancelled", title);
+            return new(false, "Building the player pack was cancelled.");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException or ArgumentException)
+        {
+            AppendOutput($"{title}: failed: {e.Message}");
+            Audit.Write(user, null, "players:pack", "failed", title);
+            return new(false, e.Message);
+        }
+        finally
+        {
+            // Keep an unfinished/failed temp file out of the packs folder; the successful one is returned to the caller.
+            if (!completed && temporary is not null)
+            {
+                try { File.Delete(temporary); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
+            Leave();
+        }
+    }
+
+    static async Task AddFileAsync(ZipArchive archive, string name, string source, CancellationToken stop)
+    {
+        var entry = archive.CreateEntry(name, CompressionLevel.Fastest);
+        await using var output = entry.Open();
+        await using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read);
+        await input.CopyToAsync(output, stop).ConfigureAwait(false);
+    }
+
+    static void AddBytes(ZipArchive archive, string name, byte[] bytes)
+    {
+        var entry = archive.CreateEntry(name, CompressionLevel.Optimal);
+        using var output = entry.Open();
+        output.Write(bytes);
+    }
+
+    static string SanitizeFileName(string value) =>
+        new(value.ToLowerInvariant().Where(c => char.IsAsciiLetterOrDigit(c) || c == '-').ToArray());
+
+    static string BuildPlayerPackReadme(NetworkState state)
+    {
+        string layout = state.ClientLayout ?? "unknown";
+        string build = state.ClientBuild is { Length: > 0 } b ? b : "unknown";
+        string supported = state.SupportedBuilds.Length > 0 ? string.Join(", ", state.SupportedBuilds) : "unknown";
+        var hosts = new[] { state.PlayerHost, state.GatewayHost }
+            .Where(host => host.Length > 0 && !LocalExileConfig.IsIp(host))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        string hostsSection = hosts.Length == 0
+            ? "Player address is an IP address: no hosts file entry is needed.\n"
+            : "If the server address is a name on your LAN/VPN, add these lines to the hosts file on the player's PC\n"
+              + "(run the editor as administrator/root):\n\n"
+              + string.Join("\n", hosts.Select(host => $"    <server-ip>    {host}")) + "\n\n"
+              + "Windows: C:\\Windows\\System32\\drivers\\etc\\hosts\nLinux/macOS: /etc/hosts\n"
+              + "Replace <server-ip> with the server's address on your network. A public IP or DNS name can be used\n"
+              + "in the address fields on the server instead, with no hosts edit.\n";
+        string layoutSection = layout == "Steam"
+            ? """
+              Steam layout (loose Bundles2 game files)
+              1. Close Path of Exile and back up your client folder.
+              2. Copy Game.patched.exe into your Path of Exile folder.
+              3. Copy gateway_list.txt into your Path of Exile folder (replace the existing one).
+              4. Copy Bundles2\gateway_list.txt into the Bundles2 folder of your Path of Exile folder.
+              5. Start the game ONLY through the patched executable (see Launch below).
+              """
+            : """
+              Standalone layout (Content.ggpk)
+              1. Close Path of Exile and back up your client folder.
+              2. Copy Game.patched.exe into your Path of Exile folder.
+              3. The standalone client reads gateway_list.txt from inside Content.ggpk. Apply the login address
+                 from this pack to your copy of Content.ggpk with LocalExile's Patch tool (in the LocalExile
+                 release app folder):
+                     GameServer.Patch gateway "<your Path of Exile folder>" --login <player-host>:<login-port>
+                 or change gateway_list.txt inside Content.ggpk to that login address with a GGPK tool.
+                 A loose gateway_list.txt is not read by a standalone client.
+              4. Start the game ONLY through the patched executable (see Launch below).
+              """;
+        return $"""
+            LocalExile player pack
+            ======================
+            Server player address : {state.PlayerHost}
+            Login (gateway list)  : {state.PlayerHost}:{state.LoginPort}
+            Gateway (instances)   : {state.GatewayHost}:{state.GatewayPort}
+            Patching server       : {state.PlayerHost}:{state.RelayListenPort}
+            Client layout         : {layout}
+            Server client build   : {build}
+            Supported builds      : {supported}
+
+            Requirements
+            - A Path of Exile {supported} client with the same layout and data version as the server's client ({layout}, {build}).
+              The client data is not in this pack; use your own Path of Exile client copy.
+            - An account for you on the server (the server administrator creates it on the Accounts page).
+            - Never run the official Path of Exile launcher or Steam Play for this copy: it can update the files and
+              replace the patched executable. Start it only through Game.patched.exe as shown below.
+
+            Files
+            - Game.patched.exe             LocalExile's patched game executable, trusting this server's login keys.
+            - gateway_list.txt             Login server list pointing at {state.PlayerHost}:{state.LoginPort}.
+            - Bundles2\gateway_list.txt    The same list inside Bundles2 (Steam layout).
+            - README.txt                   This file.
+
+            Layout steps
+            {layoutSection}
+
+            Launch
+              Game.patched.exe --patching-server {state.PlayerHost}:{state.RelayListenPort}
+
+            The client connects to the patching server first so it skips updating; that address is this server's
+            Waypoint Web Patch relay, which forwards to LocalExile's Patch server. If the client data matches the server's
+            client version it goes straight to the login screen. Keep the game folder closed to official updaters.
+
+            Hosts file
+            {hostsSection}
+            Connection ports (TCP)
+            - Login   {state.PlayerHost}:{state.LoginPort}
+            - Gateway {state.GatewayHost}:{state.GatewayPort}
+            - Patch   {state.PlayerHost}:{state.RelayListenPort}
+            The server firewall (and router/VPN, if not on the same LAN) must allow these ports.
+
+            In the game login screen choose the LocalExile gateway and sign in with the account name in the Email field.
+            """;
+    }
+
     async Task<RuntimeSnapshot?> InspectWithinGateAsync(CancellationToken cancel)
     {
         if (!HasLocalExile) { Snapshot = null; return null; }
@@ -1124,6 +1464,7 @@ public sealed class WebRuntime : IDisposable
 
     public void Dispose()
     {
+        _relay.Dispose();
         Logs.Dispose();
         _gate.Dispose();
     }

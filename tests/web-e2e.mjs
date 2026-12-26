@@ -98,7 +98,7 @@ try {
   console.log('blazor refresh:', refreshed ? 'OK' : 'FAILED');
   if (!refreshed) throw new Error('Blazor circuit did not respond to Refresh.');
 
-  for (const page of ['install', 'logs', 'mods', 'modules', 'leagues', 'backups', 'accounts']) {
+  for (const page of ['install', 'connect', 'logs', 'mods', 'modules', 'leagues', 'backups', 'accounts']) {
     await navigate(`${base}/${page}`);
     await sleep(1500);
     const loaded = await evalJs(`document.querySelector('main.content')?.innerText.length > 0`);
