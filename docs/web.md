@@ -225,6 +225,10 @@ needs no hosts edit. Use a name + hosts edit when the server's address is a priv
 
 ## Pages
 
+The interface follows the browser's light/dark preference by default; the **Theme** button in the sidebar cycles
+Auto → Dark → Light and remembers the choice in the browser (`localStorage`). The sign-in, first-run setup, logout and
+upload pages use the same theme tokens.
+
 - **Install & setup** – status of the managed folder, LocalExile release install/update, game client (server folder or
   Steam download with QR sign-in), first account and `LocalExile setup` for release installs, and **server-only mode**
   (import/upload prepared files and start servers without a game client on the server).

@@ -1,4 +1,4 @@
-@page "/accounts"
+﻿@page "/accounts"
 @attribute [Authorize]
 @using Launcher.Core
 @using Microsoft.AspNetCore.Components.Authorization
@@ -38,12 +38,12 @@
 
 <div class="two-col">
     <div class="card" style="padding:10px; max-height:72vh; overflow:auto">
-        <div class="list-row" style="border-bottom:1px solid #dce2ef; margin-bottom:6px; padding-bottom:8px">
+        <div class="list-row" style="border-bottom:1px solid var(--border); margin-bottom:6px; padding-bottom:8px">
             <strong>Accounts (@(_inventory?.Accounts.Length ?? 0))</strong>
         </div>
         @if (_inventory is null)
         {
-            <p class="muted" style="padding:10px">@(_error ?? "Loading…")</p>
+            <p class="muted" style="padding:10px">@(_error ?? "LoadingвЂ¦")</p>
         }
         else if (_inventory.Accounts.Length == 0)
         {
@@ -106,20 +106,20 @@
                     <div style="flex:1; min-width:180px">
                         <label>New account name (rename)</label>
                         <input type="text" maxlength="32" value="@_rename" @onchange="SetRename" disabled="@(!CanModify)" style="width:100%" />
-                        <button class="secondary" style="margin-top:8px" disabled="@(!CanModify)" @onclick="() => RequestRename(account)">Rename…</button>
+                        <button class="secondary" style="margin-top:8px" disabled="@(!CanModify)" @onclick="() => RequestRename(account)">RenameвЂ¦</button>
                     </div>
                     <div style="flex:1; min-width:180px">
                         <label>New password</label>
                         <input type="password" maxlength="1024" value="@_newPassword" @onchange="SetNewPassword" disabled="@(!CanModify)" style="width:100%" />
                         <label>Repeat password</label>
                         <input type="password" maxlength="1024" value="@_repeatPassword" @onchange="SetRepeatPassword" disabled="@(!CanModify)" style="width:100%" />
-                        <button class="secondary" style="margin-top:8px" disabled="@(!CanModify)" @onclick="() => RequestPassword(account)">Set password…</button>
+                        <button class="secondary" style="margin-top:8px" disabled="@(!CanModify)" @onclick="() => RequestPassword(account)">Set passwordвЂ¦</button>
                     </div>
                 </div>
                 <div style="margin-top:16px">
                     <label>Type the exact account name to delete it</label>
                     <input type="text" maxlength="32" value="@_deleteConfirm" @onchange="SetDeleteConfirm" disabled="@(!CanModify)" />
-                    <button class="danger" style="margin-top:8px; margin-left:8px" disabled="@(!CanModify)" @onclick="() => RequestDelete(account)">Delete…</button>
+                    <button class="danger" style="margin-top:8px; margin-left:8px" disabled="@(!CanModify)" @onclick="() => RequestDelete(account)">DeleteвЂ¦</button>
                 </div>
             </div>
         }
@@ -145,7 +145,7 @@
                     <input type="password" maxlength="1024" value="@_createRepeat" @onchange="SetCreateRepeat" disabled="@(!CanRegister)" />
                 </div>
                 <div style="align-self:flex-end">
-                    <button disabled="@(!CanRegister)" @onclick="RequestCreate">Create…</button>
+                    <button disabled="@(!CanRegister)" @onclick="RequestCreate">CreateвЂ¦</button>
                 </div>
             </div>
         </div>

@@ -1,4 +1,4 @@
-@page "/leagues"
+﻿@page "/leagues"
 @attribute [Authorize]
 @using System.Text.Json
 @using System.Text.Json.Nodes
@@ -15,7 +15,7 @@
         <p class="subtitle">Leagues, their module choices and per-league settings</p>
     </div>
     <div class="row">
-        <button class="secondary" @onclick="BeginCreate" disabled="@(Runtime.IsBusy || _catalog is null)">New league…</button>
+        <button class="secondary" @onclick="BeginCreate" disabled="@(Runtime.IsBusy || _catalog is null)">New leagueвЂ¦</button>
         <button class="secondary" @onclick="Reload" disabled="@Runtime.IsBusy">Refresh</button>
     </div>
 </div>
@@ -33,7 +33,7 @@ else
 {
     <div class="two-col">
         <div class="card" style="padding:10px; max-height:72vh; overflow:auto">
-            <div class="list-row" style="border-bottom:1px solid #dce2ef; margin-bottom:6px; padding-bottom:8px">
+            <div class="list-row" style="border-bottom:1px solid var(--border); margin-bottom:6px; padding-bottom:8px">
                 <strong>Leagues (@_catalog.Leagues.Count)</strong>
             </div>
             @foreach (var item in _catalog.Leagues)
@@ -42,7 +42,7 @@ else
                     <button class="link" @onclick="() => Select(item)">
                         @item.DisplayName
                         <div class="muted" style="font-weight:400; font-size:12px">
-                            @_catalog.Modes(item) · @(item.Mod.Length > 0 ? "mod: " + item.Mod : "server")
+                            @_catalog.Modes(item) В· @(item.Mod.Length > 0 ? "mod: " + item.Mod : "server")
                         </div>
                     </button>
                 </div>
@@ -65,12 +65,12 @@ else
                     <select @onchange="ChooseTemplate" style="width:100%">
                         @foreach (var item in _templates)
                         {
-                            <option value="@item.Name" selected="@(_createTemplate.Name == item.Name)">@item.DisplayName · @_catalog.Modes(item)</option>
+                            <option value="@item.Name" selected="@(_createTemplate.Name == item.Name)">@item.DisplayName В· @_catalog.Modes(item)</option>
                         }
                     </select>
                     <label>New league name</label>
                     <input type="text" maxlength="48" value="@_newName" @onchange="SetNewName" style="width:100%" />
-                    <div class="muted" style="margin-top:4px">3–48 English letters, numbers, spaces, underscores or hyphens, starting with a letter.</div>
+                    <div class="muted" style="margin-top:4px">3вЂ“48 English letters, numbers, spaces, underscores or hyphens, starting with a letter.</div>
                     <label>Description shown in game</label>
                     <textarea rows="3" maxlength="2000" @onchange="SetNewDescription">@_newDescription</textarea>
                     <h2 style="margin-top:18px">Modules</h2>
@@ -86,7 +86,7 @@ else
                                 {
                                     <div class="muted setting-desc">@module.DisplayDescription</div>
                                 }
-                                <div class="muted setting-key">@module.Path @(required ? " · required" : offered ? "" : " · not offered here")</div>
+                                <div class="muted setting-key">@module.Path @(required ? " В· required" : offered ? "" : " В· not offered here")</div>
                             </div>
                             <div class="setting-control">
                                 <label class="check-row">
@@ -126,7 +126,7 @@ else
                         <dt>Folder</dt><dd class="mono">@league.Folder</dd>
                         <dt>Modes</dt><dd>@_catalog.Modes(league)</dd>
                         <dt>Base modules</dt><dd>@league.BaseSystems.Length</dd>
-                        <dt>Mod</dt><dd>@(league.Mod.Length > 0 ? league.Mod : "—")</dd>
+                        <dt>Mod</dt><dd>@(league.Mod.Length > 0 ? league.Mod : "вЂ”")</dd>
                     </dl>
                     @if (CanToggleVisibility(league))
                     {
@@ -161,7 +161,7 @@ else
                                 {
                                     <div class="muted setting-desc">@module.DisplayDescription</div>
                                 }
-                                <div class="muted setting-key">@module.Path @(required ? " · required" : offered ? "" : " · not offered here")</div>
+                                <div class="muted setting-key">@module.Path @(required ? " В· required" : offered ? "" : " В· not offered here")</div>
                             </div>
                             <div class="setting-control">
                                 <label class="check-row">

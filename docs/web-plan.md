@@ -226,6 +226,12 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       listed missing client (ignored by server-only mode), Stop all with confirmation closed all three ports. Fake data
       used (dummy `game-files.zip`, fake login keys and fake patched exe); real `Auth keygen/patch` with a real client exe
       not run here.
+- [x] Dark theme: `wwwroot/css/theme.css` tokens (light defaults, `data-theme="dark"` and `prefers-color-scheme: dark`
+      overrides), `wwwroot/css/app.css` rewritten on variables, standalone Login/Setup/Logout/ServerOnlyUpload pages use the
+      same tokens, `wwwroot/js/theme.js` applies the saved choice (`localStorage` `waypoint-theme`, default Auto) and the
+      sidebar `#theme-toggle` button cycles Auto → Dark → Light using delegated clicks + label refresh (survives Blazor
+      hydration). Verified from Edge on the Linux panel: Login page dark/light under emulated media, overview card/body
+      colors dark, toggle Dark/Light/Auto persisted across reload, no exceptions.
 - [x] Server-only upload page verified over HTTP: anonymous `/install/upload` -> 302 Login; signed-in multipart upload
       of a zip -> 302 `/install`, `data/game-files.zip` replaced byte-for-byte, temporary upload removed; unit tests cover
       invalid zip/keys rejection, partial import missing list, enable/disable, zero-root constants, Steam server-only pack.

@@ -1,4 +1,4 @@
-@page "/modules"
+﻿@page "/modules"
 @attribute [Authorize]
 @using System.Text.Json
 @using Launcher.Core
@@ -29,7 +29,7 @@ else
 {
     <div class="two-col">
         <div class="card" style="padding:10px; max-height:72vh; overflow:auto">
-            <div class="list-row" style="border-bottom:1px solid #dce2ef; margin-bottom:6px; padding-bottom:8px">
+            <div class="list-row" style="border-bottom:1px solid var(--border); margin-bottom:6px; padding-bottom:8px">
                 <strong>Modules (@ModuleList.Count())</strong>
             </div>
             @foreach (var item in ModuleList)
@@ -54,7 +54,7 @@ else
                     <dl class="kv">
                         <dt>Id</dt><dd>@module.Id</dd>
                         <dt>Path</dt><dd class="mono">@module.Path</dd>
-                        <dt>Depends on</dt><dd>@(module.Depends.Length > 0 ? string.Join(", ", module.Depends) : "—")</dd>
+                        <dt>Depends on</dt><dd>@(module.Depends.Length > 0 ? string.Join(", ", module.Depends) : "вЂ”")</dd>
                     </dl>
                 </div>
 
