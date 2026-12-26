@@ -31,7 +31,7 @@ public sealed class LoginModel(AdminUserStore users, LoginThrottle throttle, Aud
         ReturnUrl = SafeReturn(ReturnUrl);
         if (!users.HasUsers)
         {
-            Error = "No local administrator exists. Create one on the server machine first.";
+            Error = "No local administrator exists. Create the first one with first-run setup, or on the server machine first.";
             return Page();
         }
         string key = LoginThrottle.Key(RemoteIp, UserName);

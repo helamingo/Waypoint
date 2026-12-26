@@ -31,12 +31,20 @@ Implemented:
 - Default data folder: `%LOCALAPPDATA%\Waypoint-Web` on Windows, `~/.local/share/Waypoint-Web` on Linux (or `WAYPOINT_WEB_HOME`).
 - Local admin store (`auth/users.json`), password hashing with ASP.NET Core `PasswordHasher`, security stamps,
   cookie authentication (`HttpOnly`, `SameSite=Strict`, 8h sliding expiration).
+- First-run administrator in the browser: when no administrator exists, startup prints a one-time code from the process
+  memory to the console; `/Setup` (anonymous only while empty) creates the first admin with the code (throttled, code
+  not stored/logged, one-time); after that `/Setup` redirects to `/Login`. CLI `user add/remove` remains.
+- Empty/new `--repo` folder accepted for in-browser installation; non-empty non-LocalExile folders refused.
 - Local private CA and server certificate (`pki/`): generated with .NET `CertificateRequest`, SANs for localhost,
   hostname and local IPs; `cert` prints paths/fingerprints. HTTPS via `--listen https://...`.
 - Loopback HTTP default; non-loopback plain HTTP refused unless `--allow-insecure-http` is explicit.
 - Security headers (CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, HSTS on HTTPS),
   Razor Pages antiforgery, authenticated Blazor hub/fallback.
 - Pages:
+  - `/install` Install & setup (release installs): folder status; LocalExile release list/install/update from GitHub
+    (SHA-256 checked, saves backed up, forward-only, confirmation, live progress/Stop); game client (server folder path,
+    bounded server search, Steam download via DepotDownloader QR sign-in/progress/Stop, confirmed remove); release setup
+    wizard (`LocalExile setup --json`, client copy, first account over stdin, progress/Stop, needs-input handling).
   - `/` Overview & control: snapshot, services, requirements, conflicts, Refresh, Start/restart servers, Stop all,
     operation output.
   - `/logs`: live log sources, Clear view, Download, logs follow via `LogHub`.
@@ -111,21 +119,23 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 - [x] Add `tests/Waypoint.Web.Tests` (xUnit) covering: `AdminUserStore` add/verify/remove/overwrite/validation;
       `LoginThrottle` 5 failures lock/expiry/window/key independence/success clear; `PendingConfirmations` binding,
       single use, expiry, null target; `AuditLog` JSONL fields; `WebOptions` parsing/validation; local certificate
-      generation/reuse/fingerprint; `CheckoutLock` exclusion. 20 tests pass.
+      generation/reuse/fingerprint; `CheckoutLock` exclusion; empty-folder status, web settings store, first-run setup
+      and release extraction Unix modes. 27 tests pass.
 - [x] Add integration tests for login form/hub authorization/lockout/CSRF/header middleware. `WebHost.Build`
       was extracted so tests start the real middleware/endpoints on a loopback ephemeral port: anonymous redirects,
       security headers, missing antiforgery -> 400, wrong and correct login, cookie flags, protected download,
-      cross-origin `/_blazor` -> 403 and same-origin -> 200, logout confirmation page and POST. 20 tests pass.
+      cross-origin `/_blazor` -> 403 and same-origin -> 200, logout confirmation page and POST, first-run `/Setup`
+      creates the first administrator with the console code once. 27 tests pass.
 - [ ] Add `WebRuntime` operation serialization tests (needs singleton adapter/host fixture).
 - [x] Move/adapt the Edge CDP browser smoke test into `tests/web-e2e.mjs` (env password, no secret in repo).
 - [x] Add `Waypoint.Web` and `Waypoint.Web.Tests` to `Waypoint.slnx` and `Waypoint.Linux.slnx`; `dotnet build` and
-      `dotnet test Waypoint.slnx` pass on Windows (923 existing + 20 Web tests, 2 existing skips); `Waypoint.Linux.slnx` builds.
+      `dotnet test Waypoint.slnx` pass on Windows (923 existing + Web tests, 2 existing skips); `Waypoint.Linux.slnx` builds.
 - [x] Check `dotnet publish -c Release -r win-x64 --self-contained false` and `-r linux-x64`: both succeed and carry
       app.css and blazor.server.js under `wwwroot`. The published Windows exe served Login/CSS/Blazor JS and allowed
       login on a temp data folder. Linux published binary was built but not executed (no Linux host in this session).
 - [ ] Add CI job for Web build/tests on Windows and Linux (only when upstreaming; in fork run locally/own CI).
 - [x] Run existing desktop checks after shared changes (`CheckoutLock` in `Launcher.Core`, `Shared`): `dotnet build
-      Waypoint.slnx`, `dotnet test Waypoint.slnx` (923 existing + 20 Web, 2 existing skips), `dotnet build
+      Waypoint.slnx`, `dotnet test Waypoint.slnx` (923 existing + 27 Web, 2 existing skips), `dotnet build
       Waypoint.Linux.slnx`, `Launcher.Checks` (331 checks) all pass. Adapter PowerShell suite was not rerun because
       no adapter script changed.
 
@@ -172,7 +182,30 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 - [ ] Optional: add `--no-client`/server start behavior test fixture once a prepared checkout is available.
 - [x] Cross-process checkout lock: `Launcher.Core.CheckoutLock` (hashed temp lock file, FileShare.None) acquired by
       desktop `Shared.RunLiveAsync`/`RunExclusiveAsync` and by `WebRuntime.OperateAsync`/`RunLiveAsync`; read-only
-      inspection stays lock-free. Added `CheckoutLockTests` (20 Web tests pass).
+      inspection stays lock-free. Added `CheckoutLockTests` (27 Web tests pass after installer/first-run additions).
+- [x] Browser provisioning from an empty folder (`--repo` new/empty): verified on Windows with fresh temp repo/data:
+      first-run `/Setup` with console code -> created admin -> signed in; `/install` listed GitHub releases
+      (`v0.10.0-beta`), installed the win-x64 release zip (SHA-256 checked) into the empty folder, status showed
+      `release 0.10.0-beta`, supported builds `3.29.3c, 3.29.3d` and `release.json` present; no browser exceptions.
+- [x] `/install` validation and client flow: password mismatch, missing client folder, unsupported client layout and
+      bounded server client search (`ClientLocator.Find`) verified through the browser; Steam download prepared
+      DepotDownloader (fetched, SHA-256 checked), showed the QR code (442 SVG modules) and Stop cancelled it with the
+      process ended; `web-settings.json` stays absent until a sign-in completes. Actual Steam account sign-in/fetch not
+      performed here (no Steam account/approval in this environment).
+- [x] `/install` release setup error path verified through the browser with a fake standalone client folder: the run
+      invoked `LocalExile.exe setup --json`, streamed `checking the client ...`, showed LocalExile's build error, kept
+      audit `release:setup failed` with actor `admin`, and logged no passwords. Real full setup needs a real 3.29.3c/d
+      client (~70 GB), not available here.
+- [x] `/install` remove game client with server-side confirmation: removed a fake `Client/` folder, kept the message
+      and restored the download/choose-client UI.
+- [x] Linux release zip inspected: Unix external attributes present (`LocalExile` and `app/GameServer.Gateway` 0755,
+      `release.json` 0644); extraction now applies safe rwx bits (`LocalExileReleases.UnixModeFor`/`SetUnixFileMode`)
+      on non-Windows and falls back to making the launcher executable when a zip has no Unix modes. Required for Linux
+      release installs to run `LocalExile`/`builds`/`setup` and servers.
+- [ ] Verify Steam sign-in/fetch end-to-end on a real Steam account (QR approval + ~70 GB download) and full
+      `LocalExile setup` with a real client (needs a prepared server with the client).
+- [ ] Verify Linux runtime of `Waypoint.Web` binary, release extraction/run under Linux, and systemd unit on a real
+      Linux host.
 
 ### Phase D — Docs, packaging, localization
 
@@ -204,7 +237,8 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 ### Later / optional
 
 - [ ] Mods browser/install/uninstall, Versions/git, Console/chat commands, Performance/timings, Tools (crafter/map/
-      loot filter), Setup guide, multi-user roles, TOTP 2FA, backup download/upload.
+      loot filter), source-checkout setup guide, multi-user roles, TOTP 2FA, backup download/upload, replacing a kept
+      Steam client version from the web UI (only remove current client is exposed; kept copies are not managed).
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.
 
@@ -223,6 +257,16 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   `-NoBuild`/`-NoExtract`/`-NoHotReload` based on settings; no per-service restart/stop in web UI yet.
 - `WebOptions` default listen is `http://127.0.0.1:8787`; HTTPS certificate leaf is regenerated when SAN names/IPs or
   expiry require it (CA stays trusted).
+- `WebOptions` accepts an empty/new `--repo` folder for browser installation and refuses a non-empty folder that is neither
+  a source checkout nor a release install. Release zips with Unix modes extract with those rwx bits on Linux; the
+  launcher falls back to executable when a zip carries no modes.
+- Integration details for the installer: GitHubs API is read with `Waypoint-Web` user agent; optional
+  `WAYPOINT_GITHUB_TOKEN` is captured at startup/removed from children; DepotDownloader lives under
+  `<data>/tools/DepotDownloader` (fetched from its pinned release unless embedded at build time) and keeps its own Steam
+  token; `web-settings.json` stores only the Steam account name; Steam client download and `/Setup`/release install are
+  release-install features, not source-checkout setup.
+- `Install & setup` loads the release list on the first interactive render (not during SSR prerender) to avoid duplicate
+  GitHub requests; source checkouts show an explanatory card and keep the existing checkout pages.
 - Background process started by tooling may be killed by tool timeout; run detached with `Start-Process` if needed.
 
 ## Useful commands

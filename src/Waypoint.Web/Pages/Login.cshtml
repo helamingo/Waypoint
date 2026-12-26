@@ -33,7 +33,9 @@
     @if (!Model.HasUsers)
     {
         <div class="error">No local administrator exists yet.</div>
-        <div class="hint">Create one on the server machine:<br /><code>waypoint-web user add admin</code><br />then refresh this page and sign in.</div>
+        <div class="hint">Open <a href="/Setup">first-run setup</a> in this browser and enter the one-time code shown in the
+            panel's console output. Or create an administrator on the server machine with
+            <code>waypoint-web user add admin</code>, then refresh this page and sign in.</div>
     }
     else
     {

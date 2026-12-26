@@ -14,4 +14,12 @@
     <ProjectReference Include="..\Launcher.Core\Launcher.Core.csproj" />
   </ItemGroup>
 
+  <!-- Official DepotDownloader release (unchanged, GPL-2.0), embedded for the Steam client download when tools/Get-DepotDownloader.ps1 has fetched it. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\tools\bundled\DepotDownloader-windows-x64.zip" LogicalName="Bundled/DepotDownloader.zip"
+                      Condition="('$(RuntimeIdentifier)' == 'win-x64' Or ('$(RuntimeIdentifier)' == '' And '$(OS)' == 'Windows_NT')) And Exists('..\..\tools\bundled\DepotDownloader-windows-x64.zip')" />
+    <EmbeddedResource Include="..\..\tools\bundled\DepotDownloader-linux-x64.zip" LogicalName="Bundled/DepotDownloader.zip"
+                      Condition="('$(RuntimeIdentifier)' == 'linux-x64' Or ('$(RuntimeIdentifier)' == '' And '$(OS)' != 'Windows_NT')) And Exists('..\..\tools\bundled\DepotDownloader-linux-x64.zip')" />
+  </ItemGroup>
+
 </Project>

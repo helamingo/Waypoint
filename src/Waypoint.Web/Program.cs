@@ -31,6 +31,13 @@ if (!options.IsLoopback && !options.IsHttps && !options.AllowInsecureHttp)
 
 var app = WebHost.Build(options);
 var runtime = app.Services.GetRequiredService<WebRuntime>();
+if (!app.Services.GetRequiredService<AdminUserStore>().HasUsers)
+{
+    string code = app.Services.GetRequiredService<FirstRunSetup>().Code;
+    Console.WriteLine("waypoint-web: no local administrator exists yet.");
+    Console.WriteLine($"waypoint-web: open {options.ListenUrl}/Setup in a browser and enter this one-time first-run setup code: {code}");
+    Console.WriteLine("waypoint-web: (or run `Waypoint.Web user add admin` and restart the panel)");
+}
 _ = Task.Run(async () =>
 {
     await Task.Delay(250);

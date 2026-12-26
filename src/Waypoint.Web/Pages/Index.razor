@@ -14,8 +14,8 @@
     </div>
     <div class="row">
         <button class="secondary" @onclick="Refresh" disabled="@Runtime.IsBusy">Refresh</button>
-        <button @onclick="StartServers" disabled="@Runtime.IsBusy">Start / restart servers</button>
-        <button class="danger" @onclick="RequestStopAll" disabled="@Runtime.IsBusy">Stop all</button>
+        <button @onclick="StartServers" disabled="@(Runtime.IsBusy || !Runtime.HasLocalExile)">Start / restart servers</button>
+        <button class="danger" @onclick="RequestStopAll" disabled="@(Runtime.IsBusy || !Runtime.HasLocalExile)">Stop all</button>
     </div>
 </div>
 
@@ -113,9 +113,17 @@
         </div>
     }
 }
-else
+else if (Runtime.HasLocalExile)
 {
     <div class="card"><p class="muted">@(Runtime.IsBusy ? "Inspecting the checkout…" : "No snapshot yet. Press Refresh.")</p></div>
+}
+else
+{
+    <div class="card">
+        <h2>LocalExile is not installed in this folder yet</h2>
+        <p>Open Install &amp; setup to download a LocalExile release, get the game client and prepare the servers.</p>
+        <a class="button" href="/install">Open Install &amp; setup</a>
+    </div>
 }
 
 @if (Runtime.OperationOutput.Length > 0)
@@ -135,7 +143,7 @@ else
     {
         Runtime.Changed += OnChanged;
         Runtime.Output += OnOutput;
-        if (Runtime.Snapshot is null && !Runtime.IsBusy) _ = Refresh();
+        if (Runtime.HasLocalExile && Runtime.Snapshot is null && !Runtime.IsBusy) _ = Refresh();
     }
 
     void OnChanged() => _ = InvokeAsync(StateHasChanged);

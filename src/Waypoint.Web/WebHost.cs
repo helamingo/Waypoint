@@ -34,11 +34,12 @@ public static class WebHost
 
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton(_ => new AdminUserStore(Path.Combine(options.DataDirectory, "auth")));
+        builder.Services.AddSingleton<FirstRunSetup>();
         builder.Services.AddSingleton(_ => new AuditLog(options.DataDirectory));
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<LoginThrottle>();
         builder.Services.AddSingleton<WebRuntime>();
-        builder.Services.AddRazorPages(page => page.Conventions.AllowAnonymousToPage("/Login"));
+        builder.Services.AddRazorPages(page => page.Conventions.AllowAnonymousToPage("/Login").AllowAnonymousToPage("/Setup"));
         builder.Services.AddServerSideBlazor();
         builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(cookie =>
         {

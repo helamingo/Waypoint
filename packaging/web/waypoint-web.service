@@ -3,9 +3,13 @@ Description=Waypoint Web control panel for LocalExile
 After=network.target
 
 [Service]
-# Adjust User, paths and --data to match the installed folders.
+# Adjust User, Group and paths to match the installed folders. The service account needs write access to
+# /srv/LocalExile (release files and Client/) and /var/lib/waypoint-web, and a writable home directory for
+# DepotDownloader's own Steam sign-in storage.
 User=waypoint
+Group=waypoint
 WorkingDirectory=/opt/waypoint-web
+StateDirectory=waypoint-web
 ExecStart=/opt/waypoint-web/Waypoint.Web --repo /srv/LocalExile --data /var/lib/waypoint-web --listen http://127.0.0.1:8787
 Restart=on-failure
 NoNewPrivileges=true

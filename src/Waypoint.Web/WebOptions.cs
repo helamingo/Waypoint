@@ -52,16 +52,19 @@ public sealed record WebOptions(string RepoPath, string DataDirectory, string Li
         if (string.IsNullOrWhiteSpace(repo))
             throw new ArgumentException("A LocalExile folder is required: pass --repo <path> or set WAYPOINT_REPO.");
         repo = Path.GetFullPath(repo);
-        if (!Directory.Exists(repo)) throw new ArgumentException($"The LocalExile folder does not exist: {repo}");
-        bool isCheckout = File.Exists(Path.Combine(repo, "GameServer.slnx")) && File.Exists(Path.Combine(repo, "scripts", "dev", "live.ps1"));
+        if (File.Exists(repo)) throw new ArgumentException($"The LocalExile folder is a file: {repo}");
+        bool isCheckout = IsCheckout(repo);
         bool isInstall = Launcher.Core.LocalExileReleases.IsInstall(repo);
-        if (!isCheckout && !isInstall)
-            throw new ArgumentException($"Not a LocalExile checkout or release install: {repo}");
+        if (!isCheckout && !isInstall && Directory.Exists(repo) && Directory.EnumerateFileSystemEntries(repo).Any())
+            throw new ArgumentException($"The folder is not empty and is not a LocalExile checkout or release install: {repo}");
         listen ??= "http://127.0.0.1:8787";
         if (!Uri.TryCreate(listen, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
             throw new ArgumentException($"--listen must be an http:// or https:// URL, got: {listen}");
         return new(repo, dataDirectory, listen.TrimEnd('/'), allowInsecure);
     }
+
+    public static bool IsCheckout(string folder) =>
+        File.Exists(Path.Combine(folder, "GameServer.slnx")) && File.Exists(Path.Combine(folder, "scripts", "dev", "live.ps1"));
 
     static string Next(string[] args, ref int i, string option)
     {
@@ -79,7 +82,8 @@ public sealed record WebOptions(string RepoPath, string DataDirectory, string Li
           Waypoint.Web cert [--data <folder>]
 
         Options:
-          --repo <folder>         LocalExile checkout or release install to manage
+          --repo <folder>         LocalExile checkout or release install to manage. An empty or new folder can be
+                                  installed and set up from the web UI (Install & setup page).
           --listen <url>          Listen address (default http://127.0.0.1:8787).
                                   Use https://0.0.0.0:8787 to serve the LAN with the built-in local CA.
           --data <folder>         Web panel data folder (default %LOCALAPPDATA%/Waypoint-Web or ~/.local/share/Waypoint-Web)
