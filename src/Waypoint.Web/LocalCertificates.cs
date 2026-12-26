@@ -17,6 +17,7 @@ public sealed class LocalCertificates
     string RootPasswordPath => Path.Combine(PkiDirectory, "waypoint-web-root-ca.pass");
     public string ServerCertificatePath => Path.Combine(PkiDirectory, "waypoint-web-server.pfx");
     string ServerPasswordPath => Path.Combine(PkiDirectory, "waypoint-web-server.pass");
+    string ServerNamesPath => Path.Combine(PkiDirectory, "waypoint-web-server.names");
 
     public LocalCertificates(string dataDirectory)
     {
@@ -27,7 +28,8 @@ public sealed class LocalCertificates
     {
         Directory.CreateDirectory(PkiDirectory);
         RestrictDirectory(PkiDirectory);
-        if (File.Exists(ServerCertificatePath) && File.Exists(ServerPasswordPath) && File.Exists(RootCertificatePath) && File.Exists(RootKeyPath))
+        if (File.Exists(ServerCertificatePath) && File.Exists(ServerPasswordPath) && File.Exists(RootCertificatePath) && File.Exists(RootKeyPath)
+            && File.Exists(ServerNamesPath) && File.ReadAllText(ServerNamesPath).Trim() == NamesFingerprint())
         {
             try
             {
@@ -72,9 +74,9 @@ public sealed class LocalCertificates
             leafRequest.CertificateExtensions.Add(new X509SubjectKeyIdentifierExtension(leafRequest.PublicKey, false));
             leafRequest.CertificateExtensions.Add(X509AuthorityKeyIdentifierExtension.CreateFromCertificate(root, true, false));
             var names = new SubjectAlternativeNameBuilder();
-            var dns = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "localhost", Environment.MachineName };
-            foreach (var dnsName in dns.Where(n => !string.IsNullOrWhiteSpace(n))) names.AddDnsName(dnsName);
-            foreach (IPAddress address in LocalAddresses()) names.AddIpAddress(address);
+            var (dnsNames, addresses) = CertificateNames();
+            foreach (var dnsName in dnsNames) names.AddDnsName(dnsName);
+            foreach (IPAddress address in addresses) names.AddIpAddress(address);
             leafRequest.CertificateExtensions.Add(names.Build());
 
             byte[] serial = RandomNumberGenerator.GetBytes(16);
@@ -83,8 +85,10 @@ public sealed class LocalCertificates
             using var withKey = signed.CopyWithPrivateKey(leafKey);
             File.WriteAllBytes(ServerCertificatePath, withKey.Export(X509ContentType.Pfx, password));
             File.WriteAllText(ServerPasswordPath, password);
+            File.WriteAllText(ServerNamesPath, NamesFingerprint());
             RestrictFile(ServerCertificatePath);
             RestrictFile(ServerPasswordPath);
+            RestrictFile(ServerNamesPath);
             return X509CertificateLoader.LoadPkcs12FromFile(ServerCertificatePath, password);
         }
         finally
@@ -123,6 +127,20 @@ public sealed class LocalCertificates
             $"CA fingerprint (SHA-256): {Convert.ToHexString(SHA256.HashData(root.RawData))}\n" +
             $"Server certificate fingerprint (SHA-256): {Convert.ToHexString(SHA256.HashData(cert.RawData))}\n" +
             $"Names: localhost, {Environment.MachineName}; addresses: {ips}";
+    }
+
+    static (string[] Dns, IPAddress[] Addresses) CertificateNames()
+    {
+        string[] dns = new[] { "localhost", Environment.MachineName }
+            .Where(n => !string.IsNullOrWhiteSpace(n)).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.Ordinal).ToArray();
+        IPAddress[] addresses = LocalAddresses().Distinct().OrderBy(a => a.ToString(), StringComparer.Ordinal).ToArray();
+        return (dns, addresses);
+    }
+
+    static string NamesFingerprint()
+    {
+        var (dns, addresses) = CertificateNames();
+        return string.Join('\n', dns.Select(d => "DNS:" + d).Concat(addresses.Select(a => "IP:" + a)));
     }
 
     static IEnumerable<IPAddress> LocalAddresses()
