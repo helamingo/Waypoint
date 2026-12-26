@@ -39,11 +39,11 @@
 <div class="two-col">
     <div class="card" style="padding:10px; max-height:72vh; overflow:auto">
         <div class="list-row" style="border-bottom:1px solid var(--border); margin-bottom:6px; padding-bottom:8px">
-            <strong>Accounts (@(_inventory?.Accounts.Length ?? 0))</strong>
+            <strong>Accounts@(_inventory is null ? "" : $" ({_inventory.Accounts.Length})")</strong>
         </div>
         @if (_inventory is null)
         {
-            <p class="muted" style="padding:10px">@(_error ?? "LoadingвЂ¦")</p>
+            <p class="muted" style="padding:10px">@(_error ?? "Reading accounts from the save database…")</p>
         }
         else if (_inventory.Accounts.Length == 0)
         {
@@ -181,10 +181,19 @@
     bool CanModify => !Runtime.IsBusy && Stopped && _inventory?.Writable == true;
     bool CanRegister => !Runtime.IsBusy && Stopped && _inventory?.CanRegister == true;
 
-    protected override async Task OnInitializedAsync()
+    bool _loadStarted;
+
+    protected override void OnInitialized()
     {
         Runtime.Changed += OnChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _loadStarted) return;
+        _loadStarted = true;
         await Load();
+        StateHasChanged();
     }
 
     void OnChanged() => _ = InvokeAsync(StateHasChanged);

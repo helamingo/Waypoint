@@ -1072,6 +1072,8 @@ public sealed class WebRuntime : IDisposable
             bool extracting = false;
             long lastLogAt = 0;
             int lastPercent = -1;
+            // The bar covers the whole install: download is the first half, extraction the second, so it never
+            // jumps from 100% back to a new stage's 0%.
             await LocalExileReleases.InstallAsync(http, release, RepoPath,
                 (done, total) =>
                 {
@@ -1079,7 +1081,13 @@ public sealed class WebRuntime : IDisposable
                     string text = total > 0
                         ? $"{label} LocalExile: {done / 1e6:0.#} of {total / 1e6:0.#} MB"
                         : $"{label} LocalExile…";
-                    SetProgress(text, total > 0 ? (double)done / total : null);
+                    double? overall = null;
+                    if (total > 0)
+                    {
+                        double fraction = Math.Clamp((double)done / total, 0d, 1d);
+                        overall = extracting ? 0.5 + 0.5 * fraction : 0.5 * fraction;
+                    }
+                    SetProgress(text, overall);
                     int percent = total > 0 ? (int)Math.Min(100, done * 100 / total) : 0;
                     long now = Environment.TickCount64;
                     if (percent != lastPercent && now - lastLogAt >= 1500)
@@ -1091,7 +1099,8 @@ public sealed class WebRuntime : IDisposable
                 }, () =>
                 {
                     extracting = true;
-                    SetProgress("Extracting LocalExile…");
+                    lastPercent = -1;
+                    SetProgress("Extracting LocalExile…", 0.5, force: true);
                     AppendOutput("Extracted; installing files…");
                 }, abort.Token).ConfigureAwait(false);
             AppendOutput($"LocalExile {release.Version} installed.");

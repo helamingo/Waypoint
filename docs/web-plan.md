@@ -251,6 +251,13 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       the PowerShell download reused the 30 s API client (now 15-minute tool client), and the Linux PowerShell tarball
       has no top-level folder (only Node's tarball is extracted with `--strip-components=1`). Added 3 `ToolDownloads`
       unit tests (Web tests now 38). Python 3.10.12 and Git 2.34.1 were already system-installed and shown as ready.
+- [x] Release install progress bar made monotonic: download maps to the first 50% and extraction to the second 50%
+      (it previously hit 100% after download and restarted at extraction's low percent, visibly jumping back). Accounts page
+      now loads once after the interactive circuit starts (no prerender query followed by a second query and `Loading…`
+      flash), shows "Reading accounts from the save database…" while the adapter runs, and no longer prints `Accounts (0)`
+      before the list arrives. Verified in Edge on the redeployed Linux panel: account `test1` lists as `Accounts (1)`,
+      a temporary account created through the confirm dialog appeared as `Accounts (2)` and was then deleted through the
+      UI back to `Accounts (1)`; no browser exceptions.
 - [x] Server-only mode enabled UI: the **Add or replace prepared files** card on `/install` now links to `/install/upload`
       (`Open the upload page`) instead of only showing server-path fields; previously the browser-upload link was shown
       only while server-only mode was off. Verified in Edge on the redeployed Linux panel: link present on `/install`,
