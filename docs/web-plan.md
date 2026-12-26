@@ -251,6 +251,13 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       the PowerShell download reused the 30 s API client (now 15-minute tool client), and the Linux PowerShell tarball
       has no top-level folder (only Node's tarball is extracted with `--strip-components=1`). Added 3 `ToolDownloads`
       unit tests (Web tests now 38). Python 3.10.12 and Git 2.34.1 were already system-installed and shown as ready.
+- [x] Server-only Overview checks: Python showed `missing` in Setup checks while Tools & dependencies showed Python 3
+      ready. `LinuxBridge.ps1` aliases `python` to `python3`; `Test-Python` read the alias and skipped it instead of the
+      application. It now uses `Get-Command -CommandType Application`, so `Inspect` reports Python True on the Linux lab.
+      The Overview also replaces the client-oriented Setup checks with a **Server-only mode checks** table (game data,
+      login keys, patched executable, client constants, app tools) when server-only mode is enabled, so irrelevant
+      client/live.ps1 checks no longer show as missing. Verified: direct Inspect reports Python True and Edge Overview
+      shows the server-only checks card in Russian.
 - [x] Full web UI localization: moved all remaining page text (Accounts, Backups, Connect, Index, Install, Leagues, Logs,
       Mods, Modules, Tools, SettingsForm, `_Host`, confirmations and status labels) through `L.Text`; added 400+ Russian
       translations to `Strings.ru.resx` (English fallback for the new web-only strings in `Strings.zh-CN.resx` until

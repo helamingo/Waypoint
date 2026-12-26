@@ -99,7 +99,45 @@
         </div>
     }
 
-    @if (snapshot.Requirements.Length > 0)
+    @if (Runtime.IsServerOnly)
+    {
+        var serverOnly = Runtime.ServerOnly;
+        <div class="card">
+            <h2>@L.Text("Server-only mode checks")</h2>
+            <p class="muted">@L.Text("The server runs directly from app/ without a game client; client setup checks do not apply.")</p>
+            <table>
+                <thead><tr><th>@L.Text("Requirement")</th><th>@L.Text("Status")</th><th>@L.Text("Detail")</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td><strong>@L.Text("Game data")</strong></td>
+                        <td><span class="badge @(serverOnly.HasGameFiles ? "good" : "bad")">@(serverOnly.HasGameFiles ? L.Text("ready") : L.Text("missing"))</span></td>
+                        <td>data/game-files.zip @(serverOnly.HasGameFiles ? $"({serverOnly.GameFilesBytes / 1e6:0.#} MB)" : L.Text("(missing)"))</td>
+                    </tr>
+                    <tr>
+                        <td><strong>@L.Text("Login keys")</strong></td>
+                        <td><span class="badge @(serverOnly.HasLoginKeys ? "good" : "bad")">@(serverOnly.HasLoginKeys ? L.Text("ready") : L.Text("missing"))</span></td>
+                        <td>data/login-keys.json</td>
+                    </tr>
+                    <tr>
+                        <td><strong>@L.Text("Patched executable")</strong></td>
+                        <td><span class="badge @(serverOnly.HasPatchedExe ? "good" : "bad")">@(serverOnly.HasPatchedExe ? L.Text("ready") : L.Text("missing"))</span></td>
+                        <td class="mono">@serverOnly.GamePatchedPath</td>
+                    </tr>
+                    <tr>
+                        <td><strong>@L.Text("Client constants")</strong></td>
+                        <td><span class="badge @(serverOnly.HasClientConstants ? "good" : "bad")">@(serverOnly.HasClientConstants ? L.Text("ready") : L.Text("missing"))</span></td>
+                        <td>data/client-constants.json</td>
+                    </tr>
+                    <tr>
+                        <td><strong>@L.Text("Server-only mode")</strong></td>
+                        <td><span class="badge @(serverOnly.Ready ? "good" : "bad")">@(serverOnly.Ready ? L.Text("ready") : L.Text("missing"))</span></td>
+                        <td>app/GameServer.Patch, app/GameServer.Gateway, app/GameServer.Auth</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    }
+    else if (snapshot.Requirements.Length > 0)
     {
         <div class="card">
             <h2>@L.Text("Setup checks")</h2>

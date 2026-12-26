@@ -151,6 +151,8 @@ public sealed class WebRuntime : IDisposable
     /// <summary>A release install (LocalExile launcher and release.json).</summary>
     public bool IsRelease => LocalExileReleases.IsInstall(RepoPath);
     public bool IsServerOnly => IsRelease && File.Exists(ServerOnlyModePath);
+    /// <summary>Current server-only readiness (which prepared files are present); recomputed from the checkout on each read.</summary>
+    public ServerOnlyStatus ServerOnly => GetServerOnlyStatus();
     string ServerOnlyDir => Path.Combine(RepoPath, "data", "server-only");
     string ServerOnlyModePath => Path.Combine(ServerOnlyDir, "mode.json");
     string ServerOnlyGameExe => Path.Combine(ServerOnlyDir, "Game.exe");
