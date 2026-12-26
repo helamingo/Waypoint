@@ -1,0 +1,15 @@
+[Unit]
+Description=Waypoint Web control panel for LocalExile
+After=network.target
+
+[Service]
+# Adjust User, paths and --data to match the installed folders.
+User=waypoint
+WorkingDirectory=/opt/waypoint-web
+ExecStart=/opt/waypoint-web/Waypoint.Web --repo /srv/LocalExile --data /var/lib/waypoint-web --listen http://127.0.0.1:8787
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

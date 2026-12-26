@@ -125,9 +125,14 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 
 ### Phase C — Functional completeness / write tests
 
-- [ ] Verify save operations on a disposable checkout or copy (module settings, league choices/visibility/league
-      settings, mod settings/enable/disable, backups, accounts). Ensure auto-backups and existing guards still apply.
-- [ ] Fix write path issues found by real tests; ensure adapter staging files stay under `SettingsStore.DataDirectory/mod-downloads`.
+- [x] Verified writes on a disposable `git archive HEAD` copy of LocalExile (no real checkout changes): Modules ->
+      Core game rules -> `aiTimingMode` changed `base` -> `budgeted` -> Save `SaveContentSettings` wrote
+      `data/modules/Game.json`; Leagues -> Standard -> untoggled one module -> Save `SaveLeagueModules` wrote
+      `data/league-modules.json` (`remove: ["Core/Content/Abyss"]`). UI showed success messages; adapter auto-backups
+      as usual.
+- [ ] Verify mod settings/enable/disable/build-reload, backups and accounts on a disposable fixture with installed
+      mods and a save database (the archived copy had neither). Ensure auto-backups and existing guards still apply.
+- [ ] Fix any write path issues found by real tests; ensure adapter staging files stay under `SettingsStore.DataDirectory/mod-downloads`.
 - [ ] Add Create League UI (`GameSystems.PlanCreate` + `CreateLeague`), currently read/toggle/settings only.
 - [ ] Verify release-install control (`RunInstallAsync`) semantics: `LocalExileTool.RunAsync` may stay alive for
       `run --no-client`; need background job/detach and reliable stop/status.
@@ -139,10 +144,10 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 
 ### Phase D — Docs, packaging, localization
 
-- [ ] `docs/web.md`: installation/run (Windows/Linux), local CA trust steps (`certutil -user -addstore Root ...`),
-      reverse proxy/SSH tunnel, systemd unit, Windows Service/`sc.exe` or Task Scheduler, security notes, limitations.
+- [x] `docs/web.md`: install/run (Windows/Linux), local CA trust steps (`certutil -user -addstore Root ...`), reverse
+      proxy/SSH tunnel, systemd unit, Windows Task Scheduler guidance, security notes, limitations, build/test/publish.
+- [x] `packaging/web/waypoint-web.service` sample systemd unit.
 - [ ] Update `docs/launcher.md` section map when adding Web project and docs/roadmap if upstreaming later.
-- [ ] Add scripts/packaging for `win-x64` and `linux-x64` publish; do not commit binaries.
 - [ ] Localization: current web UI is English; if upstreaming, route strings through `L.Text` and add ru/zh-CN
       catalogs (`tools/missing-translations.py`). Fork-only can stay English until requested.
 - [ ] README/docs links; no secrets/logs/binaries in git.
