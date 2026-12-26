@@ -160,6 +160,16 @@ public sealed class WebRuntime : IDisposable
     {
         get { lock (_outputLock) return _busyDetail; }
     }
+
+    /// <summary>False on Linux when the adapter's PowerShell 7 (pwsh) cannot be found; operations that run the adapter
+    /// then return this explanation instead of a raw process-start error. Direct server-only start/stop does not need it.</summary>
+    static bool PowerShellAvailable => OperatingSystem.IsWindows() || Platform.PowerShell != "pwsh";
+
+    public const string PowerShellMissingMessage =
+        "PowerShell 7 (pwsh) was not found on PATH or in ~/.dotnet/tools. LocalExile's adapter needs it for Overview, "
+        + "Accounts, Backups, Modules, Leagues and Mods. Install PowerShell 7 (for example `dotnet tool install --global PowerShell`, "
+        + "or extract the official linux-x64 PowerShell build into a folder on PATH), then restart Waypoint.Web. "
+        + "Server-only Start/Stop and Install & setup work without it.";
     public double? BusyPercent
     {
         get { lock (_outputLock) return _busyPercent; }
@@ -336,6 +346,7 @@ public sealed class WebRuntime : IDisposable
     public async Task<(AccountInventory? Inventory, string? Error)> QueryAccountsAsync(CancellationToken cancellation = default)
     {
         if (!HasLocalExile) return (null, "LocalExile is not installed yet. Open Install & setup to download a release.");
+        if (!PowerShellAvailable) return (null, PowerShellMissingMessage);
         if (!await EnterAsync("Read accounts").ConfigureAwait(false)) return (null, "Another operation is running.");
         try
         {
@@ -485,6 +496,11 @@ public sealed class WebRuntime : IDisposable
             InspectError = "LocalExile is not installed in this folder yet. Open Install & setup to download a release.";
             return new(false, InspectError, null);
         }
+        if (!PowerShellAvailable)
+        {
+            InspectError = PowerShellMissingMessage;
+            return new(false, InspectError, Snapshot);
+        }
         if (!await EnterAsync("Inspect").ConfigureAwait(false)) return null;
         try
         {
@@ -506,6 +522,7 @@ public sealed class WebRuntime : IDisposable
         AccountRequest? account = null, AccountDataRequest? accountData = null, CancellationToken cancellation = default, string? actor = null)
     {
         if (!HasLocalExile) return new(false, "LocalExile is not installed yet. Open Install & setup to download a release.", Snapshot);
+        if (!PowerShellAvailable) return new(false, PowerShellMissingMessage, Snapshot);
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
         if (checkoutLock is null) return new(false, "Another Waypoint instance is using this checkout.", Snapshot, Busy: true);
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
@@ -566,13 +583,20 @@ public sealed class WebRuntime : IDisposable
         }
         finally
         {
-            try
+            if (!PowerShellAvailable)
             {
-                var result = await _client.RunAsync(Settings, "Inspect").ConfigureAwait(false);
-                if (result.Snapshot is not null) Snapshot = result.Snapshot;
-                InspectError = result.Ok ? null : result.Message;
+                InspectError = PowerShellMissingMessage;
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or System.ComponentModel.Win32Exception) { }
+            else
+            {
+                try
+                {
+                    var result = await _client.RunAsync(Settings, "Inspect").ConfigureAwait(false);
+                    if (result.Snapshot is not null) Snapshot = result.Snapshot;
+                    InspectError = result.Ok ? null : result.Message;
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or System.ComponentModel.Win32Exception) { }
+            }
             Leave();
         }
     }
@@ -2078,6 +2102,7 @@ public sealed class WebRuntime : IDisposable
     async Task<RuntimeSnapshot?> InspectWithinGateAsync(CancellationToken cancel)
     {
         if (!HasLocalExile) { Snapshot = null; return null; }
+        if (!PowerShellAvailable) { InspectError = PowerShellMissingMessage; return Snapshot; }
         try
         {
             var result = await _client.RunAsync(Settings, "Inspect", cancellation: cancel).ConfigureAwait(false);

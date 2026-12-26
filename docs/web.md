@@ -20,8 +20,13 @@ without any game client on the server. Start the servers on Overview & control.
   a Steam account with Path of Exile in its library (free) and the Steam mobile app for the QR sign-in);
 - for server-only mode: no game client on the server; instead, prepared `game-files.zip`, login keys (or the original
   `Game.exe`) and a patched executable from a PC that prepared the same LocalExile release with a client;
-- for a source checkout only: PowerShell 7 (`pwsh`) and the same tools the checkout's `live.ps1` / adapter need (Git,
-  Python, Node.js as applicable);
+- on Linux: PowerShell 7 (`pwsh`) for LocalExile's adapter, which Overview, Accounts, Backups, Modules, Leagues and Mods
+  use. Install it with `dotnet tool install --global PowerShell` (found in `~/.dotnet/tools` even when that folder is not
+  on PATH) or unpack the official `powershell-<version>-linux-x64.tar.gz` into a folder on PATH, then restart
+  `Waypoint.Web`. Without `pwsh`, server-only Start/Stop and Install & setup still work, but the adapter pages report the
+  missing PowerShell in plain words;
+- for a source checkout only: the same tools the checkout's `live.ps1` / adapter need (Git, Python, Node.js as
+  applicable);
 - permissions to read and write the LocalExile folder and run its processes under the service account.
 
 ## CLI
@@ -300,6 +305,11 @@ ssh -N -L 8787:127.0.0.1:8787 user@server
 Then open `http://127.0.0.1:8787` on the Windows side; traffic is encrypted by SSH and the panel stays loopback-only.
 
 ## Service setup
+
+The adapter uses PowerShell 7 (`pwsh`). It is found on PATH or in the service account's `~/.dotnet/tools`; install it
+with `sudo -u waypoint dotnet tool install --global PowerShell`, or unpack an official Linux PowerShell build and add its
+folder to PATH in the unit (`Environment=PATH=/opt/powershell:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`).
+A missing `pwsh` makes the adapter pages show a clear message; direct server-only Start/Stop still works.
 
 ### Linux (systemd)
 

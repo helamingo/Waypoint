@@ -232,6 +232,11 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       sidebar `#theme-toggle` button cycles Auto → Dark → Light using delegated clicks + label refresh (survives Blazor
       hydration). Verified from Edge on the Linux panel: Login page dark/light under emulated media, overview card/body
       colors dark, toggle Dark/Light/Auto persisted across reload, no exceptions.
+- [x] Linux runtime prerequisite: the adapter needs PowerShell 7 (`pwsh`); Ubuntu VM had none, which surfaced as
+      "An error occurred trying to start process 'pwsh'". Installed PowerShell 7.7.1 into
+      `/home/vl/waypoint-web-lab/pwsh` (own folder), launched the panel through `run-panel.sh` with that folder on PATH;
+      Overview now shows the snapshot and Patch/Gateway/Auth Ready. Code now detects missing pwsh and returns a clear
+      message with install hints instead of a raw process error for adapter operations (server-only Start/Stop still works).
 - [x] Server-only upload page verified over HTTP: anonymous `/install/upload` -> 302 Login; signed-in multipart upload
       of a zip -> 302 `/install`, `data/game-files.zip` replaced byte-for-byte, temporary upload removed; unit tests cover
       invalid zip/keys rejection, partial import missing list, enable/disable, zero-root constants, Steam server-only pack.
