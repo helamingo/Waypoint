@@ -136,6 +136,21 @@ public static class WebHost
             });
             return Results.File(file, "application/zip", pack.FileName ?? "localexile-player-pack.zip");
         }).RequireAuthorization();
+        app.MapGet("/connect/client-pack.zip", async (HttpContext context, WebRuntime web) =>
+        {
+            string user = context.User.Identity?.Name ?? "web";
+            var pack = await web.BuildFullClientPackAsync(user, context.RequestAborted);
+            if (!pack.Ok || pack.FilePath is null)
+                return Results.Text(pack.Message, "text/plain; charset=utf-8", statusCode: StatusCodes.Status400BadRequest);
+            string file = pack.FilePath;
+            context.Response.OnCompleted(() =>
+            {
+                try { if (File.Exists(file)) File.Delete(file); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+                return Task.CompletedTask;
+            });
+            return Results.File(file, "application/zip", pack.FileName ?? "localexile-client-pack.zip");
+        }).RequireAuthorization();
         app.MapRazorPages();
         app.MapBlazorHub().RequireAuthorization();
         app.MapFallbackToPage("/_Host").RequireAuthorization();

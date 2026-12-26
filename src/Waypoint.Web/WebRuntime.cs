@@ -9,6 +9,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Launcher.Core;
+using Launcher.Core.NativeMods;
+using LocalExile.Client.Waypoint;
 
 namespace Waypoint.Web;
 
@@ -1826,6 +1828,407 @@ public sealed class WebRuntime : IDisposable
 
     static string SanitizeFileName(string value) =>
         new(value.ToLowerInvariant().Where(c => char.IsAsciiLetterOrDigit(c) || c == '-').ToArray());
+
+    string LeceCacheDirectory => Path.Combine(Options.DataDirectory, "data", "lece-cache");
+
+    static bool HasLeceBundle(string folder) =>
+        File.Exists(Path.Combine(folder, "LocalExile.ClientHost.dll"))
+        && File.Exists(Path.Combine(folder, "version.dll"))
+        && File.Exists(Path.Combine(folder, "nativemods-host", "LocalExile.Client.Host.dll"))
+        && File.Exists(Path.Combine(folder, "nativemods-host", "addresses", "3.29.3d.json"));
+
+    static void TryDeleteDirectory(string path)
+    {
+        try { if (Directory.Exists(path)) Directory.Delete(path, true); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    static void CopyDirectory(string source, string target)
+    {
+        Directory.CreateDirectory(target);
+        foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+        {
+            string relative = Path.GetRelativePath(source, file);
+            string destination = Path.Combine(target, relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            File.Copy(file, destination, overwrite: true);
+        }
+    }
+
+    async Task<string> EnsureLeceBundleAsync(HttpClient http, Action<string, double?> progress, CancellationToken stop)
+    {
+        string cache = LeceCacheDirectory;
+        if (HasLeceBundle(cache)) return cache;
+        progress(L.Text("Downloading LECE (LocalExile Client Extender)…"), null);
+        var release = await NativeModsReleases.LatestAsync(http, stop).ConfigureAwait(false)
+            ?? throw new InvalidOperationException(L.Text("No LECE release was found on GitHub."));
+        var staged = await NativeModsReleases.DownloadAndStageAsync(http, release, (done, total) =>
+        {
+            progress(total > 0
+                ? L.Text("Downloading LECE {0}: {1:0.#} of {2:0.#} MB", release.Version, done / 1e6, total / 1e6)
+                : L.Text("Downloading LECE {0}…", release.Version), total > 0 ? Math.Clamp((double)done / total, 0d, 1d) : null);
+        }, stop).ConfigureAwait(false);
+        string temp = cache + ".tmp-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            string root = Path.GetDirectoryName(staged.NativeShimPath)
+                ?? throw new InvalidDataException(L.Text("The LECE bundle has no host directory."));
+            CopyDirectory(root, temp);
+            if (!HasLeceBundle(temp))
+                throw new InvalidDataException(L.Text("The LECE bundle does not contain the expected client files."));
+            Directory.CreateDirectory(Path.GetDirectoryName(cache)!);
+            TryDeleteDirectory(cache);
+            Directory.Move(temp, cache);
+            return cache;
+        }
+        finally
+        {
+            TryDeleteDirectory(temp);
+            NativeModsReleases.Discard(staged);
+        }
+    }
+
+    static string BuildClientInstallScript(string layout)
+    {
+        string layoutName = layout == "Standalone" ? "Standalone (Content.ggpk)" : "Steam (Bundles2)";
+        string marker = layout == "Standalone" ? "Content.ggpk" : @"Bundles2\_.index.bin";
+        return $$"""
+            param([string]$ClientDir = "")
+            $ErrorActionPreference = "Stop"
+            if (-not $ClientDir) {
+                $ClientDir = Read-Host "Path to your Path of Exile client folder (a copy you keep for LocalExile)"
+            }
+            $ClientDir = $ClientDir.Trim().Trim('"')
+            if (-not (Test-Path -LiteralPath $ClientDir -PathType Container)) {
+                throw "Client folder '$ClientDir' was not found."
+            }
+            $targetRoot = [IO.Path]::GetFullPath($ClientDir).TrimEnd('\')
+            $packRoot = [IO.Path]::GetFullPath($PSScriptRoot).TrimEnd('\')
+            if ($targetRoot -ieq $packRoot) {
+                throw "Point to your Path of Exile client folder, not the extracted pack folder."
+            }
+            if (-not (Test-Path -LiteralPath (Join-Path $targetRoot '{{marker}}'))) {
+                throw "This pack is for a {{layoutName}} client, but '{{marker}}' was not found in '$targetRoot'. Point to your matching Path of Exile client copy."
+            }
+            Write-Host "Installing LocalExile client files into $targetRoot ..."
+            Copy-Item -Path (Join-Path $PSScriptRoot "lece\*") -Destination $targetRoot -Recurse -Force
+            $packMods = Join-Path $PSScriptRoot "Mods"
+            if (Test-Path -LiteralPath $packMods) {
+                $targetMods = Join-Path $targetRoot "Mods"
+                New-Item -ItemType Directory -Force -Path $targetMods | Out-Null
+                Get-ChildItem -LiteralPath $packMods -Directory | ForEach-Object {
+                    $existing = Join-Path $targetMods $_.Name
+                    if (Test-Path -LiteralPath $existing) {
+                        Remove-Item -LiteralPath $existing -Recurse -Force
+                    }
+                }
+                Copy-Item -Path (Join-Path $packMods "*") -Destination $targetMods -Recurse -Force
+            }
+            $mergedCache = Join-Path $targetRoot "Mods\.merged-cache"
+            if (Test-Path -LiteralPath $mergedCache) {
+                Remove-Item -LiteralPath $mergedCache -Recurse -Force
+            }
+            Copy-Item -LiteralPath (Join-Path $PSScriptRoot "Game.patched.exe") -Destination (Join-Path $targetRoot "Game.patched.exe") -Force
+            Copy-Item -LiteralPath (Join-Path $PSScriptRoot "gateway_list.txt") -Destination (Join-Path $targetRoot "gateway_list.txt") -Force
+            $bundleGateway = Join-Path $PSScriptRoot "Bundles2\gateway_list.txt"
+            if (Test-Path -LiteralPath $bundleGateway) {
+                New-Item -ItemType Directory -Force -Path (Join-Path $targetRoot "Bundles2") | Out-Null
+                Copy-Item -LiteralPath $bundleGateway -Destination (Join-Path $targetRoot "Bundles2\gateway_list.txt") -Force
+            }
+            Copy-Item -LiteralPath (Join-Path $PSScriptRoot "Play-LocalExile.cmd") -Destination (Join-Path $targetRoot "Play-LocalExile.cmd") -Force
+            Write-Host ""
+            Write-Host "Done. Start the game with Play-LocalExile.cmd in $targetRoot"
+            """;
+    }
+
+    static string BuildClientInstallCmd() =>
+        "@echo off\r\npowershell -NoProfile -ExecutionPolicy Bypass -File \"%~dp0Install-ClientAddons.ps1\" %*\r\nif errorlevel 1 pause\r\n";
+
+    static string BuildPlayCmd(NetworkState state) => string.Join("\r\n",
+        "@echo off",
+        "setlocal",
+        "cd /d \"%~dp0\"",
+        "set \"LECE_HOST_DIR=%~dp0nativemods-host\"",
+        "set \"LECE_ADDRESSES_DIR=%~dp0nativemods-host\\addresses\"",
+        "set \"LECE_MODS_DIR=%~dp0Mods\"",
+        "set \"LECE_LOG_PATH=%~dp0logs\\lece.log\"",
+        "set \"NATIVEMODS_HOST_DIR=%~dp0nativemods-host\"",
+        "set \"NATIVEMODS_ADDRESSES_DIR=%~dp0nativemods-host\\addresses\"",
+        "set \"NATIVEMODS_MODS_DIR=%~dp0Mods\"",
+        "set \"NATIVEMODS_LOG_PATH=%~dp0logs\\lece.log\"",
+        "if not exist \"%~dp0logs\" mkdir \"%~dp0logs\"",
+        $"start \"\" \"%~dp0Game.patched.exe\" --patching-server {state.PlayerHost}:{state.RelayListenPort}",
+        "") + "\r\n";
+
+    static void EnableClientManifest(string path)
+    {
+        var json = JsonNode.Parse(File.ReadAllText(path),
+            documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }) as JsonObject
+            ?? throw new InvalidDataException("Client mod.json must contain an object.");
+        string key = json.Select(pair => pair.Key).FirstOrDefault(k => k.Equals("enabled", StringComparison.OrdinalIgnoreCase)) ?? "enabled";
+        bool now = json[key] is JsonValue value && value.TryGetValue(out bool enabled) ? enabled : true;
+        if (now) return;
+        json[key] = true;
+        string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        File.WriteAllText(temporary, json.ToJsonString(new JsonSerializerOptions { WriteIndented = true }), new UTF8Encoding(false));
+        File.Move(temporary, path, overwrite: true);
+    }
+
+    /// <summary>Builds one download for a Windows player: the patched client files and gateway lists, LECE
+    /// (LocalExile Client Extender), client parts of the installed enabled mods and an installer script. Client mods
+    /// go through the same <see cref="WaypointModInstaller"/> deployment as desktop Waypoint (text overlays encoded
+    /// for the game, client assemblies beside their manifest, no server files). The player still needs their own
+    /// compatible Path of Exile client copy; the script merges these files into it.</summary>
+    public async Task<PlayerPackResult> BuildFullClientPackAsync(string? actor = null, CancellationToken cancellation = default)
+    {
+        string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
+        string title = L.Text("Build full client pack");
+        using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
+        if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."));
+        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."));
+        string id = Guid.NewGuid().ToString("N");
+        string folder = Path.Combine(Options.DataDirectory, "packs");
+        string? temporary = null;
+        string? workDir = null;
+        bool completed = false;
+        try
+        {
+            var state = BuildNetworkState();
+            if (state.PackProblem is { Length: > 0 } problem) return new(false, problem);
+            if (!state.RemotePlayers) return new(false, L.Text("Enable remote players and save the network settings first."));
+            if (!state.RelayRunning) return new(false, state.RelayError is { Length: > 0 } error
+                ? L.Text("The Patch relay is not running: {0}", error)
+                : L.Text("The Patch relay is not running. Save the network settings with a free Patch relay port first."));
+            if (state.ClientLayout is not ("Standalone" or "Steam")) return new(false, L.Text("The client layout must be standalone or Steam."));
+            Directory.CreateDirectory(folder);
+            foreach (string stale in Directory.EnumerateFileSystemEntries(folder, "tmp-*"))
+            {
+                try
+                {
+                    if (DateTime.UtcNow - File.GetLastWriteTimeUtc(stale) <= TimeSpan.FromHours(1)) continue;
+                    if (Directory.Exists(stale)) Directory.Delete(stale, recursive: true);
+                    else File.Delete(stale);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
+            temporary = Path.Combine(folder, $"tmp-{id}.zip");
+            workDir = Path.Combine(folder, $"tmp-{id}");
+            string syntheticRoot = Path.Combine(workDir, "client");
+            Directory.CreateDirectory(syntheticRoot);
+            AppendOutput($"> {title}: {state.ClientLayout} client for {state.PlayerHost}:{state.LoginPort} (patch relay port {state.RelayListenPort})");
+            byte[] gateway = LocalExileConfig.GatewayListBytes(state.PlayerHost, state.LoginPort);
+            string patchedSource = state.ServerOnly ? ServerOnlyPatchedExe : Path.Combine(RepoPath, "Client", "Game.patched.exe");
+            using var http = CreateToolHttpClient();
+            string leceDir = await EnsureLeceBundleAsync(http, (text, fraction) => SetProgress(text, fraction, force: true), cancellation).ConfigureAwait(false);
+            string modsRoot = Snapshot?.ModEnvironment is { Supported: true } modEnvironment && !string.IsNullOrWhiteSpace(modEnvironment.Folder)
+                ? modEnvironment.Folder
+                : Path.Combine(RepoPath, "Mods", "Binaries");
+            var modSnapshot = new RuntimeSnapshot(RepoPath, "", "", "", "", "", [], [], [],
+                ModEnvironment: new ModEnvironment(true, modsRoot, true));
+            ModEntry[] installed = ModCatalog.Read(modSnapshot);
+            int addonMods = 0;
+            var clientModLines = new List<string>();
+            var skipped = new List<string>();
+            await using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+            using (var archive = new ZipArchive(file, ZipArchiveMode.Create, leaveOpen: false))
+            {
+                await AddFileAsync(archive, "Game.patched.exe", patchedSource, cancellation).ConfigureAwait(false);
+                AddBytes(archive, "gateway_list.txt", gateway);
+                if (state.ClientLayout == "Steam") AddBytes(archive, "Bundles2/gateway_list.txt", gateway);
+                foreach (string path in Directory.EnumerateFiles(leceDir, "*", SearchOption.AllDirectories))
+                {
+                    string relative = Path.GetRelativePath(leceDir, path).Replace('\\', '/');
+                    await AddFileAsync(archive, "lece/" + relative, path, cancellation).ConfigureAwait(false);
+                }
+                foreach (var mod in installed.Where(m => m.Enabled && m.NativeClient is not null).OrderBy(m => m.Id, StringComparer.OrdinalIgnoreCase))
+                {
+                    if (!ModCatalog.ValidId(mod.Id))
+                    {
+                        skipped.Add($"{(mod.Title.Length > 0 ? mod.Title : mod.Id)} ({mod.Id}): unsupported mod ID");
+                        continue;
+                    }
+                    string modDir = mod.Folder;
+                    if (string.IsNullOrEmpty(modDir) || !Directory.Exists(modDir))
+                        modDir = Path.Combine(RepoPath, "Mods", "Binaries", mod.Id);
+                    if (!Directory.Exists(modDir) || !ModCatalog.Physical(modDir))
+                    {
+                        skipped.Add($"{mod.Title} ({mod.Id}): mod folder not found");
+                        continue;
+                    }
+                    InstallAuditReport audit;
+                    try
+                    {
+                        // Deploy only the client half through Waypoint's own installer so loose text overlays are
+                        // encoded for the game and the client assembly/manifest match desktop Waypoint exactly.
+                        audit = new WaypointModInstaller().Install(modDir, syntheticRoot, new InstallOptions
+                        {
+                            DeployServerFiles = false,
+                            UpdateModState = false,
+                            DeployLooseOverlays = true,
+                            PackClientBundle = false,
+                            RebuildMergedCache = false,
+                            IncludeLeceBridge = false,
+                            AllowRawAccess = true,
+                            AllowConflicts = true,
+                        });
+                    }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException
+                        or JsonException or InvalidOperationException or ArgumentException)
+                    {
+                        skipped.Add($"{mod.Title} ({mod.Id}): {e.Message}");
+                        AppendOutput($"Client addon skipped: {mod.Id}: {e.Message}");
+                        continue;
+                    }
+                    string deployed = Path.Combine(syntheticRoot, "Client", "Mods", mod.Id);
+                    if (!audit.Succeeded || !Directory.Exists(deployed))
+                    {
+                        string reason = audit.FailureReason ?? L.Text("client files were not deployed");
+                        skipped.Add($"{mod.Title} ({mod.Id}): {reason}");
+                        AppendOutput($"Client addon skipped: {mod.Id}: {reason}");
+                        continue;
+                    }
+                    string clientManifest = Path.Combine(deployed, "mod.json");
+                    if (!File.Exists(clientManifest) || !ModCatalog.Physical(clientManifest))
+                    {
+                        skipped.Add($"{mod.Title} ({mod.Id}): client mod.json is missing");
+                        continue;
+                    }
+                    EnableClientManifest(clientManifest);
+                    foreach (string source in Directory.EnumerateFiles(deployed, "*", SearchOption.AllDirectories)
+                        .OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+                    {
+                        string relative = Path.GetRelativePath(deployed, source).Replace('\\', '/');
+                        if (!ModCatalog.Physical(source)
+                            || relative.Split('/').Any(part => part.Length == 0 || part is "." or ".." || part.Contains(':')))
+                            throw new InvalidDataException($"Unsafe client file path for mod {mod.Id}.");
+                        await AddFileAsync(archive, $"Mods/{mod.Id}/{relative}", source, cancellation).ConfigureAwait(false);
+                    }
+                    addonMods++;
+                    clientModLines.Add($"- {mod.Title} ({mod.Id} {mod.Version})" + (mod.NativeClient?.RawAccess == true ? " [raw memory access]" : ""));
+                    AppendOutput($"Client addon: {mod.Id} {mod.Version}; {clientModLines[^1]}");
+                }
+                AddBytes(archive, "Install-ClientAddons.ps1", Encoding.UTF8.GetBytes(BuildClientInstallScript(state.ClientLayout)));
+                AddBytes(archive, "Install-ClientAddons.cmd", Encoding.ASCII.GetBytes(BuildClientInstallCmd()));
+                AddBytes(archive, "Play-LocalExile.cmd", Encoding.ASCII.GetBytes(BuildPlayCmd(state)));
+                AddBytes(archive, "README.txt", Encoding.UTF8.GetBytes(BuildFullClientPackReadme(state, addonMods, clientModLines, skipped)));
+            }
+            string fileName = $"localexile-client-pack-{SanitizeFileName(state.ClientLayout)}.zip";
+            AppendOutput($"Full client pack built ({new FileInfo(temporary).Length / 1e6:0.#} MB, {addonMods} client mod(s), {skipped.Count} skipped).");
+            Audit.Write(user, null, "players:client-pack", "ok", $"Client pack for {state.PlayerHost}:{state.LoginPort}, {state.ClientLayout}, {addonMods} client mod(s), {skipped.Count} skipped");
+            completed = true;
+            return new(true, L.Text("Full client pack ready."), temporary, fileName);
+        }
+        catch (OperationCanceledException)
+        {
+            Audit.Write(user, null, "players:client-pack", "cancelled", title);
+            return new(false, L.Text("Building the client pack was cancelled."));
+        }
+        catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException or InvalidDataException
+            or JsonException or InvalidOperationException or TaskCanceledException or ArgumentException)
+        {
+            AppendOutput($"{title}: failed: {e.Message}");
+            Audit.Write(user, null, "players:client-pack", "failed", title);
+            return new(false, e.Message);
+        }
+        finally
+        {
+            if (!completed && temporary is not null)
+            {
+                try { File.Delete(temporary); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
+            if (workDir is not null) TryDeleteDirectory(workDir);
+            Leave();
+        }
+    }
+
+    static string BuildFullClientPackReadme(NetworkState state, int clientMods, IReadOnlyList<string> clientModLines, IReadOnlyList<string> skipped)
+    {
+        string layout = state.ClientLayout ?? "Steam";
+        string modList = clientModLines.Count == 0
+            ? "  (none: only the base game and LECE are included)"
+            : string.Join("\n", clientModLines.Select(line => "  " + line));
+        string skippedBlock = skipped.Count == 0
+            ? ""
+            : "\nPACK WARNINGS\n" + string.Join("\n", skipped.Select(w => "- " + w + " (its client part is missing from this pack)")) + "\n";
+        string layoutNote = layout == "Standalone"
+            ? $"""
+              Standalone layout extra step (Content.ggpk):
+              This installer does not change Content.ggpk. Apply this server's login list with LocalExile's
+              Patch tool (in the release app folder):
+                  GameServer.Patch gateway "<client folder>" --login {state.PlayerHost}:{state.LoginPort}
+              A loose gateway_list.txt is not read by a standalone client.
+              """
+            : "";
+        var hosts = new[] { state.PlayerHost, state.GatewayHost }
+            .Where(host => host.Length > 0 && !LocalExileConfig.IsIp(host))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        string hostsSection = hosts.Length == 0
+            ? "Player address is an IP address: no hosts file entry is needed."
+            : "Add these lines to the player's hosts file (C:\\Windows\\System32\\drivers\\etc\\hosts, as administrator):\n"
+              + string.Join("\n", hosts.Select(host => $"    <server-ip>    {host}"));
+        return $"""
+            LocalExile full client pack ({layout})
+            =====================================
+            Server player address : {state.PlayerHost}
+            Login (gateway list)  : {state.PlayerHost}:{state.LoginPort}
+            Gateway (instances)   : {state.GatewayHost}:{state.GatewayPort}
+            Patching server       : {state.PlayerHost}:{state.RelayListenPort}
+            Client mods included  : {clientMods} (+ LECE client extender)
+            {modList}
+
+            WHAT IS IN THIS ZIP
+            - Game.patched.exe, gateway_list.txt (plus Bundles2\gateway_list.txt for Steam layout)
+            - lece\ : LECE (LocalExile Client Extender), the optional client mod loader
+            - Mods\ : client parts of the enabled server mods that have a LECE client part
+            - Install-ClientAddons.cmd / .ps1 : one-step installer
+            - Play-LocalExile.cmd : launcher with LECE enabled and the patch relay address already set
+
+            REQUIREMENTS
+            - Windows 10/11 x64 and your own compatible Path of Exile 3.29.3d or 3.29.3c client copy
+              ({layout} layout; the game data itself is not included in this zip).
+            - An account on this server (ask the administrator to create it on Accounts; the account
+              name is typed in the game's Email field).
+            - Close Path of Exile and its launcher for this copy before installing. Keep a backup of
+              your client copy; never start this copy through the official launcher or Steam Play.
+
+            HOW TO INSTALL
+            1. Extract this whole zip into a new folder, for example Downloads\LocalExilePack.
+            2. Double-click Install-ClientAddons.cmd.
+            3. Enter (or drag here) the path to your Path of Exile client folder copy, for example:
+                 D:\Games\PathOfExileLocalExile
+               The folder must contain your compatible {layout} client data.
+               Or run the script from PowerShell in the extracted folder:
+                 powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-ClientAddons.ps1 -ClientDir "D:\Games\PathOfExileLocalExile"
+            4. The script copies Game.patched.exe, gateway lists, LECE, the client mods and
+               Play-LocalExile.cmd into that folder and clears the old .merged-cache.
+            5. In the client folder double-click Play-LocalExile.cmd.
+               It starts Game.patched.exe with LECE enabled and
+               --patching-server {state.PlayerHost}:{state.RelayListenPort}.
+
+            WITHOUT INSTALLING LECE OR CLIENT MODS
+            If you only want the base game, ignore lece\ and Mods\ and copy Game.patched.exe and
+            gateway_list.txt (+ Bundles2\gateway_list.txt for Steam layout) into a copy of your
+            compatible client yourself, then run from that client folder:
+              Game.patched.exe --patching-server {state.PlayerHost}:{state.RelayListenPort}
+
+            {layoutNote}
+
+            HOSTS FILE
+            {hostsSection}
+
+            NOTES
+            - Never run Game.exe, the official Path of Exile launcher or Steam Play for this copy:
+              they can update and replace the patched files.
+            - LECE rebuilds Client\Mods\.merged-cache automatically on first launch; this can take a
+              little while. If a mod window or icons are missing, close the game and run
+              Play-LocalExile.cmd again, then check logs\lece.log in the client folder.
+            - Server-only mods work without LECE; this pack includes LECE so the optional client
+              parts shown above work too.
+            - To remove LECE and client mods, delete version.dll, LocalExile.ClientHost.dll and
+              nativemods-host from the client copy (or restore your clean client backup).
+            {skippedBlock}
+            """;
+    }
 
     static string BuildPlayerPackReadme(NetworkState state)
     {

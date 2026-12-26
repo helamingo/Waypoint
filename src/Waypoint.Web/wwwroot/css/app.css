@@ -25,6 +25,7 @@ h2 { font-size: 17px; margin: 0 0 12px; }
 .subtitle { color: var(--text-secondary); margin: 0 0 20px; }
 .muted { color: var(--text-secondary); }
 .card { background: var(--card); border: 1px solid var(--card-border); border-radius: 11px; padding: 18px 20px; margin-bottom: 16px; box-shadow: var(--card-shadow); }
+.pack-section { border-top: 1px solid var(--card-border); margin-top: 18px; padding-top: 16px; }
 .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .between { justify-content: space-between; }
 .spacer { flex: 1; }

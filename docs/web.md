@@ -199,8 +199,17 @@ LocalExile normally binds its Login and Gateway servers to `127.0.0.1`. To let p
    removed afterwards; it contains `Game.patched.exe` (the server's patched executable that trusts this server's login
    keys), `gateway_list.txt` (UTF-16LE list pointing at the server's player address and Login port), `Bundles2/gateway_list.txt`
    for a Steam-layout client and `README.txt` with steps. It never contains `data/login-keys.json` or game data.
-5. Each player uses a copy of their own Path of Exile client matching the server's **layout** (Standalone or Steam) and
-   **data build** (for example 3.29.3c). They copy `Game.patched.exe`, apply the gateway list, and start the client only as
+5. For the simplest handoff, download the **full client pack** instead. On top of the player pack it contains LECE
+   (LocalExile Client Extender), the client-side parts of the enabled installed mods that declare `nativeClient`
+   (deployed through the same `WaypointModInstaller` as desktop Waypoint, including UTF-16LE text overlays), an
+   `Install-ClientAddons.cmd`/`.ps1` installer and `Play-LocalExile.cmd` with the LECE environment and
+   `--patching-server` already set. LECE is fetched once from the official GitHub release with SHA-256 verification
+   and cached under `<data>/data/lece-cache`; later downloads reuse it. The full pack is built when downloaded and
+   removed afterwards. It contains client DLLs/payloads of enabled mods (including raw-access mods such as
+   Mercenaries 3.26), so share it only with your players; it still contains no game data or `login-keys.json`.
+6. Each player uses a copy of their own Path of Exile client matching the server's **layout** (Standalone or Steam) and
+   **data build** (for example 3.29.3c). They either run the full pack's `Install-ClientAddons.cmd` once and start
+   `Play-LocalExile.cmd`, or copy `Game.patched.exe`/apply the gateway list themselves and start the client only as
    `Game.patched.exe --patching-server <player-address>:<patch-relay-port>`. They must not start it through the official
    launcher or Steam Play (it can update and replace the patched files).
 
@@ -246,8 +255,9 @@ Interface text uses the same `L.Text` / `Strings.<language>.resx` catalogs and t
 - **Install & setup** – status of the managed folder, LocalExile release install/update, game client (server folder or
   Steam download with QR sign-in), first account and `LocalExile setup` for release installs, and **server-only mode**
   (import/upload prepared files and start servers without a game client on the server).
-- **Players & network** – saves remote-play addresses/ports into `Config/localexile.conf`, shows firewall and hosts-file
-  hints, runs the opt-in Patch relay, and builds/downloads the patched player client pack.
+- **Players & network** — saves remote-play addresses/ports into `Config/localexile.conf`, shows firewall and hosts-file
+  hints, runs the opt-in Patch relay, and builds/downloads the patched player pack and the full client pack (LECE plus
+  enabled mods' client parts).
 - **Tools & dependencies** – checks PowerShell 7, Node.js, Python 3 and Git; on 64-bit Linux installs PowerShell 7 and
   Node.js into `<data>/tools` from their official releases with SHA-256 verification (no root), and shows the system
   package hint for Python/Git. The panel picks installed tools up immediately and at every later start.
@@ -258,8 +268,9 @@ Interface text uses the same `L.Text` / `Strings.<language>.resx` catalogs and t
   server-side confirmation, and the official **LocalExile-Mods** catalog: **Install** downloads the newest release
   (published SHA-256 checked), verifies the official repository publisher, installs fresh mods through the adapter and
   refreshes the list. Updates are done by uninstalling and installing the new release; custom repositories and browser
-  upload of a mod zip are not included yet, and mods with a separate client-side part (LECE/`nativeClient`) only get the
-  server part installed here. The Gateway watches `Mods/Binaries/` and loaded/unloaded the test mod live.
+  upload of a mod zip are not included yet. Mods with a separate client-side part (LECE/`nativeClient`) install only
+  their server half here; the full client pack on **Players & network** bundles their client halves for players. The
+  Gateway watches `Mods/Binaries/` and loaded/unloaded the test mod live.
 - **Modules** – module catalog, shared settings editor (`data/modules/<id>.json`).
 - **Leagues** – league list, visibility, create a new league from a reusable template (name, description, module
   choices), module choices (`data/league-modules.json`), per-league settings (`data/leagues/<name>.json`).
@@ -431,9 +442,11 @@ a service wrapper such as NSSM if a Windows service is required.
   one-time server-side confirmation tokens bound to user, action and target with a two-minute lifetime.
 - **Players & network** is admin-only. Saving it writes only the documented address/port keys and starts the Patch relay
   only when remote players are enabled; the relay listens on one chosen port, forwards only to `127.0.0.1:<Patch.Port>`,
-  caps concurrent connections and stops with the panel or when remote players are turned off. The player pack download
-  requires sign-in and never includes `login-keys.json` or game data. Player addresses/hostnames and ports are validated;
-  the page and pack are English like the rest of the web UI.
+  caps concurrent connections and stops with the panel or when remote players are turned off. The player pack and full
+  client pack downloads require sign-in and never include `login-keys.json` or game data. Player addresses/hostnames
+  and ports are validated. The full client pack also contains LECE (verified against the official GitHub release
+  SHA-256 and cached in `<data>/data/lece-cache`) and client DLLs/payloads of the enabled installed mods, including
+  raw-access mods; it is built per download and removed after the response.
 - **Server-only mode** files are validated (zip readable and non-empty, login keys shape checked, `Game.exe` checked by
   the release's `Auth build`, patched executable checked or generated by `Auth patch`/`verify-patch`); uploaded files go
   to a temporary folder that is removed after the import, the upload page requires sign-in and has a 600 MB request
@@ -470,8 +483,9 @@ dotnet test tests/Waypoint.Web.Tests/Waypoint.Web.Tests.csproj -c Release
 
 The tests cover admin/login/throttle/confirmations/audit, local certificates, host auth/CSRF/headers, cross-process
 checkout lock, the web settings store, first-run setup code/administrator creation, empty-folder status, release
-extraction Unix permissions, LocalExile config editing, gateway-list encoding, the Patch relay, player-pack contents,
-server-only mode import/enable/disable and its player pack, and the official tool-release checksum/release parsers.
+extraction Unix permissions, LocalExile config editing, gateway-list encoding, the Patch relay, player-pack and
+full-client-pack contents, server-only mode import/enable/disable and its player pack, and the official tool-release
+checksum/release parsers.
 
 Publish framework-dependent builds:
 

@@ -269,6 +269,22 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       login keys, patched executable, client constants, app tools) when server-only mode is enabled, so irrelevant
       client/live.ps1 checks no longer show as missing. Verified: direct Inspect reports Python True and Edge Overview
       shows the server-only checks card in Russian.
+- [x] Full client pack for players: `/connect` now also offers **Download full client pack (.zip)**
+      (`/connect/client-pack.zip`, authenticated, built per download and deleted afterwards). It adds LECE
+      (downloaded once from the official GitHub release with SHA-256 verification into `<data>/data/lece-cache`) and
+      the client halves of enabled installed mods that declare `nativeClient`. Mods are deployed through
+      `WaypointModInstaller` into a temporary synthetic root (`DeployServerFiles=false`, loose overlays normalized to
+      UTF-16LE BOM CRLF, client assembly + manifest, `PackClientBundle=false`), so the pack matches desktop Waypoint's
+      client layout; server-only mods and disabled mods are excluded, and skipped mods are listed in the README. The
+      zip also carries `Install-ClientAddons.cmd`/`.ps1` (verifies the target client layout, replaces only packed mod
+      folders, clears `.merged-cache`, copies LECE/Game.patched.exe/gateway lists/`Play-LocalExile.cmd`) and
+      `Play-LocalExile.cmd` (sets both `LECE_*` and `NATIVEMODS_*` paths and `--patching-server`). LECE auto-rebuilds
+      `.merged-cache` at client startup. Verified on the Linux lab with the real installed mods: the pack included
+      `deathrecap` 1.2.3 and `mercenaries326` 1.2.5 client halves (82.2 MB, 238 entries), `mercenaries326` `.ui` was
+      UTF-16LE BOM, raw-access flag shown in README, LECE 1.9.0 files present; `Install-ClientAddons.ps1` ran in Windows
+      PowerShell against a fake Steam client folder (copied exe/LECE/mods/Play cmd, removed stale packed mod files and
+      `.merged-cache`, kept an unrelated mod, rejected a wrong-layout folder); Edge UI check in Russian showed the
+      section/button and link without exceptions; audit recorded `players:client-pack ok`. Web tests now 39.
 - [x] Full web UI localization: moved all remaining page text (Accounts, Backups, Connect, Index, Install, Leagues, Logs,
       Mods, Modules, Tools, SettingsForm, `_Host`, confirmations and status labels) through `L.Text`; added 400+ Russian
       translations to `Strings.ru.resx` (English fallback for the new web-only strings in `Strings.zh-CN.resx` until
@@ -406,7 +422,9 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 - Player pack is release/any-local-install based on `Client/Game.patched.exe`; it works only with the server's client
   layout and data build. Steam layout gets loose `gateway_list.txt` and `Bundles2/gateway_list.txt`; standalone needs the
   player's `Content.ggpk` gateway list patched with LocalExile's `GameServer.Patch` tool (included instructions only, not
-  the tool). No game data or `login-keys.json` is put in the pack.
+  the tool). No game data or `login-keys.json` is put in the pack. The full client pack adds LECE and the client halves
+  of enabled installed mods; it still needs the player's own compatible client data and, for Standalone layout, the same
+  manual `Content.ggpk` gateway patch.
 - Background process started by tooling may be killed by tool timeout; run detached with `Start-Process` if needed.
 
 ## Useful commands

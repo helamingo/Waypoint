@@ -200,6 +200,20 @@ else
                 <button disabled>@L.Text("Download player pack (.zip)")</button>
             }
             <p class="muted" style="margin-bottom:0">@L.Text("The zip is generated when downloaded and removed from the panel data folder after the download finishes. It contains the public patched executable, never data/login-keys.json.")</p>
+
+            <div class="pack-section">
+                <h2>@L.Text("Full client pack with LECE and client mods")</h2>
+                <p>@L.Text("For the simplest player setup, the full pack adds LECE (LocalExile Client Extender) and the client-side parts of the enabled installed mods to the player pack. The player extracts the zip, runs Install-ClientAddons.cmd once and points it at their own compatible Path of Exile client copy, then starts the game with Play-LocalExile.cmd. Game data is still not included.")</p>
+                @if (network.RemotePlayers && network.RelayRunning)
+                {
+                    <a class="button" href="/connect/client-pack.zip">@L.Text("Download full client pack (.zip)")</a>
+                }
+                else
+                {
+                    <button disabled>@L.Text("Download full client pack (.zip)")</button>
+                }
+                <p class="muted" style="margin-bottom:0;margin-top:10px">@L.Text("The full pack is built when downloaded and removed after the download finishes. LECE is downloaded once from the official GitHub release and cached by the panel. The pack contains client DLLs and data payloads of the enabled mods listed on Mods, including raw-access mods such as Mercenaries 3.26; share it only with your players.")</p>
+            </div>
         }
     </div>
 

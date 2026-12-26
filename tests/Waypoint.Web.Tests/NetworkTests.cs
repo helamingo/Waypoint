@@ -199,6 +199,105 @@ public sealed class NetworkTests
         finally { Directory.SetCurrentDirectory(previous); }
     }
 
+    [Fact]
+    public async Task Full_client_pack_adds_lece_and_enabled_client_mods_only()
+    {
+        using var repo = new TempDirectory();
+        using var data = new TempDirectory();
+        MakeCheckoutClient(repo.Path, steam: true);
+
+        string lece = Path.Combine(data.Path, "data", "lece-cache");
+        Directory.CreateDirectory(Path.Combine(lece, "nativemods-host", "addresses"));
+        File.WriteAllText(Path.Combine(lece, "LocalExile.ClientHost.dll"), "SHIM");
+        File.WriteAllText(Path.Combine(lece, "version.dll"), "PROXY");
+        File.WriteAllText(Path.Combine(lece, "nativemods-host", "LocalExile.Client.Host.dll"), "HOST");
+        File.WriteAllText(Path.Combine(lece, "nativemods-host", "addresses", "3.29.3d.json"), "{}");
+        File.WriteAllText(Path.Combine(lece, "version.txt"), "1.9.0");
+
+        string binaries = Path.Combine(repo.Path, "Mods", "Binaries");
+        string addon = Directory.CreateDirectory(Path.Combine(binaries, "addon")).FullName;
+        Directory.CreateDirectory(Path.Combine(addon, "client", "Metadata", "UI", "Mods", "addon"));
+        File.WriteAllText(Path.Combine(addon, "mod.json"), """
+            {"id":"addon","name":"Addon Mod","version":"1.2.3","enabled":false,"assembly":"addon.dll",
+             "compatibleClientVersions":["1.0.0"],
+             "nativeClient":{"required":false,"sdkVersionRange":">=1.0.0 <2.0.0","supportedBuilds":["3.29.3d"],"assembly":"addon.Client.dll"}}
+            """);
+        File.WriteAllText(Path.Combine(addon, "addon.dll"), "SERVER-ASSEMBLY");
+        File.WriteAllText(Path.Combine(addon, "addon.Client.dll"), "CLIENT-ASSEMBLY");
+        File.WriteAllBytes(Path.Combine(addon, "client", "Metadata", "UI", "Mods", "addon", "Badge.dds"), [1, 2, 3, 4]);
+
+        string serverOnly = Directory.CreateDirectory(Path.Combine(binaries, "serveronly")).FullName;
+        File.WriteAllText(Path.Combine(serverOnly, "mod.json"), """{"id":"serveronly","version":"1.0.0","assembly":"serveronly.dll"}""");
+        File.WriteAllText(Path.Combine(serverOnly, "serveronly.dll"), "SERVER-ONLY");
+
+        string disabled = Directory.CreateDirectory(Path.Combine(binaries, "disabledmod")).FullName;
+        File.WriteAllText(Path.Combine(disabled, "mod.json"), """
+            {"id":"disabledmod","version":"1.0.0","nativeClient":{"required":false,"assembly":"disabledmod.Client.dll"}}
+            """);
+        File.WriteAllText(Path.Combine(disabled, "disabledmod.Client.dll"), "DISABLED-CLIENT");
+        File.WriteAllText(Path.Combine(binaries, "mod-state.txt"), "addon on\ndisabledmod off\n");
+
+        var options = WebOptions.Parse(["--repo", repo.Path, "--data", data.Path, "--listen", "http://127.0.0.1:0"]);
+        string previous = Directory.GetCurrentDirectory();
+        try
+        {
+            using var runtime = new WebRuntime(options, new AuditLog(data.Path));
+            int relayPort = FreePort();
+            var saved = await runtime.SaveNetworkAsync(new NetworkRequest(true, "10.0.0.5", "10.0.0.5", 21493, 16112, 13995, relayPort), "admin");
+            Assert.True(saved!.Ok, saved.Message);
+            var pack = await runtime.BuildFullClientPackAsync("admin");
+            Assert.True(pack.Ok, pack.Message);
+            Assert.Equal("localexile-client-pack-steam.zip", pack.FileName);
+            Assert.NotNull(pack.FilePath);
+            try
+            {
+                using var zip = ZipFile.OpenRead(pack.FilePath!);
+                Assert.NotNull(zip.GetEntry("Game.patched.exe"));
+                Assert.NotNull(zip.GetEntry("gateway_list.txt"));
+                Assert.NotNull(zip.GetEntry("Bundles2/gateway_list.txt"));
+                Assert.NotNull(zip.GetEntry("lece/LocalExile.ClientHost.dll"));
+                Assert.NotNull(zip.GetEntry("lece/version.dll"));
+                Assert.NotNull(zip.GetEntry("lece/nativemods-host/LocalExile.Client.Host.dll"));
+                Assert.NotNull(zip.GetEntry("lece/nativemods-host/addresses/3.29.3d.json"));
+                Assert.NotNull(zip.GetEntry("Mods/addon/mod.json"));
+                Assert.NotNull(zip.GetEntry("Mods/addon/addon.Client.dll"));
+                Assert.NotNull(zip.GetEntry("Mods/addon/files/metadata/ui/mods/addon/badge.dds"));
+                Assert.Null(zip.GetEntry("Mods/addon/client/metadata/ui/mods/addon/badge.dds"));
+                Assert.Null(zip.GetEntry("Mods/addon/addon.dll"));
+                Assert.Null(zip.GetEntry("Mods/serveronly/mod.json"));
+                Assert.Null(zip.GetEntry("Mods/disabledmod/mod.json"));
+
+                using (var manifest = new StreamReader(zip.GetEntry("Mods/addon/mod.json")!.Open()))
+                    Assert.Contains("\"enabled\": true", manifest.ReadToEnd());
+                using (var script = new StreamReader(zip.GetEntry("Install-ClientAddons.ps1")!.Open()))
+                {
+                    string ps = script.ReadToEnd();
+                    Assert.Contains(@"Bundles2\_.index.bin", ps);
+                    Assert.Contains("$packMods", ps);
+                }
+                using (var launcher = new StreamReader(zip.GetEntry("Install-ClientAddons.cmd")!.Open()))
+                    Assert.Contains("Install-ClientAddons.ps1", launcher.ReadToEnd());
+                using (var play = new StreamReader(zip.GetEntry("Play-LocalExile.cmd")!.Open()))
+                {
+                    string cmd = play.ReadToEnd();
+                    Assert.Contains("LECE_HOST_DIR", cmd);
+                    Assert.Contains("NATIVEMODS_HOST_DIR", cmd);
+                    Assert.Contains("--patching-server 10.0.0.5:" + relayPort, cmd);
+                }
+                using (var readme = new StreamReader(zip.GetEntry("README.txt")!.Open()))
+                {
+                    string text = readme.ReadToEnd();
+                    Assert.Contains("Addon Mod (addon 1.2.3)", text);
+                    Assert.Contains("--patching-server 10.0.0.5:" + relayPort, text);
+                    Assert.DoesNotContain("disabledmod", text);
+                    Assert.DoesNotContain("serveronly", text);
+                }
+            }
+            finally { File.Delete(pack.FilePath!); }
+        }
+        finally { Directory.SetCurrentDirectory(previous); }
+    }
+
     static void MakeCheckoutClient(string repo, bool steam)
     {
         Directory.CreateDirectory(Path.Combine(repo, "scripts", "dev"));
