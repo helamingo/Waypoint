@@ -148,15 +148,25 @@ static int RunCli(string[] args)
     }
     if (command == "user")
     {
-        if (rest.Count != 2 || rest[0] != "add")
+        if (rest.Count != 2 || rest[0] is not ("add" or "remove"))
         {
-            Console.Error.WriteLine("Usage: Waypoint.Web user add <name> [--data <folder>] [--password-stdin]");
+            Console.Error.WriteLine("Usage: Waypoint.Web user add|remove <name> [--data <folder>] [--password-stdin]");
             return 2;
         }
         string name = rest[1];
-        string? password;
+        try
+        {
+            var store = new AdminUserStore(Path.Combine(data, "auth"));
+            if (rest[0] == "remove")
+            {
+                if (!store.Remove(name)) { Console.Error.WriteLine($"User '{name}' was not found."); return 1; }
+                Console.WriteLine($"Administrator '{name}' removed from {store.Path}");
+                return 0;
+            }
+            string? password;
         if (args.Contains("--password-stdin"))
         {
+            Console.InputEncoding = new System.Text.UTF8Encoding(false);
             password = Console.In.ReadLine();
             if (password is null) { Console.Error.WriteLine("No password on standard input."); return 2; }
         }
@@ -170,9 +180,6 @@ static int RunCli(string[] args)
             Console.WriteLine();
             if (password != again) { Console.Error.WriteLine("Passwords do not match."); return 2; }
         }
-        try
-        {
-            var store = new AdminUserStore(Path.Combine(data, "auth"));
             store.Add(name, password);
             Console.WriteLine($"Administrator '{name}' saved in {store.Path}");
             return 0;

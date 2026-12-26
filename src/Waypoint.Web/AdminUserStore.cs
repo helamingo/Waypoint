@@ -66,6 +66,14 @@ public sealed class AdminUserStore
         Save();
     }
 
+    public bool Remove(string userName)
+    {
+        bool removed;
+        lock (_lock) removed = _users.RemoveAll(u => u.UserName.Equals(userName, StringComparison.OrdinalIgnoreCase)) > 0;
+        if (removed) Save();
+        return removed;
+    }
+
     public StoredUser? Verify(string? userName, string? password)
     {
         if (string.IsNullOrWhiteSpace(userName) || string.IsNullOrEmpty(password)) return null;
