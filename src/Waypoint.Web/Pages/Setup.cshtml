@@ -2,15 +2,15 @@
 @model Waypoint.Web.Pages.SetupModel
 @{
     Layout = null;
-    ViewData["Title"] = "First-run setup";
+    ViewData["Title"] = L.Text("First-run setup");
 }
 <!DOCTYPE html>
-<html lang="en">
+<html lang="@L.Current.Language">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="data:," />
-    <title>Waypoint Web - First-run setup</title>
+    <title>@L.Text("Waypoint Web - First-run setup")</title>
     <script src="/js/theme.js"></script>
     <link rel="stylesheet" href="/css/theme.css" />
     <style>
@@ -30,27 +30,25 @@
 </head>
 <body>
 <main>
-    <h1>Create the first administrator</h1>
-    <p>No local administrator exists for this panel yet. Enter the one-time setup code shown in the panel's console output
-        where you started it, then choose the administrator's name and password.</p>
+    <h1>@L.Text("Create the first administrator")</h1>
+    <p>@L.Text("No local administrator exists for this panel yet. Enter the one-time setup code shown in the panel's console output where you started it, then choose the administrator's name and password.")</p>
     @if (!string.IsNullOrEmpty(Model.Error))
     {
         <div class="error">@Model.Error</div>
     }
     <form method="post">
-        <label for="setup-code">First-run setup code</label>
+        <label for="setup-code">@L.Text("First-run setup code")</label>
         <input id="setup-code" name="SetupCode" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false"
                placeholder="XXXXX-XXXXX" required maxlength="40" />
-        <label for="username">Administrator user name</label>
+        <label for="username">@L.Text("Administrator user name")</label>
         <input id="username" name="UserName" autocomplete="username" required maxlength="64" />
-        <label for="password">Password (at least 12 characters)</label>
+        <label for="password">@L.Text("Password (at least 12 characters)")</label>
         <input id="password" name="Password" type="password" autocomplete="new-password" required />
-        <label for="repeat-password">Repeat password</label>
+        <label for="repeat-password">@L.Text("Repeat password")</label>
         <input id="repeat-password" name="RepeatPassword" type="password" autocomplete="new-password" required />
-        <button type="submit">Create administrator</button>
+        <button type="submit">@L.Text("Create administrator")</button>
     </form>
-    <div class="hint">The setup code is printed only to the panel's console and is not stored. After the administrator is
-        created, <a href="/Login">sign in</a>. The account is local to this server; no external service receives your password.</div>
+    <div class="hint">@L.Text("The setup code is printed only to the panel's console and is not stored. After the administrator is created,") <a href="/Login">@L.Text("sign in")</a>@L.Text(". The account is local to this server; no external service receives your password.")</div>
 </main>
 </body>
 </html>

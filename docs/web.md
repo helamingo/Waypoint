@@ -239,6 +239,10 @@ The interface follows the browser's light/dark preference by default; the **Them
 Auto → Dark → Light and remembers the choice in the browser (`localStorage`). The sign-in, first-run setup, logout and
 upload pages use the same theme tokens.
 
+The sidebar also has a **Language** selector (English, Русский, 简体中文), saved in `web-settings.json` as `Language`.
+Interface text uses the same `L.Text` / `Strings.<language>.resx` catalogs and tools as desktop Waypoint
+(`docs/localization.md`); see **Language and translations** below for adding a translation.
+
 - **Install & setup** – status of the managed folder, LocalExile release install/update, game client (server folder or
   Steam download with QR sign-in), first account and `LocalExile setup` for release installs, and **server-only mode**
   (import/upload prepared files and start servers without a game client on the server).
@@ -261,7 +265,34 @@ upload pages use the same theme tokens.
 
 Not included in this version: launching the game client from the browser (the panel controls the servers; the client is
 started locally), mod browser/install/uninstall, Versions/git, Console/chat commands, Performance/timings, Tools
-(crafter/map/loot filter), multi-user roles and TOTP. The UI is currently English only.
+(crafter/map/loot filter), multi-user roles and TOTP.
+
+## Language and translations
+
+The panel's interface uses Waypoint's existing localization (`Launcher.Core.Localization.L`): every translatable text is
+written as `L.Text("English source")` in Razor/C# and resolved to a resource key (`Text_<sha256-prefix>`) in
+`src/Launcher.Core/Resources/Strings.resx` (English) and `Strings.ru.resx` / `Strings.zh-CN.resx`. Missing translations fall
+back to English, so a page never breaks if a catalog does not have a new string yet.
+
+The **Language** selector in the sidebar changes the panel language immediately and saves the choice as `Language` in
+`<data>/web-settings.json`; server restarts keep it. Login, first-run setup, logout, upload and the sidebar/navigation use
+the same catalogs, and the selected language is applied before the first page renders.
+
+Translations currently cover the sidebar/navigation, theme/language controls, Login, first-run Setup, Logout,
+server-only Upload, and the previously garbled labels on Accounts/Leagues/Mods. Longer page prose is still English and
+should be moved through `L.Text` when translated.
+
+To add or update a translation (from the repository root, Python 3):
+
+```powershell
+python tools/update-translation.py --source "Back to panel" --ru "Вернуться в панель" --zh-CN "返回面板"
+```
+
+For a batch of new strings, create a UTF-8 JSON file mapping each English source to every language and run
+`python tools/add-translations.py batch.json`; `tools/missing-translations.py` (also run by CI) shows any
+`L.Text` source in `.cs` that lacks a catalog entry. Keep placeholders such as `{0}` unchanged and never put passwords,
+tokens or file contents into catalogs. `Strings*.resx` are UTF-8 XML; do not edit the `.resx` files with a non-UTF-8
+Windows tool, and encode punctuation explicitly (`…`, `·`, `—`) rather than saving mojibake sequences.
 
 ## LAN access and HTTPS
 

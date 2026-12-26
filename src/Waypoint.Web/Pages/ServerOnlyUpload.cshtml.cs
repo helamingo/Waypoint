@@ -1,3 +1,4 @@
+using Launcher.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -31,12 +32,12 @@ public sealed class ServerOnlyUploadModel(WebRuntime runtime) : PageModel
         ReleaseInstalled = runtime.IsRelease;
         if (!ReleaseInstalled)
         {
-            Message = "Server-only mode needs a LocalExile release install first.";
+            Message = L.Text("Server-only mode needs a LocalExile release install first.");
             return Page();
         }
         if (GameFilesZip is null && LoginKeys is null && GameExe is null && PatchedExe is null)
         {
-            Message = "Choose at least one prepared file to upload.";
+            Message = L.Text("Choose at least one prepared file to upload.");
             return Page();
         }
         string folder = Path.Combine(runtime.Options.DataDirectory, "uploads", Guid.NewGuid().ToString("N"));
@@ -58,18 +59,18 @@ public sealed class ServerOnlyUploadModel(WebRuntime runtime) : PageModel
             string user = User.Identity?.Name ?? "web";
             var result = await runtime.ImportServerOnlyAsync(new ServerOnlyImportRequest(gameFiles, keys, gameExe, patched), user, cancellation);
             Ok = result?.Ok == true;
-            Message = result?.Message ?? "Another operation is running.";
+            Message = result?.Message ?? L.Text("Another operation is running.");
             if (Ok) return Redirect("/install");
             return Page();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
-            Message = $"The upload failed: {e.Message}";
+            Message = L.Text("The upload failed: {0}", e.Message);
             return Page();
         }
         catch (OperationCanceledException)
         {
-            Message = "The upload was cancelled.";
+            Message = L.Text("The upload was cancelled.");
             return Page();
         }
         finally

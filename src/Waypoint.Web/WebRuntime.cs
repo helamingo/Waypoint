@@ -220,6 +220,7 @@ public sealed class WebRuntime : IDisposable
         Directory.CreateDirectory(SettingsStore.DataDirectory);
         Directory.CreateDirectory(SettingsStore.BackupsDirectory);
         _webSettings = new WebSettingsStore(options.DataDirectory);
+        L.Current.SetLanguage(L.Supported(_webSettings.Language) ?? "en");
         PrependInstalledTools();
         try
         {
@@ -290,6 +291,21 @@ public sealed class WebRuntime : IDisposable
         if (!force && now - last < 150) return;
         if (Interlocked.CompareExchange(ref _lastProgressChanged, now, last) != last && !force) return;
         Changed?.Invoke();
+    }
+
+    public string Language => L.Current.Language;
+
+    /// <summary>Changes the panel's interface language (one of <c>L.Languages</c>) and remembers it in web-settings.json.
+    /// English is the fallback for anything without a translation yet; callers reload the page so every rendered string
+    /// is rebuilt in the selected culture.</summary>
+    public bool SetLanguage(string? tag)
+    {
+        string? selected = L.Supported(tag);
+        if (selected is null) return false;
+        _webSettings.Language = selected;
+        L.Current.SetLanguage(selected);
+        Changed?.Invoke();
+        return true;
     }
 
     /// <summary>Stops the running cancellable operation (release download, client download, setup, Steam sign-in).</summary>

@@ -1,4 +1,4 @@
-﻿@page "/mods"
+@page "/mods"
 @attribute [Authorize]
 @using System.Text.Json
 @using Launcher.Core
@@ -49,7 +49,7 @@ else
                     <button class="link" @onclick="() => Select(entry)">
                         @entry.DisplayTitle
                         <div class="muted" style="font-weight:400; font-size:12px">
-                            @entry.Version В· @(entry.Enabled ? "enabled" : "disabled") В· @entry.Status
+                            @entry.Version · @(entry.Enabled ? "enabled" : "disabled") · @entry.Status
                         </div>
                     </button>
                 </div>
@@ -62,7 +62,7 @@ else
                     <div class="row between">
                         <div>
                             <h2>@mod.DisplayTitle</h2>
-                            <p class="muted" style="margin-top:0">@mod.Id В· @mod.Version В· @mod.Kind</p>
+                            <p class="muted" style="margin-top:0">@mod.Id · @mod.Version · @mod.Kind</p>
                         </div>
                         <span class="badge @(mod.Enabled ? "good" : "")">@(mod.Enabled ? "enabled" : "disabled")</span>
                     </div>
@@ -74,8 +74,8 @@ else
                         <dt>Live state</dt><dd>@mod.Status</dd>
                         <dt>Detail</dt><dd>@mod.DisplayDetail</dd>
                         <dt>Folder</dt><dd class="mono">@mod.Folder</dd>
-                        <dt>Project</dt><dd class="mono">@(mod.Project.Length > 0 ? mod.Project : "вЂ”")</dd>
-                        <dt>Depends on</dt><dd>@(mod.Depends.Length > 0 ? string.Join(", ", mod.Depends) : "вЂ”")</dd>
+                        <dt>Project</dt><dd class="mono">@(mod.Project.Length > 0 ? mod.Project : "—")</dd>
+                        <dt>Depends on</dt><dd>@(mod.Depends.Length > 0 ? string.Join(", ", mod.Depends) : "—")</dd>
                     </dl>
                     <div class="row" style="margin-top:14px">
                         <button class="@(mod.Enabled ? "secondary" : "")" @onclick="ToggleMod" disabled="@Runtime.IsBusy">

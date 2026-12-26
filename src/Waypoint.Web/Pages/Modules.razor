@@ -1,4 +1,4 @@
-﻿@page "/modules"
+@page "/modules"
 @attribute [Authorize]
 @using System.Text.Json
 @using Launcher.Core
@@ -54,7 +54,7 @@ else
                     <dl class="kv">
                         <dt>Id</dt><dd>@module.Id</dd>
                         <dt>Path</dt><dd class="mono">@module.Path</dd>
-                        <dt>Depends on</dt><dd>@(module.Depends.Length > 0 ? string.Join(", ", module.Depends) : "вЂ”")</dd>
+                        <dt>Depends on</dt><dd>@(module.Depends.Length > 0 ? string.Join(", ", module.Depends) : "—")</dd>
                     </dl>
                 </div>
 

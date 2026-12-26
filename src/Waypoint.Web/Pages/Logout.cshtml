@@ -4,12 +4,12 @@
     Layout = null;
 }
 <!DOCTYPE html>
-<html lang="en">
+<html lang="@L.Current.Language">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="data:," />
-    <title>Waypoint Web - Sign out</title>
+    <title>@L.Text("Waypoint Web - Sign out")</title>
     <script src="/js/theme.js"></script>
     <link rel="stylesheet" href="/css/theme.css" />
     <style>
@@ -24,12 +24,12 @@
 </head>
 <body>
 <main>
-    <h1>Sign out</h1>
-    <p>Signed in as <strong>@User.Identity?.Name</strong>. Sign out of the Waypoint Web panel on this browser?</p>
+    <h1>@L.Text("Sign out")</h1>
+    <p>@L.Text("Signed in as {0}. Sign out of the Waypoint Web panel on this browser?", User.Identity?.Name)</p>
     <form method="post">
-        <button type="submit">Sign out</button>
+        <button type="submit">@L.Text("Sign out")</button>
     </form>
-    <a href="/">Back to panel</a>
+    <a href="/">@L.Text("Back to panel")</a>
 </main>
 </body>
 </html>

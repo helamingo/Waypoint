@@ -1,3 +1,4 @@
+using Launcher.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -29,7 +30,7 @@ public sealed class SetupModel(AdminUserStore users, FirstRunSetup setup, LoginT
         {
             int seconds = Math.Max(1, (int)Math.Ceiling(locked.TotalSeconds));
             audit.Write(UserName ?? "", ip, "setup", "locked", "too many wrong first-run codes");
-            Error = $"Too many attempts. Try again in {seconds} seconds.";
+            Error = L.Text("Too many attempts. Try again in {0} seconds.", seconds);
             return Page();
         }
         string name = (UserName ?? "").Trim();
@@ -42,7 +43,7 @@ public sealed class SetupModel(AdminUserStore users, FirstRunSetup setup, LoginT
         }
         if (password != (RepeatPassword ?? ""))
         {
-            Error = "The passwords do not match.";
+            Error = L.Text("The passwords do not match.");
             return Page();
         }
         if (!setup.Matches(SetupCode))
@@ -50,12 +51,12 @@ public sealed class SetupModel(AdminUserStore users, FirstRunSetup setup, LoginT
             throttle.Fail(key);
             audit.Write(name, ip, "setup", "failed", "wrong first-run code");
             await Task.Delay(400);
-            Error = "The setup code is not correct. Copy the one-time code shown in the panel's console output.";
+            Error = L.Text("The setup code is not correct. Copy the one-time code shown in the panel's console output.");
             return Page();
         }
         if (!setup.TryClaim())
         {
-            Error = "First-run setup has already been completed.";
+            Error = L.Text("First-run setup has already been completed.");
             return Page();
         }
         try
@@ -65,7 +66,7 @@ public sealed class SetupModel(AdminUserStore users, FirstRunSetup setup, LoginT
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             audit.Write(name, ip, "setup", "failed", e.Message);
-            Error = "The administrator could not be saved. Check the panel data folder permissions and try again.";
+            Error = L.Text("The administrator could not be saved. Check the panel data folder permissions and try again.");
             return Page();
         }
         throttle.Succeed(key);

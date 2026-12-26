@@ -2,15 +2,15 @@
 @model Waypoint.Web.Pages.ServerOnlyUploadModel
 @{
     Layout = null;
-    ViewData["Title"] = "Upload server-only files";
+    ViewData["Title"] = L.Text("Upload server-only files");
 }
 <!DOCTYPE html>
-<html lang="en">
+<html lang="@L.Current.Language">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="data:," />
-    <title>Waypoint Web - Upload server-only files</title>
+    <title>@L.Text("Waypoint Web - Upload server-only files")</title>
     <script src="/js/theme.js"></script>
     <link rel="stylesheet" href="/css/theme.css" />
     <style>
@@ -31,38 +31,32 @@
 </head>
 <body>
 <main>
-    <h1>Upload server-only files</h1>
-    <p>The LocalExile servers can run without the game client on this server when the prepared data, login keys and a
-        patched Steam-layout executable are present. Upload the files you prepared on a PC with Path of Exile (from a
-        prepared install of the same LocalExile release), or upload <span class="mono">Client/Game.exe</span> and this
-        panel will make the keys and patched executable itself.</p>
+    <h1>@L.Text("Upload server-only files")</h1>
+    <p>@L.Text("The LocalExile servers can run without the game client on this server when the prepared data, login keys and a patched Steam-layout executable are present. Upload the files you prepared on a PC with Path of Exile (from a prepared install of the same LocalExile release), or upload Client/Game.exe and this panel will make the keys and patched executable itself.")</p>
     @if (!string.IsNullOrEmpty(Model.Message))
     {
         <div class="@(Model.Ok ? "ok" : "error")">@Model.Message</div>
     }
     @if (!Model.ReleaseInstalled)
     {
-        <p><strong>LocalExile is not installed in this folder yet.</strong> Install a release on
-            <a href="/install">Install &amp; setup</a> first.</p>
-        <p><a href="/install">Back to Install &amp; setup</a></p>
+        <p><strong>@L.Text("LocalExile is not installed in this folder yet.")</strong> <a href="/install">@L.Text("Install & setup")</a></p>
+        <p><a href="/install">@L.Text("Back to Install & setup")</a></p>
     }
     else
     {
         <form method="post" enctype="multipart/form-data">
-            <label for="game-files">game-files.zip (required, ~121 MB, from data/game-files.zip)</label>
+            <label for="game-files">@L.Text("game-files.zip (required, ~121 MB, from data/game-files.zip)")</label>
             <input id="game-files" name="GameFilesZip" type="file" accept=".zip,application/zip" />
-            <label for="login-keys">login-keys.json (needed unless Game.exe is uploaded)</label>
+            <label for="login-keys">@L.Text("login-keys.json (needed unless Game.exe is uploaded)")</label>
             <input id="login-keys" name="LoginKeys" type="file" accept=".json,application/json" />
-            <label for="game-exe">Client/Game.exe — original client executable (optional; generates keys and patched exe)</label>
+            <label for="game-exe">@L.Text("Client/Game.exe — original client executable (optional; generates keys and patched exe)")</label>
             <input id="game-exe" name="GameExe" type="file" />
-            <label for="patched-exe">Client/Game.patched.exe — Steam-layout patched executable (optional if Game.exe is uploaded)</label>
+            <label for="patched-exe">@L.Text("Client/Game.patched.exe — Steam-layout patched executable (optional if Game.exe is uploaded)")</label>
             <input id="patched-exe" name="PatchedExe" type="file" />
-            <button type="submit">Upload and import</button>
+            <button type="submit">@L.Text("Upload and import")</button>
         </form>
-        <div class="hint">Files are streamed into a temporary folder in the panel data directory, imported into the
-            LocalExile folder and the temporary copies are removed. Login keys are never shown or written to logs. For
-            very large files you can also copy them with scp/rsync and enter server paths on Install &amp; setup.
-            <br /><a href="/install">Back to Install &amp; setup</a></div>
+        <div class="hint">@L.Text("Files are streamed into a temporary folder in the panel data directory, imported into the LocalExile folder and the temporary copies are removed. Login keys are never shown or written to logs. For very large files you can also copy them with scp/rsync and enter server paths on Install & setup.")
+            <br /><a href="/install">@L.Text("Back to Install & setup")</a></div>
     }
 </main>
 </body>

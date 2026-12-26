@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Launcher.Core;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -31,7 +32,7 @@ public sealed class LoginModel(AdminUserStore users, LoginThrottle throttle, Aud
         ReturnUrl = SafeReturn(ReturnUrl);
         if (!users.HasUsers)
         {
-            Error = "No local administrator exists. Create the first one with first-run setup, or on the server machine first.";
+            Error = L.Text("No local administrator exists. Create the first one with first-run setup, or on the server machine first.");
             return Page();
         }
         string key = LoginThrottle.Key(RemoteIp, UserName);
@@ -39,7 +40,7 @@ public sealed class LoginModel(AdminUserStore users, LoginThrottle throttle, Aud
         {
             int seconds = Math.Max(1, (int)Math.Ceiling(locked.TotalSeconds));
             audit.Write(UserName ?? "", RemoteIp, "login", "locked", "too many failed attempts");
-            Error = $"Too many failed attempts. Try again in {seconds} seconds.";
+            Error = L.Text("Too many failed attempts. Try again in {0} seconds.", seconds);
             return Page();
         }
         var user = users.Verify(UserName, Password);
@@ -48,7 +49,7 @@ public sealed class LoginModel(AdminUserStore users, LoginThrottle throttle, Aud
             throttle.Fail(key);
             audit.Write(UserName ?? "", RemoteIp, "login", "failed", "incorrect user name or password");
             await Task.Delay(Random.Shared.Next(250, 500));
-            Error = "Incorrect user name or password.";
+            Error = L.Text("Incorrect user name or password.");
             return Page();
         }
         throttle.Succeed(key);

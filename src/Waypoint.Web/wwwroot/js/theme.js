@@ -26,9 +26,15 @@
         var button = document.getElementById('theme-toggle');
         if (!button) return;
         var mode = stored();
-        var label = 'Theme: ' + (mode === 'auto' ? 'Auto (' + currentResolved(mode) + ')' : mode.charAt(0).toUpperCase() + mode.slice(1));
+        var theme = button.dataset.themeLabelTheme || 'Theme';
+        var auto = button.dataset.themeLabelAuto || 'Auto';
+        var dark = button.dataset.themeLabelDark || 'Dark';
+        var light = button.dataset.themeLabelLight || 'Light';
+        var resolved = currentResolved(mode) === 'dark' ? dark : light;
+        var modeText = mode === 'auto' ? auto + ' (' + resolved + ')' : mode === 'dark' ? dark : light;
+        var label = theme + ': ' + modeText;
         if (button.textContent !== label) button.textContent = label;
-        button.title = 'Click to cycle theme: Auto, Dark, Light';
+        button.title = button.dataset.themeTitle || 'Click to cycle theme: Auto, Dark, Light';
     }
 
     function cycle() {

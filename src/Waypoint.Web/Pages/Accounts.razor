@@ -1,4 +1,4 @@
-﻿@page "/accounts"
+@page "/accounts"
 @attribute [Authorize]
 @using Launcher.Core
 @using Microsoft.AspNetCore.Components.Authorization
@@ -106,20 +106,20 @@
                     <div style="flex:1; min-width:180px">
                         <label>New account name (rename)</label>
                         <input type="text" maxlength="32" value="@_rename" @onchange="SetRename" disabled="@(!CanModify)" style="width:100%" />
-                        <button class="secondary" style="margin-top:8px" disabled="@(!CanModify)" @onclick="() => RequestRename(account)">RenameвЂ¦</button>
+                        <button class="secondary" style="margin-top:8px" disabled="@(!CanModify)" @onclick="() => RequestRename(account)">@L.Text("Rename…")</button>
                     </div>
                     <div style="flex:1; min-width:180px">
                         <label>New password</label>
                         <input type="password" maxlength="1024" value="@_newPassword" @onchange="SetNewPassword" disabled="@(!CanModify)" style="width:100%" />
                         <label>Repeat password</label>
                         <input type="password" maxlength="1024" value="@_repeatPassword" @onchange="SetRepeatPassword" disabled="@(!CanModify)" style="width:100%" />
-                        <button class="secondary" style="margin-top:8px" disabled="@(!CanModify)" @onclick="() => RequestPassword(account)">Set passwordвЂ¦</button>
+                        <button class="secondary" style="margin-top:8px" disabled="@(!CanModify)" @onclick="() => RequestPassword(account)">@L.Text("Set password…")</button>
                     </div>
                 </div>
                 <div style="margin-top:16px">
                     <label>Type the exact account name to delete it</label>
                     <input type="text" maxlength="32" value="@_deleteConfirm" @onchange="SetDeleteConfirm" disabled="@(!CanModify)" />
-                    <button class="danger" style="margin-top:8px; margin-left:8px" disabled="@(!CanModify)" @onclick="() => RequestDelete(account)">DeleteвЂ¦</button>
+                    <button class="danger" style="margin-top:8px; margin-left:8px" disabled="@(!CanModify)" @onclick="() => RequestDelete(account)">@L.Text("Delete…")</button>
                 </div>
             </div>
         }
@@ -145,7 +145,7 @@
                     <input type="password" maxlength="1024" value="@_createRepeat" @onchange="SetCreateRepeat" disabled="@(!CanRegister)" />
                 </div>
                 <div style="align-self:flex-end">
-                    <button disabled="@(!CanRegister)" @onclick="RequestCreate">CreateвЂ¦</button>
+                    <button disabled="@(!CanRegister)" @onclick="RequestCreate">@L.Text("Create…")</button>
                 </div>
             </div>
         </div>

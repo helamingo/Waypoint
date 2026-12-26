@@ -251,6 +251,15 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       the PowerShell download reused the 30 s API client (now 15-minute tool client), and the Linux PowerShell tarball
       has no top-level folder (only Node's tarball is extracted with `--strip-components=1`). Added 3 `ToolDownloads`
       unit tests (Web tests now 38). Python 3.10.12 and Git 2.34.1 were already system-installed and shown as ready.
+- [x] Localization and mojibake fix: removed all double-encoded UTF-8 (`вЂ¦`, `В·`, `вЂ“`, `вЂ”`) from the web
+      Razor pages (Accounts, Leagues, Mods, Modules) and added a sidebar **Language** selector persisted as `Language` in
+      `web-settings.json`; `WebRuntime` applies the saved language with `L.Current.SetLanguage`. Moved the sidebar/
+      navigation, theme/language controls, App.razor, Login, first-run Setup, Logout, server-only Upload and the affected
+      Accounts/Leagues labels through `L.Text`; added 64 Russian and Simplified Chinese translations with
+      `tools/add-translations.py` (59 new entries per catalog; `missing-translations.py` passes) and documented how to add
+      more in `docs/web.md`. Verified in Edge on the redeployed Linux panel: EN Accounts buttons show `Rename…` etc. with
+      no mojibake; switching to RU changes sidebar/Accounts buttons/upload page; switching back to EN restores English;
+      unit test covers Language round-trip (Web tests 38).
 - [x] Release install progress bar made monotonic: download maps to the first 50% and extraction to the second 50%
       (it previously hit 100% after download and restarted at extraction's low percent, visibly jumping back). Accounts page
       now loads once after the interactive circuit starts (no prerender query followed by a second query and `Loading…`

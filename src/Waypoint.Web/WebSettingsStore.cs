@@ -13,7 +13,8 @@ public sealed class WebSettingsStore
         string? PlayerHost = null,
         string? GatewayHost = null,
         bool? RemotePlayers = null,
-        int? PatchRelayPort = null);
+        int? PatchRelayPort = null,
+        string? Language = null);
 
     static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true, WriteIndented = true };
     readonly object _gate = new();
@@ -61,6 +62,13 @@ public sealed class WebSettingsStore
     public int? PatchRelayPort
     {
         get { lock (_gate) return _data.PatchRelayPort; }
+    }
+
+    /// <summary>The panel's interface language tag (one of <c>L.Languages</c>); null follows English until one is chosen.</summary>
+    public string? Language
+    {
+        get { lock (_gate) return _data.Language; }
+        set { lock (_gate) Save(_data with { Language = string.IsNullOrWhiteSpace(value) ? null : value }); }
     }
 
     public void SaveNetwork(string playerHost, string gatewayHost, bool remotePlayers, int patchRelayPort)

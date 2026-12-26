@@ -53,6 +53,10 @@ public sealed class WebInstallTests
         Assert.Contains("steam_user", File.ReadAllText(store.Path));
         store.SteamAccount = null;
         Assert.Null(new WebSettingsStore(data.Path).SteamAccount);
+        store.Language = "ru";
+        Assert.Equal("ru", new WebSettingsStore(data.Path).Language);
+        store.Language = null;
+        Assert.Null(new WebSettingsStore(data.Path).Language);
     }
 
     [Fact]
