@@ -52,6 +52,11 @@ Implemented:
     opt-in Patch relay (raw TCP from `0.0.0.0:<relay port>` to loopback Patch port); player pack zip
     (`Game.patched.exe`, UTF-16LE `gateway_list.txt`, Steam `Bundles2/gateway_list.txt`, `README.txt` with launch and
     hosts steps).
+  - `/tools` Tools & dependencies: checks PowerShell 7, Node.js, Python 3 and Git; on 64-bit Linux installs PowerShell 7
+    and Node.js into `<data>/tools` from their official releases with published SHA-256 verification before extraction
+    (no root, no PATH/system change), uses them immediately and again at each panel start; Python/Git only shown with
+    package-manager hints. Missing `pwsh` is detected before adapter operations and produces a clear message instead of
+    a raw process-start error (Overview links to the Tools page); direct server-only Start/Stop works without it.
   - `/` Overview & control: snapshot, services, requirements, conflicts, Refresh, Start/restart servers, Stop all,
     operation output.
   - `/logs`: live log sources, Clear view, Download, logs follow via `LogHub`.
@@ -237,6 +242,15 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       `/home/vl/waypoint-web-lab/pwsh` (own folder), launched the panel through `run-panel.sh` with that folder on PATH;
       Overview now shows the snapshot and Patch/Gateway/Auth Ready. Code now detects missing pwsh and returns a clear
       message with install hints instead of a raw process error for adapter operations (server-only Start/Stop still works).
+- [x] Tools & dependencies page (`/tools`) verified on the Linux lab (Ubuntu 22.04 x64) with the panel started with no
+      `pwsh`/`node` on PATH and an empty `<data>/tools`: Overview showed the friendly missing-PowerShell message and
+      Tools link; **Install all missing tools** downloaded and installed PowerShell 7.7.1 (77 MB, SHA-256 checked) and
+      Node.js v24.24.0 (SHA-256 checked) into `/home/vl/waypoint-web-lab/data/tools/{pwsh,node}`, table changed to
+      ready, Overview Refresh worked with Patch/Gateway/Auth Ready; after restarting the panel the same way (no
+      PATH additions) both tools were still ready and Overview worked. Fixed two installer bugs found in the test:
+      the PowerShell download reused the 30 s API client (now 15-minute tool client), and the Linux PowerShell tarball
+      has no top-level folder (only Node's tarball is extracted with `--strip-components=1`). Added 3 `ToolDownloads`
+      unit tests (Web tests now 38). Python 3.10.12 and Git 2.34.1 were already system-installed and shown as ready.
 - [x] Server-only upload page verified over HTTP: anonymous `/install/upload` -> 302 Login; signed-in multipart upload
       of a zip -> 302 `/install`, `data/game-files.zip` replaced byte-for-byte, temporary upload removed; unit tests cover
       invalid zip/keys rejection, partial import missing list, enable/disable, zero-root constants, Steam server-only pack.

@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.IO.Compression;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -104,6 +105,10 @@ public sealed record ServerOnlyImportRequest(
     string? GameExePath = null,
     string? PatchedExePath = null);
 
+public sealed record ToolStatus(string Id, string Name, bool Ready, string? Path, string? Version, bool CanInstall, string Hint);
+
+public sealed record ToolsStatus(string ToolsDirectory, bool CanInstall, ToolStatus[] Tools);
+
 /// <summary>The web host's single owner of one LocalExile checkout. It uses only the same hooks the desktop Waypoint uses:
 /// the adapter (RuntimeBridge.ps1) and the checkout's live.ps1 / release launcher.</summary>
 public sealed class WebRuntime : IDisposable
@@ -153,6 +158,28 @@ public sealed class WebRuntime : IDisposable
     string GameFilesPath => Path.Combine(RepoPath, "data", "game-files.zip");
     string ClientConstantsPath => Path.Combine(RepoPath, "data", "client-constants.json");
     string LoginKeysPath => Path.Combine(RepoPath, "data", "login-keys.json");
+    string ToolsDirectory => Path.Combine(Options.DataDirectory, "tools");
+    string ToolsPwshDirectory => Path.Combine(ToolsDirectory, "pwsh");
+    string ToolsNodeDirectory => Path.Combine(ToolsDirectory, "node");
+    static bool CanInstallTools => OperatingSystem.IsLinux() && RuntimeInformation.OSArchitecture == Architecture.X64;
+
+    static void PrependPath(string directory)
+    {
+        string current = Environment.GetEnvironmentVariable("PATH") ?? "";
+        string trimmed = directory.TrimEnd(Path.DirectorySeparatorChar);
+        if (current.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+            .Any(part => string.Equals(part.TrimEnd(Path.DirectorySeparatorChar), trimmed, StringComparison.Ordinal))) return;
+        Environment.SetEnvironmentVariable("PATH", directory + Path.PathSeparator + current);
+    }
+
+    /// <summary>Makes tools installed into the panel data folder by the Tools page available to the adapter and the
+    /// servers after a panel restart, without changing the user's PATH or needing root.</summary>
+    void PrependInstalledTools()
+    {
+        if (File.Exists(Path.Combine(ToolsPwshDirectory, "pwsh"))) PrependPath(ToolsPwshDirectory);
+        string nodeBin = Path.Combine(ToolsNodeDirectory, "bin");
+        if (File.Exists(Path.Combine(nodeBin, "node"))) PrependPath(nodeBin);
+    }
     /// <summary>A source checkout managed through live.ps1 and the adapter.</summary>
     public bool IsCheckout => WebOptions.IsCheckout(RepoPath);
     public bool HasLocalExile => IsRelease || IsCheckout;
@@ -193,6 +220,7 @@ public sealed class WebRuntime : IDisposable
         Directory.CreateDirectory(SettingsStore.DataDirectory);
         Directory.CreateDirectory(SettingsStore.BackupsDirectory);
         _webSettings = new WebSettingsStore(options.DataDirectory);
+        PrependInstalledTools();
         try
         {
             if (_webSettings.RemotePlayers == true)
@@ -2097,6 +2125,223 @@ public sealed class WebRuntime : IDisposable
             return new(false, e.Message, Snapshot);
         }
         finally { Leave(); }
+    }
+
+    static string? ToolVersion(string command, params string[] arguments)
+    {
+        try
+        {
+            var result = ToolProcess.AskAsync(command, arguments).GetAwaiter().GetResult();
+            return result is { Code: 0 } ok
+                ? ok.Output.Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.Length > 0) : null;
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException or InvalidOperationException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Which tools the panel and LocalExile's adapter need, what is present and what this page can install itself.</summary>
+    public Task<ToolsStatus> ToolsStatusAsync(CancellationToken cancellation = default) => Task.Run(() =>
+    {
+        cancellation.ThrowIfCancellationRequested();
+        var list = new List<ToolStatus>();
+        string pwsh = Platform.PowerShell;
+        bool pwshReady = OperatingSystem.IsWindows() || pwsh != "pwsh";
+        list.Add(new("pwsh", "PowerShell 7", pwshReady, pwshReady ? pwsh : null,
+            pwshReady ? ToolVersion(pwsh, "-NoLogo", "-NoProfile", "-Command", "$PSVersionTable.PSVersion.ToString()") : null,
+            CanInstallTools && !pwshReady, "Runs LocalExile's adapter: Overview, Accounts, Backups, Modules, Leagues and Mods."));
+        string? node = Platform.OnPath("node");
+        list.Add(new("node", "Node.js", node is not null, node, node is null ? null : ToolVersion(node, "--version"),
+            CanInstallTools && node is null, "Used by adapter checks and bundle decompression (release zips also include Tools/node)."));
+        string? pythonPath = Platform.OnPath(Platform.Python);
+        list.Add(new("python", "Python 3", pythonPath is not null, pythonPath, pythonPath is null ? null : ToolVersion(pythonPath, "--version"),
+            false, "System package, for example: sudo apt install -y python3"));
+        string? git = Platform.OnPath("git");
+        list.Add(new("git", "Git", git is not null, git, git is null ? null : ToolVersion(git, "--version"),
+            false, "System package, for example: sudo apt install -y git (needed for source checkouts and version checks)"));
+        return new ToolsStatus(ToolsDirectory, CanInstallTools, [.. list]);
+    }, cancellation);
+
+    /// <summary>Downloads and installs one tool (PowerShell 7 or Node.js) into the panel data folder on 64-bit Linux.
+    /// Only official GitHub PowerShell / nodejs.org Node releases are used and their published SHA-256 is checked before
+    /// extraction; no root is needed and no system package is changed. Python and Git are left to the system package manager.</summary>
+    public async Task<WebOperationResult?> InstallToolAsync(string tool, string? actor = null, CancellationToken cancellation = default)
+    {
+        if (!CanInstallTools)
+            return new(false, "Installing tools from the panel is available on 64-bit Linux servers. On Windows PowerShell is built in; install Node.js, Python and Git with their normal installers.", Snapshot);
+        if (tool is not ("pwsh" or "node")) return new(false, "Unknown tool.", Snapshot);
+        string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
+        string title = tool == "pwsh" ? "Install PowerShell 7" : "Install Node.js";
+        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, "Another operation is running.", Snapshot, Busy: true);
+        using var abort = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        Volatile.Write(ref _activeCancel, abort);
+        Changed?.Invoke();
+        string staging = Path.Combine(ToolsDirectory, ".install-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(ToolsDirectory);
+            Directory.CreateDirectory(staging);
+            string archive = Path.Combine(staging, "download.tar.gz");
+            string extract = Path.Combine(staging, "extract");
+            Directory.CreateDirectory(extract);
+            AppendOutput($"> {title}");
+            string versionLine;
+            if (tool == "pwsh")
+            {
+                SetProgress("Looking up the latest PowerShell release…", force: true);
+                using var http = CreateToolHttpClient();
+                using var releaseResponse = await http.GetAsync(ToolDownloads.PowerShellLatest, abort.Token).ConfigureAwait(false);
+                releaseResponse.EnsureSuccessStatusCode();
+                var (release, error) = ToolDownloads.PowerShellAsset(await releaseResponse.Content.ReadAsStringAsync(abort.Token).ConfigureAwait(false));
+                if (release is null) throw new InvalidOperationException(error ?? "PowerShell release not found.");
+                using var hashResponse = await GitHubDownload.GetAsync(http, release.HashUrl, abort.Token).ConfigureAwait(false);
+                hashResponse.EnsureSuccessStatusCode();
+                string sums = ToolDownloads.DecodeText(await hashResponse.Content.ReadAsByteArrayAsync(abort.Token).ConfigureAwait(false));
+                string expected = ToolDownloads.FindSha256(sums, release.FileName)
+                    ?? throw new InvalidDataException($"PowerShell release {release.Version} has no SHA-256 for {release.FileName}.");
+                await DownloadToolAsync(http, release.AssetUrl, archive, release.FileName, expected, $"PowerShell {release.Version}", abort.Token).ConfigureAwait(false);
+                SetProgress("Extracting PowerShell 7…", force: true);
+                // The PowerShell tarball has pwsh and Modules/ at its root, so nothing is stripped.
+                await ExtractTarGzAsync(archive, extract, abort.Token).ConfigureAwait(false);
+                string executable = Path.Combine(extract, "pwsh");
+                if (!File.Exists(executable)) throw new InvalidDataException("The PowerShell archive did not contain pwsh.");
+                EnsureToolExecutable(executable);
+                ReplaceToolDirectory(extract, ToolsPwshDirectory, staging);
+                PrependPath(ToolsPwshDirectory);
+                versionLine = ToolVersion(Path.Combine(ToolsPwshDirectory, "pwsh"), "-NoLogo", "-NoProfile", "-Command", "$PSVersionTable.PSVersion.ToString()") ?? release.Version;
+            }
+            else
+            {
+                SetProgress("Looking up the latest Node.js release…", force: true);
+                using var http = CreateToolHttpClient();
+                string sums = await http.GetStringAsync(ToolDownloads.NodeLatestSums, abort.Token).ConfigureAwait(false);
+                var download = ToolDownloads.NodeLinuxX64(sums) ?? throw new InvalidOperationException("The Node.js download index has no linux-x64 archive.");
+                await DownloadToolAsync(http, download.Url, archive, download.FileName, download.Sha256, $"Node.js {download.Version}", abort.Token).ConfigureAwait(false);
+                SetProgress("Extracting Node.js…", force: true);
+                // The Node.js tarball has one top-level folder (node-v<version>-linux-x64/): strip it.
+                await ExtractTarGzAsync(archive, extract, abort.Token, stripComponents: 1).ConfigureAwait(false);
+                string executable = Path.Combine(extract, "bin", "node");
+                if (!File.Exists(executable)) throw new InvalidDataException("The Node.js archive did not contain bin/node.");
+                EnsureToolExecutable(executable);
+                ReplaceToolDirectory(extract, ToolsNodeDirectory, staging);
+                string nodeBin = Path.Combine(ToolsNodeDirectory, "bin");
+                PrependPath(nodeBin);
+                versionLine = ToolVersion(Path.Combine(nodeBin, "node"), "--version") ?? download.Version;
+            }
+            AppendOutput($"{title}: installed {versionLine} in {(tool == "pwsh" ? ToolsPwshDirectory : ToolsNodeDirectory)}");
+            Audit.Write(user, null, "tools:install", "ok", $"{tool} {versionLine}");
+            return new(true, $"{title} installed ({versionLine}). The panel uses it immediately and on later starts.", Snapshot);
+        }
+        catch (OperationCanceledException) when (abort.IsCancellationRequested || cancellation.IsCancellationRequested)
+        {
+            AppendOutput($"{title}: cancelled; nothing was installed.");
+            Audit.Write(user, null, "tools:install", "cancelled", title);
+            return new(false, "Installation cancelled; nothing was installed.", Snapshot, Cancelled: true);
+        }
+        catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException or InvalidDataException
+            or JsonException or InvalidOperationException or TaskCanceledException or System.ComponentModel.Win32Exception or ArgumentException)
+        {
+            LastFailure = e.Message;
+            AppendOutput($"{title}: failed: {e.Message}");
+            Audit.Write(user, null, "tools:install", "failed", $"{title}: {e.Message}");
+            return new(false, e.Message, Snapshot);
+        }
+        finally
+        {
+            try { if (Directory.Exists(staging)) Directory.Delete(staging, true); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            Volatile.Write(ref _activeCancel, null);
+            Changed?.Invoke();
+            Leave();
+        }
+    }
+
+    async Task DownloadToolAsync(HttpClient http, string url, string archive, string fileName, string expectedSha256, string label, CancellationToken stop)
+    {
+        SetProgress($"Downloading {label}…", 0, force: true);
+        using var response = await GitHubDownload.GetAsync(http, url, stop).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        long total = response.Content.Headers.ContentLength ?? 0, done = 0, last = 0;
+        await using (var source = await response.Content.ReadAsStreamAsync(stop).ConfigureAwait(false))
+        await using (var file = new FileStream(archive, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 20, FileOptions.Asynchronous))
+        {
+            byte[] buffer = new byte[1 << 20];
+            int read;
+            while ((read = await source.ReadAsync(buffer, stop).ConfigureAwait(false)) > 0)
+            {
+                await file.WriteAsync(buffer.AsMemory(0, read), stop).ConfigureAwait(false);
+                done += read;
+                long now = Environment.TickCount64;
+                if (now - last >= 150)
+                {
+                    last = now;
+                    SetProgress(total > 0 ? $"Downloading {label}: {done / 1e6:0.#} of {total / 1e6:0.#} MB" : $"Downloading {label}: {done / 1e6:0.#} MB",
+                        total > 0 ? (double)done / total : null);
+                }
+            }
+            await file.FlushAsync(stop).ConfigureAwait(false);
+        }
+        string actual = await LocalExileReleases.FileHashAsync(archive, stop).ConfigureAwait(false);
+        if (!string.Equals(actual, expectedSha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException($"The downloaded {fileName} does not match its published SHA-256; nothing was installed.");
+        AppendOutput($"Downloaded {label} ({done / 1e6:0.#} MB); SHA-256 matches.");
+    }
+
+    /// <summary>HttpClient for the panel's own tool downloads: a 15-minute overall timeout, since the official archives are
+    /// tens of megabytes, and the same user agent the rest of the panel sends to GitHub and nodejs.org.</summary>
+    static HttpClient CreateToolHttpClient()
+    {
+        var client = new HttpClient { Timeout = TimeSpan.FromMinutes(15) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Waypoint-Web");
+        return client;
+    }
+
+    async Task ExtractTarGzAsync(string archive, string target, CancellationToken stop, int stripComponents = 0)
+    {
+        string tar = Platform.OnPath("tar") ?? throw new InvalidOperationException("The server has no tar program; install tar (for example: sudo apt install -y tar).");
+        var info = new ProcessStartInfo(tar) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = ToolsDirectory, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (string argument in new[] { "-xzf", archive, "-C", target }) info.ArgumentList.Add(argument);
+        if (stripComponents > 0) info.ArgumentList.Add($"--strip-components={stripComponents}");
+        using var process = Process.Start(info) ?? throw new InvalidOperationException("Could not start tar.");
+        using var registration = stop.Register(() =>
+        {
+            try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+        });
+        string output = await process.StandardOutput.ReadToEndAsync(stop).ConfigureAwait(false);
+        string error = await process.StandardError.ReadToEndAsync(stop).ConfigureAwait(false);
+        await process.WaitForExitAsync(stop).ConfigureAwait(false);
+        stop.ThrowIfCancellationRequested();
+        if (process.ExitCode != 0)
+            throw new InvalidOperationException($"Extracting the archive failed (tar exit {process.ExitCode}): {(error.Length > 0 ? error : output).Trim()}");
+    }
+
+    static void EnsureToolExecutable(string path)
+    {
+        if (OperatingSystem.IsWindows()) return;
+        File.SetUnixFileMode(path, File.GetUnixFileMode(path) | UnixFileMode.UserExecute | UnixFileMode.UserRead);
+    }
+
+    static void ReplaceToolDirectory(string source, string target, string staging)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        string? old = null;
+        if (Directory.Exists(target))
+        {
+            old = Path.Combine(staging, "old");
+            Directory.Move(target, old);
+        }
+        try { Directory.Move(source, target); }
+        catch
+        {
+            if (old is not null && !Directory.Exists(target)) Directory.Move(old, target);
+            throw;
+        }
+        if (old is not null && Directory.Exists(old))
+        {
+            try { Directory.Delete(old, true); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
     }
 
     async Task<RuntimeSnapshot?> InspectWithinGateAsync(CancellationToken cancel)

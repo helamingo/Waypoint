@@ -37,7 +37,13 @@
 }
 @if (!string.IsNullOrEmpty(Runtime.InspectError))
 {
-    <div class="alert error">@Runtime.InspectError</div>
+    <div class="alert error">
+        @Runtime.InspectError
+        @if (Runtime.InspectError.Contains("PowerShell 7", StringComparison.Ordinal))
+        {
+            <span> <a href="/tools">Open Tools &amp; dependencies</a></span>
+        }
+    </div>
 }
 @if (!string.IsNullOrEmpty(_message))
 {

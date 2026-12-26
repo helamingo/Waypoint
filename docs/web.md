@@ -21,10 +21,15 @@ without any game client on the server. Start the servers on Overview & control.
 - for server-only mode: no game client on the server; instead, prepared `game-files.zip`, login keys (or the original
   `Game.exe`) and a patched executable from a PC that prepared the same LocalExile release with a client;
 - on Linux: PowerShell 7 (`pwsh`) for LocalExile's adapter, which Overview, Accounts, Backups, Modules, Leagues and Mods
-  use. Install it with `dotnet tool install --global PowerShell` (found in `~/.dotnet/tools` even when that folder is not
-  on PATH) or unpack the official `powershell-<version>-linux-x64.tar.gz` into a folder on PATH, then restart
-  `Waypoint.Web`. Without `pwsh`, server-only Start/Stop and Install & setup still work, but the adapter pages report the
-  missing PowerShell in plain words;
+  use, and optionally Node.js for adapter checks/bundle extraction. On a 64-bit Linux server the panel can install both
+  itself: sign in, open **Tools & dependencies** and press **Install all missing tools** (or install each one). They are
+  fetched from the official PowerShell / Node.js releases, checked against the published SHA-256, unpacked into
+  `<data>/tools` (no root needed, the panel uses them immediately and after every restart without changing `PATH` or the
+  system). Without `pwsh`, server-only Start/Stop and Install & setup still work, and the adapter pages show a clear
+  message pointing to the Tools page. Alternatively install `pwsh` with `dotnet tool install --global PowerShell`
+  (found in `~/.dotnet/tools` even when that folder is not on PATH) or unpack the official
+  `powershell-<version>-linux-x64.tar.gz` into a folder on PATH. Python 3 and Git are system packages; the Tools page
+  shows the `apt` command when one is missing;
 - for a source checkout only: the same tools the checkout's `live.ps1` / adapter need (Git, Python, Node.js as
   applicable);
 - permissions to read and write the LocalExile folder and run its processes under the service account.
@@ -239,6 +244,9 @@ upload pages use the same theme tokens.
   (import/upload prepared files and start servers without a game client on the server).
 - **Players & network** – saves remote-play addresses/ports into `Config/localexile.conf`, shows firewall and hosts-file
   hints, runs the opt-in Patch relay, and builds/downloads the patched player client pack.
+- **Tools & dependencies** – checks PowerShell 7, Node.js, Python 3 and Git; on 64-bit Linux installs PowerShell 7 and
+  Node.js into `<data>/tools` from their official releases with SHA-256 verification (no root), and shows the system
+  package hint for Python/Git. The panel picks installed tools up immediately and at every later start.
 - **Overview & control** – checkout snapshot, services, setup checks, conflicts, output; **Start / restart servers**
   (`live.ps1 -NoClient` or release `LocalExile run --no-client`); **Stop all** with server-side confirmation.
 - **Logs** – live tail of Gateway/Auth/Patch/Walk maps/Dev host/Client/Waypoint Web logs, clear view and download.
@@ -306,10 +314,14 @@ Then open `http://127.0.0.1:8787` on the Windows side; traffic is encrypted by S
 
 ## Service setup
 
-The adapter uses PowerShell 7 (`pwsh`). It is found on PATH or in the service account's `~/.dotnet/tools`; install it
-with `sudo -u waypoint dotnet tool install --global PowerShell`, or unpack an official Linux PowerShell build and add its
-folder to PATH in the unit (`Environment=PATH=/opt/powershell:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`).
-A missing `pwsh` makes the adapter pages show a clear message; direct server-only Start/Stop still works.
+The adapter uses PowerShell 7 (`pwsh`). The easiest Linux setup is the panel's **Tools & dependencies** page after
+signing in: **Install all missing tools** downloads the official PowerShell 7 and Node.js Linux x64 archives into
+`<data>/tools`, checks their published SHA-256 and uses them immediately and after every panel restart; no `PATH` or
+system change is needed, only write access to the panel data folder. If you prefer system tools, install PowerShell
+with `sudo -u waypoint dotnet tool install --global PowerShell` (found in the service account's `~/.dotnet/tools`), or
+unpack an official Linux PowerShell build and add its folder to PATH in the unit
+(`Environment=PATH=/opt/powershell:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`). A missing `pwsh` makes
+the adapter pages show a clear message; direct server-only Start/Stop still works.
 
 ### Linux (systemd)
 
@@ -393,6 +405,11 @@ a service wrapper such as NSSM if a Windows service is required.
   before extraction; a zip that would overwrite `Client/` or saves is refused. Steam sign-in is DepotDownloader's own QR
   flow: the panel never receives the Steam password; the sign-in token stays in DepotDownloader's storage and only the
   Steam account name is saved in `web-settings.json`.
+- **Tools & dependencies** is admin-only and exists for 64-bit Linux hosts. It accepts only the two fixed tool IDs
+  (`pwsh`, `node`), downloads only from the official PowerShell GitHub release (linux-x64 `.tar.gz`) and nodejs.org
+  linux-x64 tarball, verifies the published SHA-256 before unpacking, stores everything under `<data>/tools/<id>`, and
+  never edits system packages or needs root. Python and Git are only reported (with a package-manager hint), not
+  installed. A failed download/extraction leaves no partial tool behind.
 - Passwords are stored only as PBKDF2 hashes; audit and operation logs never contain passwords, tokens, Steam sign-in
   codes or secrets. LocalExile setup receives the first account password over standard input.
 - The web host executes only the same adapter and `live.ps1` hooks as desktop Waypoint, plus the official release
@@ -414,8 +431,8 @@ dotnet test tests/Waypoint.Web.Tests/Waypoint.Web.Tests.csproj -c Release
 
 The tests cover admin/login/throttle/confirmations/audit, local certificates, host auth/CSRF/headers, cross-process
 checkout lock, the web settings store, first-run setup code/administrator creation, empty-folder status, release
-extraction Unix permissions, LocalExile config editing, gateway-list encoding, the Patch relay, player-pack contents and
-server-only mode import/enable/disable and its player pack.
+extraction Unix permissions, LocalExile config editing, gateway-list encoding, the Patch relay, player-pack contents,
+server-only mode import/enable/disable and its player pack, and the official tool-release checksum/release parsers.
 
 Publish framework-dependent builds:
 

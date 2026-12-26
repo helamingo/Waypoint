@@ -1,0 +1,197 @@
+@page "/tools"
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Components.Authorization
+@inject WebRuntime Runtime
+@inject AuthenticationStateProvider Auth
+@implements IDisposable
+
+<PageTitle>Waypoint Web - Tools &amp; dependencies</PageTitle>
+
+<div class="row between">
+    <div>
+        <h1>Tools &amp; dependencies</h1>
+        <p class="subtitle">Install PowerShell 7 and Node.js into the panel data folder on Linux; check Python and Git</p>
+    </div>
+    <div class="row">
+        <button class="secondary" @onclick="() => ReloadAsync()" disabled="@Runtime.IsBusy">Refresh</button>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(_message))
+{
+    <div class="alert @(_messageOk ? "ok" : "error")">@_message</div>
+}
+@if (Runtime.IsBusy)
+{
+    <div class="alert warn">
+        <div class="row between">
+            <strong>Running: @Runtime.BusyWith</strong>
+            @if (Runtime.CanCancel)
+            {
+                <button class="danger" @onclick="Cancel">Stop</button>
+            }
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Runtime.BusyDetail))
+        {
+            <div style="margin-top:6px">@Runtime.BusyDetail</div>
+        }
+        @if (Runtime.BusyPercent is { } fraction)
+        {
+            <div class="progress"><span style="@StyleWidth(fraction)"></span></div>
+        }
+        else if (Runtime.CanCancel)
+        {
+            <div class="progress"><span class="indeterminate"></span></div>
+        }
+    </div>
+}
+
+@if (_status is not { } status)
+{
+    <div class="card"><p class="muted">Checking tools…</p></div>
+}
+else
+{
+    <div class="card">
+        <div class="row between">
+            <h2>Dependencies</h2>
+            @if (status.CanInstall && status.Tools.Any(t => t.CanInstall))
+            {
+                <button @onclick="InstallMissing" disabled="@Runtime.IsBusy">Install all missing tools</button>
+            }
+        </div>
+        <p class="muted">On 64-bit Linux the panel can install <strong>PowerShell 7</strong> and <strong>Node.js</strong> itself from
+            their official releases, with the published SHA-256 checked before extraction. They go into
+            <span class="mono">@status.ToolsDirectory</span> (panel data folder, no root needed) and the panel immediately uses them and
+            adds them again at startup. Python and Git are part of the system; install them with the package manager shown below if
+            missing. On Windows PowerShell is built in and the other tools use their normal installers.</p>
+        @if (!status.CanInstall)
+        {
+            <div class="alert warn">Automatic installation from this page is available on 64-bit Linux servers only. On Windows install
+                Node.js, Python and Git with their normal installers; PowerShell is built in.</div>
+        }
+        <table>
+            <thead><tr><th>Tool</th><th>Status</th><th>Path / version</th><th>What it is for</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var tool in status.Tools)
+                {
+                    <tr>
+                        <td><strong>@tool.Name</strong></td>
+                        <td><span class="badge @(tool.Ready ? "good" : "warn")">@(tool.Ready ? "ready" : "missing")</span></td>
+                        <td>
+                            @if (tool.Ready)
+                            {
+                                <span class="mono">@tool.Path</span>
+                                @if (!string.IsNullOrWhiteSpace(tool.Version))
+                                {
+                                    <div class="muted">@tool.Version</div>
+                                }
+                            }
+                            else
+                            {
+                                <span class="muted">not found</span>
+                            }
+                        </td>
+                        <td>@tool.Hint</td>
+                        <td>
+                            @if (tool.CanInstall)
+                            {
+                                <button @onclick="() => InstallOne(tool.Id)" disabled="@Runtime.IsBusy">Install @tool.Name</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p class="muted" style="margin-bottom:0">After installing PowerShell, the Overview snapshot, Accounts, Backups, Modules,
+            Leagues and Mods work without restarting the panel. A panel restart is safe; servers keep running and the installed tools
+            are picked up again from <span class="mono">@status.ToolsDirectory</span>.</p>
+    </div>
+
+    @if (Runtime.OperationOutput.Length > 0)
+    {
+        <div class="card">
+            <h2>Recent output</h2>
+            <pre class="output">@Runtime.OperationOutput</pre>
+        </div>
+    }
+}
+
+@code {
+    ToolsStatus? _status;
+    bool _started;
+    string? _message;
+    bool _messageOk;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _started) return;
+        _started = true;
+        Runtime.Changed += OnChanged;
+        await ReloadAsync();
+        StateHasChanged();
+    }
+
+    void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    async Task ReloadAsync(bool clearMessage = true)
+    {
+        if (clearMessage) _message = null;
+        try { _status = await Runtime.ToolsStatusAsync(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            Fail($"Could not check the tools: {e.Message}");
+        }
+    }
+
+    async Task InstallOne(string id)
+    {
+        _message = null;
+        var result = await Runtime.InstallToolAsync(id, actor: await UserName());
+        _messageOk = result?.Ok == true;
+        _message = result?.Message ?? "Another operation is already running.";
+        await ReloadAsync(clearMessage: false);
+    }
+
+    async Task InstallMissing()
+    {
+        if (_status is not { } status) return;
+        var missing = status.Tools.Where(t => t.CanInstall).Select(t => t.Id).ToList();
+        if (missing.Count == 0) return;
+        _message = null;
+        var messages = new List<string>();
+        bool allOk = true;
+        foreach (string id in missing)
+        {
+            var result = await Runtime.InstallToolAsync(id, actor: await UserName());
+            if (result?.Ok == true)
+            {
+                messages.Add(result.Message);
+                await ReloadAsync(clearMessage: false);
+            }
+            else
+            {
+                allOk = false;
+                messages.Add(result?.Message ?? "Another operation is already running.");
+                break;
+            }
+        }
+        _messageOk = allOk;
+        _message = string.Join(" ", messages);
+        await ReloadAsync(clearMessage: false);
+    }
+
+    void Cancel() => Runtime.CancelCurrent();
+
+    static string StyleWidth(double fraction) => $"width:{Math.Clamp(fraction * 100d, 0d, 100d):0.#}%";
+
+    void Fail(string text)
+    {
+        _messageOk = false;
+        _message = text;
+    }
+
+    async Task<string> UserName() => (await Auth.GetAuthenticationStateAsync()).User.Identity?.Name ?? "";
+
+    public void Dispose() => Runtime.Changed -= OnChanged;
+}
