@@ -1,0 +1,103 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using Microsoft.AspNetCore.Identity;
+
+namespace Waypoint.Web;
+
+public sealed record StoredUser(string UserName, string PasswordHash, string[] Roles, string SecurityStamp);
+
+/// <summary>Local administrator accounts for the web panel, kept beside its own data, never in the checkout.</summary>
+public sealed class AdminUserStore
+{
+    readonly string _path;
+    readonly PasswordHasher<StoredUser> _hasher = new();
+    readonly object _lock = new();
+    List<StoredUser> _users = [];
+
+    public string Path => _path;
+
+    public AdminUserStore(string dataDirectory)
+    {
+        Directory.CreateDirectory(dataDirectory);
+        _path = System.IO.Path.Combine(dataDirectory, "users.json");
+        Reload();
+    }
+
+    public bool HasUsers
+    {
+        get { lock (_lock) return _users.Count > 0; }
+    }
+
+    void Reload()
+    {
+        lock (_lock)
+        {
+            if (!File.Exists(_path)) { _users = []; return; }
+            try { _users = JsonSerializer.Deserialize<List<StoredUser>>(File.ReadAllText(_path)) ?? []; }
+            catch (Exception e) when (e is IOException or JsonException) { _users = []; }
+        }
+    }
+
+    void Save()
+    {
+        lock (_lock)
+        {
+            string temporary = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            File.WriteAllText(temporary, JsonSerializer.Serialize(_users, new JsonSerializerOptions { WriteIndented = true }));
+            if (OperatingSystem.IsLinux())
+            {
+                try { File.SetUnixFileMode(temporary, UnixFileMode.UserRead | UnixFileMode.UserWrite); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
+            File.Move(temporary, _path, overwrite: true);
+        }
+    }
+
+    public void Add(string userName, string password)
+    {
+        Validate(userName, password);
+        lock (_lock)
+        {
+            var user = new StoredUser(userName, "", ["Admin"], Convert.ToHexString(RandomNumberGenerator.GetBytes(16)));
+            user = user with { PasswordHash = _hasher.HashPassword(user, password) };
+            _users.RemoveAll(u => u.UserName.Equals(userName, StringComparison.OrdinalIgnoreCase));
+            _users.Add(user);
+        }
+        Save();
+    }
+
+    public StoredUser? Verify(string? userName, string? password)
+    {
+        if (string.IsNullOrWhiteSpace(userName) || string.IsNullOrEmpty(password)) return null;
+        StoredUser? found;
+        lock (_lock) found = _users.FirstOrDefault(u => u.UserName.Equals(userName, StringComparison.OrdinalIgnoreCase));
+        if (found is null) return null;
+        var result = _hasher.VerifyHashedPassword(found, found.PasswordHash, password);
+        if (result == PasswordVerificationResult.Failed) return null;
+        if (result == PasswordVerificationResult.SuccessRehashNeeded)
+        {
+            lock (_lock)
+            {
+                int index = _users.FindIndex(u => u.UserName.Equals(found.UserName, StringComparison.OrdinalIgnoreCase));
+                if (index >= 0) { _users[index] = found with { PasswordHash = _hasher.HashPassword(found, password) }; found = _users[index]; }
+            }
+            Save();
+        }
+        return found;
+    }
+
+    public bool IsValidSession(string? userName, string? securityStamp)
+    {
+        if (string.IsNullOrWhiteSpace(userName) || string.IsNullOrEmpty(securityStamp)) return false;
+        lock (_lock)
+            return _users.FirstOrDefault(u => u.UserName.Equals(userName, StringComparison.OrdinalIgnoreCase)) is { } user
+                && string.Equals(user.SecurityStamp, securityStamp, StringComparison.Ordinal);
+    }
+
+    public static void Validate(string userName, string password)
+    {
+        if (!System.Text.RegularExpressions.Regex.IsMatch(userName, @"\A[A-Za-z0-9][A-Za-z0-9_.-]{1,63}\z"))
+            throw new ArgumentException("User name must be 2-64 characters of letters, digits, dot, dash or underscore.");
+        if (password.Length < 12) throw new ArgumentException("Password must be at least 12 characters.");
+    }
+}

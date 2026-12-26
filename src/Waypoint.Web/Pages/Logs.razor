@@ -1,0 +1,82 @@
+@page "/logs"
+@attribute [Authorize]
+@inject WebRuntime Runtime
+@implements IDisposable
+
+<PageTitle>Waypoint Web - Logs</PageTitle>
+
+<div class="row between">
+    <div>
+        <h1>Logs</h1>
+        <p class="subtitle">Live output of the server and panel logs</p>
+    </div>
+    <div class="row">
+        <label for="source" style="margin:0">Source</label>
+        <select id="source" @onchange="SourceChanged">
+            @foreach (var source in Runtime.Logs.Sources)
+            {
+                <option value="@source.Name" selected="@(source.Name == _selectedName)">@source.Name</option>
+            }
+        </select>
+        <button class="secondary" @onclick="ClearView">Clear view</button>
+        <a class="button secondary" href="/logs/download/@Uri.EscapeDataString(_selectedName)">Download</a>
+    </div>
+</div>
+
+@if (_current is null)
+{
+    <div class="card"><p class="muted">Choose a log source.</p></div>
+}
+else
+{
+    <div class="card">
+        <div class="row between" style="margin-bottom:10px">
+            <strong>@_current.Name</strong>
+            <span class="muted">@_current.File</span>
+        </div>
+        <div class="log-pre">
+            @foreach (var line in Lines())
+            {
+                <div class="log-line @Css(line.Severity)">
+                    <span class="muted">@line.At.ToString("HH:mm:ss")</span> @line.Text
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    string _selectedName = "Launcher";
+    LogSource? _current;
+
+    protected override void OnInitialized()
+    {
+        _current = Runtime.Logs.Sources.FirstOrDefault(s => s.Name == _selectedName) ?? Runtime.Logs.Sources.FirstOrDefault();
+        _selectedName = _current?.Name ?? "";
+        Runtime.Logs.Appended += OnAppended;
+    }
+
+    void OnAppended(LogSource source, IReadOnlyList<LogLine> lines, bool restarted)
+    {
+        if (source == _current) _ = InvokeAsync(StateHasChanged);
+    }
+
+    void SourceChanged(ChangeEventArgs e)
+    {
+        _selectedName = e.Value?.ToString() ?? "";
+        _current = Runtime.Logs.Sources.FirstOrDefault(s => s.Name == _selectedName);
+    }
+
+    void ClearView()
+    {
+        if (_current is not null && _current != Runtime.Logs.AllErrors && _current != Runtime.Logs.Launcher)
+            Runtime.Logs.Clear(_current);
+        StateHasChanged();
+    }
+
+    IEnumerable<LogLine> Lines() => _current is null ? [] : Runtime.Logs.Snapshot(_current).TakeLast(1000);
+
+    static string Css(Severity severity) => severity switch { Severity.Error => "error", Severity.Warning => "warning", _ => "" };
+
+    public void Dispose() => Runtime.Logs.Appended -= OnAppended;
+}

@@ -1,0 +1,177 @@
+@page "/"
+@attribute [Authorize]
+@inject WebRuntime Runtime
+@implements IDisposable
+
+<PageTitle>Waypoint Web - Overview</PageTitle>
+
+<div class="row between">
+    <div>
+        <h1>Server overview</h1>
+        <p class="subtitle">@Runtime.RepoPath</p>
+    </div>
+    <div class="row">
+        <button class="secondary" @onclick="Refresh" disabled="@Runtime.IsBusy">Refresh</button>
+        <button @onclick="StartServers" disabled="@Runtime.IsBusy">Start / restart servers</button>
+        <button class="danger" @onclick="StopAll" disabled="@Runtime.IsBusy">Stop all</button>
+    </div>
+</div>
+
+@if (Runtime.IsBusy)
+{
+    <div class="alert warn">Running: @Runtime.BusyWith</div>
+}
+@if (!string.IsNullOrEmpty(Runtime.InspectError))
+{
+    <div class="alert error">@Runtime.InspectError</div>
+}
+@if (!string.IsNullOrEmpty(_message))
+{
+    <div class="alert @(_messageOk ? "ok" : "error")">@_message</div>
+}
+
+@if (Runtime.Snapshot is { } snapshot)
+{
+    <div class="card">
+        <h2>Checkout</h2>
+        <dl class="kv">
+            <dt>Folder</dt><dd>@snapshot.Root</dd>
+            <dt>Source</dt><dd>@(snapshot.SourceLabel.Length > 0 ? snapshot.SourceLabel : snapshot.SourceBranch)</dd>
+            <dt>Commit</dt><dd>@Short(snapshot.SourceCommit)</dd>
+            <dt>Build</dt><dd>@Short(snapshot.BuildCommit)</dd>
+            <dt>Save database</dt><dd>@snapshot.SaveDatabase</dd>
+            <dt>Setup ready</dt><dd>@(snapshot.SetupReady ? "yes" : "no")</dd>
+            <dt>Servers ready</dt><dd>@(snapshot.ServersReady ? "yes" : "no")</dd>
+        </dl>
+    </div>
+
+    @if (snapshot.Services.Length > 0)
+    {
+        <div class="card">
+            <h2>Services</h2>
+            <table>
+                <thead><tr><th>Service</th><th>Status</th><th>PID</th><th>Ports</th><th>Memory</th><th>Uptime</th></tr></thead>
+                <tbody>
+                    @foreach (var service in snapshot.Services)
+                    {
+                        <tr>
+                            <td><strong>@service.Name</strong></td>
+                            <td><span class="badge @BadgeClass(service)">@service.Status</span></td>
+                            <td>@(service.ProcessId != 0 ? service.ProcessId.ToString() : "—")</td>
+                            <td>@(service.Ports.Length > 0 ? string.Join(", ", service.Ports) : "—")</td>
+                            <td>@(service.MemoryMb > 0 ? $"{service.MemoryMb:0} MB" : "—")</td>
+                            <td>@(service.Uptime.Length > 0 ? service.Uptime : "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (snapshot.Conflicts.Length > 0)
+    {
+        <div class="card">
+            <h2>Conflicts</h2>
+            @foreach (var conflict in snapshot.Conflicts)
+            {
+                <div class="alert warn">@conflict</div>
+            }
+        </div>
+    }
+
+    @if (snapshot.Requirements.Length > 0)
+    {
+        <div class="card">
+            <h2>Setup checks</h2>
+            <table>
+                <thead><tr><th>Requirement</th><th>Status</th><th>Detail</th></tr></thead>
+                <tbody>
+                    @foreach (var requirement in snapshot.Requirements)
+                    {
+                        <tr>
+                            <td><strong>@requirement.Name</strong></td>
+                            <td><span class="badge @(requirement.Ready ? "good" : "bad")">@(requirement.Ready ? "ready" : "missing")</span></td>
+                            <td>@requirement.Detail</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+else
+{
+    <div class="card"><p class="muted">@(Runtime.IsBusy ? "Inspecting the checkout…" : "No snapshot yet. Press Refresh.")</p></div>
+}
+
+@if (Runtime.OperationOutput.Length > 0)
+{
+    <div class="card">
+        <h2>Recent output</h2>
+        <pre class="output">@Runtime.OperationOutput</pre>
+    </div>
+}
+
+@code {
+    string? _message;
+    bool _messageOk;
+
+    protected override void OnInitialized()
+    {
+        Runtime.Changed += OnChanged;
+        Runtime.Output += OnOutput;
+        if (Runtime.Snapshot is null && !Runtime.IsBusy) _ = Refresh();
+    }
+
+    void OnChanged() => _ = InvokeAsync(StateHasChanged);
+    void OnOutput(string line) => _ = InvokeAsync(StateHasChanged);
+
+    async Task Refresh()
+    {
+        _message = null;
+        var result = await Runtime.RefreshAsync();
+        if (result is { Ok: false })
+        {
+            _messageOk = false;
+            _message = result.Message;
+        }
+        else if (result is { Ok: true })
+        {
+            _messageOk = true;
+            _message = "Checkout refreshed.";
+        }
+    }
+
+    async Task StartServers()
+    {
+        _message = null;
+        int? code = await Runtime.RunLiveAsync(WebLiveMode.StartServers);
+        if (code is null) { _messageOk = false; _message = "Another operation is already running."; return; }
+        _messageOk = code == 0;
+        _message = code == 0 ? "Servers started / restarted." : $"live.ps1 exited with code {code}.";
+    }
+
+    async Task StopAll()
+    {
+        _message = null;
+        int? code = await Runtime.RunLiveAsync(WebLiveMode.StopAll);
+        if (code is null) { _messageOk = false; _message = "Another operation is already running."; return; }
+        _messageOk = code == 0;
+        _message = code == 0 ? "Stop requested." : $"Stop exited with code {code}.";
+    }
+
+    static string Short(string value) => value.Length > 12 ? value[..12] : value;
+
+    static string BadgeClass(ServiceStatus service) => service.Status switch
+    {
+        "Ready" => "good",
+        "Failed" or "Error" => "bad",
+        _ => service.IsRunning ? "warn" : ""
+    };
+
+    public void Dispose()
+    {
+        Runtime.Changed -= OnChanged;
+        Runtime.Output -= OnOutput;
+    }
+}

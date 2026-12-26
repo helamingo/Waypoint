@@ -1,0 +1,315 @@
+@page "/leagues"
+@attribute [Authorize]
+@using System.Text.Json
+@using System.Text.Json.Nodes
+@using Launcher.Core
+@inject WebRuntime Runtime
+@implements IDisposable
+
+<PageTitle>Waypoint Web - Leagues</PageTitle>
+
+<div class="row between">
+    <div>
+        <h1>Leagues</h1>
+        <p class="subtitle">Leagues, their module choices and per-league settings</p>
+    </div>
+    <button class="secondary" @onclick="Reload" disabled="@Runtime.IsBusy">Refresh</button>
+</div>
+
+@if (!string.IsNullOrEmpty(_message))
+{
+    <div class="alert @(_messageOk ? "ok" : "error")">@_message</div>
+}
+
+@if (_catalog is null)
+{
+    <div class="card"><p class="muted">No league catalog yet. Refresh the checkout.</p></div>
+}
+else
+{
+    <div class="two-col">
+        <div class="card" style="padding:10px; max-height:72vh; overflow:auto">
+            <div class="list-row" style="border-bottom:1px solid #dce2ef; margin-bottom:6px; padding-bottom:8px">
+                <strong>Leagues (@_catalog.Leagues.Count)</strong>
+            </div>
+            @foreach (var item in _catalog.Leagues)
+            {
+                <div class="list-row @(_selected?.Name == item.Name ? "selected" : "")">
+                    <button class="link" @onclick="() => Select(item)">
+                        @item.DisplayName
+                        <div class="muted" style="font-weight:400; font-size:12px">
+                            @_catalog.Modes(item) · @(item.Mod.Length > 0 ? "mod: " + item.Mod : "server")
+                        </div>
+                    </button>
+                </div>
+            }
+        </div>
+        <div>
+            @if (_selected is { } league)
+            {
+                <div class="card">
+                    <div class="row between">
+                        <div>
+                            <h2>@league.DisplayName</h2>
+                            <p class="muted" style="margin-top:0">@league.DisplayDescription</p>
+                        </div>
+                        <div class="row">
+                            @if (_catalog.ReachableMode(league))
+                            {
+                                <span class="badge good">Visible</span>
+                            }
+                            else
+                            {
+                                <span class="badge warn">Not visible</span>
+                            }
+                        </div>
+                    </div>
+                    <dl class="kv">
+                        <dt>Folder</dt><dd class="mono">@league.Folder</dd>
+                        <dt>Modes</dt><dd>@_catalog.Modes(league)</dd>
+                        <dt>Base modules</dt><dd>@league.BaseSystems.Length</dd>
+                        <dt>Mod</dt><dd>@(league.Mod.Length > 0 ? league.Mod : "—")</dd>
+                    </dl>
+                    @if (CanToggleVisibility(league))
+                    {
+                        <div class="row" style="margin-top:12px">
+                            <button class="secondary" @onclick="ToggleVisibility" disabled="@Runtime.IsBusy">
+                                @(league.Creatable ? "Hide from new characters" : "Show for new characters")
+                            </button>
+                        </div>
+                    }
+                </div>
+
+                <div class="card">
+                    <h2>Module choices</h2>
+                    @if (!_catalog.Environment.CanChoose || !_catalog.Configurable(league))
+                    {
+                        <div class="alert warn">This league's module list is read-only in this LocalExile version.</div>
+                    }
+                    @if (!string.IsNullOrEmpty(_compositionError))
+                    {
+                        <div class="alert error">@_compositionError</div>
+                    }
+                    @foreach (var module in _catalog.Systems)
+                    {
+                        bool selected = _selectedModules.Contains(module.Path);
+                        bool required = _catalog.RequiredModules(league).Contains(module.Path);
+                        bool offered = _catalog.ModuleOffered(league, module.Path);
+                        bool editable = _catalog.Environment.CanChoose && _catalog.Configurable(league);
+                        <div class="setting-card">
+                            <div class="setting-text">
+                                <strong>@module.DisplayTitle</strong>
+                                @if (!string.IsNullOrWhiteSpace(module.DisplayDescription))
+                                {
+                                    <div class="muted setting-desc">@module.DisplayDescription</div>
+                                }
+                                <div class="muted setting-key">@module.Path @(required ? " · required" : offered ? "" : " · not offered here")</div>
+                            </div>
+                            <div class="setting-control">
+                                <label class="check-row">
+                                    <input type="checkbox" checked="@selected" disabled="@(!editable || required || (!selected && !offered))"
+                                           @onchange="@(e => SetModule(module.Path, e.Value is true))" />
+                                    <span>@(selected ? "Enabled" : "Disabled")</span>
+                                </label>
+                            </div>
+                        </div>
+                    }
+                    <div class="row" style="margin-top:14px">
+                        <button @onclick="SaveChoices" disabled="@(!_choicesDirty || Runtime.IsBusy)">Save module choices</button>
+                        <span class="muted">Applies after a server restart.</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>League settings</h2>
+                    @if (_formError is not null)
+                    {
+                        <div class="alert warn">@_formError</div>
+                    }
+                    @if (_form is not null)
+                    {
+                        <SettingsForm @ref="_settingsRef" Form="_form" />
+                        <div class="row" style="margin-top:14px">
+                            <button @onclick="SaveLeagueSettings" disabled="@Runtime.IsBusy">Save league settings</button>
+                            <button class="secondary" @onclick="ResetLeagueSettings" disabled="@Runtime.IsBusy">Reset to defaults</button>
+                        </div>
+                    }
+                    else if (_formError is null)
+                    {
+                        <p class="muted">This league has no settings declaration to edit here.</p>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="card"><p class="muted">Choose a league.</p></div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    GameSystems? _catalog;
+    GameLeague? _selected;
+    HashSet<string> _selectedModules = new(StringComparer.OrdinalIgnoreCase);
+    bool _choicesDirty;
+    string? _compositionError;
+    string? _message;
+    bool _messageOk;
+    ModSettingsForm? _form;
+    SettingsForm? _settingsRef;
+    string? _formError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Runtime.Changed += OnChanged;
+        if (Runtime.Snapshot is null) await Runtime.RefreshAsync();
+        BuildCatalog();
+    }
+
+    void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    async Task Reload()
+    {
+        _message = null;
+        if (Runtime.Snapshot is null) await Runtime.RefreshAsync();
+        BuildCatalog();
+        if (_selected is not null) _selected = _catalog?.Leagues.FirstOrDefault(l => l.Name == _selected.Name);
+        LoadSelection();
+    }
+
+    void BuildCatalog()
+    {
+        try
+        {
+            _catalog = Runtime.Snapshot?.Content is { } environment ? new GameSystems(environment) : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException or InvalidOperationException or ArgumentException)
+        {
+            _catalog = null;
+            _messageOk = false;
+            _message = e.Message;
+        }
+        if (_selected is null) _selected = _catalog?.Leagues.FirstOrDefault();
+        LoadSelection();
+    }
+
+    void Select(GameLeague league)
+    {
+        _selected = league;
+        _message = null;
+        LoadSelection();
+    }
+
+    void LoadSelection()
+    {
+        _choicesDirty = false;
+        _compositionError = null;
+        _form = null;
+        _formError = null;
+        _selectedModules = _selected is null ? new(StringComparer.OrdinalIgnoreCase) : new(_selected.Systems, StringComparer.OrdinalIgnoreCase);
+        if (_selected is null || _catalog is null || Runtime.Snapshot is not { } snapshot) return;
+        if (_selected.Mod.Length == 0 && File.Exists(_selected.SettingsFile))
+        {
+            if (!_catalog.Environment.CanEditSettings)
+            {
+                _formError = "This LocalExile version does not expose the shared league settings contract.";
+            }
+            else
+            {
+                try
+                {
+                    _form = ModSettingsForm.Load(Path.GetFileName(_selected.Folder), _selected.SettingsFile, snapshot.Root, "leagues");
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException or InvalidOperationException)
+                {
+                    _formError = e.Message;
+                }
+            }
+        }
+    }
+
+    bool CanToggleVisibility(GameLeague league) => _catalog is { } catalog
+        && catalog.Environment.CanCreate && !catalog.Environment.ShippedLeaguesFixed
+        && league.Mod.Length == 0 && !league.Ended && catalog.Rooted(league);
+
+    void SetModule(string path, bool on)
+    {
+        _choicesDirty = true;
+        if (on) _selectedModules.Add(path); else _selectedModules.Remove(path);
+        Validate();
+    }
+
+    void Validate()
+    {
+        if (_catalog is null || _selected is null) return;
+        _compositionError = _catalog.CompositionError(_selected, _selectedModules.ToArray());
+    }
+
+    async Task SaveChoices()
+    {
+        if (_catalog is null || _selected is null) return;
+        try
+        {
+            var plan = _catalog.Plan(_selected, _selectedModules.ToArray());
+            var request = new JsonObject
+            {
+                ["league"] = _selected.Name,
+                ["choices"] = plan.DeepClone(),
+                ["review"] = _catalog.Review.DeepClone(),
+            };
+            var result = await Runtime.SaveLeagueModulesAsync(request, _catalog.ChoicesHash);
+            ApplyResult(result, "League module choices saved. Restart servers to apply them.");
+        }
+        catch (Exception e) when (e is InvalidOperationException or InvalidDataException or IOException or UnauthorizedAccessException or JsonException)
+        {
+            _messageOk = false;
+            _message = e.Message;
+        }
+    }
+
+    async Task ToggleVisibility()
+    {
+        if (_catalog is null || _selected is null) return;
+        bool visible = !_selected.Creatable;
+        var request = new JsonObject
+        {
+            ["league"] = _selected.Name,
+            ["visible"] = visible,
+            ["review"] = _catalog.Review.DeepClone(),
+        };
+        var result = await Runtime.SetLeagueVisibilityAsync(request);
+        ApplyResult(result, "League visibility saved. It applies at the next server start.");
+    }
+
+    async Task SaveLeagueSettings()
+    {
+        if (_selected is null || _form is null || _settingsRef is null) return;
+        if (!_settingsRef.TryBuildValues(false, out var values, out string? error)) { _messageOk = false; _message = error ?? "Invalid settings."; return; }
+        var result = await Runtime.SaveContentSettingsAsync(Path.GetFileName(_selected.Folder), "leagues", values, _form.UserHash);
+        ApplyResult(result, "League settings saved.");
+    }
+
+    async Task ResetLeagueSettings()
+    {
+        if (_selected is null || _form is null || _settingsRef is null) return;
+        if (!_settingsRef.TryBuildValues(true, out var values, out string? error)) { _messageOk = false; _message = error ?? "Invalid settings."; return; }
+        var result = await Runtime.SaveContentSettingsAsync(Path.GetFileName(_selected.Folder), "leagues", values, _form.UserHash);
+        ApplyResult(result, "League settings reset to defaults.");
+    }
+
+    void ApplyResult(WebOperationResult? result, string okText)
+    {
+        _messageOk = result?.Ok == true;
+        _message = result is null ? "Another operation is already running." : result.Ok ? okText : result.Message;
+        if (result?.Ok == true)
+        {
+            string? name = _selected?.Name;
+            BuildCatalog();
+            _selected = _catalog?.Leagues.FirstOrDefault(l => l.Name == name);
+            LoadSelection();
+        }
+    }
+
+    public void Dispose() => Runtime.Changed -= OnChanged;
+}

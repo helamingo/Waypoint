@@ -1,0 +1,30 @@
+@inherits LayoutComponentBase
+
+<div class="shell">
+    <aside class="sidebar">
+        <div class="brand">
+            <strong>Waypoint Web</strong>
+            <span>LocalExile control panel</span>
+        </div>
+        <nav>
+            <NavLink href="/" Match="NavLinkMatch.All">Overview &amp; control</NavLink>
+            <NavLink href="/logs">Logs</NavLink>
+            <NavLink href="/mods">Mods</NavLink>
+            <NavLink href="/modules">Modules</NavLink>
+            <NavLink href="/leagues">Leagues</NavLink>
+            <NavLink href="/backups">Backups</NavLink>
+            <NavLink href="/accounts">Accounts</NavLink>
+        </nav>
+        <div class="sidebar-footer">
+            <AuthorizeView>
+                <Authorized>
+                    <span class="user">@context.User.Identity?.Name</span>
+                    <a href="/Logout">Sign out</a>
+                </Authorized>
+            </AuthorizeView>
+        </div>
+    </aside>
+    <main class="content">
+        @Body
+    </main>
+</div>

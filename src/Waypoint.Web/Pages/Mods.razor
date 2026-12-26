@@ -1,0 +1,255 @@
+@page "/mods"
+@attribute [Authorize]
+@using System.Text.Json
+@using Launcher.Core
+@inject WebRuntime Runtime
+@implements IDisposable
+
+<PageTitle>Waypoint Web - Mods</PageTitle>
+
+<div class="row between">
+    <div>
+        <h1>Mods</h1>
+        <p class="subtitle">Installed mods, their live state and shared settings</p>
+    </div>
+    <div class="row">
+        <button class="secondary" @onclick="Reload" disabled="@Runtime.IsBusy">Refresh</button>
+        <button class="secondary" @onclick="BuildAll" disabled="@(Runtime.IsBusy || _entries.Length == 0)">Build all source mods</button>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(_message))
+{
+    <div class="alert @(_messageOk ? "ok" : "error")">@_message</div>
+}
+@if (Runtime.IsBusy)
+{
+    <div class="alert warn">Running: @Runtime.BusyWith</div>
+}
+
+@if (_modEnvironment is { Supported: false })
+{
+    <div class="card"><p class="muted">This LocalExile version has no supported mod host or no mod folder yet.</p></div>
+}
+else
+{
+    <div class="two-col">
+        <div class="card" style="padding:10px; max-height:72vh; overflow:auto">
+            <div class="list-row" style="border-bottom:1px solid #dce2ef; margin-bottom:6px; padding-bottom:8px">
+                <strong>Installed mods (@_entries.Length)</strong>
+            </div>
+            @if (_entries.Length == 0)
+            {
+                <p class="muted" style="padding:10px">No mods are installed in this checkout.</p>
+            }
+            @foreach (var entry in _entries)
+            {
+                <div class="list-row @(_selected?.Id == entry.Id ? "selected" : "")">
+                    <button class="link" @onclick="() => Select(entry)">
+                        @entry.DisplayTitle
+                        <div class="muted" style="font-weight:400; font-size:12px">
+                            @entry.Version · @(entry.Enabled ? "enabled" : "disabled") · @entry.Status
+                        </div>
+                    </button>
+                </div>
+            }
+        </div>
+        <div>
+            @if (_selected is { } mod)
+            {
+                <div class="card">
+                    <div class="row between">
+                        <div>
+                            <h2>@mod.DisplayTitle</h2>
+                            <p class="muted" style="margin-top:0">@mod.Id · @mod.Version · @mod.Kind</p>
+                        </div>
+                        <span class="badge @(mod.Enabled ? "good" : "")">@(mod.Enabled ? "enabled" : "disabled")</span>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(mod.DisplayDescription))
+                    {
+                        <p>@mod.DisplayDescription</p>
+                    }
+                    <dl class="kv">
+                        <dt>Live state</dt><dd>@mod.Status</dd>
+                        <dt>Detail</dt><dd>@mod.DisplayDetail</dd>
+                        <dt>Folder</dt><dd class="mono">@mod.Folder</dd>
+                        <dt>Project</dt><dd class="mono">@(mod.Project.Length > 0 ? mod.Project : "—")</dd>
+                        <dt>Depends on</dt><dd>@(mod.Depends.Length > 0 ? string.Join(", ", mod.Depends) : "—")</dd>
+                    </dl>
+                    <div class="row" style="margin-top:14px">
+                        <button class="@(mod.Enabled ? "secondary" : "")" @onclick="ToggleMod" disabled="@Runtime.IsBusy">
+                            @(mod.Enabled ? "Disable" : "Enable")
+                        </button>
+                        @if (mod.Project.Length > 0)
+                        {
+                            <button class="secondary" @onclick="BuildMod" disabled="@Runtime.IsBusy">Build</button>
+                        }
+                        <button class="secondary" @onclick="ReloadMod" disabled="@(Runtime.IsBusy || !CanReload)">Reload in game</button>
+                    </div>
+                    @if (!CanReload && mod.Project.Length == 0)
+                    {
+                        <p class="muted" style="margin-top:8px">Reload in game needs a running Gateway and the game client in game.</p>
+                    }
+                </div>
+
+                <div class="card">
+                    <h2>Mod settings</h2>
+                    @if (_formError is not null)
+                    {
+                        <div class="alert warn">@_formError</div>
+                    }
+                    @if (_form is not null)
+                    {
+                        <p class="muted">Saved to <span class="mono">data/mods/@(mod.Id).json</span>. The Gateway applies each setting when its declaration says.</p>
+                        <SettingsForm @ref="_settingsRef" Form="_form" />
+                        <div class="row" style="margin-top:14px">
+                            <button @onclick="SaveSettings" disabled="@Runtime.IsBusy">Save settings</button>
+                            <button class="secondary" @onclick="ResetSettings" disabled="@Runtime.IsBusy">Reset to defaults</button>
+                        </div>
+                    }
+                    else if (_formError is null)
+                    {
+                        <p class="muted">This mod exposes no settings declaration to edit here.</p>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="card"><p class="muted">Choose a mod.</p></div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    ModEntry[] _entries = [];
+    ModEnvironment? _modEnvironment;
+    ModEntry? _selected;
+    ModSettingsForm? _form;
+    SettingsForm? _settingsRef;
+    string? _formError;
+    string? _message;
+    bool _messageOk;
+
+    bool CanReload => Runtime.Snapshot is { } snapshot
+        && snapshot.Services.Any(s => s.Name == "Gateway" && s.Status == "Ready")
+        && snapshot.GameRunning;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Runtime.Changed += OnChanged;
+        if (Runtime.Snapshot is null) await Runtime.RefreshAsync();
+        LoadEntries();
+    }
+
+    void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    async Task Reload()
+    {
+        _message = null;
+        var result = await Runtime.RefreshAsync();
+        ApplyRefresh(result);
+    }
+
+    void ApplyRefresh(WebOperationResult? result)
+    {
+        if (result is { Ok: false }) { _messageOk = false; _message = result.Message; }
+        LoadEntries();
+    }
+
+    void LoadEntries()
+    {
+        _entries = [];
+        _modEnvironment = Runtime.Snapshot?.ModEnvironment;
+        try
+        {
+            if (Runtime.Snapshot is { } snapshot) _entries = ModCatalog.Read(snapshot);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException or InvalidOperationException or ArgumentException)
+        {
+            _messageOk = false;
+            _message = e.Message;
+        }
+        if (_selected is not null) _selected = _entries.FirstOrDefault(e => e.Id == _selected.Id);
+        _selected ??= _entries.FirstOrDefault();
+        LoadSettings();
+    }
+
+    void Select(ModEntry mod)
+    {
+        _selected = mod;
+        _message = null;
+        LoadSettings();
+    }
+
+    void LoadSettings()
+    {
+        _form = null;
+        _formError = null;
+        if (_selected is null || Runtime.Snapshot is not { } snapshot || snapshot.ModEnvironment is not { Supported: true }) return;
+        if (_selected.SettingsFile.Length == 0) return;
+        try { _form = ModSettingsForm.Load(_selected.Id, _selected.SettingsFile, snapshot.Root); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException or InvalidOperationException)
+        {
+            _formError = e.Message;
+        }
+    }
+
+    async Task ToggleMod()
+    {
+        if (_selected is null) return;
+        var result = await Runtime.ToggleModAsync(_selected.Id, !_selected.Enabled);
+        ApplyOperation(result, _selected.Enabled ? "Mod disabled." : "Mod enabled.");
+    }
+
+    async Task BuildMod()
+    {
+        if (_selected is null) return;
+        var result = await Runtime.BuildModAsync(_selected.Id, _selected.Project);
+        ApplyOperation(result, "Mod built.");
+    }
+
+    async Task BuildAll()
+    {
+        var result = await Runtime.BuildAllModsAsync();
+        ApplyOperation(result, "Source mods built.");
+    }
+
+    async Task ReloadMod()
+    {
+        if (_selected is null) return;
+        var result = await Runtime.ReloadModAsync(_selected.Id);
+        ApplyOperation(result, "Reload requested.");
+    }
+
+    async Task SaveSettings()
+    {
+        if (_selected is null || _form is null || _settingsRef is null) return;
+        if (!_settingsRef.TryBuildValues(false, out var values, out string? error)) { _messageOk = false; _message = error ?? "Invalid settings."; return; }
+        var result = await Runtime.SaveModSettingsAsync(_selected.Id, values, _form.UserHash);
+        ApplyOperation(result, "Mod settings saved.");
+    }
+
+    async Task ResetSettings()
+    {
+        if (_selected is null || _form is null || _settingsRef is null) return;
+        if (!_settingsRef.TryBuildValues(true, out var values, out string? error)) { _messageOk = false; _message = error ?? "Invalid settings."; return; }
+        var result = await Runtime.SaveModSettingsAsync(_selected.Id, values, _form.UserHash);
+        ApplyOperation(result, "Mod settings reset to defaults.");
+    }
+
+    void ApplyOperation(WebOperationResult? result, string okText)
+    {
+        _messageOk = result?.Ok == true;
+        _message = result is null ? "Another operation is already running." : result.Ok ? okText : result.Message;
+        if (result?.Ok == true)
+        {
+            string? id = _selected?.Id;
+            LoadEntries();
+            _selected = _entries.FirstOrDefault(e => e.Id == id) ?? _entries.FirstOrDefault();
+            LoadSettings();
+        }
+    }
+
+    public void Dispose() => Runtime.Changed -= OnChanged;
+}

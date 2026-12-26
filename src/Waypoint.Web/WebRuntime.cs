@@ -1,0 +1,333 @@
+using System.Diagnostics;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Launcher.Core;
+
+namespace Waypoint.Web;
+
+public enum WebLiveMode { StartServers, StopAll }
+
+public sealed record WebOperationResult(bool Ok, string Message, RuntimeSnapshot? Snapshot, bool Busy = false, bool Cancelled = false);
+
+/// <summary>The web host's single owner of one LocalExile checkout. It uses only the same hooks the desktop Waypoint uses:
+/// the adapter (RuntimeBridge.ps1) and the checkout's live.ps1 / release launcher.</summary>
+public sealed class WebRuntime : IDisposable
+{
+    public WebOptions Options { get; }
+    public WebLogHub Logs { get; }
+    public PendingConfirmations Confirmations { get; } = new();
+    public string RepoPath => Options.RepoPath;
+    public LauncherSettings Settings { get; }
+
+    readonly RuntimeClient _client;
+    readonly SemaphoreSlim _gate = new(1, 1);
+    readonly object _outputLock = new();
+    readonly StringBuilder _output = new();
+    const int OutputLimit = 200_000;
+
+    public RuntimeSnapshot? Snapshot { get; private set; }
+    public string? InspectError { get; private set; }
+    public string? LastFailure { get; private set; }
+    public string? BusyWith { get; private set; }
+    public bool IsBusy => _gate.CurrentCount == 0;
+
+    public event Action? Changed;
+    public event Action<string>? Output;
+
+    public WebRuntime(WebOptions options)
+    {
+        Options = options;
+        Directory.CreateDirectory(options.DataDirectory);
+        SettingsStore.DataDirectory = Path.Combine(options.DataDirectory, "data");
+        SettingsStore.BackupsDirectory = Path.Combine(options.DataDirectory, "backups");
+        Directory.CreateDirectory(SettingsStore.DataDirectory);
+        Directory.CreateDirectory(SettingsStore.BackupsDirectory);
+        Directory.SetCurrentDirectory(options.RepoPath);
+        if (OperatingSystem.IsWindows()) Platform.UseWindowsPowerShellModules();
+        RuntimeClient.RegisterCurrentProcessHelper();
+        Logs = new WebLogHub(options.RepoPath, options.DataDirectory);
+        _client = new RuntimeClient(BridgeScripts.Extract());
+        Settings = new LauncherSettings(RepositoryPath: options.RepoPath, UseLocalProfile: true, AutomaticBackups: true,
+            HotReload: true, Language: "en", CaptureAreaLayouts: false);
+    }
+
+    public string OperationOutput
+    {
+        get { lock (_outputLock) return _output.ToString(); }
+    }
+
+    void AppendOutput(string line)
+    {
+        if (line.Length == 0) return;
+        lock (_outputLock)
+        {
+            if (_output.Length + line.Length + 1 > OutputLimit) _output.Remove(0, _output.Length - OutputLimit / 2);
+            _output.AppendLine(line);
+        }
+        Logs.Write(line);
+        Output?.Invoke(line);
+    }
+
+    async Task<bool> EnterAsync(string name)
+    {
+        if (!await _gate.WaitAsync(0).ConfigureAwait(false)) return false;
+        BusyWith = name;
+        Changed?.Invoke();
+        return true;
+    }
+
+    void Leave()
+    {
+        BusyWith = null;
+        _gate.Release();
+        Changed?.Invoke();
+    }
+
+    async Task<WebOperationResult?> StageAndRun(string action, string title, JsonObject payload, ModRequest? baseRequest = null,
+        string? fileHint = null, CancellationToken cancellation = default)
+    {
+        string folder = Path.Combine(SettingsStore.DataDirectory, "mod-downloads", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        string file = Path.Combine(folder, fileHint ?? "values.json");
+        try
+        {
+            await File.WriteAllTextAsync(file, payload.ToJsonString(new JsonSerializerOptions { WriteIndented = true }), cancellation).ConfigureAwait(false);
+            var request = baseRequest is null
+                ? new ModRequest(Staged: file)
+                : baseRequest with { Staged = file };
+            return await OperateAsync(action, title, mod: request, cancellation: cancellation).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return new(false, e.Message, Snapshot);
+        }
+        finally
+        {
+            try { if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
+    public Task<WebOperationResult?> SaveContentSettingsAsync(string id, string kind, JsonObject values, string expectedHash,
+        CancellationToken cancellation = default) =>
+        StageAndRun("SaveContentSettings", "Save settings", values,
+            new ModRequest(Id: id, Target: kind == "modules" ? "Modules" : "Leagues", ExpectedHash: expectedHash), cancellation: cancellation);
+
+    public Task<WebOperationResult?> SaveModSettingsAsync(string id, JsonObject values, string expectedHash, CancellationToken cancellation = default) =>
+        StageAndRun("SaveModSettings", "Save mod settings", values,
+            new ModRequest(Id: id, ExpectedHash: expectedHash), fileHint: id + ".json", cancellation: cancellation);
+
+    public Task<WebOperationResult?> SaveLeagueModulesAsync(JsonObject request, string expectedHash, CancellationToken cancellation = default) =>
+        StageAndRun("SaveLeagueModules", "Save league choices", request, new ModRequest(ExpectedHash: expectedHash), cancellation: cancellation);
+
+    public Task<WebOperationResult?> CreateLeagueAsync(JsonObject request, CancellationToken cancellation = default) =>
+        StageAndRun("CreateLeague", "Create league", request, cancellation: cancellation);
+
+    public Task<WebOperationResult?> SetLeagueVisibilityAsync(JsonObject request, CancellationToken cancellation = default) =>
+        StageAndRun("SetLeagueVisibility", "Save league visibility", request, cancellation: cancellation);
+
+    public Task<WebOperationResult?> ToggleModAsync(string id, bool enabled, CancellationToken cancellation = default) =>
+        OperateAsync(enabled ? "EnableMod" : "DisableMod", enabled ? "Enable mod" : "Disable mod", new ModRequest(Id: id), cancellation: cancellation);
+
+    public Task<WebOperationResult?> BuildModAsync(string id, string project, CancellationToken cancellation = default) =>
+        OperateAsync("BuildMod", "Build mod", new ModRequest(Id: id, Project: project), cancellation: cancellation);
+
+    public Task<WebOperationResult?> BuildAllModsAsync(CancellationToken cancellation = default) =>
+        OperateAsync("BuildMods", "Build all mods", cancellation: cancellation);
+
+    public Task<WebOperationResult?> ReloadModAsync(string id, CancellationToken cancellation = default) =>
+        OperateAsync("ReloadMod", "Reload mod", new ModRequest(Id: id), cancellation: cancellation);
+
+    public Task<WebOperationResult?> BackupAsync(CancellationToken cancellation = default) =>
+        OperateAsync("Backup", "Back up now", cancellation: cancellation);
+
+    public Task<WebOperationResult?> RestoreBackupAsync(string backupId, CancellationToken cancellation = default) =>
+        OperateAsync("RestoreBackup", "Restore saves", backupId: backupId, cancellation: cancellation);
+
+    public Task<WebOperationResult?> DeleteBackupAsync(string backupId, CancellationToken cancellation = default) =>
+        OperateAsync("DeleteBackup", "Delete backup", backupId: backupId, cancellation: cancellation);
+
+    public Task<WebOperationResult?> RestoreModChoicesAsync(string backupId, CancellationToken cancellation = default) =>
+        OperateAsync("RestoreModChoices", "Restore mod choices", backupId: backupId, cancellation: cancellation);
+
+    public async Task<(AccountInventory? Inventory, string? Error)> QueryAccountsAsync(CancellationToken cancellation = default)
+    {
+        if (!await EnterAsync("Read accounts").ConfigureAwait(false)) return (null, "Another operation is running.");
+        try
+        {
+            var result = await _client.RunAsync(Settings, "QueryAccounts", cancellation: cancellation).ConfigureAwait(false);
+            if (result.Snapshot is not null) Snapshot = result.Snapshot;
+            return (result.AccountData, result.Ok ? null : result.Message);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            return (null, e.Message);
+        }
+        finally { Leave(); }
+    }
+
+    public Task<WebOperationResult?> ManageAccountAsync(AccountDataRequest request, CancellationToken cancellation = default) =>
+        OperateAsync("ManageAccount", "Change account", accountData: request, cancellation: cancellation);
+
+    public Task<WebOperationResult?> RegisterAccountAsync(AccountRequest request, CancellationToken cancellation = default) =>
+        OperateAsync("Register", "Create account", account: request, cancellation: cancellation);
+
+    public async Task<WebOperationResult?> RefreshAsync(CancellationToken cancellation = default)
+    {
+        if (!await EnterAsync("Inspect").ConfigureAwait(false)) return null;
+        try
+        {
+            var result = await _client.RunAsync(Settings, "Inspect", cancellation: cancellation).ConfigureAwait(false);
+            if (result.Snapshot is not null) Snapshot = result.Snapshot;
+            InspectError = result.Ok ? null : result.Message;
+            return new(result.Ok, result.Message, result.Snapshot);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException
+            or System.ComponentModel.Win32Exception or OperationCanceledException or InvalidOperationException)
+        {
+            InspectError = e.Message;
+            return new(false, e.Message, null);
+        }
+        finally { Leave(); }
+    }
+
+    public async Task<WebOperationResult?> OperateAsync(string action, string title, ModRequest? mod = null, string? backupId = null,
+        AccountRequest? account = null, AccountDataRequest? accountData = null, CancellationToken cancellation = default)
+    {
+        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, "Another operation is running.", Snapshot, Busy: true);
+        try
+        {
+            AppendOutput($"> {title}");
+            var result = await _client.RunAsync(Settings, action, log: AppendOutput, cancellation: cancellation,
+                progress: p => { if (!string.IsNullOrWhiteSpace(p.Detail)) AppendOutput($"[{p.Stage}] {p.Detail}"); },
+                account: account, backupId: backupId, mod: mod, accountData: accountData).ConfigureAwait(false);
+            if (result.Snapshot is not null) Snapshot = result.Snapshot;
+            LastFailure = result.Ok || result.Cancelled ? null : result.Message;
+            AppendOutput(result.Ok ? $"{title}: done" : result.Cancelled ? $"{title}: cancelled" : $"{title}: {result.Message}");
+            return new(result.Ok, result.Message, result.Snapshot, Cancelled: result.Cancelled);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException
+            or System.Text.Json.JsonException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            LastFailure = e.Message;
+            AppendOutput($"{title}: failed: {e.Message}");
+            return new(false, e.Message, Snapshot);
+        }
+        finally { Leave(); }
+    }
+
+    /// <summary>Checks the folder is a source checkout or release and starts/stops the servers the same way the launcher does.</summary>
+    public async Task<int?> RunLiveAsync(WebLiveMode mode, bool noBuild = false, bool noExtract = false, CancellationToken cancellation = default)
+    {
+        string name = mode == WebLiveMode.StartServers ? "Start servers" : "Stop all";
+        if (!await EnterAsync(name).ConfigureAwait(false)) return null;
+        try
+        {
+            Logs.Write($"> live.ps1 {(mode == WebLiveMode.StartServers ? "-NoClient" : "-Stop")}");
+            int code;
+            if (LocalExileReleases.IsInstall(RepoPath))
+                code = await RunInstallAsync(mode, cancellation).ConfigureAwait(false);
+            else
+                code = await RunSourceLiveAsync(mode, noBuild, noExtract, cancellation).ConfigureAwait(false);
+            Logs.Write($"live.ps1 exited with {code}", code == 0 ? Severity.Info : Severity.Error);
+            return code;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            Logs.Write($"{name} failed: {e.Message}", Severity.Error);
+            return -1;
+        }
+        finally
+        {
+            try
+            {
+                var result = await _client.RunAsync(Settings, "Inspect").ConfigureAwait(false);
+                if (result.Snapshot is not null) Snapshot = result.Snapshot;
+                InspectError = result.Ok ? null : result.Message;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or System.ComponentModel.Win32Exception) { }
+            Leave();
+        }
+    }
+
+    async Task<int> RunSourceLiveAsync(WebLiveMode mode, bool noBuild, bool noExtract, CancellationToken cancellation)
+    {
+        string relative = File.Exists(Path.Combine(RepoPath, "scripts", "dev", "live.local.ps1")) && Settings.UseLocalProfile
+            ? Path.Combine("scripts", "dev", "live.local.ps1") : Path.Combine("scripts", "dev", "live.ps1");
+        string script = Path.Combine(RepoPath, relative);
+        if (!File.Exists(script)) throw new FileNotFoundException("live.ps1 not found", script);
+        string text = File.ReadAllText(script);
+        var args = new List<string> { "-NoClient" };
+        if (mode == WebLiveMode.StopAll)
+        {
+            args = ["-Stop"];
+        }
+        else
+        {
+            if (noBuild) args.Add("-NoBuild");
+            if (noExtract) args.Add("-NoExtract");
+            if (!Settings.HotReload && text.Contains("[switch]$NoHotReload", StringComparison.Ordinal)) args.Add("-NoHotReload");
+        }
+        return await RunProcessAsync(Platform.PowerShell, [.. PowerShellScriptArgs(script), .. args], cancellation).ConfigureAwait(false);
+    }
+
+    static IEnumerable<string> PowerShellScriptArgs(string script) =>
+        ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script];
+
+    async Task<int> RunInstallAsync(WebLiveMode mode, CancellationToken cancellation)
+    {
+        var arguments = mode == WebLiveMode.StartServers
+            ? new[] { "run", "--no-client", "--no-update-check" }
+            : new[] { "stop" };
+        var events = new List<LocalExileEvent>();
+        var result = await LocalExileTool.RunAsync(RepoPath, arguments, e =>
+        {
+            events.Add(e);
+            if (!string.IsNullOrWhiteSpace(e.Message)) AppendOutput(e.Message);
+            else if (e.Name is { Length: > 0 }) AppendOutput(e.Name + (e.Value is { Length: > 0 } value ? $": {value}" : ""));
+        }, output: AppendOutput, stop: cancellation).ConfigureAwait(false);
+        if (!string.IsNullOrWhiteSpace(result.Error)) AppendOutput(result.Error);
+        return result.Code;
+    }
+
+    async Task<int> RunProcessAsync(string file, IReadOnlyList<string> arguments, CancellationToken cancellation)
+    {
+        var info = new ProcessStartInfo(file)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            WorkingDirectory = RepoPath,
+        };
+        foreach (string argument in arguments) info.ArgumentList.Add(argument);
+        info.Environment["MSBUILDDISABLENODEREUSE"] = "1";
+        info.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0";
+        info.Environment.Remove(GitHubTokenStore.EnvironmentVariableName);
+        using var process = new Process { StartInfo = info, EnableRaisingEvents = true };
+        var exited = new TaskCompletionSource();
+        var outDone = new TaskCompletionSource();
+        var errDone = new TaskCompletionSource();
+        process.Exited += (_, _) => exited.TrySetResult();
+        process.OutputDataReceived += (_, e) => { if (e.Data is null) outDone.TrySetResult(); else AppendOutput(e.Data); };
+        process.ErrorDataReceived += (_, e) => { if (e.Data is null) errDone.TrySetResult(); else AppendOutput(e.Data); };
+        if (!process.Start()) throw new InvalidOperationException($"Could not start {file}");
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+        using var registration = cancellation.Register(() =>
+        {
+            try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+            catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+        });
+        await exited.Task.ConfigureAwait(false);
+        await Task.WhenAny(Task.WhenAll(outDone.Task, errDone.Task), Task.Delay(1000)).ConfigureAwait(false);
+        return process.ExitCode;
+    }
+
+    public void Dispose()
+    {
+        Logs.Dispose();
+        _gate.Dispose();
+    }
+}

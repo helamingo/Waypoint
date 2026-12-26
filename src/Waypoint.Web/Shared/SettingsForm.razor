@@ -1,0 +1,190 @@
+@using System.Text.Json
+@using System.Text.Json.Nodes
+@using Launcher.Core
+
+@if (_form is not null)
+{
+    @if (_form.Settings.Count == 0)
+    {
+        <p class="muted">This declaration has no editable settings.</p>
+    }
+    @foreach (var setting in _form.Settings)
+    {
+        <div class="setting-card">
+            <div class="setting-text">
+                <strong>@L.Text(setting.Title)@(setting.DisplayUnit.Length > 0 ? $" ({L.Text(setting.DisplayUnit)})" : "")</strong>
+                @if (!string.IsNullOrWhiteSpace(setting.Description))
+                {
+                    <div class="muted setting-desc">@L.Text(setting.Description)</div>
+                }
+                <div class="muted setting-key">@setting.Name</div>
+            </div>
+            <div class="setting-control">
+                @switch (setting.Type)
+                {
+                    case "bool":
+                        <input type="checkbox" checked="@_bools.GetValueOrDefault(setting.Name)" @onchange="@(e => SetBool(setting, e))" />
+                        break;
+                    case "integer" or "number" or "text" or "choice":
+                        @if (setting.Type == "choice" && setting.Options.Count > 0)
+                        {
+                            <select @onchange="@(e => SetChoice(setting, e))">
+                                @for (int i = 0; i < setting.Options.Count; i++)
+                                {
+                                    int index = i;
+                                    <option value="@index" selected="@(_choice.GetValueOrDefault(setting.Name, -1) == index)">@L.Text(setting.Options[index].Label)</option>
+                                }
+                            </select>
+                        }
+                        else
+                        {
+                            <input type="text" value="@_text.GetValueOrDefault(setting.Name)" @onchange="@(e => SetText(setting, e))" />
+                        }
+                        break;
+                    case "choices" when setting.Options.Count > 0:
+                        <div class="check-list">
+                            @for (int i = 0; i < setting.Options.Count; i++)
+                            {
+                                int index = i;
+                                bool on = _choices.TryGetValue(setting.Name, out var set) && set.Contains(index);
+                                <label class="check-row">
+                                    <input type="checkbox" checked="@on" @onchange="@(e => SetChoiceItem(setting, index, e))" />
+                                    <span>@L.Text(setting.Options[index].Label)</span>
+                                </label>
+                            }
+                        </div>
+                        break;
+                    default:
+                        <textarea rows="@(setting.Type == "group" ? 6 : 4)" spellcheck="false" @onchange="@(e => SetText(setting, e))">@_text.GetValueOrDefault(setting.Name)</textarea>
+                        break;
+                }
+            </div>
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public ModSettingsForm? Form { get; set; }
+
+    ModSettingsForm? _form;
+    readonly Dictionary<string, string> _text = new(StringComparer.Ordinal);
+    readonly Dictionary<string, bool> _bools = new(StringComparer.Ordinal);
+    readonly Dictionary<string, int> _choice = new(StringComparer.Ordinal);
+    readonly Dictionary<string, HashSet<int>> _choices = new(StringComparer.Ordinal);
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_form, Form)) return;
+        _form = Form;
+        _text.Clear();
+        _bools.Clear();
+        _choice.Clear();
+        _choices.Clear();
+        if (_form is null) return;
+        foreach (var setting in _form.Settings)
+        {
+            var value = _form.Current(setting);
+            if (setting.Type == "bool")
+            {
+                _bools[setting.Name] = value is JsonValue v && v.TryGetValue(out bool b) && b;
+            }
+            else if (setting.Type == "choice" && setting.Options.Count > 0)
+            {
+                int index = -1;
+                for (int i = 0; i < setting.Options.Count; i++)
+                    if (ModSettingsForm.Equal(setting.Options[i].Value, value)) { index = i; break; }
+                _choice[setting.Name] = index >= 0 ? index : 0;
+            }
+            else if (setting.Type == "choices" && setting.Options.Count > 0)
+            {
+                var selected = value as JsonArray ?? [];
+                var set = new HashSet<int>();
+                for (int i = 0; i < setting.Options.Count; i++)
+                    if (selected.Any(v => ModSettingsForm.Equal(v, setting.Options[i].Value))) set.Add(i);
+                _choices[setting.Name] = set;
+            }
+            else if (setting.Type is "list" or "map" or "group" or "range" || setting.Type == "choices")
+            {
+                _text[setting.Name] = value?.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) ?? "null";
+            }
+            else
+            {
+                _text[setting.Name] = ModSettingsForm.Show(value, setting);
+            }
+        }
+    }
+
+    void SetText(ModSetting setting, ChangeEventArgs e) => _text[setting.Name] = e.Value?.ToString() ?? "";
+
+    void SetBool(ModSetting setting, ChangeEventArgs e) => _bools[setting.Name] = e.Value is true;
+
+    void SetChoice(ModSetting setting, ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int index)) _choice[setting.Name] = index;
+    }
+
+    void SetChoiceItem(ModSetting setting, int index, ChangeEventArgs e)
+    {
+        if (!_choices.TryGetValue(setting.Name, out var set)) _choices[setting.Name] = set = [];
+        if (e.Value is true) set.Add(index); else set.Remove(index);
+    }
+
+    /// <summary>Builds the values object the adapter expects: surviving user values plus changed/declared keys.</summary>
+    public bool TryBuildValues(bool defaults, out JsonObject values, out string? error)
+    {
+        values = [];
+        error = null;
+        if (_form is null) { error = "No settings loaded."; return false; }
+        try
+        {
+            var edited = new Dictionary<string, JsonNode?>(StringComparer.Ordinal);
+            foreach (var setting in _form.Settings)
+            {
+                JsonNode? value;
+                if (defaults)
+                {
+                    value = setting.Default?.DeepClone();
+                }
+                else switch (setting.Type)
+                {
+                    case "bool":
+                        value = JsonValue.Create(_bools.GetValueOrDefault(setting.Name));
+                        break;
+                    case "integer" or "number" or "text":
+                        value = ModSettingsForm.Read(setting, _text.GetValueOrDefault(setting.Name) ?? "", out string? simpleError);
+                        if (simpleError is not null) { error = simpleError; return false; }
+                        break;
+                    case "choice" when setting.Options.Count > 0:
+                        int index = _choice.GetValueOrDefault(setting.Name, 0);
+                        value = index >= 0 && index < setting.Options.Count ? setting.Options[index].Value.DeepClone() : null;
+                        break;
+                    case "choices" when setting.Options.Count > 0:
+                        var selected = _choices.GetValueOrDefault(setting.Name) ?? [];
+                        value = new JsonArray(selected.Order().Select(i => setting.Options[i].Value.DeepClone()).ToArray());
+                        break;
+                    case "choice":
+                        value = ModSettingsForm.Read(setting, _text.GetValueOrDefault(setting.Name) ?? "", out string? choiceError);
+                        if (choiceError is not null) { error = choiceError; return false; }
+                        break;
+                    default:
+                        try { value = JsonNode.Parse(_text.GetValueOrDefault(setting.Name) ?? "null"); }
+                        catch (JsonException) { error = $"{L.Text(setting.Title)}: invalid JSON"; return false; }
+                        break;
+                }
+                if (ModSettingsForm.Validate(setting, value) is { } validation)
+                {
+                    error = validation;
+                    return false;
+                }
+                edited[setting.Name] = value;
+            }
+            values = _form.Values(edited);
+            return true;
+        }
+        catch (Exception e) when (e is InvalidDataException or JsonException or InvalidOperationException)
+        {
+            error = e.Message;
+            return false;
+        }
+    }
+}

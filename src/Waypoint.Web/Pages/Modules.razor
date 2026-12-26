@@ -1,0 +1,191 @@
+@page "/modules"
+@attribute [Authorize]
+@using System.Text.Json
+@using Launcher.Core
+@inject WebRuntime Runtime
+@implements IDisposable
+
+<PageTitle>Waypoint Web - Modules</PageTitle>
+
+<div class="row between">
+    <div>
+        <h1>Modules</h1>
+        <p class="subtitle">Shared gameplay modules of this LocalExile checkout</p>
+    </div>
+    <button class="secondary" @onclick="Reload" disabled="@Runtime.IsBusy">Refresh</button>
+</div>
+
+@if (!string.IsNullOrEmpty(_message))
+{
+    <div class="alert @(_messageOk ? "ok" : "error")">@_message</div>
+}
+
+@if (_catalog is null)
+{
+    <div class="card"><p class="muted">No module catalog yet. Refresh the checkout.</p></div>
+}
+else
+{
+    <div class="two-col">
+        <div class="card" style="padding:10px; max-height:72vh; overflow:auto">
+            <div class="list-row" style="border-bottom:1px solid #dce2ef; margin-bottom:6px; padding-bottom:8px">
+                <strong>Modules (@ModuleList.Count())</strong>
+            </div>
+            @foreach (var item in ModuleList)
+            {
+                <div class="list-row @(_selected?.Id == item.Id ? "selected" : "")">
+                    <button class="link" @onclick="() => Select(item)">
+                        @item.DisplayTitle
+                        <div class="muted" style="font-weight:400; font-size:12px">@item.Id</div>
+                    </button>
+                </div>
+            }
+        </div>
+        <div>
+            @if (_selected is { } module)
+            {
+                <div class="card">
+                    <h2>@module.DisplayTitle</h2>
+                    @if (!string.IsNullOrWhiteSpace(module.DisplayDescription))
+                    {
+                        <p class="muted">@module.DisplayDescription</p>
+                    }
+                    <dl class="kv">
+                        <dt>Id</dt><dd>@module.Id</dd>
+                        <dt>Path</dt><dd class="mono">@module.Path</dd>
+                        <dt>Depends on</dt><dd>@(module.Depends.Length > 0 ? string.Join(", ", module.Depends) : "—")</dd>
+                    </dl>
+                </div>
+
+                <div class="card">
+                    <h2>Shared settings</h2>
+                    @if (_formError is not null)
+                    {
+                        <div class="alert warn">@_formError</div>
+                    }
+                    @if (_form is not null)
+                    {
+                        <p class="muted">Changes affect every league using this module. Each setting shows when it takes effect.</p>
+                        <SettingsForm @ref="_settingsRef" Form="_form" />
+                        <div class="row" style="margin-top:14px">
+                            <button @onclick="SaveSettings" disabled="@Runtime.IsBusy">Save settings</button>
+                            <button class="secondary" @onclick="ResetSettings" disabled="@Runtime.IsBusy">Reset to defaults</button>
+                        </div>
+                    }
+                    else if (_formError is null)
+                    {
+                        <p class="muted">This module has no settings declaration to edit here.</p>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="card"><p class="muted">Choose a module.</p></div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    GameSystems? _catalog;
+    GameSystem? _selected;
+    ModSettingsForm? _form;
+    SettingsForm? _settingsRef;
+    string? _formError;
+    string? _message;
+    bool _messageOk;
+
+    IEnumerable<GameSystem> ModuleList => _catalog?.Systems.Where(s => !s.Mod) ?? [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        Runtime.Changed += OnChanged;
+        if (Runtime.Snapshot is null) await Runtime.RefreshAsync();
+        BuildCatalog();
+    }
+
+    void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    async Task Reload()
+    {
+        _message = null;
+        if (Runtime.Snapshot is null) await Runtime.RefreshAsync();
+        BuildCatalog();
+        if (_selected is not null) _selected = _catalog?.Systems.FirstOrDefault(s => s.Id == _selected.Id);
+        LoadSettings();
+    }
+
+    void BuildCatalog()
+    {
+        try
+        {
+            _catalog = Runtime.Snapshot?.Content is { } environment ? new GameSystems(environment) : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException or InvalidOperationException or ArgumentException)
+        {
+            _catalog = null;
+            _messageOk = false;
+            _message = e.Message;
+        }
+        if (_selected is null) _selected = ModuleList.FirstOrDefault();
+    }
+
+    void Select(GameSystem module)
+    {
+        _selected = module;
+        _message = null;
+        LoadSettings();
+    }
+
+    void LoadSettings()
+    {
+        _form = null;
+        _formError = null;
+        if (_selected is null || Runtime.Snapshot is not { } snapshot || snapshot.Content is not { } environment) return;
+        if (!File.Exists(_selected.SettingsFile)) return;
+        if (!environment.CanEditSettings)
+        {
+            _formError = "This LocalExile version does not expose the shared module settings contract.";
+            return;
+        }
+        try
+        {
+            _form = ModSettingsForm.Load(_selected.Id, _selected.SettingsFile, snapshot.Root, "modules");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException or InvalidOperationException)
+        {
+            _formError = e.Message;
+        }
+    }
+
+    async Task SaveSettings()
+    {
+        if (_selected is null || _form is null || _settingsRef is null) return;
+        if (!_settingsRef.TryBuildValues(false, out var values, out string? error)) { _messageOk = false; _message = error ?? "Invalid settings."; return; }
+        var result = await Runtime.SaveContentSettingsAsync(_selected.Id, "modules", values, _form.UserHash);
+        ApplySave(result, "Module settings saved.");
+    }
+
+    async Task ResetSettings()
+    {
+        if (_selected is null || _form is null || _settingsRef is null) return;
+        if (!_settingsRef.TryBuildValues(true, out var values, out string? error)) { _messageOk = false; _message = error ?? "Invalid settings."; return; }
+        var result = await Runtime.SaveContentSettingsAsync(_selected.Id, "modules", values, _form.UserHash);
+        ApplySave(result, "Module settings reset to defaults.");
+    }
+
+    void ApplySave(WebOperationResult? result, string okText)
+    {
+        _messageOk = result?.Ok == true;
+        _message = result is null ? "Another operation is already running." : result.Ok ? okText : result.Message;
+        if (result?.Ok == true)
+        {
+            string? id = _selected?.Id;
+            BuildCatalog();
+            _selected = _catalog?.Systems.FirstOrDefault(s => s.Id == id);
+            LoadSettings();
+        }
+    }
+
+    public void Dispose() => Runtime.Changed -= OnChanged;
+}

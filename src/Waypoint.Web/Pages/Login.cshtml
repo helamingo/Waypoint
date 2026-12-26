@@ -1,0 +1,55 @@
+@page "/Login"
+@model Waypoint.Web.Pages.LoginModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Sign in";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Waypoint Web - Sign in</title>
+    <style>
+        :root { color-scheme: light dark; }
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: "Segoe UI", system-ui, sans-serif; background: #f4f6fb; color: #1c2230; }
+        main { width: min(380px, 92vw); background: #fff; border: 1px solid #d7dceb; border-radius: 12px; padding: 28px; box-shadow: 0 12px 30px rgba(15, 25, 60, .08); }
+        h1 { font-size: 22px; margin: 0 0 6px; }
+        p { margin: 0 0 18px; color: #5c6578; font-size: 14px; }
+        label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 5px; }
+        input { width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid #c4cbdc; border-radius: 7px; font: inherit; }
+        button { margin-top: 18px; width: 100%; padding: 10px; border: 0; border-radius: 7px; background: #2b5bd7; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+        button:hover { background: #2249b3; }
+        .error { background: #fff0f0; border: 1px solid #e5b4b4; color: #8c1d1d; padding: 9px 11px; border-radius: 7px; font-size: 14px; margin-bottom: 12px; }
+        .hint { font-size: 12.5px; color: #6a7388; margin-top: 16px; line-height: 1.45; }
+        code { background: #eef1f8; padding: 2px 5px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Waypoint Web</h1>
+    <p>LocalExile server control panel</p>
+    @if (!Model.HasUsers)
+    {
+        <div class="error">No local administrator exists yet.</div>
+        <div class="hint">Create one on the server machine:<br /><code>waypoint-web user add admin</code><br />then refresh this page and sign in.</div>
+    }
+    else
+    {
+        @if (!string.IsNullOrEmpty(Model.Error))
+        {
+            <div class="error">@Model.Error</div>
+        }
+        <form method="post">
+            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+            <label for="username">User name</label>
+            <input id="username" name="username" autocomplete="username" autofocus required maxlength="64" />
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required />
+            <button type="submit">Sign in</button>
+        </form>
+        <div class="hint">The account is local to this server; no external service receives your password.</div>
+    }
+</main>
+</body>
+</html>
