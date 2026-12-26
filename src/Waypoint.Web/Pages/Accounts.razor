@@ -13,7 +13,7 @@
         <h1>Accounts</h1>
         <p class="subtitle">Local accounts and their characters, read from the save database</p>
     </div>
-    <button class="secondary" @onclick="Load" disabled="@Runtime.IsBusy">Refresh</button>
+    <button class="secondary" @onclick="() => _ = Load()" disabled="@Runtime.IsBusy">Refresh</button>
 </div>
 
 @if (!string.IsNullOrEmpty(_message))
@@ -189,9 +189,9 @@
 
     void OnChanged() => _ = InvokeAsync(StateHasChanged);
 
-    async Task Load()
+    async Task Load(bool clearMessage = true)
     {
-        _message = null;
+        if (clearMessage) _message = null;
         _error = null;
         _pending = null;
         if (Runtime.Snapshot is null && !Runtime.IsBusy) await Runtime.RefreshAsync();
@@ -248,7 +248,7 @@
     async Task RequestDelete(PlayerAccount account)
     {
         if (_deleteConfirm != account.Name) { Fail("Type the exact account name to delete it. Nothing has been deleted."); return; }
-        var request = new AccountDataRequest("Delete", account.Id, account.Revision, ExpectedDatabase: SaveDatabase ?? "");
+        var request = new AccountDataRequest("Delete", account.Id, account.Revision, account.Name, ExpectedDatabase: SaveDatabase ?? "");
         await CreatePending("account:Delete", account.Name, null, request, "Delete account?",
             $"Account \"{account.Name}\", all its characters and progress will be deleted. Other accounts are unchanged. This cannot be undone.", "Delete account");
     }
@@ -288,13 +288,13 @@
         WebOperationResult? result = pending.Register is { } register
             ? await Runtime.RegisterAccountAsync(register, actor: user)
             : pending.Manage is { } manage ? await Runtime.ManageAccountAsync(manage, actor: user) : null;
-        _messageOk = result?.Ok == true;
-        _message = result is null ? "The action could not be prepared." : result.Ok ? "Account change saved." : result.Message;
         if (result?.Ok == true)
         {
             _createPassword = _createRepeat = "";
-            await Load();
+            await Load(clearMessage: false);
         }
+        _messageOk = result?.Ok == true;
+        _message = result is null ? "The action could not be prepared." : result.Ok ? "Account change saved." : result.Message;
     }
 
     void Fail(string text)

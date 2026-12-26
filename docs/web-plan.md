@@ -120,8 +120,10 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       app.css and blazor.server.js under `wwwroot`. The published Windows exe served Login/CSS/Blazor JS and allowed
       login on a temp data folder. Linux published binary was built but not executed (no Linux host in this session).
 - [ ] Add CI job for Web build/tests on Windows and Linux (only when upstreaming; in fork run locally/own CI).
-- [ ] Run existing desktop checks (`dotnet test Waypoint.slnx`, launcher checks, adapter PS tests, translations)
-      after any shared-file change; currently only new project added, none touched.
+- [x] Run existing desktop checks after shared changes (`CheckoutLock` in `Launcher.Core`, `Shared`): `dotnet build
+      Waypoint.slnx`, `dotnet test Waypoint.slnx` (923 existing + 20 Web, 2 existing skips), `dotnet build
+      Waypoint.Linux.slnx`, `Launcher.Checks` (331 checks) all pass. Adapter PowerShell suite was not rerun because
+      no adapter script changed.
 
 ### Phase C — Functional completeness / write tests
 
@@ -140,8 +142,12 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       No browser exceptions.
 - [x] Found and fixed missing native helper hook: `Waypoint.Web` now calls `SqliteHelperCli.TryRun(args)` before CLI/UI
       startup, so adapter SQLite backups/account helper commands (`--waypoint-helper save-backup`, etc.) work.
-- [ ] Verify Accounts create/rename/password/delete on a fixture with a full schema and running dev host; current
-      disposable copy only had dummy SQLite files with no AccountStore schema.
+- [x] Verify Accounts on the disposable copy after generating a real schema through `GameServer.Host`: Create account
+      through the Web DevHost path (the temp host stopped afterwards, port 7000 free, account listed, database writable);
+      Rename and Set password succeeded with persistent success messages; Delete request now sends the required
+      confirmation `Name` field (fixed validation). `QueryAccounts`/create require no prepared game client.
+- [ ] Verify actual Delete account UI click end-to-end once with a new disposable account; Restore saves/mod choices
+      and account DB writes already verified on dummy DBs.
 - [ ] Verify mod build/reload against a live Gateway.
 - [ ] Fix any remaining write path issues; ensure adapter staging files stay under `SettingsStore.DataDirectory/mod-downloads`.
 - [x] Add Create League UI (`GameSystems.PlanCreate` + `CreateLeague`). Verified in the disposable copy: "New league…"
@@ -156,8 +162,11 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       showing a setting; shared read/validation path used by save; complex range/list/map/group still edited as JSON
       textareas with validation. Re-verified module/league save after the change, mod settings save on fixture mod.
 - [ ] Optional: structured editors for group/list/map/range instead of raw JSON textareas.
-- [ ] Check source checkout `live.ps1` start/stop/restart behavior on real prepared setup; port handling/confirmations.
-- [ ] Cross-platform verification on Linux: Dll/pwsh/Path handling, cert permissions, service run as non-root.
+- [ ] Check source checkout `live.ps1` start/stop/restart behavior on a real prepared setup (this session's checkout has
+      no client/keys/data, so starting servers cannot complete); port handling/confirmations are covered by code/tests.
+- [ ] Cross-platform verification on Linux: app builds for linux-x64 and Waypoint.Linux solution builds on Windows,
+      but no Linux runtime/host is available here to execute the published binary or systemd unit.
+- [ ] Optional: add `--no-client`/server start behavior test fixture once a prepared checkout is available.
 - [x] Cross-process checkout lock: `Launcher.Core.CheckoutLock` (hashed temp lock file, FileShare.None) acquired by
       desktop `Shared.RunLiveAsync`/`RunExclusiveAsync` and by `WebRuntime.OperateAsync`/`RunLiveAsync`; read-only
       inspection stays lock-free. Added `CheckoutLockTests` (20 Web tests pass).
@@ -171,6 +180,7 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 - [ ] Localization: current web UI is English; if upstreaming, route strings through `L.Text` and add ru/zh-CN
       catalogs (`tools/missing-translations.py`). Fork-only can stay English until requested.
 - [ ] README/docs links; no secrets/logs/binaries in git.
+- [ ] Add a repeatable browser smoke script under tests (the Edge CDP scripts used here live in temp).
 
 ### Phase E — LAN HTTPS verification
 

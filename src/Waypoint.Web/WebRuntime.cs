@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -173,8 +175,128 @@ public sealed class WebRuntime : IDisposable
     public Task<WebOperationResult?> ManageAccountAsync(AccountDataRequest request, CancellationToken cancellation = default, string? actor = null) =>
         OperateAsync("ManageAccount", "Change account", accountData: request, cancellation: cancellation, actor: actor);
 
-    public Task<WebOperationResult?> RegisterAccountAsync(AccountRequest request, CancellationToken cancellation = default, string? actor = null) =>
-        OperateAsync("Register", "Create account", account: request, cancellation: cancellation, actor: actor);
+    public async Task<WebOperationResult?> RegisterAccountAsync(AccountRequest request, CancellationToken cancellation = default, string? actor = null)
+    {
+        if (LocalExileReleases.IsInstall(RepoPath))
+            return await OperateAsync("Register", "Create account", account: request, cancellation: cancellation, actor: actor).ConfigureAwait(false);
+        return await RegisterViaDevHostAsync(request, cancellation, actor).ConfigureAwait(false);
+    }
+
+    async Task<WebOperationResult?> RegisterViaDevHostAsync(AccountRequest request, CancellationToken cancellation, string? actor)
+    {
+        using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
+        if (checkoutLock is null) return new(false, "Another Waypoint instance is using this checkout.", Snapshot, Busy: true);
+        string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
+        if (!await EnterAsync("Create account").ConfigureAwait(false)) return new(false, "Another operation is running.", Snapshot, Busy: true);
+        Process? startedHost = null;
+        try
+        {
+            AppendOutput("> Create account");
+            startedHost = await EnsureDevHostAsync(cancellation).ConfigureAwait(false);
+            using var client = new TcpClient();
+            await client.ConnectAsync("127.0.0.1", 7000, cancellation).AsTask().WaitAsync(TimeSpan.FromSeconds(5), cancellation).ConfigureAwait(false);
+            await using var stream = client.GetStream();
+            using var writer = new StreamWriter(stream, new UTF8Encoding(false), 4096, leaveOpen: true) { AutoFlush = true, NewLine = "\n" };
+            using var reader = new StreamReader(stream, Encoding.UTF8, false, 4096, leaveOpen: true);
+            var payload = new JsonObject { ["op"] = "register", ["name"] = request.Name, ["password"] = request.Password };
+            await writer.WriteLineAsync(payload.ToJsonString()).ConfigureAwait(false);
+            string? line = await reader.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(15), cancellation).ConfigureAwait(false);
+            if (line is null) throw new InvalidOperationException("The account service closed the connection.");
+            var reply = JsonNode.Parse(line) as JsonObject;
+            if (reply?["ok"]?.GetValue<bool>() != true)
+                throw new InvalidOperationException(reply?["error"]?.ToString() ?? "The account could not be created.");
+            Audit.Write(user, null, "Register", "ok", "Create account");
+            AppendOutput("Create account: done");
+            return new(true, "Local account created. Sign in inside the game, then create a character there.", Snapshot);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or JsonException
+            or System.ComponentModel.Win32Exception or TimeoutException or SocketException)
+        {
+            Audit.Write(user, null, "Register", "failed", "Create account");
+            AppendOutput($"Create account: failed: {e.Message}");
+            return new(false, e.Message, Snapshot);
+        }
+        finally
+        {
+            if (startedHost is not null)
+            {
+                try
+                {
+                    if (!startedHost.HasExited) startedHost.Kill(entireProcessTree: true);
+                    await startedHost.WaitForExitAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+                }
+                catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or OperationCanceledException or TimeoutException) { }
+            }
+            Leave();
+        }
+    }
+
+    async Task<Process?> EnsureDevHostAsync(CancellationToken cancellation)
+    {
+        static bool Listening() => IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(e => e.Port == 7000);
+        if (Listening()) return null;
+        AppendOutput("Building the account service…");
+        var build = new ProcessStartInfo("dotnet")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            WorkingDirectory = RepoPath,
+        };
+        foreach (string argument in new[] { "build", Path.Combine("src", "GameServer.Host"), "-v", "q", "-nologo" }) build.ArgumentList.Add(argument);
+        build.Environment["MSBUILDDISABLENODEREUSE"] = "1";
+        build.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0";
+        using (var process = Process.Start(build) ?? throw new InvalidOperationException("Could not start dotnet."))
+        {
+            string stdout = await process.StandardOutput.ReadToEndAsync(cancellation).ConfigureAwait(false);
+            string stderr = await process.StandardError.ReadToEndAsync(cancellation).ConfigureAwait(false);
+            await process.WaitForExitAsync(cancellation).ConfigureAwait(false);
+            if (process.ExitCode != 0)
+                throw new InvalidOperationException($"Build failed: GameServer.Host\n{(stdout + stderr).Trim()}");
+        }
+        string logs = Path.Combine(RepoPath, "logs");
+        Directory.CreateDirectory(logs);
+        string log = Path.Combine(logs, "launcher-host.log");
+        string err = Path.Combine(logs, "launcher-host.err");
+        string hostDll = Path.Combine("src", "GameServer.Host", "bin", "Debug", "net10.0", "GameServer.Host.dll");
+        Process? host;
+        if (OperatingSystem.IsWindows())
+        {
+            host = Process.Start(new ProcessStartInfo("cmd.exe", $"/c dotnet \"{hostDll}\" 1>\"{log}\" 2>\"{err}\"")
+            {
+                UseShellExecute = true,
+                WindowStyle = ProcessWindowStyle.Hidden,
+                WorkingDirectory = RepoPath,
+            });
+        }
+        else
+        {
+            host = Process.Start(new ProcessStartInfo("setsid", ["sh", "-c", "log=$1; err=$2; shift 2; exec \"$@\" </dev/null >\"$log\" 2>\"$err\"", "sh", log, err, "dotnet", hostDll])
+            {
+                UseShellExecute = false,
+                WorkingDirectory = RepoPath,
+            });
+        }
+        try
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(20);
+            while (!Listening())
+            {
+                if (DateTime.UtcNow > deadline)
+                    throw new InvalidOperationException($"The account service did not start: {(File.Exists(err) ? File.ReadAllText(err).Trim() : "")}");
+                await Task.Delay(250, cancellation).ConfigureAwait(false);
+            }
+            AppendOutput("Account service is listening on 127.0.0.1:7000");
+            return host;
+        }
+        catch
+        {
+            try { if (host is { HasExited: false }) host.Kill(entireProcessTree: true); } catch { }
+            host?.Dispose();
+            throw;
+        }
+    }
 
     public async Task<WebOperationResult?> RefreshAsync(CancellationToken cancellation = default)
     {
