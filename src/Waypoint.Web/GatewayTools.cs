@@ -107,6 +107,12 @@ public sealed class WebLabTier(int tier, string name, IReadOnlyList<WebLabRoom> 
 public sealed record WebLabDay(uint Seed, DateOnly? Date, IReadOnlyList<WebLabTier> Tiers);
 public sealed record WebLabResult(WebLabDay? Day, string? Error = null);
 
+public sealed record WebCrafterStatus(bool Available, bool GatewayBuilt, bool WaypointToolsInstalled, bool WaypointToolsLoaded, string? Error = null);
+
+public sealed record WebCrafterCatalogResult(CrafterCatalog? Catalog, DateTime BuiltUtc, string? Error = null);
+
+public sealed record WebItemGiveResult(bool Ok, string Message);
+
 /// <summary>Parsers and labels for the Gateway's command and Labyrinth listing modes.</summary>
 public static class WebLabyrinth
 {

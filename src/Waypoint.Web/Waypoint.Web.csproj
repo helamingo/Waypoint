@@ -14,6 +14,10 @@
     <ProjectReference Include="..\Launcher.Core\Launcher.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Waypoint.Web.Tests" />
+  </ItemGroup>
+
   <!-- Official DepotDownloader release (unchanged, GPL-2.0), embedded for the Steam client download when tools/Get-DepotDownloader.ps1 has fetched it. -->
   <ItemGroup>
     <EmbeddedResource Include="..\..\tools\bundled\DepotDownloader-windows-x64.zip" LogicalName="Bundled/DepotDownloader.zip"

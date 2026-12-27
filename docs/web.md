@@ -288,6 +288,20 @@ Interface text uses the same `L.Text` / `Strings.<language>.resx` catalogs and t
   confirmation naming the target, backs up saves first (falling back to a direct SQLite backup), writes through the
   offline save applier, and records `pob:import` in the audit log. If imbued supports are left out, the message says to
   start and stop LocalExile once before importing again.
+- **Item & unique crafter** – composes items from the Gateway's `GameServer.Gateway crafter` catalog (cached per build;
+  the first read takes tens of seconds while the Gateway loads its data and mods). The **Unique items** tab searches the
+  1475 uniques by name, base or class, rolls random modifier pools, lets you pick a corruption implicit for Vaal
+  corruption or roll Volatile Vaal Orb results (with the 0.78–1.22× range), mark a unique Foulborn and replace up to two
+  explicit modifiers with Foulborn versions, and edit stat values. The **Rare / magic items** tab selects a base by class
+  and search, sets rarity, item level, quality/quality type, sockets, states/influences and rare names, and adds
+  modifiers from prefixes, suffixes, crafted, influence, enchantment, corruption/eldritch, source and unrestricted pools
+  with tier switching, value editing, cluster-jewel themes/sockets and prefix/suffix/family conflict warnings. Both tabs
+  show a live item preview, copy the `/item_give <json>` command (with the 175-character chat warning) and can give
+  the item through the **Waypoint Tools** mod (`data/waypoint-tools` file protocol; the page shows whether the mod is
+  installed/loaded and links to Mods). Giving validates the item JSON server-side (allowed fields and bounds), asks for a
+  server-side one-time confirmation naming the item, and audits `item:give`. Saved-item library, clipboard item import
+  and the desktop's bundled localized catalog display are not ported yet; the web preview uses the Gateway's catalog names
+  and stat IDs.
 - **Mods** – installed mods, enable/disable, build/build all, reload in game, mod settings editor, **Uninstall…** with a
   server-side confirmation, and both mod catalogs: official **LocalExile-Mods** and community **LocalExile/Archives**
   (the latter adds 50+ community mods). The catalog has a source selector (All mods / Official / Community), token search
@@ -314,8 +328,9 @@ Interface text uses the same `L.Text` / `Strings.<language>.resx` catalogs and t
 
 Not included in this version: launching the game client from the browser (the panel controls the servers; the client is
 started locally), custom third-party mod repositories/mod-zip upload, updating an installed mod in place (uninstall and
-install the new release instead), desktop-only game tools (map viewer, item/unique crafters, loot filter editor),
-sending console commands to the game, server timings, Versions/git, multi-user roles and TOTP.
+install the new release instead), desktop-only game tools (map viewer, loot filter editor), saved-item library and
+clipboard item import for the crafter, sending console commands to the game, server timings, Versions/git, multi-user
+roles and TOTP.
 
 ## Language and translations
 

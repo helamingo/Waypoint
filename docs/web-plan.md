@@ -354,6 +354,31 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       (`PobWebTest` gone, `YoloName` kept) and deleted both test backups; servers left stopped; no browser exceptions.
       Web tests 47 (added anonymous `/pob` redirect check). `missing-translations.py` passes; 52 ru/zh-CN translations
       added; docs updated.
+- [x] Item & unique crafter (desktop parity core): `/crafter` sidebar page with two tabs. `WebRuntime` checks the
+      Gateway assembly for `ItemCrafter`, runs `GameServer.Gateway crafter` through the isolated listing-mode runner and
+      caches the parsed catalog per Gateway build; the parser/models (`CrafterCatalog`, `ModText`, `UniqueCrafting`,
+      `CraftedItem.Spec`) are shared in `src/Waypoint.Web/Crafting` and covered by unit tests (catalog parse, second
+      message formatting, volatile range/roll, `item_give` spec contract and validation). The page shows catalog counts
+      (1475 uniques, 1692 bases on the lab release), search/class filters, Waypoint Tools installed/loaded status and a
+      link to Mods. **Unique items** supports rolling pools, Vaal corruption implicits, Volatile Vaal Orb, Foulborn
+      replacements (max two, give requires one), value editing, live preview and `/item_give` copy with the 175-character
+      chat warning. **Rare / magic items** supports base search/class, rarity, item level, quality/type, sockets with
+      validation and colored sockets, states/influences, rare-name picks/random, modifier kinds (prefix/suffix/crafted/
+      influence/enchant/corruption/eldritch/sources/any), search, best-tier and level filters, tier switching, cluster
+      jewel sockets/themes, value editing, affix/family warnings, preview and command copy. Giving validates the spec
+      (white-listed fields, bounds), requires a server-side one-time confirmation bound to the spec SHA-256, uses
+      `WaypointToolsMod.GiveItemAsync`, refuses when Waypoint Tools is not installed/loaded, and audits `item:give`.
+      Verified in Edge on the Linux lab (Russian UI): catalog loaded; unique Abberath's Hooves rolled with 7 mods,
+      volatile mode marked it corrupted and rolled values, Vaal corruption added/replaced/removed an implicit, stat edit
+      updated preview, copy showed the chat-length warning; cancel kept the confirmation, confirm failed with the
+      Waypoint Tools missing message and audited `item:give failed`; Vaal Regalia item tab validated sockets (`X` error,
+      `R-R G` showed 6 sockets/4 links), best-tier prefix search added a life prefix, stat edit 174→77 updated preview,
+      clear removed it, copy succeeded. With a temporary fake Waypoint Tools responder (file protocol) the status became
+      `Waypoint Tools ready`, Mageblood confirmed and gave successfully, the request JSON matched the catalog item, and
+      the audit recorded `item:give ok detail Mageblood (86, Belts)`; fake files/process removed afterwards. Servers left
+      stopped; no browser exceptions. Web tests 51. `missing-translations.py` and the Razor-string check pass; 72
+      ru/zh-CN translations added; docs updated. Saved-item library, clipboard item import and the desktop's bundled
+      localized catalog display are not ported yet.
 - [x] Full web UI localization: moved all remaining page text (Accounts, Backups, Connect, Index, Install, Leagues, Logs,
       Mods, Modules, Tools, SettingsForm, `_Host`, confirmations and status labels) through `L.Text`; added 400+ Russian
       translations to `Strings.ru.resx` (English fallback for the new web-only strings in `Strings.zh-CN.resx` until
@@ -437,10 +462,10 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 ### Later / optional
 
 - [ ] Custom mod repositories and mod-zip upload, true in-place mod updates, mod README/changelog/versions pages,
-      desktop-only game tools (map viewer, item/unique crafters, loot filter editor), sending console commands to the
-      game, server timings, Versions/git, source-checkout setup guide, multi-user roles, TOTP 2FA, backup download/upload,
-      replacing a kept Steam client version from the web UI (only remove current client is exposed; kept copies are not
-      managed).
+      desktop-only game tools (map viewer, loot filter editor), crafter saved-item library/clipboard import and bundled
+      localized catalog display, sending console commands to the game, server timings, Versions/git, source-checkout
+      setup guide, multi-user roles, TOTP 2FA, backup download/upload, replacing a kept Steam client version from the web
+      UI (only remove current client is exposed; kept copies are not managed).
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.
 

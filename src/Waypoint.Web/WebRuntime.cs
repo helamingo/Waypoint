@@ -12,6 +12,7 @@ using System.Text.Json.Nodes;
 using Launcher.Core;
 using Launcher.Core.NativeMods;
 using LocalExile.Client.Waypoint;
+using Waypoint;
 using Waypoint.Pob;
 
 namespace Waypoint.Web;
@@ -220,6 +221,8 @@ public sealed class WebRuntime : IDisposable
     string _commandsStamp = "";
     WebLabDay? _labDay;
     string _labStamp = "";
+    CrafterCatalog? _crafterCatalog;
+    string _crafterStamp = "";
     volatile bool _stoppingDirectServers;
     Process? _installProcess;
     CancellationTokenSource? _activeCancel;
@@ -3174,6 +3177,23 @@ public sealed class WebRuntime : IDisposable
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
     }
 
+    static bool HasAssemblyType(string path, string typeName)
+    {
+        try
+        {
+            if (File.Exists(path + ".dll")) path += ".dll";
+            using var stream = File.OpenRead(path);
+            using var pe = new System.Reflection.PortableExecutable.PEReader(stream);
+            if (!pe.HasMetadata) return false;
+            var metadata = System.Reflection.Metadata.PEReaderExtensions.GetMetadataReader(pe);
+            return metadata.TypeDefinitions.Any(h => metadata.StringComparer.Equals(metadata.GetTypeDefinition(h).Name, typeName));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or BadImageFormatException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
     static bool HasAssemblyTypeMethod(string path, string typeName, string methodName)
     {
         try
@@ -3328,6 +3348,187 @@ public sealed class WebRuntime : IDisposable
         {
             return new(null, e.Message);
         }
+    }
+
+    /// <summary>Whether the Gateway's item crafter listing mode and the Waypoint Tools mod are available for giving items.</summary>
+    public Task<WebCrafterStatus> CrafterStatusAsync(CancellationToken cancellation = default) => Task.Run(() =>
+    {
+        if (!HasLocalExile)
+            return new WebCrafterStatus(false, false, false, false, L.Text("LocalExile is not installed yet. Open Install & setup to download a release."));
+        string path = GatewayBinaryPath();
+        bool built = File.Exists(path);
+        bool installed = WaypointToolsMod.Installed(RepoPath);
+        bool loaded = installed && WaypointToolsMod.Loaded(RepoPath, "item_give");
+        string? error = !built ? L.Text("The Gateway is not built yet. Start the servers once so it is built.")
+            : !HasGatewayLauncherHooks() ? L.Text("This checkout is older than the launcher hooks, so its Gateway cannot list data for tools.")
+            : !HasAssemblyType(path, "ItemCrafter") ? L.Text("This Gateway cannot list the item crafter catalog yet: update LocalExile, then play or start the servers once to build it.")
+            : null;
+        return new WebCrafterStatus(error is null, built, installed, loaded, error);
+    }, cancellation);
+
+    /// <summary>The Gateway's item crafter catalog (<c>GameServer.Gateway crafter</c>): item classes, bases, modifier
+    /// pools, stat descriptions, rare-name words, uniques, sources and quality types. Cached until the Gateway build changes.
+    /// The first read can take tens of seconds while the Gateway loads its data and mods.</summary>
+    public async Task<WebCrafterCatalogResult> CrafterCatalogAsync(bool refresh = false, CancellationToken cancellation = default)
+    {
+        if (!HasLocalExile) return new(null, DateTime.MinValue, L.Text("LocalExile is not installed yet. Open Install & setup to download a release."));
+        string path = GatewayBinaryPath();
+        if (!File.Exists(path)) return new(null, DateTime.MinValue, L.Text("The Gateway is not built yet. Start the servers once so it is built."));
+        DateTime built = File.GetLastWriteTimeUtc(path);
+        if (!HasGatewayLauncherHooks() || !HasAssemblyType(path, "ItemCrafter"))
+            return new(null, built, L.Text("This Gateway cannot list the item crafter catalog yet: update LocalExile, then play or start the servers once to build it."));
+        string stamp = $"{path}|{built.Ticks}";
+        if (!refresh && _crafterCatalog is { } cached && _crafterStamp == stamp) return new(cached, built);
+        try
+        {
+            string output = await AskGatewayAsync(["crafter"], cancellation).ConfigureAwait(false);
+            var catalog = await Task.Run(() => CrafterCatalog.Parse(output), cancellation).ConfigureAwait(false);
+            if (catalog.Bases.Count == 0) return new(null, built, L.Text("This Gateway returned no item crafter catalog."));
+            _crafterCatalog = catalog;
+            _crafterStamp = stamp;
+            return new(catalog, built);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or InvalidDataException
+            or JsonException or TimeoutException or System.ComponentModel.Win32Exception or ArgumentException or FormatException)
+        {
+            return new(null, built, e.Message);
+        }
+    }
+
+    static readonly HashSet<string> ItemSpecKeys = new(StringComparer.Ordinal)
+    {
+        "base", "unique", "foulborn", "rarity", "itemLevel", "quality", "qualityType", "identified", "states", "name", "sockets", "mods",
+    };
+
+    static readonly HashSet<string> ItemSpecRarities = new(StringComparer.Ordinal) { "normal", "magic", "rare", "unique" };
+
+    /// <summary>Validates the <c>/item_give</c> JSON argument before the Waypoint Tools mod sees it: allowed fields only,
+    /// bounded sizes and simple value checks. Returns an error message, or null with the parsed object.</summary>
+    internal static string? ValidateItemSpec(string? spec, out JsonObject? item)
+    {
+        item = null;
+        if (string.IsNullOrWhiteSpace(spec)) return L.Text("The crafted item is empty.");
+        if (spec.Length > 262_144) return L.Text("The crafted item is too large.");
+        try
+        {
+            if (JsonNode.Parse(spec) is not JsonObject root) return L.Text("The crafted item must be a JSON object.");
+            foreach (var pair in root)
+                if (!ItemSpecKeys.Contains(pair.Key)) return L.Text("The crafted item has an unsupported field '{0}'.", pair.Key);
+            if (root["base"] is not JsonValue baseValue || !baseValue.TryGetValue(out string? baseId)
+                || string.IsNullOrWhiteSpace(baseId) || baseId.Length > 512)
+                return L.Text("The crafted item has no valid base.");
+            if (root["rarity"] is not JsonValue rarityValue || !rarityValue.TryGetValue(out string? rarity)
+                || !ItemSpecRarities.Contains(rarity))
+                return L.Text("The crafted item has no valid rarity.");
+            bool hasUnique = root["unique"] is not null;
+            if (rarity == "unique")
+            {
+                if (root["unique"] is not JsonValue uniqueValue || !uniqueValue.TryGetValue(out string? uniqueName)
+                    || string.IsNullOrWhiteSpace(uniqueName) || uniqueName.Length > 256)
+                    return L.Text("A unique item needs a unique name.");
+            }
+            else if (hasUnique) return L.Text("Only a unique item can name a unique.");
+            if (root["foulborn"] is { } foulborn && (foulborn is not JsonValue fv || !fv.TryGetValue(out bool _)))
+                return L.Text("The crafted item has an invalid foulborn flag.");
+            if (root["identified"] is { } identified && (identified is not JsonValue iv || !iv.TryGetValue(out bool _)))
+                return L.Text("The crafted item has an invalid identified flag.");
+            if (root["itemLevel"] is { } level && (level is not JsonValue lv || !lv.TryGetValue(out int itemLevel) || itemLevel is < 1 or > 100))
+                return L.Text("The crafted item's item level must be between 1 and 100.");
+            if (root["quality"] is { } quality && (quality is not JsonValue qv || !qv.TryGetValue(out int qualityValue) || qualityValue is < 0 or > 100))
+                return L.Text("The crafted item's quality must be between 0 and 100.");
+            if (root["qualityType"] is { } qualityType && (qualityType is not JsonValue qtv || !qtv.TryGetValue(out string? qt) || qt.Length > 128))
+                return L.Text("The crafted item has an invalid quality type.");
+            if (root["sockets"] is { } sockets && (sockets is not JsonValue sv || !sv.TryGetValue(out string? socketText) || socketText.Length > 256))
+                return L.Text("The crafted item has an invalid socket layout.");
+            if (root["states"] is { } states)
+            {
+                if (states is not JsonArray stateArray || stateArray.Count > 32) return L.Text("The crafted item has invalid states.");
+                foreach (var state in stateArray)
+                    if (state is not JsonValue stv || !stv.TryGetValue(out string? stateText)
+                        || string.IsNullOrWhiteSpace(stateText) || stateText.Length > 64)
+                        return L.Text("The crafted item has an invalid state.");
+            }
+            if (root["name"] is { } name)
+            {
+                if (name is not JsonArray nameArray || nameArray.Count != 2) return L.Text("The crafted item has an invalid rare name.");
+                foreach (var part in nameArray)
+                    if (part is not JsonValue nv || !nv.TryGetValue(out uint _)) return L.Text("The crafted item has an invalid rare name.");
+            }
+            if (root["mods"] is { } mods)
+            {
+                if (mods is not JsonArray modArray || modArray.Count > 64) return L.Text("The crafted item has invalid modifiers.");
+                foreach (var modNode in modArray)
+                {
+                    if (modNode is not JsonObject modObj || modObj.Count is < 2 or > 3) return L.Text("The crafted item has an invalid modifier.");
+                    foreach (var key in modObj.Select(p => p.Key))
+                        if (key is not ("id" or "section" or "values")) return L.Text("A crafted modifier has an unsupported field '{0}'.", key);
+                    if (modObj["id"] is not JsonValue idValue || !idValue.TryGetValue(out string? id)
+                        || string.IsNullOrWhiteSpace(id) || id.Length > 128)
+                        return L.Text("A crafted modifier has no valid ID.");
+                    if (modObj["section"] is not JsonValue sectionValue || !sectionValue.TryGetValue(out string? section)
+                        || string.IsNullOrWhiteSpace(section) || section.Length > 32 || section.Any(c => !char.IsLetterOrDigit(c) && c != '_'))
+                        return L.Text("A crafted modifier has an invalid section.");
+                    if (modObj["values"] is { } values)
+                    {
+                        if (values is not JsonArray valueArray || valueArray.Count > 32) return L.Text("A crafted modifier has invalid values.");
+                        foreach (var value in valueArray)
+                            if (value is not JsonValue vv || !vv.TryGetValue(out int _)) return L.Text("A crafted modifier has an invalid value.");
+                    }
+                }
+            }
+            item = root;
+            return null;
+        }
+        catch (JsonException) { return L.Text("The crafted item is not valid JSON."); }
+    }
+
+    /// <summary>Gives a crafted item to the character in the running game through the Waypoint Tools mod. The item spec
+    /// is validated here (allowed fields, bounded sizes) and the mod's file protocol is used; nothing is sent over the
+    /// network. The page asks for a server-side confirmation before calling this.</summary>
+    public async Task<WebItemGiveResult> GiveCraftedItemAsync(string spec, string summary, string? actor = null, CancellationToken cancellation = default)
+    {
+        if (!HasLocalExile) return new(false, L.Text("LocalExile is not installed yet. Open Install & setup to download a release."));
+        if (ValidateItemSpec(spec, out _) is { } invalid) return new(false, invalid);
+        string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
+        string cleanSummary = string.Join(' ', (summary ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (cleanSummary.Length > 240) cleanSummary = cleanSummary[..240];
+        if (cleanSummary.Length == 0) cleanSummary = L.Text("crafted item");
+        if (!WaypointToolsMod.Installed(RepoPath))
+        {
+            string missing = L.Text("Give item needs the Waypoint Tools mod: install it from the Mods page, turn it on, and have a character in an area in the running game.");
+            Audit.Write(user, null, "item:give", "failed", $"{cleanSummary} (Waypoint Tools not installed)");
+            return new(false, missing);
+        }
+        if (!WaypointToolsMod.Loaded(RepoPath, "item_give"))
+        {
+            string notLoaded = L.Text("Give item uses the Waypoint Tools mod, and no running game has it loaded. Play, turn it on in Mods if it is off, enter an area with a character, then give the item again.");
+            Audit.Write(user, null, "item:give", "failed", $"{cleanSummary} (Waypoint Tools not loaded)");
+            return new(false, notLoaded);
+        }
+        if (!await EnterAsync(L.Text("Give item")).ConfigureAwait(false))
+            return new(false, L.Text("Another operation is running."));
+        try
+        {
+            AppendOutput($"> Give item: {cleanSummary}");
+            var answer = await WaypointToolsMod.GiveItemAsync(RepoPath, spec, character: null, TimeSpan.FromSeconds(35), cancellation).ConfigureAwait(false);
+            Audit.Write(user, null, "item:give", answer.Ok ? "ok" : "failed", answer.Ok ? cleanSummary : $"{cleanSummary}: {answer.Message}");
+            AppendOutput(answer.Ok ? $"Give item: done: {answer.Message}" : $"Give item: failed: {answer.Message}");
+            return new(answer.Ok, answer.Message);
+        }
+        catch (OperationCanceledException)
+        {
+            Audit.Write(user, null, "item:give", "cancelled", cleanSummary);
+            AppendOutput("Give item: cancelled");
+            return new(false, L.Text("Giving the item was cancelled."));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or JsonException
+            or TimeoutException or InvalidDataException or ArgumentException or System.ComponentModel.Win32Exception)
+        {
+            Audit.Write(user, null, "item:give", "failed", $"{cleanSummary}: {e.Message}");
+            AppendOutput($"Give item: failed: {e.Message}");
+            return new(false, e.Message);
+        }
+        finally { Leave(); }
     }
 
     /// <summary>Samples CPU share, working set, threads and uptime for the processes in the last inspected snapshot.

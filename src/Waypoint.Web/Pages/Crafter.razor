@@ -1,0 +1,638 @@
+@page "/crafter"
+@attribute [Authorize]
+@using System.Globalization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.JSInterop
+@inject WebRuntime Runtime
+@inject AuthenticationStateProvider Auth
+@inject IJSRuntime JS
+
+<PageTitle>Waypoint Web - @L.Text("Item & unique crafter")</PageTitle>
+
+<div class="row between">
+    <div>
+        <h1>@L.Text("Item & unique crafter")</h1>
+        <p class="subtitle">@L.Text("Compose any item or unique from the Gateway's item catalog, then copy the /item_give command or give it through the Waypoint Tools mod.")</p>
+    </div>
+    <div class="row">
+        <button class="secondary" @onclick="() => LoadAsync(true)" disabled="@_loading">@L.Text("Refresh")</button>
+    </div>
+</div>
+
+@if (_message is not null)
+{
+    <div class="alert @(_messageOk ? "ok" : "error")">@_message</div>
+}
+@if (_loading)
+{
+    <div class="alert warn">@L.Text("Reading the item catalog from the Gateway (the first read can take up to a minute)…")</div>
+}
+@if (_error is not null)
+{
+    <div class="alert error">@_error</div>
+}
+@if (_giving)
+{
+    <div class="alert warn">@L.Text("Giving the item through Waypoint Tools…")</div>
+}
+@if (_status is { } status && _catalog is not null)
+{
+    @if (!status.WaypointToolsInstalled)
+    {
+        <div class="alert warn">
+            @L.Text("Give item needs the Waypoint Tools mod: install it from the Mods page, turn it on, and have a character in an area in the running game.")
+            <a href="/mods">@L.Text("Open Mods")</a>
+        </div>
+    }
+    else if (!status.WaypointToolsLoaded)
+    {
+        <div class="alert warn">
+            @L.Text("Give item uses the Waypoint Tools mod, and no running game has it loaded. Play, turn it on in Mods if it is off, enter an area with a character, then give the item again.")
+            <a href="/mods">@L.Text("Open Mods")</a>
+        </div>
+    }
+    else
+    {
+        <div style="margin-bottom:10px"><span class="badge">@L.Text("Waypoint Tools ready")</span></div>
+    }
+}
+
+@if (_pendingGive is { } pending)
+{
+    <div class="alert warn">
+        <strong>@L.Text("Give this item?")</strong>
+        <p style="margin:6px 0 10px">@L.Text("Give {0} to the character in the running game? The Waypoint Tools mod gives it through the game; the character must be in an area. This cannot be undone.", pending.Summary)</p>
+        <div class="row">
+            <button class="danger" @onclick="ConfirmGiveAsync" disabled="@(_giving || Runtime.IsBusy)">@L.Text("Give item")</button>
+            <button class="secondary" @onclick="CancelGive" disabled="@_giving">@L.Text("Cancel")</button>
+        </div>
+    </div>
+}
+
+@if (_catalog is { } catalog)
+{
+    <div class="mod-toolbar" style="margin-bottom:12px">
+        <button class="@(_tab == "unique" ? "" : "secondary")" @onclick='() => SetTab("unique")' disabled="@_giving">@L.Text("Unique items")</button>
+        <button class="@(_tab == "item" ? "" : "secondary")" @onclick='() => SetTab("item")' disabled="@_giving">@L.Text("Rare / magic items")</button>
+        <span class="muted" style="font-size:12px">@L.Text("{0} uniques · {1} bases", catalog.Uniques.Count, catalog.Bases.Count)</span>
+    </div>
+
+    @if (_tab == "unique")
+    {
+        var uniques = FilteredUniques;
+        <div class="crafter-grid">
+            <div class="card">
+                <h2>@L.Text("Unique items")</h2>
+                <div class="mod-toolbar">
+                    <input type="search" @bind="_uniqueSearch" @bind:event="oninput" placeholder="@L.Text("Search uniques")" aria-label="@L.Text("Search uniques")" />
+                    <select @bind="_uniqueClass" aria-label="@L.Text("Item class")">
+                        <option value="">@L.Text("All classes")</option>
+                        @foreach (string cls in _uniqueClasses)
+                        {
+                            <option value="@cls">@ClassName(cls)</option>
+                        }
+                    </select>
+                </div>
+                <p class="muted" style="font-size:12px;margin:6px 0">@L.Text("{0} shown", uniques.Count)</p>
+                <div class="crafter-list">
+                    @if (uniques.Count == 0)
+                    {
+                        <p class="muted" style="padding:8px">@L.Text("Nothing matches.")</p>
+                    }
+                    @foreach (var u in uniques.Take(300))
+                    {
+                        <button class="crafter-row @(_unique == u ? "selected" : "")" @onclick="() => OpenUnique(u)">
+                            <strong>@u.Name</strong>
+                            <small>@ClassName(u.Class) · @BaseNameOf(u.Base) · @L.Text("item level {0}", u.ItemLevel)</small>
+                        </button>
+                    }
+                    @if (uniques.Count > 300)
+                    {
+                        <p class="muted" style="padding:8px">@L.Text("Showing the first 300. Narrow the search to find more.")</p>
+                    }
+                </div>
+            </div>
+
+            <div>
+                @if (_unique is not { } unique)
+                {
+                    <div class="card"><p class="muted">@L.Text("Choose a unique on the left.")</p></div>
+                }
+                else
+                {
+                    var ub = UniqueBase;
+                    IReadOnlyList<CraftQuality> uniqueQualityTypes = ub is null ? [] : catalog.QualitiesOf(ub);
+                    <div class="card">
+                        <div class="row between">
+                            <div>
+                                <h2 style="margin-bottom:2px">@UniqueTitle</h2>
+                                <p class="muted" style="margin:0">@ClassName(unique.Class) · @BaseNameOf(unique.Base)</p>
+                            </div>
+                            @if (UniqueCrafting.HasRolls(unique))
+                            {
+                                <button class="secondary" @onclick="RerollModifiers" disabled="@(_giving || Runtime.IsBusy)">@L.Text("Reroll modifiers")</button>
+                            }
+                        </div>
+                        <div class="row" style="margin-top:10px">
+                            <button class="@(_mode == "none" ? "" : "secondary")" @onclick='() => SetMode("none")' disabled="@(_giving || Runtime.IsBusy)">@L.Text("None")</button>
+                            <button class="@(_mode == "vaal" ? "" : "secondary")" @onclick='() => SetMode("vaal")' disabled="@(_giving || Runtime.IsBusy)">@L.Text("Vaal corruption")</button>
+                            <button class="@(_mode == "volatile" ? "" : "secondary")" @onclick='() => SetMode("volatile")' disabled="@(!unique.Volatile || _giving || Runtime.IsBusy)">@L.Text("Volatile Vaal Orb")</button>
+                        </div>
+                        <p class="muted" style="font-size:12px">
+                            @(_mode == "volatile" ? L.Text("Volatile Vaal Orb: explicit scalable stats use the 0.78-1.22x range; hidden modifiers are kept.")
+                                : _mode == "vaal" ? L.Text("Vaal corruption: pick one corruption implicit below; hidden modifiers are kept.")
+                                : L.Text("Hidden modifiers are kept when the unique is given."))
+                        </p>
+                        <div class="form-grid" style="margin-top:8px">
+                            <div>
+                                <label>@L.Text("Item level")</label>
+                                <input type="number" min="1" max="100" value="@_uniqueItem.ItemLevel" @onchange="SetUniqueLevel" />
+                            </div>
+                            <div>
+                                <label>@L.Text("Quality")</label>
+                                <input type="number" min="0" max="@UniqueMaxQuality" value="@_uniqueItem.Quality" @onchange="SetUniqueQuality"
+                                       disabled="@(ub is { Quality: false } && _uniqueItem.QualityType is null)" />
+                            </div>
+                            @if (uniqueQualityTypes.Count > 0 && ub is not null)
+                            {
+                                <div>
+                                    <label>@L.Text("Quality type")</label>
+                                    <select value="@(_uniqueItem.QualityType ?? "")" @onchange="SetUniqueQualityType">
+                                        @foreach (var row in CrafterCatalog.QualityTypeRows(ub, uniqueQualityTypes))
+                                        {
+                                            <option value="@(row.Id ?? "")">@row.Text</option>
+                                        }
+                                    </select>
+                                </div>
+                            }
+                        </div>
+                        <div style="margin-top:8px">
+                            <label class="check-row">
+                                <input type="checkbox" checked="@_uniqueItem.Foulborn" disabled="@(!UniqueCrafting.HasFoulborn(unique))" @onchange="OnUniqueFoulbornChanged" />
+                                @L.Text("Foulborn")
+                            </label>
+                            <span class="muted" style="font-size:12px">
+                                @(!UniqueCrafting.HasFoulborn(unique) ? L.Text("This unique has no Foulborn version.")
+                                    : _uniqueItem.Foulborn ? L.Text("Choose up to two explicit modifiers to replace with Foulborn versions. Give requires at least one replacement.")
+                                    : L.Text("Mark the unique Foulborn, then choose up to two explicit modifiers to replace."))
+                            </span>
+                        </div>
+
+                        <h3 style="margin-top:14px">@L.Text("Modifiers")</h3>
+                        @{ int uniqueShown = 0; }
+                        @for (int index = 0; index < _uniqueItem.Mods.Count; index++)
+                        {
+                            int mi = index;
+                            var m = _uniqueItem.Mods[mi];
+                            if (m.Section == "hidden" || !catalog.Mods.TryGetValue(m.Id, out var mod)) continue;
+                            uniqueShown++;
+                            var choices = RollChoices(mi);
+                            var uniqueMod = mi < unique.Mods.Count ? unique.Mods[mi] : null;
+                            bool foulbornOn = IsFoulborn(m, mi);
+                            int foulbornCount = UniqueCrafting.FoulbornCount(unique, _uniqueItem.Mods);
+                            <div class="crafter-mod">
+                                <div class="crafter-mod-head">
+                                    <span class="crafter-badge">@UniqueKindOf(mod, m, mi)</span>
+                                    <span style="font-weight:600; white-space:pre-line; flex:1">@ModLines(ub, m, mod)</span>
+                                    @if (mi >= unique.Mods.Count && m.Section == "implicit" && m.Id == _corruptionId)
+                                    {
+                                        <button class="secondary" @onclick="RemoveChosenCorruption" disabled="@(_giving || Runtime.IsBusy)">@L.Text("Remove")</button>
+                                    }
+                                </div>
+                                @if (mi < unique.Mods.Count && unique.Mods[mi].Roll is int rollIndex && rollIndex >= 0 && choices.Count > 0 && !foulbornOn)
+                                {
+                                    int selectedRoll = CurrentRollIndex(mi, choices);
+                                    <div style="margin-top:6px">
+                                        <label style="font-size:12px">@L.Text("Choose this modifier")</label>
+                                        <select value="@selectedRoll" @onchange="e => ChooseRollOption(mi, e)">
+                                            <option value="-1">@L.Text("(choose a modifier)")</option>
+                                            @for (int ci = 0; ci < choices.Count; ci++)
+                                            {
+                                                int idx = ci;
+                                                <option value="@idx">@RollOptionLabel(choices[idx])</option>
+                                            }
+                                        </select>
+                                    </div>
+                                }
+                                @if (uniqueMod is { Section: "explicit", Foulborn.Count: > 0 } foulbornSource)
+                                {
+                                    int selectedFoulborn = FoulbornSelectedIndex(foulbornSource, m);
+                                    bool disabledFoulborn = selectedFoulborn == 0 && foulbornCount >= UniqueCrafting.MaxFoulborn;
+                                    <div style="margin-top:6px">
+                                        <label style="font-size:12px">@L.Text("Replace this modifier with a Foulborn version")</label>
+                                        <select value="@selectedFoulborn" disabled="@disabledFoulborn" @onchange="e => SetFoulbornReplacement(mi, e)">
+                                            <option value="0">@L.Text("Original")</option>
+                                            @for (int fi = 0; fi < foulbornSource.Foulborn!.Count; fi++)
+                                            {
+                                                int fidx = fi;
+                                                var opt = foulbornSource.Foulborn[fidx];
+                                                <option value="@(fidx + 1)">@OptionLabel(catalog, ub, opt.Id, opt.Values)</option>
+                                            }
+                                        </select>
+                                    </div>
+                                }
+                                @for (int s = 0; s < mod.Stats.Count; s++)
+                                {
+                                    int si = s;
+                                    var stat = mod.Stats[si];
+                                    int val = si < m.Values.Count ? m.Values[si] : Math.Max(stat.Min, stat.Max);
+                                    var range = UniqueValueRange(mi, mod, si);
+                                    <div class="crafter-stat">
+                                        <span class="muted" title="@stat.Id">@stat.Id</span>
+                                        <input type="number" step="1" value="@val" @onchange="e => SetUniqueValue(mi, si, e)" aria-label="@stat.Id" />
+                                        <span class="muted">@(range.Min == range.Max ? L.Text("fixed: {0}", range.Min) : $"{range.Min}–{range.Max}")</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        @if (uniqueShown == 0)
+                        {
+                            <p class="muted">@L.Text("No visible modifiers. Choose a unique on the left.")</p>
+                        }
+
+                        @if (_mode == "vaal")
+                        {
+                            var corruptionRows = CorruptionMods();
+                            <div class="card" style="margin-top:12px">
+                                <h3 style="margin-top:0">@L.Text("Corruption implicits")</h3>
+                                <input type="search" @bind="_corruptionSearch" @bind:event="oninput" placeholder="@L.Text("Search corruption implicits")" aria-label="@L.Text("Search corruption implicits")" />
+                                <p class="muted" style="font-size:12px;margin:6px 0">@L.Text("{0} corruption implicits shown. Choose one with Add; choosing another replaces it.", corruptionRows.Count)</p>
+                                <div class="crafter-list" style="max-height:30vh">
+                                    @if (corruptionRows.Count == 0)
+                                    {
+                                        <p class="muted" style="padding:8px">@L.Text("Nothing matches.")</p>
+                                    }
+                                    @foreach (var (cmod, ctext) in corruptionRows)
+                                    {
+                                        <div class="command-row">
+                                            <div class="command-main">
+                                                <div style="white-space:pre-line">@ctext</div>
+                                                <div class="muted mono" style="font-size:11px">@cmod.Id · @L.Text("item level {0}", cmod.Level)</div>
+                                            </div>
+                                            <button class="secondary" @onclick="() => AddCorruption(cmod)" disabled="@(_giving || Runtime.IsBusy)">@L.Text("Add")</button>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+
+                        <div class="crafter-actions">
+                            <button @onclick='() => RequestGiveAsync("unique")' disabled="@(_giving || Runtime.IsBusy)">@L.Text("Give item…")</button>
+                            <button class="secondary" @onclick='() => CopyCommandAsync("unique")' disabled="@(_giving || Runtime.IsBusy)">@L.Text("Copy /item_give command")</button>
+                        </div>
+                    </div>
+
+                    var previewQualityTypes = UniqueBase is { } pub ? catalog.QualitiesOf(pub) : [];
+                    var previewRaisedBy = previewQualityTypes.FirstOrDefault(q => q.Id == _uniqueItem.QualityType);
+                    var previewMods = _uniqueItem.Mods
+                        .Where(pm => pm.Section != "hidden" && catalog.Mods.ContainsKey(pm.Id))
+                        .OrderBy(pm => pm.Section == "enchant" ? 0 : pm.Section == "implicit" ? 1 : 2)
+                        .ToList();
+                    <div class="crafter-preview rarity-unique" style="margin-top:12px">
+                        <div class="crafter-preview-title rarity-unique">@UniqueTitle</div>
+                        <div class="crafter-preview-title rarity-unique">@BaseNameOf(unique.Base)</div>
+                        <div class="muted">@ClassName(unique.Class)</div>
+                        @if (_uniqueItem.Quality > 0)
+                        {
+                            <div>@(previewRaisedBy is null ? L.Text("Quality: +{0}%", _uniqueItem.Quality) : L.Text("{0}: +{1}%", previewRaisedBy.Name, _uniqueItem.Quality))</div>
+                        }
+                        <div>@L.Text("Item Level: {0}", _uniqueItem.ItemLevel)</div>
+                        @if (_uniqueItem.States.Count > 0)
+                        {
+                            <div class="muted">@string.Join(" · ", _uniqueItem.States.Select(StateName))</div>
+                        }
+                        <hr style="border:0;border-top:1px solid var(--border-row);margin:10px 24px" />
+                        @foreach (var pm in previewMods)
+                        {
+                            var pmod = catalog.Mods[pm.Id];
+                            <div class="crafter-lines @(pm.Section == "implicit" && _mode == "vaal" ? "corrupted-text" : "")">@ModLines(UniqueBase, pm, pmod)</div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    @if (_tab == "item")
+    {
+        var bases = FilteredBases;
+        <div class="crafter-grid">
+            <div class="card">
+                <h2>@L.Text("Base item")</h2>
+                <div class="mod-toolbar">
+                    <input type="search" @bind="_itemSearch" @bind:event="oninput" placeholder="@L.Text("Search bases")" aria-label="@L.Text("Search bases")" />
+                    <select @bind="_itemClass" aria-label="@L.Text("Item class")">
+                        <option value="">@L.Text("All classes")</option>
+                        @foreach (string cls in _itemClasses)
+                        {
+                            <option value="@cls">@ClassName(cls)</option>
+                        }
+                    </select>
+                </div>
+                <p class="muted" style="font-size:12px;margin:6px 0">@L.Text("{0} shown", bases.Count)</p>
+                <div class="crafter-list">
+                    @if (bases.Count == 0)
+                    {
+                        <p class="muted" style="padding:8px">@L.Text("Nothing matches.")</p>
+                    }
+                    @foreach (var baseRow in bases.Take(300))
+                    {
+                        <button class="crafter-row @(_base == baseRow ? "selected" : "")" @onclick="() => SetBase(baseRow)">
+                            <strong>@baseRow.Name</strong>
+                            <small>@BaseDetail(baseRow)</small>
+                        </button>
+                    }
+                    @if (bases.Count > 300)
+                    {
+                        <p class="muted" style="padding:8px">@L.Text("Showing the first 300. Narrow the search to find more.")</p>
+                    }
+                </div>
+            </div>
+
+            <div>
+                @if (_base is not { } b)
+                {
+                    <div class="card"><p class="muted">@L.Text("Choose a base on the left")</p></div>
+                }
+                else
+                {
+                    var qualityTypes = catalog.QualitiesOf(b);
+                    var counts = AffixCounts();
+                    var kinds = ModKinds();
+                    int kindIndex = kinds.Count == 0 ? 0 : Math.Clamp(_modKindIndex, 0, kinds.Count - 1);
+                    var pickerRows = PickerRows(kinds, kindIndex);
+                    var socketError = SocketErrorText;
+                    var sockets = SocketCells(_item.Sockets);
+                    <div class="card">
+                        <div class="row between">
+                            <div>
+                                <h2 style="margin-bottom:2px">@b.Name</h2>
+                                <p class="muted" style="margin:0">@BaseDetail(b)</p>
+                            </div>
+                        </div>
+                        <div class="row" style="margin-top:8px">
+                            @foreach (string rarity in new[] { "normal", "magic", "rare" })
+                            {
+                                <button class="@(_item.Rarity == rarity ? "" : "secondary")" @onclick="() => SetRarity(rarity)" disabled="@(_giving || Runtime.IsBusy)">@RarityName(rarity)</button>
+                            }
+                            <button class="secondary" @onclick="ClearMods" disabled="@(_giving || Runtime.IsBusy)">@L.Text("Clear modifiers")</button>
+                        </div>
+                        <p class="muted" style="font-size:12px">@L.Text("prefixes {0}/{1} · suffixes {2}/{3}", counts.Prefixes, AffixLimit, counts.Suffixes, AffixLimit)</p>
+                        @if (counts.Prefixes > AffixLimit || counts.Suffixes > AffixLimit)
+                        {
+                            <div class="alert warn">@L.Text("More prefixes or suffixes than this rarity allows: the game may ignore or alter the item.")</div>
+                        }
+                        <div class="form-grid" style="margin-top:8px">
+                            <div>
+                                <label>@L.Text("Item level")</label>
+                                <input type="number" min="1" max="100" value="@_item.ItemLevel" @onchange="SetItemLevel" />
+                            </div>
+                            <div>
+                                <label>@L.Text("Quality")</label>
+                                <input type="number" min="0" max="@ItemMaxQuality" value="@_item.Quality" @onchange="SetItemQuality"
+                                       disabled="@(b.Quality == false && _item.QualityType is null)" />
+                            </div>
+                            @if (qualityTypes.Count > 0)
+                            {
+                                <div>
+                                    <label>@L.Text("Quality type")</label>
+                                    <select value="@(_item.QualityType ?? "")" @onchange="SetItemQualityType">
+                                        @foreach (var row in CrafterCatalog.QualityTypeRows(b, qualityTypes))
+                                        {
+                                            <option value="@(row.Id ?? "")">@row.Text</option>
+                                        }
+                                    </select>
+                                </div>
+                            }
+                            @if (b.Sockets > 0)
+                            {
+                                <div>
+                                    <label>@L.Text("Sockets")</label>
+                                    <input type="text" maxlength="64" value="@(_item.Sockets ?? "")" placeholder="@L.Text("e.g. R-R-G B")" @onchange="SetItemSockets" />
+                                </div>
+                            }
+                        </div>
+                        @if (socketError is not null)
+                        {
+                            <div class="alert warn" style="margin-top:6px">@socketError</div>
+                        }
+                        else if (sockets.Count > 0)
+                        {
+                            <div class="crafter-sockets">
+                                @foreach (var cell in sockets)
+                                {
+                                    if (cell.Link)
+                                    {
+                                        <span class="socket-link"></span>
+                                    }
+                                    else
+                                    {
+                                        <span class="socket @cell.Colour"></span>
+                                    }
+                                }
+                            </div>
+                        }
+                        <div class="row" style="margin-top:8px; flex-wrap:wrap">
+                            @foreach (string state in ItemStates)
+                            {
+                                string st = state;
+                                <label class="check-row" style="margin-right:8px">
+                                    <input type="checkbox" checked="@_item.States.Contains(st)" @onchange="e => SetState(st, e.Value is true)" />
+                                    @StateName(st)
+                                </label>
+                            }
+                        </div>
+                        @if (_item.Rarity == "rare")
+                        {
+                            var wordsFirst = catalog.Words.Where(w => w.List == 1).ToList();
+                            var wordsSecond = catalog.Words.Where(w => w.List == 2).ToList();
+                            <div class="row" style="margin-top:8px; flex-wrap:wrap">
+                                <select value="@(_nameFirst?.ToString() ?? "")" @onchange="SetNameFirst" aria-label="@L.Text("Rare name prefix")">
+                                    <option value="">@L.Text("(prefix)")</option>
+                                    @foreach (var w in wordsFirst)
+                                    {
+                                        <option value="@w.Key">@w.Text</option>
+                                    }
+                                </select>
+                                <select value="@(_nameSecond?.ToString() ?? "")" @onchange="SetNameSecond" aria-label="@L.Text("Rare name suffix")">
+                                    <option value="">@L.Text("(suffix)")</option>
+                                    @foreach (var w in wordsSecond)
+                                    {
+                                        <option value="@w.Key">@w.Text</option>
+                                    }
+                                </select>
+                                <button class="secondary" @onclick="RandomName" disabled="@(_giving || Runtime.IsBusy)">@L.Text("Random name")</button>
+                            </div>
+                        }
+
+                        <h3 style="margin-top:14px">@L.Text("Add modifiers")</h3>
+                        <div class="mod-toolbar">
+                            <select value="@kindIndex" @onchange="SetModKind" aria-label="@L.Text("Modifier kind")">
+                                @for (int ki = 0; ki < kinds.Count; ki++)
+                                {
+                                    int kix = ki;
+                                    <option value="@kix">@kinds[kix].Label</option>
+                                }
+                            </select>
+                            <input type="search" @bind="_modSearch" @bind:event="oninput" placeholder="@L.Text("Search modifiers")" aria-label="@L.Text("Search modifiers")" />
+                            <label class="check-row"><input type="checkbox" @bind="_bestTiers" /> @L.Text("Best tiers only")</label>
+                            <label class="check-row"><input type="checkbox" @bind="_anyLevel" /> @L.Text("Any item level")</label>
+                        </div>
+                        <p class="muted" style="font-size:12px">@L.Text("{0} modifiers shown", pickerRows.Count)</p>
+                        <div class="crafter-list" style="max-height:32vh">
+                            @if (pickerRows.Count == 0)
+                            {
+                                <p class="muted" style="padding:8px">@L.Text("Nothing matches.")</p>
+                            }
+                            @foreach (var row in pickerRows)
+                            {
+                                <div class="command-row">
+                                    <div class="command-main">
+                                        <div><span class="crafter-badge">@row.Tier</span> <span style="white-space:pre-line">@row.Text</span></div>
+                                        <div class="muted mono" style="font-size:11px">@row.Detail</div>
+                                    </div>
+                                    <button class="secondary" @onclick="() => AddItemMod(row)" disabled="@(_giving || Runtime.IsBusy)">@L.Text("Add")</button>
+                                </div>
+                            }
+                        </div>
+
+                        <h3 style="margin-top:14px">@L.Text("Modifiers on the item")</h3>
+                        @if (_item.Mods.Count == 0)
+                        {
+                            <p class="muted">@L.Text("No modifiers yet.")</p>
+                        }
+                        @for (int index = 0; index < _item.Mods.Count; index++)
+                        {
+                            int mi = index;
+                            var m = _item.Mods[mi];
+                            if (!catalog.Mods.TryGetValue(m.Id, out var mod)) continue;
+                            bool clash = HasFamilyClash(m, mod);
+                            int poolId = PoolOf(mod, m.Section);
+                            var tiers = poolId >= 0 ? catalog.Tiers(poolId, mod) : [];
+                            int tierIndex = tiers.ToList().FindIndex(t => t.Id == mod.Id);
+                            <div class="crafter-mod" style="@(clash ? "border-color:var(--danger,#e05555)" : "")">
+                                <div class="crafter-mod-head">
+                                    <span class="crafter-badge">@ItemKindOf(mod, m)</span>
+                                    @if (tiers.Count > 1)
+                                    {
+                                        <select value="@tierIndex" @onchange="e => ChangeItemTier(mi, e)" aria-label="@L.Text("Tier")">
+                                            @for (int ti = 0; ti < tiers.Count; ti++)
+                                            {
+                                                int tix = ti;
+                                                <option value="@tix">@L.Text("T{0} — level {1}", tix + 1, tiers[tix].Level)</option>
+                                            }
+                                        </select>
+                                    }
+                                    @if (b.Cluster is { Sockets.Count: > 1 } sized && sized.Sockets.Any(s => s.Mod == mod.Id))
+                                    {
+                                        int socketIndex = sized.Sockets.ToList().FindIndex(s => s.Mod == mod.Id);
+                                        <select value="@socketIndex" @onchange="e => ChangeClusterSocket(mi, e)" aria-label="@L.Text("Jewel sockets")">
+                                            @for (int si = 0; si < sized.Sockets.Count; si++)
+                                            {
+                                                int six = si;
+                                                <option value="@six">@sized.Sockets[six].Count</option>
+                                            }
+                                        </select>
+                                    }
+                                    <span style="font-weight:600; white-space:pre-line; flex:1">@ModLines(b, m, mod)</span>
+                                    <button class="secondary" @onclick="() => MoveMod(mi, -1)" disabled="@(mi == 0 || _giving || Runtime.IsBusy)" title="@L.Text("Move up")">↑</button>
+                                    <button class="secondary" @onclick="() => MoveMod(mi, 1)" disabled="@(mi == _item.Mods.Count - 1 || _giving || Runtime.IsBusy)" title="@L.Text("Move down")">↓</button>
+                                    <button class="secondary" @onclick="() => RemoveMod(mi)" disabled="@(_giving || Runtime.IsBusy)" title="@L.Text("Remove")">✕</button>
+                                </div>
+                                @if (clash)
+                                {
+                                    <div style="color:#e05555;font-size:12px;margin-top:4px">@L.Text("Another modifier of the same group is on the item: the game would not roll both.")</div>
+                                }
+                                @for (int s = 0; s < mod.Stats.Count; s++)
+                                {
+                                    int si = s;
+                                    var stat = mod.Stats[si];
+                                    int val = si < m.Values.Count ? m.Values[si] : Math.Max(stat.Min, stat.Max);
+                                    var range = CrafterCatalog.Range(b, m, mod, si);
+                                    if (b.Cluster is { } themed && themed.Passives == mod.Id && stat.Id == CrafterCatalog.ThemeStat && themed.Themes.Count > 0)
+                                    {
+                                        <div class="crafter-stat">
+                                            <span class="muted">@L.Text("Small passives grant")</span>
+                                            <select value="@val" @onchange="e => SetThemeValue(mi, si, e)" style="grid-column: span 2">
+                                                @foreach (var theme in themed.Themes)
+                                                {
+                                                    <option value="@theme.Value">@ThemeOptionLabel(theme)</option>
+                                                }
+                                            </select>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="crafter-stat">
+                                            <span class="muted" title="@stat.Id">@stat.Id</span>
+                                            <input type="number" step="1" value="@val" @onchange="e => SetItemValue(mi, si, e)" aria-label="@stat.Id" />
+                                            <span class="muted">@(range.Min == range.Max ? L.Text("fixed: {0}", range.Max) : $"{Math.Min(range.Min, range.Max)}–{Math.Max(range.Min, range.Max)}")</span>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        }
+
+                        <div class="crafter-actions">
+                            <button @onclick='() => RequestGiveAsync("item")' disabled="@(_giving || Runtime.IsBusy)">@L.Text("Give item…")</button>
+                            <button class="secondary" @onclick='() => CopyCommandAsync("item")' disabled="@(_giving || Runtime.IsBusy)">@L.Text("Copy /item_give command")</button>
+                        </div>
+                    </div>
+
+                    var raisedBy = qualityTypes.FirstOrDefault(q => q.Id == _item.QualityType);
+                    var itemMods = _item.Mods
+                        .Where(pm => catalog.Mods.ContainsKey(pm.Id))
+                        .OrderBy(pm => pm.Section == "enchant" ? 0 : pm.Section == "implicit" ? 1 : 2)
+                        .ToList();
+                    string rarityClass = "rarity-" + _item.Rarity;
+                    string itemTitle = _item.Rarity == "rare" ? b.Name : ItemName();
+                    string[] attributeNames = [L.Text("Str"), L.Text("Dex"), L.Text("Int")];
+                    var requires = b.Requirements.Select((r, i) => r > 0 ? $"{attributeNames[i]} {r}" : null).OfType<string>().ToList();
+                    <div class="crafter-preview @rarityClass" style="margin-top:12px">
+                        @if (_item.Rarity == "rare")
+                        {
+                            <div class="crafter-preview-title @rarityClass">@RareName()</div>
+                        }
+                        <div class="crafter-preview-title @rarityClass">@itemTitle</div>
+                        <div class="muted">@ClassName(b.Class)</div>
+                        @if (_item.Quality > 0)
+                        {
+                            <div>@(raisedBy is null ? L.Text("Quality: +{0}%", _item.Quality) : L.Text("{0}: +{1}%", raisedBy.Name, _item.Quality))</div>
+                        }
+                        <div>@L.Text("Item Level: {0}", _item.ItemLevel)</div>
+                        @if (requires.Count > 0)
+                        {
+                            <div>@L.Text("Requires {0}", string.Join(", ", requires))</div>
+                        }
+                        @if (sockets.Count > 0)
+                        {
+                            <div class="crafter-sockets">
+                                @foreach (var cell in sockets)
+                                {
+                                    if (cell.Link)
+                                    {
+                                        <span class="socket-link"></span>
+                                    }
+                                    else
+                                    {
+                                        <span class="socket @cell.Colour"></span>
+                                    }
+                                }
+                            </div>
+                        }
+                        @if (_item.States.Count > 0)
+                        {
+                            <div class="muted">@string.Join(" · ", _item.States.Select(StateName))</div>
+                        }
+                        <hr style="border:0;border-top:1px solid var(--border-row);margin:10px 24px" />
+                        @foreach (var pm in itemMods)
+                        {
+                            var pmod = catalog.Mods[pm.Id];
+                            <div class="crafter-lines">@ModLines(b, pm, pmod)</div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+}
