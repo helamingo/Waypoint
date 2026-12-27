@@ -147,3 +147,13 @@ code { background: var(--code-bg); padding: 2px 5px; border-radius: 4px; }
 .rarity-normal { color: var(--text); }
 .corrupted-text { color: #d24a4a; }
 @media (max-width: 980px) { .crafter-grid { grid-template-columns: 1fr; } }
+.crafter-saved-list { max-height: 26vh; overflow: auto; border: 1px solid var(--border-row); border-radius: 8px; }
+.crafter-saved-row { display: flex; align-items: stretch; border-bottom: 1px solid var(--border-row); }
+.crafter-saved-row:last-child { border-bottom: 0; }
+.crafter-saved-row .crafter-row { flex: 1; border-bottom: 0; }
+.crafter-saved-row > button:last-child { border-radius: 0; padding: 4px 10px; }
+.crafter-import-list { max-height: 34vh; overflow: auto; border: 1px solid var(--border-row); border-radius: 8px; margin-top: 8px; padding: 4px 0; }
+.import-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(0, 240px); gap: 8px; padding: 2px 8px; font-size: 12px; }
+.import-row.mod { color: var(--good-text); }
+.import-row.unmatched { color: #d24a4a; background: rgba(210, 74, 74, .12); }
+.import-row.skipped { opacity: .55; }

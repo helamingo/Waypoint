@@ -16,12 +16,17 @@ public partial class Crafter
     sealed record ModKindChoice(string Label, string Pool, string Section, Func<CraftMod, bool> Filter, string Source = "");
     sealed record ModChoiceRow(CraftMod Mod, string Text, string Detail, string Tier, string Section, int PoolId, string SearchText);
     sealed record PendingGive(string Spec, string Summary, string Token);
+    sealed record PendingDelete(bool Unique, string Key, string Label, string Token);
 
     WebCrafterStatus? _status;
     CrafterCatalog? _catalog;
+    CrafterLanguage? _display;
     Dictionary<string, CraftBase> _basesById = new(StringComparer.Ordinal);
     IReadOnlyList<string> _uniqueClasses = [];
     IReadOnlyList<string> _itemClasses = [];
+    IReadOnlyList<CraftedItem> _savedUniques = [];
+    IReadOnlyList<CraftedItem> _savedItems = [];
+    CraftedItem? _savedSelected;
     bool _started;
     bool _loading;
     bool _giving;
@@ -54,6 +59,243 @@ public partial class Crafter
     IReadOnlyList<ModChoiceRow> _rows = [];
 
     PendingGive? _pendingGive;
+    PendingDelete? _pendingDelete;
+
+    // Clipboard item import state
+    bool _showImport;
+    string _importText = "";
+    ImportedItem? _importRead;
+    string? _importError;
+    string _importSummary = "";
+    bool _importOk;
+    IReadOnlyList<ImportLine> _importLines = [];
+
+    // Saved items and clipboard import operations reuse PendingDelete for the delete confirmation.
+    static string DeleteKey(bool unique, string key) => $"{(unique ? "unique" : "item")}|{key}";
+
+    string SavedTitle(CraftedItem saved, bool unique)
+    {
+        if (!string.IsNullOrWhiteSpace(saved.Label)) return saved.Label;
+        if (unique) return saved.Foulborn ? L.Text("Foulborn {0}", saved.Unique ?? saved.Base) : saved.Unique ?? BaseNameOf(saved.Base);
+        return BaseNameOf(saved.Base);
+    }
+
+    string SavedDetail(CraftedItem saved)
+    {
+        string when = saved.Saved == default ? "" : $" · {saved.Saved.ToLocalTime():g}";
+        return $"{RarityName(saved.Rarity)} · {L.Text("item level {0}", saved.ItemLevel)}{when}";
+    }
+
+    void OpenSaved(CraftedItem saved, bool unique)
+    {
+        if (_catalog is null) return;
+        _message = null;
+        _pendingGive = null;
+        _pendingDelete = null;
+        if (unique)
+        {
+            var match = _catalog.Uniques.FirstOrDefault(u => u.Name == saved.Unique && u.Base == saved.Base);
+            if (match is null)
+            {
+                Fail(L.Text("The unique is no longer in this Gateway catalog."));
+                return;
+            }
+            _unique = match;
+            _uniqueItem = saved.Copy();
+            _uniqueItem.Key = saved.Key;
+            _mode = _uniqueItem.UniqueMode is "vaal" or "volatile" ? _uniqueItem.UniqueMode : "none";
+            if (_mode == "volatile" && !match.Volatile) _mode = "none";
+            _uniqueItem.UniqueMode = _mode;
+            _corruptionId = _mode == "vaal" ? FindChosenCorruption(match, _uniqueItem) : null;
+            _corruptionSearch = "";
+            _tab = "unique";
+        }
+        else
+        {
+            if (!_basesById.TryGetValue(saved.Base, out var b))
+            {
+                Fail(L.Text("The base is no longer in this Gateway catalog."));
+                return;
+            }
+            _base = b;
+            _item = saved.Copy();
+            _item.Key = saved.Key;
+            _nameFirst = _item.Name is [var a, _] ? a : null;
+            _nameSecond = _item.Name is [_, var c] ? c : null;
+            _modKindIndex = 0;
+            _rowsKey = "";
+            _showImport = false;
+            _tab = "item";
+        }
+        _savedSelected = saved;
+    }
+
+    static string? FindChosenCorruption(CraftUnique unique, CraftedItem item) =>
+        item.Mods.Count > unique.Mods.Count && item.Mods[unique.Mods.Count] is { Section: "implicit" } mod && mod.Id.Length > 0
+            ? mod.Id : null;
+
+    void NewItem()
+    {
+        if (_base is null) return;
+        _item = new CraftedItem { Base = _base.Id, Rarity = "rare", ItemLevel = 84 };
+        _nameFirst = null;
+        _nameSecond = null;
+        _pendingGive = null;
+        _savedSelected = null;
+        SetBase(_base);
+    }
+
+    async Task SaveCurrentAsync(bool unique)
+    {
+        _message = null;
+        _pendingDelete = null;
+        if (unique && _unique is null) return;
+        if (!unique && _base is null) return;
+        var item = unique ? _uniqueItem : _item;
+        var result = await Runtime.SaveCraftedItemAsync(item, unique, await User() ?? "");
+        _messageOk = result?.Ok == true;
+        _message = result?.Message ?? L.Text("Another operation is running.");
+        if (result?.Ok == true)
+        {
+            _savedSelected = item;
+            await LoadSavedAsync();
+        }
+    }
+
+    async Task RequestDeleteSavedAsync(CraftedItem saved, bool unique)
+    {
+        _pendingGive = null;
+        _message = null;
+        string user = await User() ?? "";
+        string label = SavedTitle(saved, unique);
+        string key = DeleteKey(unique, saved.Key);
+        string token = Runtime.Confirmations.Create("item:delete", key, user);
+        _pendingDelete = new PendingDelete(unique, saved.Key, label, token);
+    }
+
+    void CancelDeleteSaved()
+    {
+        _pendingDelete = null;
+        _message = null;
+    }
+
+    async Task ConfirmDeleteSavedAsync()
+    {
+        if (_pendingDelete is not { } pending) return;
+        _pendingDelete = null;
+        string user = await User() ?? "";
+        if (!Runtime.Confirmations.Consume(pending.Token, "item:delete", DeleteKey(pending.Unique, pending.Key), user))
+        {
+            Fail(L.Text("The confirmation expired or belongs to another session. Request it again."));
+            return;
+        }
+        var result = await Runtime.DeleteCraftedItemAsync(pending.Unique, pending.Key, user);
+        _messageOk = result?.Ok == true;
+        _message = result?.Message ?? L.Text("Another operation is running.");
+        if (result?.Ok == true)
+        {
+            if (_savedSelected?.Key == pending.Key) _savedSelected = null;
+            await LoadSavedAsync();
+        }
+    }
+
+    void ToggleImport()
+    {
+        _showImport = !_showImport;
+        _pendingGive = null;
+        _message = null;
+        if (_showImport)
+        {
+            _importRead = null;
+            _importError = null;
+            _importLines = [];
+            _importSummary = "";
+        }
+    }
+
+    async Task PasteImportFromClipboardAsync()
+    {
+        _message = null;
+        try
+        {
+            string? text = await JS.InvokeAsync<string?>("waypointReadClipboard");
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                Fail(L.Text("Could not read the clipboard. Paste the item text manually."));
+                return;
+            }
+            _importText = text;
+            PreviewImport();
+        }
+        catch (Exception e) when (e is JSException or InvalidOperationException or TaskCanceledException)
+        {
+            Fail(L.Text("Could not read the clipboard. Paste the item text manually."));
+        }
+    }
+
+    void PreviewImport()
+    {
+        if (_catalog is null) return;
+        _message = null;
+        _importRead = null;
+        _importError = null;
+        _importLines = [];
+        _importSummary = "";
+        _importOk = false;
+        string text = _importText;
+        if (text.Trim().Length == 0)
+        {
+            _importError = L.Text("Paste the item's text above.");
+            return;
+        }
+        try
+        {
+            _importRead = ItemImport.Read(text, _catalog);
+            _importLines = _importRead.Lines;
+            int left = _importRead.Unmatched.Count;
+            _importOk = true;
+            _importSummary = left == 0
+                ? L.Text("{0}: {1} modifiers, every line found.", _importRead.Name, _importRead.Item.Mods.Count)
+                : L.Text("{0}: {1} modifiers. {2} lines are left out (red): the crafter has no modifier worded so.", _importRead.Name, _importRead.Item.Mods.Count, left);
+        }
+        catch (ImportException e)
+        {
+            _importError = e.Message;
+            var source = text.ReplaceLineEndings("\n").Split('\n');
+            _importLines = [.. Enumerable.Range(0, source.Length).Where(i => source[i].Trim().Length > 0)
+                .Select(i => new ImportLine(i, source[i].TrimEnd(), i == e.Line ? ImportStatus.Unmatched : ImportStatus.Skipped,
+                    i == e.Line ? e.Message : ""))];
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or FormatException or KeyNotFoundException)
+        {
+            _importError = e.Message;
+        }
+    }
+
+    void AddImported()
+    {
+        if (_catalog is null || _importRead is null) return;
+        var imported = _importRead.Item;
+        if (!_basesById.TryGetValue(imported.Base, out var b))
+        {
+            Fail(L.Text("This Gateway has no base for \"{0}\".", imported.Base));
+            return;
+        }
+        _base = b;
+        _item = imported.Copy();
+        _item.Key = Guid.NewGuid().ToString("N");
+        _nameFirst = _item.Name is [var a, _] ? a : null;
+        _nameSecond = _item.Name is [_, var c] ? c : null;
+        _modKindIndex = 0;
+        _rowsKey = "";
+        _tab = "item";
+        _showImport = false;
+        _pendingGive = null;
+        _savedSelected = null;
+        _messageOk = true;
+        _message = L.Text("Imported {0} with {1} modifiers; {2} lines were left out. Save keeps it in the list.",
+            _importRead.Name, _item.Mods.Count, _importRead.Unmatched.Count);
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -88,6 +330,13 @@ public partial class Crafter
                 _itemClasses = [.. _catalog.Bases.Select(b => b.Class).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
                 _rowsKey = "";
                 _rows = [];
+                try { _display = CrafterLanguage.Load(_catalog); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException
+                    or System.Text.Json.JsonException or ArgumentException or FormatException or KeyNotFoundException)
+                {
+                    _display = null;
+                }
+                await LoadSavedAsync();
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException
@@ -101,10 +350,39 @@ public partial class Crafter
         }
     }
 
+    static string ImportClass(ImportLine line) => line.Status switch
+    {
+        ImportStatus.Mod => "mod",
+        ImportStatus.Used => "used",
+        ImportStatus.Unmatched => "unmatched",
+        _ => "skipped",
+    };
+
     async Task RefreshStatusAsync()
     {
         try { _status = await Runtime.CrafterStatusAsync(); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException) { }
+    }
+
+    async Task LoadSavedAsync()
+    {
+        try
+        {
+            var unique = await Runtime.CraftedItemsAsync(true);
+            var item = await Runtime.CraftedItemsAsync(false);
+            _savedUniques = unique.Items;
+            _savedItems = item.Items;
+            if (_savedSelected is not null)
+            {
+                var saved = (_tab == "unique" ? _savedUniques : _savedItems).FirstOrDefault(i => i.Key == _savedSelected.Key);
+                _savedSelected = saved;
+            }
+            if (unique.Error is not null || item.Error is not null) Fail(unique.Error ?? item.Error ?? "");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            Fail(e.Message);
+        }
     }
 
     void SetTab(string tab)
@@ -116,9 +394,14 @@ public partial class Crafter
     // ---------------------------------------------------------------------
     // Shared labels and helpers
 
-    string ClassName(string itemClass) => _catalog?.Classes.GetValueOrDefault(itemClass) ?? itemClass;
-    string BaseName(CraftBase? b) => b?.Name ?? "";
-    string BaseNameOf(string id) => _basesById.GetValueOrDefault(id)?.Name ?? id;
+    string ClassName(string itemClass) => _display?.ClassName(itemClass) ?? _catalog?.Classes.GetValueOrDefault(itemClass) ?? itemClass;
+    string BaseName(CraftBase? b) => b is null ? "" : _display?.BaseName(b) ?? b.Name;
+    string BaseNameOf(string id) => _basesById.GetValueOrDefault(id) is { } b ? BaseName(b) : id;
+    string WordText(RareWord word) => _display?.WordText(word) ?? word.Text;
+    string StatLabel(CraftStat stat) => _display?.StatLabel(stat) ?? stat.Id.Replace('_', ' ');
+
+    IReadOnlyList<string> ModDisplayLines(CraftMod mod, IReadOnlyList<int>? values = null) =>
+        _display is not null ? _display.Lines(mod, values) : _catalog?.Lines(mod, values) ?? [];
 
     static string StateName(string state) => state switch
     {
@@ -146,19 +429,29 @@ public partial class Crafter
 
     string ModLines(CraftBase? b, CraftedMod m, CraftMod mod)
     {
-        var lines = _catalog?.Lines(b, m, mod) ?? [];
-        return lines.Count > 0 ? string.Join("\n", lines) : $"{mod.Id}: {string.Join(", ", m.Values)}";
+        var lines = _display is not null ? _display.Lines(b, m, mod) : _catalog?.Lines(b, m, mod) ?? [];
+        return lines.Count > 0 ? string.Join("\n", lines) : $"{ModName(mod)}: {string.Join(", ", m.Values)}";
     }
 
-    static string ModShortName(CraftMod? mod)
+    string ModName(CraftMod mod) => _display?.ModName(mod) is { Length: > 0 } name ? name : mod.Name;
+
+    string ModShortName(CraftMod? mod)
     {
         if (mod is null) return "";
-        int i = mod.Name.IndexOf('(');
-        return i > 0 ? mod.Name[..i].Trim() : mod.Name;
+        string name = ModName(mod);
+        int i = name.IndexOf('(');
+        return i > 0 ? name[..i].Trim() : name;
     }
 
     string ThemeOptionLabel(CraftTheme theme)
     {
+        if (_display is not null)
+        {
+            var displayLines = _display.ThemeLines(theme);
+            string displayName = _display.ThemeName(theme);
+            if (!string.IsNullOrWhiteSpace(displayName)) return displayLines.Count > 0 ? $"{displayName} — {string.Join(" ", displayLines)}" : displayName;
+            if (displayLines.Count > 0) return string.Join(" ", displayLines);
+        }
         if (!string.IsNullOrWhiteSpace(theme.Name)) return theme.Name;
         var lines = _catalog?.ThemeLines(theme) ?? [];
         return lines.Count > 0 ? string.Join(" ", lines) : theme.Value.ToString(CultureInfo.InvariantCulture);
@@ -173,10 +466,11 @@ public partial class Crafter
         _ => rarity,
     };
 
-    static string OptionLabel(CrafterCatalog catalog, CraftBase? b, string id, IReadOnlyList<int>? values)
+    string OptionLabel(CrafterCatalog catalog, CraftBase? b, string id, IReadOnlyList<int>? values)
     {
         if (catalog.Mods.GetValueOrDefault(id) is not { } mod) return id;
-        var lines = catalog.Lines(b, new CraftedMod { Id = id, Section = "explicit", Values = values is null ? [] : [.. values] }, mod);
+        var specimen = new CraftedMod { Id = id, Section = "explicit", Values = values is null ? [] : [.. values] };
+        var lines = _display is not null ? _display.Lines(b, specimen, mod) : catalog.Lines(b, specimen, mod);
         return lines.Count > 0 ? string.Join(" ", lines) : id;
     }
 
@@ -192,9 +486,10 @@ public partial class Crafter
             return [.. _catalog.Uniques
                 .Where(u => (_uniqueClass.Length == 0 || u.Class == _uniqueClass)
                     && tokens.All(t => u.Name.Contains(t, StringComparison.OrdinalIgnoreCase)
-                        || u.Base.Contains(t, StringComparison.OrdinalIgnoreCase)
+                        || BaseNameOf(u.Base).Contains(t, StringComparison.OrdinalIgnoreCase)
+                        || ClassName(u.Class).Contains(t, StringComparison.OrdinalIgnoreCase)
                         || u.Class.Contains(t, StringComparison.OrdinalIgnoreCase)
-                        || BaseNameOf(u.Base).Contains(t, StringComparison.OrdinalIgnoreCase)))
+                        || u.Base.Contains(t, StringComparison.OrdinalIgnoreCase)))
                 .OrderBy(u => u.Name, StringComparer.OrdinalIgnoreCase)];
         }
     }
@@ -207,6 +502,8 @@ public partial class Crafter
         _corruptionId = null;
         _corruptionSearch = "";
         _pendingGive = null;
+        _pendingDelete = null;
+        _savedSelected = null;
         _uniqueItem = new CraftedItem
         {
             Unique = unique.Name,
@@ -218,6 +515,11 @@ public partial class Crafter
             States = [.. unique.States],
             Mods = UniqueCrafting.RollModifiers(unique, _catalog.Mods, Random.Shared),
         };
+    }
+
+    void NewUniqueItem()
+    {
+        if (_unique is not null) OpenUnique(_unique);
     }
 
     CraftBase? UniqueBase => _unique is null ? null : _basesById.GetValueOrDefault(_unique.Base);
@@ -399,7 +701,9 @@ public partial class Crafter
         if (!string.IsNullOrWhiteSpace(option.Label)) return option.Label!;
         if (_catalog is not null && _catalog.Mods.TryGetValue(option.Id, out var mod))
         {
-            var lines = _catalog.Lines(UniqueBase, new CraftedMod { Id = option.Id, Section = "explicit", Values = [.. option.Values] }, mod);
+            var lines = _display is not null
+                ? _display.Lines(UniqueBase, new CraftedMod { Id = option.Id, Section = "explicit", Values = [.. option.Values] }, mod)
+                : _catalog.Lines(UniqueBase, new CraftedMod { Id = option.Id, Section = "explicit", Values = [.. option.Values] }, mod);
             if (lines.Count > 0) return string.Join(" ", lines);
         }
         return option.Id;
@@ -456,7 +760,7 @@ public partial class Crafter
         var rows = new List<(CraftMod, string)>();
         foreach (var mod in _catalog.Pool(b, "corrupted"))
         {
-            var lines = _catalog.Lines(mod);
+            var lines = ModDisplayLines(mod);
             string text = lines.Count > 0 ? string.Join("\n", lines) : $"{mod.Id} ({string.Join(", ", mod.Stats.Select(s => s.Id))})";
             if (tokens.Length > 0 && !tokens.All(t => text.Contains(t, StringComparison.OrdinalIgnoreCase)
                 || mod.Id.Contains(t, StringComparison.OrdinalIgnoreCase)
@@ -508,6 +812,7 @@ public partial class Crafter
             return [.. _catalog.Bases
                 .Where(b => (_itemClass.Length == 0 || b.Class == _itemClass)
                     && tokens.All(t => b.Name.Contains(t, StringComparison.OrdinalIgnoreCase)
+                        || BaseName(b).Contains(t, StringComparison.OrdinalIgnoreCase)
                         || b.Id.Contains(t, StringComparison.OrdinalIgnoreCase)
                         || b.Class.Contains(t, StringComparison.OrdinalIgnoreCase)
                         || ClassName(b.Class).Contains(t, StringComparison.OrdinalIgnoreCase)))
@@ -701,12 +1006,12 @@ public partial class Crafter
                 {
                     if (kind.Pool == "enchants")
                     {
-                        var lines = _catalog.Lines(mod, CrafterCatalog.NewMod(_base, mod, kind.Section).Values);
+                        var lines = ModDisplayLines(mod, CrafterCatalog.NewMod(_base, mod, kind.Section).Values);
                         text = lines.Count > 0 ? string.Join("\n", lines) : "";
                     }
                     if (text.Length == 0 && kind.Pool != "enchants")
                     {
-                        var lines = _catalog.Lines(mod);
+                        var lines = ModDisplayLines(mod);
                         text = lines.Count > 0 ? string.Join("\n", lines) : "";
                     }
                     matches = tokens.All(t => text.Contains(t, StringComparison.OrdinalIgnoreCase));
@@ -715,7 +1020,7 @@ public partial class Crafter
                 if (text.Length == 0)
                 {
                     var values = kind.Pool == "enchants" ? CrafterCatalog.NewMod(_base, mod, kind.Section).Values : null;
-                    var lines = _catalog.Lines(mod, values);
+                    var lines = ModDisplayLines(mod, values);
                     text = lines.Count > 0 ? string.Join("\n", lines) : $"{mod.Id} ({string.Join(", ", mod.Stats.Select(s => s.Id))})";
                 }
                 int tier = poolId >= 0 ? _catalog.Tier(poolId, mod) : 0;
@@ -891,8 +1196,8 @@ public partial class Crafter
     string RareName()
     {
         if (_item.Name is [var a, var b])
-            return (_catalog?.Words.FirstOrDefault(w => w.List == 1 && w.Key == a)?.Text ?? "")
-                + (_catalog?.Words.FirstOrDefault(w => w.List == 2 && w.Key == b)?.Text ?? "");
+            return (_catalog?.Words.FirstOrDefault(w => w.List == 1 && w.Key == a) is { } first ? WordText(first) : "")
+                + (_catalog?.Words.FirstOrDefault(w => w.List == 2 && w.Key == b) is { } second ? WordText(second) : "");
         return L.Text("(random name)");
     }
 
@@ -905,9 +1210,9 @@ public partial class Crafter
                 .Select(m => _catalog.Mods.GetValueOrDefault(m.Id)).OfType<CraftMod>().ToList();
             string prefix = ModShortName(mods.FirstOrDefault(m => m.Prefix));
             string suffix = ModShortName(mods.FirstOrDefault(m => m.Suffix));
-            return string.Join(" ", new[] { prefix, _base.Name, suffix }.Where(s => s.Length > 0));
+            return string.Join(" ", new[] { prefix, BaseName(_base), suffix }.Where(s => s.Length > 0));
         }
-        return _base.Name;
+        return BaseName(_base);
     }
 
     string ItemSummary() => _base is null ? "" : $"{_base.Name} ({_item.Rarity}, ilvl {_item.ItemLevel}, {_item.Mods.Count} mods)";

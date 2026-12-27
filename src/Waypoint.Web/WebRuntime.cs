@@ -207,6 +207,8 @@ public sealed class WebRuntime : IDisposable
 
     readonly RuntimeClient _client;
     readonly SemaphoreSlim _gate = new(1, 1);
+    readonly SemaphoreSlim _craftedStoreGate = new(1, 1);
+    static readonly JsonSerializerOptions CraftedStoreJson = new() { WriteIndented = true };
     readonly object _outputLock = new();
     readonly StringBuilder _output = new();
     readonly WebSettingsStore _webSettings;
@@ -3529,6 +3531,128 @@ public sealed class WebRuntime : IDisposable
             return new(false, e.Message);
         }
         finally { Leave(); }
+    }
+
+    string CraftedStoreFile(bool unique) => Path.Combine(SettingsStore.DataDirectory, unique ? "unique-crafted-items.json" : "crafted-items.json");
+
+    static List<CraftedItem>? ReadCraftedStore(string file, out string? error)
+    {
+        error = null;
+        try
+        {
+            if (!File.Exists(file)) return [];
+            var items = JsonSerializer.Deserialize<List<CraftedItem>>(File.ReadAllText(file), CraftedStoreJson) ?? [];
+            return [.. items.Where(i => i is not null && !string.IsNullOrWhiteSpace(i.Base) && !string.IsNullOrWhiteSpace(i.Key))];
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or NotSupportedException)
+        {
+            error = e.Message;
+            return null;
+        }
+    }
+
+    static void WriteCraftedStore(string file, List<CraftedItem> items)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        string temp = file + ".tmp";
+        File.WriteAllText(temp, JsonSerializer.Serialize(items, CraftedStoreJson));
+        File.Move(temp, file, overwrite: true);
+    }
+
+    /// <summary>The panel's saved crafted items for one tab (unique items or rare/magic items), stored in the panel's own
+    /// data folder (<c>data/crafted-items.json</c> or <c>data/unique-crafted-items.json</c>). Read-only and safe while the
+    /// game or servers run.</summary>
+    public async Task<WebCraftedItemsResult> CraftedItemsAsync(bool unique, CancellationToken cancellation = default)
+    {
+        string file = CraftedStoreFile(unique);
+        await _craftedStoreGate.WaitAsync(cancellation).ConfigureAwait(false);
+        try
+        {
+            var items = ReadCraftedStore(file, out string? error);
+            if (items is null) return new([], L.Text("The saved items could not be read: {0}", error ?? ""));
+            return new(items.OrderByDescending(i => i.Saved).Take(500).ToList());
+        }
+        finally { _craftedStoreGate.Release(); }
+    }
+
+    /// <summary>Saves (or overwrites by Key) one crafted item in the panel's saved-item library. The item JSON is validated
+    /// with the same allowed-field and bounds rules as giving.</summary>
+    public async Task<WebOperationResult?> SaveCraftedItemAsync(CraftedItem? item, bool unique, string? actor = null, CancellationToken cancellation = default)
+    {
+        if (item is null) return new(false, L.Text("The crafted item is empty."), Snapshot);
+        if (ValidateItemSpec(item.Spec(), out _) is { } invalid) return new(false, invalid, Snapshot);
+        string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
+        if (string.IsNullOrWhiteSpace(item.Key) || item.Key.Length > 64 || !item.Key.All(Uri.IsHexDigit))
+            item.Key = Guid.NewGuid().ToString("N");
+        item.Label = (item.Label ?? "").Trim();
+        if (item.Label.Length > 80) item.Label = item.Label[..80];
+        string summary = string.IsNullOrWhiteSpace(item.Label)
+            ? (unique ? (item.Foulborn ? $"Foulborn {item.Unique ?? item.Base}" : item.Unique ?? item.Base) : item.Base)
+            : item.Label;
+        string detail = $"{summary} ({(unique ? "unique" : item.Rarity)}, ilvl {item.ItemLevel}, {item.Mods.Count} mods)";
+        string file = CraftedStoreFile(unique);
+        await _craftedStoreGate.WaitAsync(cancellation).ConfigureAwait(false);
+        try
+        {
+            var items = ReadCraftedStore(file, out string? readError);
+            if (items is null)
+            {
+                Audit.Write(user, null, "item:save", "failed", $"{detail}: {readError}");
+                return new(false, L.Text("The saved items could not be read: {0}", readError ?? ""), Snapshot);
+            }
+            item.Saved = DateTime.UtcNow;
+            var copy = item.Copy();
+            copy.Key = item.Key;
+            copy.Label = item.Label;
+            int at = items.FindIndex(i => i.Key == copy.Key);
+            if (at >= 0) items[at] = copy;
+            else if (items.Count >= 500)
+            {
+                Audit.Write(user, null, "item:save", "failed", $"{detail}: saved-item library full");
+                return new(false, L.Text("The saved-item library is full (500 items). Delete some saved items first."), Snapshot);
+            }
+            else items.Add(copy);
+            try { WriteCraftedStore(file, items); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                Audit.Write(user, null, "item:save", "failed", $"{detail}: {e.Message}");
+                return new(false, L.Text("The saved items could not be written: {0}", e.Message), Snapshot);
+            }
+            Audit.Write(user, null, "item:save", "ok", detail);
+            return new(true, L.Text("Saved {0}", summary), Snapshot);
+        }
+        finally { _craftedStoreGate.Release(); }
+    }
+
+    /// <summary>Deletes one saved crafted item by its Key from the panel's data folder.</summary>
+    public async Task<WebOperationResult?> DeleteCraftedItemAsync(bool unique, string? key, string? actor = null, CancellationToken cancellation = default)
+    {
+        if (string.IsNullOrWhiteSpace(key) || key.Length > 64) return new(false, L.Text("The saved item was not found."), Snapshot);
+        string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
+        string file = CraftedStoreFile(unique);
+        await _craftedStoreGate.WaitAsync(cancellation).ConfigureAwait(false);
+        try
+        {
+            var items = ReadCraftedStore(file, out string? readError);
+            if (items is null)
+            {
+                Audit.Write(user, null, "item:delete", "failed", $"{key}: {readError}");
+                return new(false, L.Text("The saved items could not be read: {0}", readError ?? ""), Snapshot);
+            }
+            var removed = items.FirstOrDefault(i => i.Key == key);
+            if (removed is null) return new(false, L.Text("The saved item was not found."), Snapshot);
+            items.Remove(removed);
+            try { WriteCraftedStore(file, items); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                Audit.Write(user, null, "item:delete", "failed", $"{key}: {e.Message}");
+                return new(false, L.Text("The saved items could not be written: {0}", e.Message), Snapshot);
+            }
+            string summary = string.IsNullOrWhiteSpace(removed.Label) ? (unique ? removed.Unique ?? removed.Base : removed.Base) : removed.Label;
+            Audit.Write(user, null, "item:delete", "ok", $"{summary} ({key})");
+            return new(true, L.Text("Deleted saved item."), Snapshot);
+        }
+        finally { _craftedStoreGate.Release(); }
     }
 
     /// <summary>Samples CPU share, working set, threads and uptime for the processes in the last inspected snapshot.

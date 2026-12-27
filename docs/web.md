@@ -299,9 +299,15 @@ Interface text uses the same `L.Text` / `Strings.<language>.resx` catalogs and t
   show a live item preview, copy the `/item_give <json>` command (with the 175-character chat warning) and can give
   the item through the **Waypoint Tools** mod (`data/waypoint-tools` file protocol; the page shows whether the mod is
   installed/loaded and links to Mods). Giving validates the item JSON server-side (allowed fields and bounds), asks for a
-  server-side one-time confirmation naming the item, and audits `item:give`. Saved-item library, clipboard item import
-  and the desktop's bundled localized catalog display are not ported yet; the web preview uses the Gateway's catalog names
-  and stat IDs.
+  server-side one-time confirmation naming the item, and audits `item:give`. Saved items are stored per tab in the
+  panel's own data folder (`<data>/data/crafted-items.json` and `unique-crafted-items.json`, up to 500 each): items carry
+  an optional label, can be reopened into the editor, and deleting one asks for a server-side confirmation and audits
+  `item:delete`/`item:save`. The item tab also has **Import item**: paste text copied from Path of Building or from the
+  game (Ctrl+C; clipboard read via `waypointReadClipboard` with manual paste fallback), see a line-by-line preview of
+  what is used, skipped or left out, and add the parsed rare/magic/normal item to the crafter. The desktop's bundled
+  zh-CN item catalog (`Localization/crafter.zh-CN.jsonl`) is embedded so Chinese display names, stat labels and mod
+  lines appear; Russian/English use the Gateway's names and humanized stat IDs. Importing a custom local translation
+  file into the web panel is not exposed yet.
 - **Mods** – installed mods, enable/disable, build/build all, reload in game, mod settings editor, **Uninstall…** with a
   server-side confirmation, and both mod catalogs: official **LocalExile-Mods** and community **LocalExile/Archives**
   (the latter adds 50+ community mods). The catalog has a source selector (All mods / Official / Community), token search
@@ -328,9 +334,8 @@ Interface text uses the same `L.Text` / `Strings.<language>.resx` catalogs and t
 
 Not included in this version: launching the game client from the browser (the panel controls the servers; the client is
 started locally), custom third-party mod repositories/mod-zip upload, updating an installed mod in place (uninstall and
-install the new release instead), desktop-only game tools (map viewer, loot filter editor), saved-item library and
-clipboard item import for the crafter, sending console commands to the game, server timings, Versions/git, multi-user
-roles and TOTP.
+install the new release instead), desktop-only game tools (map viewer, loot filter editor), custom crafter catalog
+translation file import, sending console commands to the game, server timings, Versions/git, multi-user roles and TOTP.
 
 ## Language and translations
 

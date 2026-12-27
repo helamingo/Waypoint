@@ -104,6 +104,60 @@ public sealed class CrafterTests
     }
 
     [Fact]
+    public void Item_import_reads_a_Path_of_Building_item_and_reports_left_out_lines()
+    {
+        var catalog = CrafterCatalog.Parse(Lines + "\n" + """{"type":"word","list":2,"key":1222507149,"text":" Abyss"}""");
+        var read = ItemImport.Read("""
+            Rarity: RARE
+            Dire Abyss
+            Iron Ring
+            Crafted: true
+            Prefix: {range:0}IncreasedLife7
+            Suffix: None
+            Item Level: 70
+            Implicits: 0
+            {tags:life}{prefix}+100 to maximum Life
+            15% reduced maximum Mana
+            Regenerate 1.2 Mana per second
+            {crafted}Has no modifier in the crafter
+            Corrupted
+            """, catalog);
+        var item = read.Item;
+        Assert.Equal(("Metadata/Items/Rings/Ring1", "rare", 70, "Dire Abyss"), (item.Base, item.Rarity, item.ItemLevel, item.Label));
+        Assert.Equal([4053401100u, 1222507149u], item.Name);
+        Assert.Equal(["corrupted"], item.States);
+        Assert.Equal(["IncreasedLife7", "ReducedMana1"], item.Mods.Select(m => m.Id));
+        Assert.Equal([100], item.Mods[0].Values);
+        Assert.Equal(["15% reduced maximum Mana", "Regenerate 1.2 Mana per second"], catalog.Lines(catalog.Mods["ReducedMana1"], item.Mods[1].Values));
+        Assert.Equal(["{crafted}Has no modifier in the crafter"], read.Unmatched.Select(l => l.Text.Trim()));
+        Assert.Equal([130], ItemImport.Read("Rarity: MAGIC\nIron Ring\nImplicits: 0\n+130 to maximum Life", catalog).Item.Mods.Single().Values);
+        Assert.Equal(0, Assert.Throws<ImportException>(() => ItemImport.Read("Doedre's Damning\nIron Ring\nImplicits: 0", catalog)).Line);
+    }
+
+    [Fact]
+    public void Crafter_language_overrides_display_names_lines_and_stat_labels()
+    {
+        var catalog = CrafterCatalog.Parse(Lines);
+        var ring = Assert.Single(catalog.Bases);
+        var life = catalog.Mods["IncreasedLife7"];
+        var display = CrafterLanguage.Parse(catalog, [
+            """{"type":"class","id":"Ring","name":"Кольца"}""",
+            """{"type":"base","id":"Metadata/Items/Rings/Ring1","name":"Железное кольцо"}""",
+            """{"type":"mod","id":"IncreasedLife7","name":"Бодрый"}""",
+            """{"type":"word","list":1,"key":4053401100,"text":"Лютый"}""",
+            """{"type":"desc","stats":["base_maximum_life"],"variants":[{"when":["#"],"text":"{0:+d} к максимуму здоровья","handlers":[]}]}""",
+        ]);
+        Assert.Equal("Кольца", display.ClassName("Ring"));
+        Assert.Equal("Железное кольцо", display.BaseName(ring));
+        Assert.Equal("Бодрый", display.ModName(life));
+        Assert.Equal("Лютый", display.WordText(Assert.Single(catalog.Words)));
+        Assert.Equal(["+105 к максимуму здоровья"], display.Lines(life, [105]));
+        Assert.Equal("+(100-114) к максимуму здоровья", display.StatLabel(life.Stats[0]));
+        Assert.True(CrafterLanguage.HasBundledCatalog("zh-CN"));
+        Assert.False(CrafterLanguage.HasBundledCatalog("ru"));
+    }
+
+    [Fact]
     public void Item_give_spec_validation_accepts_the_crafted_contract_and_rejects_bad_fields()
     {
         string valid = new CraftedItem

@@ -377,8 +377,26 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       `Waypoint Tools ready`, Mageblood confirmed and gave successfully, the request JSON matched the catalog item, and
       the audit recorded `item:give ok detail Mageblood (86, Belts)`; fake files/process removed afterwards. Servers left
       stopped; no browser exceptions. Web tests 51. `missing-translations.py` and the Razor-string check pass; 72
-      ru/zh-CN translations added; docs updated. Saved-item library, clipboard item import and the desktop's bundled
-      localized catalog display are not ported yet.
+      ru/zh-CN translations added; docs updated.
+- [x] Crafter saved items, clipboard import and localized catalog display: saved items persist per tab in
+      `<data>/data/crafted-items.json` and `unique-crafted-items.json` (`WebRuntime.CraftedItemsAsync`,
+      `SaveCraftedItemAsync`, `DeleteCraftedItemAsync`; atomic writes, 500-item cap, spec validation, audit `item:save`
+      and `item:delete`). Both tabs have a label field, Save item/New item buttons and a saved-items list that reopens an
+      item into its editor; deleting asks for a server-side one-time confirmation. The item tab's **Import item** panel
+      wraps the desktop `ItemImport` parser (`ItemImport.Read`), with clipboard read (`waypointReadClipboard` JS helper)
+      and manual paste, a line-by-line status preview and Add to crafter. The bundled `crafter.zh-CN.jsonl` is embedded
+      as `WithCulture=false` and `CrafterLanguage` is used for class/base/mod/word names, mod lines, theme lines and stat
+      labels. Added unit tests for PoB-format item import (matched mod ids/values, unmatched line), language overrides
+      and bundled zh-CN availability; Web tests 53. Verified in Edge on the Linux lab (Russian UI): saved Mageblood with
+      label `Мой Mageblood`, opened Abberath's Hooves, reopened the saved Mageblood with its label, cancelled then
+      confirmed saved-item deletion (`Сохранённый предмет удалён.`); bad import text showed the localized unique-item
+      error and one unmatched line; pasted `Rarity: MAGIC / Iron Ring / +130 to maximum Life` from the clipboard,
+      previewed `Fecund · IncreasedLife9` and `Iron Ring: свойств: 1, все строки найдены.`, added it (preview
+      `Fecund Iron Ring ... +130 to maximum Life`), saved `Импорт Iron Ring`, reloaded `/crafter` and saw it persisted,
+      then deleted it. Switched the panel to zh-CN and confirmed `/crafter` showed Chinese class/base/item level and stat
+      labels (`重革腰带`, `腰带`, `力量 +(25-35)`), then switched back to ru. Audit contained `item:save`/`item:delete`
+      ok entries; no browser exceptions; servers stopped. `missing-translations.py` and the Razor-string check pass; 20
+      ru/zh-CN translations added; docs updated.
 - [x] Full web UI localization: moved all remaining page text (Accounts, Backups, Connect, Index, Install, Leagues, Logs,
       Mods, Modules, Tools, SettingsForm, `_Host`, confirmations and status labels) through `L.Text`; added 400+ Russian
       translations to `Strings.ru.resx` (English fallback for the new web-only strings in `Strings.zh-CN.resx` until
@@ -462,10 +480,10 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 ### Later / optional
 
 - [ ] Custom mod repositories and mod-zip upload, true in-place mod updates, mod README/changelog/versions pages,
-      desktop-only game tools (map viewer, loot filter editor), crafter saved-item library/clipboard import and bundled
-      localized catalog display, sending console commands to the game, server timings, Versions/git, source-checkout
-      setup guide, multi-user roles, TOTP 2FA, backup download/upload, replacing a kept Steam client version from the web
-      UI (only remove current client is exposed; kept copies are not managed).
+      desktop-only game tools (map viewer, loot filter editor), custom crafter catalog translation file import, sending
+      console commands to the game, server timings, Versions/git, source-checkout setup guide, multi-user roles, TOTP
+      2FA, backup download/upload, replacing a kept Steam client version from the web UI (only remove current client is
+      exposed; kept copies are not managed).
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.
 

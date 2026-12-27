@@ -1,3 +1,12 @@
+window.waypointReadClipboard = async function () {
+    try {
+        if (navigator.clipboard && window.isSecureContext) {
+            return await navigator.clipboard.readText();
+        }
+    } catch (e) { }
+    return null;
+};
+
 window.waypointCopy = async function (text) {
     try {
         if (navigator.clipboard && window.isSecureContext) {

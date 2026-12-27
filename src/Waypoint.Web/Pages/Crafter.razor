@@ -69,6 +69,18 @@
     </div>
 }
 
+@if (_pendingDelete is { } deleting)
+{
+    <div class="alert warn">
+        <strong>@L.Text("Delete saved item?")</strong>
+        <p style="margin:6px 0 10px">@L.Text("Delete {0} from the saved items? This cannot be undone.", deleting.Label)</p>
+        <div class="row">
+            <button class="danger" @onclick="ConfirmDeleteSavedAsync" disabled="@_giving">@L.Text("Delete")</button>
+            <button class="secondary" @onclick="CancelDeleteSaved" disabled="@_giving">@L.Text("Cancel")</button>
+        </div>
+    </div>
+}
+
 @if (_catalog is { } catalog)
 {
     <div class="mod-toolbar" style="margin-bottom:12px">
@@ -111,6 +123,27 @@
                         <p class="muted" style="padding:8px">@L.Text("Showing the first 300. Narrow the search to find more.")</p>
                     }
                 </div>
+                <h3 style="margin-top:12px">@L.Text("Saved items ({0})", _savedUniques.Count)</h3>
+                @if (_savedUniques.Count == 0)
+                {
+                    <p class="muted" style="font-size:12px">@L.Text("No saved items yet.")</p>
+                }
+                else
+                {
+                    <div class="crafter-saved-list">
+                        @foreach (var saved in _savedUniques)
+                        {
+                            <div class="crafter-saved-row">
+                                <button class="crafter-row @(_savedSelected?.Key == saved.Key ? "selected" : "")" @onclick="() => OpenSaved(saved, true)">
+                                    <strong>@SavedTitle(saved, true)</strong>
+                                    <small>@SavedDetail(saved)</small>
+                                </button>
+                                <button class="secondary" title="@L.Text("Delete saved item")" aria-label="@L.Text("Delete saved item")"
+                                        @onclick="() => RequestDeleteSavedAsync(saved, true)" disabled="@_giving">✕</button>
+                            </div>
+                        }
+                    </div>
+                }
             </div>
 
             <div>
@@ -132,6 +165,7 @@
                             {
                                 <button class="secondary" @onclick="RerollModifiers" disabled="@(_giving || Runtime.IsBusy)">@L.Text("Reroll modifiers")</button>
                             }
+                            <button class="secondary" @onclick="NewUniqueItem" disabled="@(_giving || Runtime.IsBusy)">@L.Text("New item")</button>
                         </div>
                         <div class="row" style="margin-top:10px">
                             <button class="@(_mode == "none" ? "" : "secondary")" @onclick='() => SetMode("none")' disabled="@(_giving || Runtime.IsBusy)">@L.Text("None")</button>
@@ -179,6 +213,10 @@
                         </div>
 
                         <h3 style="margin-top:14px">@L.Text("Modifiers")</h3>
+                        <div class="row" style="margin-bottom:8px">
+                            <input type="text" maxlength="80" @bind="_uniqueItem.Label" placeholder="@L.Text("Label")" aria-label="@L.Text("Label")" />
+                            <button class="secondary" @onclick='() => SaveCurrentAsync(true)' disabled="@(_giving || Runtime.IsBusy)">@L.Text("Save item")</button>
+                        </div>
                         @{ int uniqueShown = 0; }
                         @for (int index = 0; index < _uniqueItem.Mods.Count; index++)
                         {
@@ -238,7 +276,7 @@
                                     int val = si < m.Values.Count ? m.Values[si] : Math.Max(stat.Min, stat.Max);
                                     var range = UniqueValueRange(mi, mod, si);
                                     <div class="crafter-stat">
-                                        <span class="muted" title="@stat.Id">@stat.Id</span>
+                                        <span class="muted" title="@stat.Id">@StatLabel(stat)</span>
                                         <input type="number" step="1" value="@val" @onchange="e => SetUniqueValue(mi, si, e)" aria-label="@stat.Id" />
                                         <span class="muted">@(range.Min == range.Max ? L.Text("fixed: {0}", range.Min) : $"{range.Min}–{range.Max}")</span>
                                     </div>
@@ -347,9 +385,75 @@
                         <p class="muted" style="padding:8px">@L.Text("Showing the first 300. Narrow the search to find more.")</p>
                     }
                 </div>
+                <h3 style="margin-top:12px">@L.Text("Saved items ({0})", _savedItems.Count)</h3>
+                @if (_savedItems.Count == 0)
+                {
+                    <p class="muted" style="font-size:12px">@L.Text("No saved items yet.")</p>
+                }
+                else
+                {
+                    <div class="crafter-saved-list">
+                        @foreach (var saved in _savedItems)
+                        {
+                            <div class="crafter-saved-row">
+                                <button class="crafter-row @(_savedSelected?.Key == saved.Key ? "selected" : "")" @onclick="() => OpenSaved(saved, false)">
+                                    <strong>@SavedTitle(saved, false)</strong>
+                                    <small>@SavedDetail(saved)</small>
+                                </button>
+                                <button class="secondary" title="@L.Text("Delete saved item")" aria-label="@L.Text("Delete saved item")"
+                                        @onclick="() => RequestDeleteSavedAsync(saved, false)" disabled="@_giving">✕</button>
+                            </div>
+                        }
+                    </div>
+                }
             </div>
 
             <div>
+                <div class="card">
+                    <div class="row between">
+                        <div>
+                            <h2 style="margin-bottom:2px">@L.Text("Import item")</h2>
+                            <p class="muted" style="margin:0">@L.Text("Paste an item copied in Path of Building or in the game (Ctrl+C) to recreate it in the crafter.")</p>
+                        </div>
+                        <button class="secondary" @onclick="ToggleImport" disabled="@(_giving || Runtime.IsBusy)">@(_showImport ? L.Text("Close import") : L.Text("Import item"))</button>
+                    </div>
+                    @if (_showImport)
+                    {
+                        <div class="row" style="margin-top:8px; flex-wrap:wrap">
+                            <button class="secondary" @onclick="PasteImportFromClipboardAsync" disabled="@(_giving)">@L.Text("Paste from clipboard")</button>
+                            <button @onclick="PreviewImport" disabled="@(_giving)">@L.Text("Read item")</button>
+                        </div>
+                        <textarea rows="8" style="width:100%; font-family:Consolas, 'Cascadia Mono', monospace; margin-top:8px" @bind="_importText" @bind:event="oninput"
+                                  placeholder="@L.Text("Paste the item's text here")" aria-label="@L.Text("Item text to import")"></textarea>
+                        @if (_importError is not null)
+                        {
+                            <div class="alert error" style="margin-top:8px">@_importError</div>
+                        }
+                        else if (_importRead is not null)
+                        {
+                            <div class="alert @(_importOk ? "ok" : "warn")" style="margin-top:8px">@_importSummary</div>
+                        }
+                        @if (_importLines.Count > 0)
+                        {
+                            <div class="crafter-import-list">
+                                @foreach (var line in _importLines)
+                                {
+                                    <div class="import-row @ImportClass(line)">
+                                        <span class="muted mono">@((line.Number + 1).ToString(CultureInfo.InvariantCulture))</span>
+                                        <span class="mono">@line.Text</span>
+                                        <span class="muted">@line.Note</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        @if (_importRead is not null)
+                        {
+                            <div class="row" style="margin-top:8px">
+                                <button @onclick="AddImported" disabled="@(_giving)">@L.Text("Add to crafter")</button>
+                            </div>
+                        }
+                    }
+                </div>
                 @if (_base is not { } b)
                 {
                     <div class="card"><p class="muted">@L.Text("Choose a base on the left")</p></div>
@@ -376,6 +480,11 @@
                                 <button class="@(_item.Rarity == rarity ? "" : "secondary")" @onclick="() => SetRarity(rarity)" disabled="@(_giving || Runtime.IsBusy)">@RarityName(rarity)</button>
                             }
                             <button class="secondary" @onclick="ClearMods" disabled="@(_giving || Runtime.IsBusy)">@L.Text("Clear modifiers")</button>
+                        </div>
+                        <div class="row" style="margin-top:8px; flex-wrap:wrap">
+                            <input type="text" maxlength="80" @bind="_item.Label" placeholder="@L.Text("Label")" aria-label="@L.Text("Label")" />
+                            <button class="secondary" @onclick='() => SaveCurrentAsync(false)' disabled="@(_giving || Runtime.IsBusy)">@L.Text("Save item")</button>
+                            <button class="secondary" @onclick="NewItem" disabled="@(_giving || Runtime.IsBusy)">@L.Text("New item")</button>
                         </div>
                         <p class="muted" style="font-size:12px">@L.Text("prefixes {0}/{1} · suffixes {2}/{3}", counts.Prefixes, AffixLimit, counts.Suffixes, AffixLimit)</p>
                         @if (counts.Prefixes > AffixLimit || counts.Suffixes > AffixLimit)
@@ -451,14 +560,14 @@
                                     <option value="">@L.Text("(prefix)")</option>
                                     @foreach (var w in wordsFirst)
                                     {
-                                        <option value="@w.Key">@w.Text</option>
+                                        <option value="@w.Key">@WordText(w)</option>
                                     }
                                 </select>
                                 <select value="@(_nameSecond?.ToString() ?? "")" @onchange="SetNameSecond" aria-label="@L.Text("Rare name suffix")">
                                     <option value="">@L.Text("(suffix)")</option>
                                     @foreach (var w in wordsSecond)
                                     {
-                                        <option value="@w.Key">@w.Text</option>
+                                        <option value="@w.Key">@WordText(w)</option>
                                     }
                                 </select>
                                 <button class="secondary" @onclick="RandomName" disabled="@(_giving || Runtime.IsBusy)">@L.Text("Random name")</button>
@@ -564,7 +673,7 @@
                                     else
                                     {
                                         <div class="crafter-stat">
-                                            <span class="muted" title="@stat.Id">@stat.Id</span>
+                                            <span class="muted" title="@stat.Id">@StatLabel(stat)</span>
                                             <input type="number" step="1" value="@val" @onchange="e => SetItemValue(mi, si, e)" aria-label="@stat.Id" />
                                             <span class="muted">@(range.Min == range.Max ? L.Text("fixed: {0}", range.Max) : $"{Math.Min(range.Min, range.Max)}–{Math.Max(range.Min, range.Max)}")</span>
                                         </div>
@@ -585,7 +694,7 @@
                         .OrderBy(pm => pm.Section == "enchant" ? 0 : pm.Section == "implicit" ? 1 : 2)
                         .ToList();
                     string rarityClass = "rarity-" + _item.Rarity;
-                    string itemTitle = _item.Rarity == "rare" ? b.Name : ItemName();
+                    string itemTitle = _item.Rarity == "rare" ? BaseName(b) : ItemName();
                     string[] attributeNames = [L.Text("Str"), L.Text("Dex"), L.Text("Int")];
                     var requires = b.Requirements.Select((r, i) => r > 0 ? $"{attributeNames[i]} {r}" : null).OfType<string>().ToList();
                     <div class="crafter-preview @rarityClass" style="margin-top:12px">

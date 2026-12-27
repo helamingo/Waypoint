@@ -113,6 +113,8 @@ public sealed record WebCrafterCatalogResult(CrafterCatalog? Catalog, DateTime B
 
 public sealed record WebItemGiveResult(bool Ok, string Message);
 
+public sealed record WebCraftedItemsResult(IReadOnlyList<CraftedItem> Items, string? Error = null);
+
 /// <summary>Parsers and labels for the Gateway's command and Labyrinth listing modes.</summary>
 public static class WebLabyrinth
 {
