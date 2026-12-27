@@ -47,7 +47,7 @@ public static class ToolDownloads
             using var document = JsonDocument.Parse(releaseJson);
             var root = document.RootElement;
             string tag = root.TryGetProperty("tag_name", out var tagValue) ? tagValue.GetString() ?? "" : "";
-            if (ReleaseVersion.Parse(tag) is null) return (null, "The PowerShell release has no usable version tag.");
+            if (ReleaseVersion.Parse(tag) is null) return (null, L.Text("The PowerShell release has no usable version tag."));
             string version = tag.TrimStart('v', 'V');
             string fileName = $"powershell-{version}-linux-x64.tar.gz";
             string? assetUrl = null, hashUrl = null;
@@ -60,13 +60,13 @@ public static class ToolDownloads
                     if (name.Equals(fileName, StringComparison.OrdinalIgnoreCase)) assetUrl = url;
                     else if (name.Equals("hashes.sha256", StringComparison.OrdinalIgnoreCase)) hashUrl = url;
                 }
-            if (assetUrl is null) return (null, $"PowerShell release {tag} has no {fileName}.");
-            if (hashUrl is null) return (null, $"PowerShell release {tag} has no hashes.sha256.");
+            if (assetUrl is null) return (null, L.Text("PowerShell release {0} has no {1}.", tag, fileName));
+            if (hashUrl is null) return (null, L.Text("PowerShell release {0} has no hashes.sha256.", tag));
             return (new PowerShellRelease(fileName, version, assetUrl, hashUrl), null);
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException)
         {
-            return (null, $"Could not read the PowerShell release: {e.Message}");
+            return (null, L.Text("Could not read the PowerShell release: {0}", e.Message));
         }
     }
 

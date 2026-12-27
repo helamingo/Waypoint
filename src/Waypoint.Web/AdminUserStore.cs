@@ -60,18 +60,28 @@ public sealed class AdminUserStore
         {
             var user = new StoredUser(userName, "", ["Admin"], Convert.ToHexString(RandomNumberGenerator.GetBytes(16)));
             user = user with { PasswordHash = _hasher.HashPassword(user, password) };
-            _users.RemoveAll(u => u.UserName.Equals(userName, StringComparison.OrdinalIgnoreCase));
-            _users.Add(user);
+            var previous = _users;
+            var next = new List<StoredUser>(_users);
+            next.RemoveAll(u => u.UserName.Equals(userName, StringComparison.OrdinalIgnoreCase));
+            next.Add(user);
+            _users = next;
+            try { Save(); }
+            catch { _users = previous; throw; }
         }
-        Save();
     }
 
     public bool Remove(string userName)
     {
-        bool removed;
-        lock (_lock) removed = _users.RemoveAll(u => u.UserName.Equals(userName, StringComparison.OrdinalIgnoreCase)) > 0;
-        if (removed) Save();
-        return removed;
+        lock (_lock)
+        {
+            var previous = _users;
+            var next = new List<StoredUser>(_users);
+            if (next.RemoveAll(u => u.UserName.Equals(userName, StringComparison.OrdinalIgnoreCase)) == 0) return false;
+            _users = next;
+            try { Save(); }
+            catch { _users = previous; throw; }
+            return true;
+        }
     }
 
     public StoredUser? Verify(string? userName, string? password)
@@ -105,7 +115,7 @@ public sealed class AdminUserStore
     public static void Validate(string userName, string password)
     {
         if (!System.Text.RegularExpressions.Regex.IsMatch(userName, @"\A[A-Za-z0-9][A-Za-z0-9_.-]{1,63}\z"))
-            throw new ArgumentException("User name must be 2-64 characters of letters, digits, dot, dash or underscore.");
-        if (password.Length < 12) throw new ArgumentException("Password must be at least 12 characters.");
+            throw new ArgumentException(Launcher.Core.L.Text("User name must be 2-64 characters of letters, digits, dot, dash or underscore."));
+        if (password.Length < 12) throw new ArgumentException(Launcher.Core.L.Text("Password must be at least 12 characters."));
     }
 }

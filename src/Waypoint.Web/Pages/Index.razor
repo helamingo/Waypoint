@@ -3,6 +3,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @inject WebRuntime Runtime
 @inject AuthenticationStateProvider Auth
+@inject PendingConfirmations Confirmations
 @implements IDisposable
 
 <PageTitle>Waypoint Web - @L.Text("Server overview")</PageTitle>
@@ -33,7 +34,27 @@
 
 @if (Runtime.IsBusy)
 {
-    <div class="alert warn">@L.Text("Running: {0}", Runtime.BusyWith)</div>
+    <div class="alert warn">
+        <div class="row between">
+            <strong>@L.Text("Running: {0}", Runtime.BusyWith)</strong>
+            @if (Runtime.CanCancel)
+            {
+                <button class="danger" @onclick="Runtime.CancelCurrent">@L.Text("Stop")</button>
+            }
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Runtime.BusyDetail))
+        {
+            <div style="margin-top:6px">@Runtime.BusyDetail</div>
+        }
+        @if (Runtime.BusyPercent is { } fraction)
+        {
+            <div class="progress"><span style="@($"width:{Math.Clamp(fraction * 100d, 0d, 100d).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)}%")"></span></div>
+        }
+        else if (Runtime.CanCancel)
+        {
+            <div class="progress"><span class="indeterminate"></span></div>
+        }
+    </div>
 }
 @if (!string.IsNullOrEmpty(Runtime.InspectError))
 {
@@ -222,7 +243,7 @@ else
     {
         _message = null;
         string user = (await Auth.GetAuthenticationStateAsync()).User.Identity?.Name ?? "";
-        _stopToken = Runtime.Confirmations.Create("server:StopAll", null, user);
+        _stopToken = Confirmations.Create("server:StopAll", null, user);
     }
 
     async Task ConfirmStopAll()
@@ -230,7 +251,7 @@ else
         string? token = _stopToken;
         _stopToken = null;
         string user = (await Auth.GetAuthenticationStateAsync()).User.Identity?.Name ?? "";
-        if (!Runtime.Confirmations.Consume(token, "server:StopAll", null, user))
+        if (!Confirmations.Consume(token, "server:StopAll", null, user))
         {
             _messageOk = false;
             _message = L.Text("The confirmation expired or belongs to another session. Request it again.");

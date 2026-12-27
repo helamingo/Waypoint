@@ -85,6 +85,9 @@ public sealed class WebInstallTests
         Assert.True(setup.TryClaim());
         Assert.True(setup.Claimed);
         Assert.False(setup.TryClaim());
+        setup.ReleaseClaim();
+        Assert.False(setup.Claimed);
+        Assert.True(setup.TryClaim());
     }
 
     [Fact]

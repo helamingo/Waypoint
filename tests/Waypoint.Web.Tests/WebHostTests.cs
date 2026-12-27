@@ -57,7 +57,10 @@ public sealed class WebHostTests
             Assert.Equal("nosniff", Header(loginPage, "X-Content-Type-Options"));
             Assert.Equal("DENY", Header(loginPage, "X-Frame-Options"));
             Assert.Equal("no-referrer", Header(loginPage, "Referrer-Policy"));
-            Assert.Contains("default-src 'self'", Header(loginPage, "Content-Security-Policy"));
+            string csp = Header(loginPage, "Content-Security-Policy");
+            Assert.Contains("default-src 'self'", csp);
+            Assert.Contains("connect-src 'self'", csp);
+            Assert.DoesNotContain("ws:", csp);
             // Missing antiforgery token must be rejected on POST.
             var noToken = await anonymous.PostAsync("/Login", Form(("username", "admin"), ("password", "TestPassword1234")));
             Assert.Equal(HttpStatusCode.BadRequest, noToken.StatusCode);
@@ -109,6 +112,20 @@ public sealed class WebHostTests
             Assert.Equal("/Login", logoutPost.Headers.Location?.OriginalString);
             var afterLogout = await client.GetAsync("/mods");
             Assert.Equal(HttpStatusCode.Redirect, afterLogout.StatusCode);
+
+            // Changing the user name must not dodge the login lockout: the throttle is keyed by the client address.
+            for (int i = 0; i < 5; i++)
+            {
+                string loginToken = await Token(client, "/Login");
+                var failed = await client.PostAsync("/Login", Form(("username", "guess" + i), ("password", "WrongPassword1234"),
+                    ("returnUrl", "/"), ("__RequestVerificationToken", loginToken)));
+                Assert.Equal(HttpStatusCode.OK, failed.StatusCode);
+            }
+            string lockedToken = await Token(client, "/Login");
+            var locked = await client.PostAsync("/Login", Form(("username", "admin"), ("password", "TestPassword1234"),
+                ("returnUrl", "/"), ("__RequestVerificationToken", lockedToken)));
+            Assert.Equal(HttpStatusCode.OK, locked.StatusCode);
+            Assert.Contains("Too many failed attempts", await locked.Content.ReadAsStringAsync());
         }
         finally
         {

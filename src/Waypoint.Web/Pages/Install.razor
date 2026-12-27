@@ -4,6 +4,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @inject WebRuntime Runtime
 @inject AuthenticationStateProvider Auth
+@inject PendingConfirmations Confirmations
 @implements IDisposable
 
 <PageTitle>Waypoint Web - @L.Text("Install & setup")</PageTitle>
@@ -632,7 +633,7 @@ else
     {
         string user = await UserName();
         _updateTag = release.Tag;
-        _updateToken = Runtime.Confirmations.Create("release:update", release.Tag, user);
+        _updateToken = Confirmations.Create("release:update", release.Tag, user);
     }
 
     void CancelUpdate()
@@ -645,7 +646,7 @@ else
     {
         if (_updateToken is null || _updateTag is null) return;
         string user = await UserName();
-        if (!Runtime.Confirmations.Consume(_updateToken, "release:update", _updateTag, user))
+        if (!Confirmations.Consume(_updateToken, "release:update", _updateTag, user))
         {
             Fail(L.Text("The confirmation expired or belongs to another session. Request it again."));
             CancelUpdate();
@@ -690,7 +691,7 @@ else
     {
         _message = null;
         string user = await UserName();
-        _removeToken = Runtime.Confirmations.Create("client:remove", null, user);
+        _removeToken = Confirmations.Create("client:remove", null, user);
     }
 
     void RequestRemoveClient() => _ = RemoveClientRequest();
@@ -701,7 +702,7 @@ else
     {
         if (_removeToken is null) return;
         string user = await UserName();
-        if (!Runtime.Confirmations.Consume(_removeToken, "client:remove", null, user))
+        if (!Confirmations.Consume(_removeToken, "client:remove", null, user))
         {
             Fail(L.Text("The confirmation expired or belongs to another session. Request it again."));
             _removeToken = null;

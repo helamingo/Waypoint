@@ -162,7 +162,8 @@ release's `app/GameServer.*` programs directly. Nothing under `Client/` is neede
    later; **Turn off server-only mode** keeps the prepared files and returns to the normal setup path.
 4. **Overview & control → Start / restart servers** now starts `app/GameServer.Patch`, `app/GameServer.Gateway` and
    `app/GameServer.Auth serve` directly (same order and logs `logs/live-*.log` / `.err` as LocalExile), and **Stop all**
-   stops them. Services, mods, modules, leagues, backups and accounts pages work the same; the first Gateway start builds
+   asks LocalExile's own `stop` command to shut them down first (so the Gateway can save); only processes still alive
+   after a 15-second grace period are terminated, with that fallback logged. Services, mods, modules, leagues, backups and accounts pages work the same; the first Gateway start builds
    `data/client.db`/`world.db` from the release's `sql/` and can take a little while.
 5. **Players & network** works unchanged: the Patch relay forwards remote players to the local Patch port, and the player
    pack uses `data/server-only/Game.patched.steam.exe` with the Steam-layout instructions. Server-only mode's player pack
@@ -203,12 +204,16 @@ LocalExile normally binds its Login and Gateway servers to `127.0.0.1`. To let p
    (LocalExile Client Extender), the client-side parts of the enabled installed mods that declare `nativeClient`
    (deployed through the same `WaypointModInstaller` as desktop Waypoint, including UTF-16LE text overlays), an
    `Install-ClientAddons.cmd`/`.ps1` installer and `Play-LocalExile.cmd` with the LECE environment and
-   `--patching-server` already set. LECE is fetched once from the official GitHub release with SHA-256 verification
-   and cached under `<data>/data/lece-cache`; later downloads reuse it. The full pack is built when downloaded and
+   `--patching-server` already set. Client mod files ship under `client-mods\<id>\`; the installer replaces
+   `Mods\<id>\` in the player's client copy for every included mod, so extracting the zip directly into an existing
+   client folder cannot leave stale files from an older mod version. LECE is fetched from the official GitHub release
+   with SHA-256 verification and cached under `<data>/data/lece-cache` with its version and a 24-hour check stamp; later
+   downloads revalidate the latest release and refresh the cache when a newer LECE version is published (if GitHub is
+   unreachable a valid cache is still used). The full pack is built when downloaded and
    removed afterwards. It contains client DLLs/payloads of enabled mods (including raw-access mods such as
    Mercenaries 3.26), so share it only with your players; it still contains no game data or `login-keys.json`. The
    installer also works when the player extracts the zip directly into their client copy: it detects the client folder,
-   copies LECE into place, clears `.merged-cache` and finishes the install.
+   copies LECE and the mods into place, clears `.merged-cache` and finishes the install.
 6. Each player uses a copy of their own Path of Exile client matching the server's **layout** (Standalone or Steam) and
    **data build** (for example 3.29.3c). They either run the full pack's `Install-ClientAddons.cmd` once and start
    `Play-LocalExile.cmd`, or copy `Game.patched.exe`/apply the gateway list themselves and start the client only as
@@ -283,11 +288,13 @@ Backups and Accounts; opening any tool keeps **Tools** highlighted, and opening 
   (`localexile.gateway.duration` histogram): per operation calls/s, average ms, worst-second p95/p99 and ms/s over a
   30 s, 1 min, 5 min, 15 min, 30 min or 1 h window, filtered by Everything / Client messages / Server phases / Level
   generation. The panel attaches an EventPipe diagnostics session to the running Gateway PID from the service snapshot
-  (restarting the session when the PID changes; no server or game files are modified) and shows whether the Gateway is
+  (restarting the session when the PID changes, and retrying with a 15-second backoff after an attach or reader failure;
+  no server or game files are modified) and shows whether the Gateway is
   running or why timings are unavailable. Two charts plot p95 per second and server time (ms per second) for the five
   busiest operations with grid, axis labels, legend and latest values; history is kept for up to 1 hour. An idle
   Gateway with no client traffic records no operations yet, and the page says so until a client connects.
 - **Logs** – live tail of Gateway/Auth/Patch/Walk maps/Dev host/Client/Waypoint Web logs, clear view and download.
+  **Clear view** only hides the lines shown in that browser tab; other open panel sessions keep their log view.
 - **Console commands** – the Gateway's chat commands from its `GameServer.Gateway commands` listing mode, cached until
   the Gateway build changes. Search by command name, usage or argument kind and copy a command for the game's chat
   (the web panel does not send chat commands to a client); the first read can take a while while the Gateway loads its
@@ -305,12 +312,15 @@ Backups and Accounts; opening any tool keeps **Tools** highlighted, and opening 
 - **Path of Building importer** – imports a Path of Building 3.29 build from a share code, an XML/text file (up to
   2 MB) or a supported HTTPS sharing URL (pobb.in, poe.ninja, maxroll.gg, pob.codes, pastebin.com, poedb.tw) into a new
   or existing save character. Preview converts and validates the build offline against `data/client.db`/`data/world.db`
-  (fetching a sharing URL is the only network use) and shows class, level, passive/ascendancy/bloodline nodes, masteries,
+  (fetching a sharing URL is the only network use; redirects are followed manually only to HTTPS hosts on the supported
+  list, up to five hops) and shows class, level, passive/ascendancy/bloodline nodes, masteries,
   cluster jewels, tattoos, equipped item and socketed gem summaries, warnings and errors; optional strict mode requires
-  a 3.29 passive tree version. Import requires the game and all LocalExile servers stopped and a server-side one-time
-  confirmation naming the target, backs up saves first (falling back to a direct SQLite backup), writes through the
-  offline save applier, and records `pob:import` in the audit log. If imbued supports are left out, the message says to
-  start and stop LocalExile once before importing again.
+  a 3.29 passive tree version. Preview returns the raw build content it parsed (for a URL, the fetched share code/XML);
+  the confirmation is bound to that exact content and the import uses it without downloading the URL again, so a changed
+  online paste cannot alter a confirmed import. Import requires the game and all LocalExile servers stopped and a
+  server-side one-time confirmation naming the target, backs up saves first (falling back to a direct SQLite backup),
+  writes through the offline save applier, and records `pob:import` in the audit log. If imbued supports are left out,
+  the message says to start and stop LocalExile once before importing again.
 - **Item & unique crafter** – composes items from the Gateway's `GameServer.Gateway crafter` catalog (cached per build;
   the first read takes tens of seconds while the Gateway loads its data and mods). The **Unique items** tab searches the
   1475 uniques by name, base or class, rolls random modifier pools, lets you pick a corruption implicit for Vaal
@@ -376,10 +386,27 @@ The **Language** selector in the sidebar changes the panel language immediately 
 the same catalogs, and the selected language is applied before the first page renders.
 
 All web pages (Overview, Install & setup, Players & network, Tools & dependencies, Logs, Mods, Modules, Leagues, Backups,
-Accounts, Settings forms, error/confirmation blocks) and the standalone pages use `L.Text`, with Russian translations
-for the interface; a few raw diagnostic/error strings coming from the adapter or logs stay in their original language.
-For Simplified Chinese, new web-only texts added after the initial migration use the English source as a fallback until
-translated with `tools/update-translation.py`.
+Accounts, Settings forms, error/confirmation blocks), runtime result messages, progress/Busy labels and the standalone
+pages use `L.Text`, with English, Russian and Simplified Chinese catalog entries checked by
+`python tools/missing-translations.py`; raw diagnostic/error output coming from the adapter, tools or logs stays in its
+original language. Run `python tools/check-razor-translations.py` for `.razor` / `.cshtml` sources, since
+`missing-translations.py` scans `.cs` only.
+
+## Shared code with desktop Waypoint
+
+Pure logic that both interfaces need lives once in `Launcher.Core` under the `Waypoint` namespace and is used by the
+desktop launcher, Waypoint.Linux and Waypoint.Web:
+
+- `Launcher.Core/Crafting/`: `CrafterCatalog` model/parser, `CraftedItem`, `UniqueCrafting`, `ItemImport`,
+  `CrafterLanguage` (including the bundled `crafter.zh-CN.jsonl` resource, embedded in `Launcher.Core`). The desktop-only
+  Gateway loader is `src/Waypoint/CrafterCatalogLoader.cs`; the desktop saved-item store is `src/Waypoint/CraftedItems.cs`.
+- `Launcher.Core/Lab/LabLayout.cs`: `LabSecret`/`LabRoom`/`LabTier`, `LabFeature(s)`, shortest-way and door geometry,
+  and `LabLayoutParser` for the Gateway's `labyrinth` listing; desktop `LabyrinthDay` keeps only its loader/cache.
+- `Launcher.Core/Diagnostics/OperationTimings.cs`: `TimingSeries` ring buffer, `OperationRow`, `OperationTimings`
+  aggregation and metric tag/quantile parsing used by desktop timings and web Server timings.
+
+`Waypoint.Web` had private copies of these before; they were removed in favour of the shared files. `LabyrinthDay`,
+`CrafterCatalogLoader`, `CraftedItems` and the view code stay platform-specific.
 
 To add or update a translation (from the repository root, Python 3):
 
@@ -513,13 +540,18 @@ a service wrapper such as NSSM if a Windows service is required.
   proxy or an SSH tunnel on untrusted networks.
 - All pages, downloads and the Blazor hub require authentication; hub handshakes with a cross-origin `Origin` are
   rejected (`403`). Razor Pages POST forms use antiforgery tokens.
-- Five consecutive failed logins for the same IP + user lock that pair for five minutes; login failures are delayed
-  slightly and recorded in the audit log.
+- Five consecutive failed logins from the same client IP address (regardless of the user name sent) lock that address
+  out of `/Login` for five minutes; login failures are delayed slightly and recorded in the audit log. Throttle state is
+  bounded (at most 4096 entries, least-recently-used eviction, at most one expired-entry sweep per minute), so distinct
+  user names or addresses cannot grow it without limit or make each attempt scan the whole table.
 - First-run setup (`/Setup`) only exists while no local administrator exists. It needs the one-time code printed to the
   panel's console, stored only in memory, accepts the code once, and throttles wrong codes per IP. Once an administrator
   exists, `/Setup` redirects to `/Login`.
-- Destructive actions (Stop all, restore/delete backup, account changes, update/replace release, remove game client) use
-  one-time server-side confirmation tokens bound to user, action and target with a two-minute lifetime.
+- Destructive or untrusted actions (Stop all, restore/delete backup, account changes, update/replace release, remove game
+  client, mod uninstall, community or incompatible mod install, Path of Building import, item give and saved-item delete)
+  use one-time server-side confirmation tokens bound to the Blazor circuit/session, user, action and target with a
+  two-minute lifetime. `PendingConfirmations` is a scoped service (one store per circuit), so a token created in one
+  browser session cannot be consumed in another even for the same administrator account.
 - **Players & network** is admin-only. Saving it writes only the documented address/port keys and starts the Patch relay
   only when remote players are enabled; the relay listens on one chosen port, forwards only to `127.0.0.1:<Patch.Port>`,
   caps concurrent connections and stops with the panel or when remote players are turned off. The player pack and full
@@ -527,6 +559,8 @@ a service wrapper such as NSSM if a Windows service is required.
   and ports are validated. The full client pack also contains LECE (verified against the official GitHub release
   SHA-256 and cached in `<data>/data/lece-cache`) and client DLLs/payloads of the enabled installed mods, including
   raw-access mods; it is built per download and removed after the response.
+- The Content-Security-Policy restricts scripts, styles, images and connections to the panel origin (`connect-src 'self'`;
+  Blazor's same-origin WebSocket is covered); every download and log endpoint requires authorization explicitly.
 - **Mods catalog**: official mods come from `LocalExile/LocalExile-Mods` (publisher verified as official); community
   mods come from the fixed `LocalExile/Archives` catalogue snapshot. Community installs require a one-time server-side
   confirmation, re-read the catalogue live, pin the release SHA-256 from the feed, and reject a package that does not
@@ -564,7 +598,10 @@ a service wrapper such as NSSM if a Windows service is required.
   LocalExile's own client check/copy. Optionally set `WAYPOINT_GITHUB_TOKEN` in the service environment for a higher
   GitHub API rate limit (the panel captures it at startup and removes it from child process environments).
 - Existing Waypoint rules remain: automatic backups before risky adapter operations, no in-place save overwrites,
-  no automatic forced stop of the Gateway, one operation at a time per checkout. A cross-process checkout lock also
+  one operation at a time per checkout. In server-only mode **Stop all / restart** asks LocalExile's own `stop` command
+  first and gives the Gateway a 15-second grace period to exit; killing a leftover process is only a logged last
+  resort, never the first step. Starting servers from Overview can be cancelled while it waits for the launcher (with a
+  five-minute readiness timeout). A cross-process checkout lock also
   prevents a running desktop Waypoint and `Waypoint.Web` from mutating the same checkout at once (read-only checks
   remain allowed).
 
@@ -575,11 +612,14 @@ dotnet build src/Waypoint.Web/Waypoint.Web.csproj -c Release
 dotnet test tests/Waypoint.Web.Tests/Waypoint.Web.Tests.csproj -c Release
 ```
 
-The tests cover admin/login/throttle/confirmations/audit, local certificates, host auth/CSRF/headers, cross-process
-checkout lock, the web settings store, first-run setup code/administrator creation, empty-folder status, release
-extraction Unix permissions, LocalExile config editing, gateway-list encoding, the Patch relay, player-pack and
-full-client-pack contents, server-only mode import/enable/disable and its player pack, catalog source/search/sort
-filtering, Gateway command/Labyrinth listing parsers, and the official tool-release checksum/release parsers.
+The tests cover admin/login/throttle/confirmations/audit (including bounded throttle eviction and IP-only lockout),
+local certificates, host auth/CSRF/headers/CSP, cross-process checkout lock, the web settings store, first-run setup
+code/administrator creation and claim rollback, empty-folder status, release extraction Unix permissions, LocalExile
+config editing, gateway-list encoding, the Patch relay, player-pack and full-client-pack contents (including the
+`client-mods` layout and verified LECE cache), server-only mode import/enable/disable and its player pack, catalog
+source/search/sort filtering, Gateway command/Labyrinth listing parsers, shared crafter/translation canonicalization,
+PoB URL redirect validation, and the official tool-release checksum/release parsers. Shared pure logic is also covered
+by the desktop and Launcher.Core test suites (`Waypoint.slnx` and `Waypoint.Linux.slnx`).
 
 Publish framework-dependent builds:
 

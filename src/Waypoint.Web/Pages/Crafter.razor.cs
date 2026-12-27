@@ -33,6 +33,7 @@ public partial class Crafter
     bool _giving;
     bool _hasCustomTranslations;
     bool _importingTranslations;
+    string? _translationError;
     string? _error;
     string? _message;
     bool _messageOk;
@@ -152,11 +153,16 @@ public partial class Crafter
     {
         if (_catalog is not null)
         {
-            try { _display = CrafterLanguage.Load(_catalog); }
+            try
+            {
+                _display = CrafterLanguage.Load(_catalog, L.Current.Language, SettingsStore.DataDirectory, out string? translationError);
+                _translationError = translationError;
+            }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException
                 or System.Text.Json.JsonException or ArgumentException or FormatException or KeyNotFoundException)
             {
                 _display = null;
+                _translationError = e.Message;
             }
             _rowsKey = "";
         }
@@ -234,7 +240,7 @@ public partial class Crafter
         string user = await User() ?? "";
         string label = SavedTitle(saved, unique);
         string key = DeleteKey(unique, saved.Key);
-        string token = Runtime.Confirmations.Create("item:delete", key, user);
+        string token = Confirmations.Create("item:delete", key, user);
         _pendingDelete = new PendingDelete(unique, saved.Key, label, token);
     }
 
@@ -249,7 +255,7 @@ public partial class Crafter
         if (_pendingDelete is not { } pending) return;
         _pendingDelete = null;
         string user = await User() ?? "";
-        if (!Runtime.Confirmations.Consume(pending.Token, "item:delete", DeleteKey(pending.Unique, pending.Key), user))
+        if (!Confirmations.Consume(pending.Token, "item:delete", DeleteKey(pending.Unique, pending.Key), user))
         {
             Fail(L.Text("The confirmation expired or belongs to another session. Request it again."));
             return;
@@ -395,11 +401,16 @@ public partial class Crafter
                 _itemClasses = [.. _catalog.Bases.Select(b => b.Class).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
                 _rowsKey = "";
                 _rows = [];
-                try { _display = CrafterLanguage.Load(_catalog); }
+                try
+                {
+                    _display = CrafterLanguage.Load(_catalog, L.Current.Language, SettingsStore.DataDirectory, out string? translationError);
+                    _translationError = translationError;
+                }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException
                     or System.Text.Json.JsonException or ArgumentException or FormatException or KeyNotFoundException)
                 {
                     _display = null;
+                    _translationError = e.Message;
                 }
                 _hasCustomTranslations = Runtime.HasCustomCrafterTranslations(L.Current.Language);
                 await LoadSavedAsync();
@@ -1352,7 +1363,7 @@ public partial class Crafter
             summary = ItemSummary();
         }
         string user = await User() ?? "";
-        string token = Runtime.Confirmations.Create("item:give", GiveKey(spec), user);
+        string token = Confirmations.Create("item:give", GiveKey(spec), user);
         _pendingGive = new PendingGive(spec, summary, token);
     }
 
@@ -1367,7 +1378,7 @@ public partial class Crafter
         if (_pendingGive is not { } pending) return;
         _pendingGive = null;
         string user = await User() ?? "";
-        if (!Runtime.Confirmations.Consume(pending.Token, "item:give", GiveKey(pending.Spec), user))
+        if (!Confirmations.Consume(pending.Token, "item:give", GiveKey(pending.Spec), user))
         {
             Fail(L.Text("The confirmation expired or belongs to another session. Request it again."));
             return;

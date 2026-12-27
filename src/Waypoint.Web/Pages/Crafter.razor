@@ -6,6 +6,7 @@
 @inject WebRuntime Runtime
 @inject AuthenticationStateProvider Auth
 @inject IJSRuntime JS
+@inject PendingConfirmations Confirmations
 
 <PageTitle>Waypoint Web - @L.Text("Item & unique crafter")</PageTitle>
 
@@ -109,6 +110,10 @@
         @if (_importingTranslations)
         {
             <div class="alert warn" style="margin:8px 0 0">@L.Text("Importing item catalog translations…")</div>
+        }
+        @if (_translationError is { } translationError)
+        {
+            <div class="alert warn" style="margin:8px 0 0">@L.Text("The custom item translations could not be read; the bundled catalog is shown instead: {0}", translationError)</div>
         }
     </div>
 

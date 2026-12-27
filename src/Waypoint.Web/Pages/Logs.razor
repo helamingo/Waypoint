@@ -67,14 +67,22 @@ else
         _current = Runtime.Logs.Sources.FirstOrDefault(s => s.Name == _selectedName);
     }
 
+    // Clearing only hides lines in this browser's view; the shared log buffer stays available to other sessions.
+    readonly Dictionary<string, DateTime> _clearedAt = new(StringComparer.Ordinal);
+
     void ClearView()
     {
-        if (_current is not null && _current != Runtime.Logs.AllErrors && _current != Runtime.Logs.Launcher)
-            Runtime.Logs.Clear(_current);
+        if (_current is not null) _clearedAt[_current.Name] = DateTime.Now;
         StateHasChanged();
     }
 
-    IEnumerable<LogLine> Lines() => _current is null ? [] : Runtime.Logs.Snapshot(_current).TakeLast(1000);
+    IEnumerable<LogLine> Lines()
+    {
+        if (_current is null) return [];
+        var lines = Runtime.Logs.Snapshot(_current);
+        if (_clearedAt.TryGetValue(_current.Name, out var cleared)) lines = [.. lines.Where(line => line.At > cleared)];
+        return lines.TakeLast(1000);
+    }
 
     static string Css(Severity severity) => severity switch { Severity.Error => "error", Severity.Warning => "warning", _ => "" };
 

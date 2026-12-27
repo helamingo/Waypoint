@@ -40,6 +40,8 @@ public static class WebHost
         builder.Services.AddSingleton(_ => new AuditLog(options.DataDirectory));
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<LoginThrottle>();
+        // One per Blazor circuit: confirmation tokens are only valid in the session that requested them.
+        builder.Services.AddScoped<PendingConfirmations>();
         builder.Services.AddSingleton<WebRuntime>();
         builder.Services.AddDataProtection()
             .SetApplicationName("Waypoint.Web")
@@ -103,7 +105,7 @@ public static class WebHost
             context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
             context.Response.Headers["Content-Security-Policy"] =
                 "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; " +
-                "connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+                "connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
             if (context.Request.IsHttps)
                 context.Response.Headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
             await next();
@@ -120,7 +122,7 @@ public static class WebHost
             var item = web.Logs.Sources.FirstOrDefault(s => s.Name.Equals(source, StringComparison.OrdinalIgnoreCase) && s.File is not null);
             if (item?.File is null || !File.Exists(item.File)) return Results.NotFound();
             return Results.File(item.File, "text/plain; charset=utf-8", Path.GetFileName(item.File));
-        });
+        }).RequireAuthorization();
         app.MapGet("/connect/player-pack.zip", async (HttpContext context, WebRuntime web) =>
         {
             string user = context.User.Identity?.Name ?? "web";

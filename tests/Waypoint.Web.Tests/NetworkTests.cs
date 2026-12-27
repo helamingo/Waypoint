@@ -213,6 +213,7 @@ public sealed class NetworkTests
         File.WriteAllText(Path.Combine(lece, "nativemods-host", "LocalExile.Client.Host.dll"), "HOST");
         File.WriteAllText(Path.Combine(lece, "nativemods-host", "addresses", "3.29.3d.json"), "{}");
         File.WriteAllText(Path.Combine(lece, "version.txt"), "1.9.0");
+        File.WriteAllText(Path.Combine(lece, "checked.txt"), DateTime.UtcNow.ToString("O"));
 
         string binaries = Path.Combine(repo.Path, "Mods", "Binaries");
         string addon = Directory.CreateDirectory(Path.Combine(binaries, "addon")).FullName;
@@ -259,21 +260,22 @@ public sealed class NetworkTests
                 Assert.NotNull(zip.GetEntry("lece/version.dll"));
                 Assert.NotNull(zip.GetEntry("lece/nativemods-host/LocalExile.Client.Host.dll"));
                 Assert.NotNull(zip.GetEntry("lece/nativemods-host/addresses/3.29.3d.json"));
-                Assert.NotNull(zip.GetEntry("Mods/addon/mod.json"));
-                Assert.NotNull(zip.GetEntry("Mods/addon/addon.Client.dll"));
-                Assert.NotNull(zip.GetEntry("Mods/addon/files/metadata/ui/mods/addon/badge.dds"));
-                Assert.Null(zip.GetEntry("Mods/addon/client/metadata/ui/mods/addon/badge.dds"));
-                Assert.Null(zip.GetEntry("Mods/addon/addon.dll"));
-                Assert.Null(zip.GetEntry("Mods/serveronly/mod.json"));
-                Assert.Null(zip.GetEntry("Mods/disabledmod/mod.json"));
+                Assert.NotNull(zip.GetEntry("client-mods/addon/mod.json"));
+                Assert.NotNull(zip.GetEntry("client-mods/addon/addon.Client.dll"));
+                Assert.NotNull(zip.GetEntry("client-mods/addon/files/metadata/ui/mods/addon/badge.dds"));
+                Assert.Null(zip.GetEntry("client-mods/addon/client/metadata/ui/mods/addon/badge.dds"));
+                Assert.Null(zip.GetEntry("client-mods/addon/addon.dll"));
+                Assert.Null(zip.GetEntry("client-mods/serveronly/mod.json"));
+                Assert.Null(zip.GetEntry("client-mods/disabledmod/mod.json"));
 
-                using (var manifest = new StreamReader(zip.GetEntry("Mods/addon/mod.json")!.Open()))
+                using (var manifest = new StreamReader(zip.GetEntry("client-mods/addon/mod.json")!.Open()))
                     Assert.Contains("\"enabled\": true", manifest.ReadToEnd());
                 using (var script = new StreamReader(zip.GetEntry("Install-ClientAddons.ps1")!.Open()))
                 {
                     string ps = script.ReadToEnd();
                     Assert.Contains(@"Bundles2\_.index.bin", ps);
                     Assert.Contains("$packMods", ps);
+                    Assert.Contains("client-mods", ps);
                     Assert.Contains("$inPlace", ps);
                     Assert.Contains("Finishing the in-place installation", ps);
                 }

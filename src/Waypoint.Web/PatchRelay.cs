@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using Launcher.Core;
 
 namespace Waypoint.Web;
 
@@ -40,7 +41,7 @@ public sealed class PatchRelay : IDisposable
             try
             {
                 if (listenPort is < 1 or > 65535 || targetPort is < 1 or > 65535)
-                    throw new ArgumentOutOfRangeException(nameof(listenPort), "Ports must be 1 to 65535.");
+                    throw new ArgumentOutOfRangeException(nameof(listenPort), L.Text("Ports must be 1 to 65535."));
                 var listener = new TcpListener(IPAddress.Any, listenPort);
                 listener.Start();
                 var stopping = new CancellationTokenSource();

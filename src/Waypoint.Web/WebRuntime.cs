@@ -188,7 +188,9 @@ public static class WebModQuery
 
 public sealed record WebPobStatus(bool Available, string? MissingReason, IReadOnlyList<PobAccountInfo> Accounts, IReadOnlyList<string> Leagues);
 
-public sealed record WebPobPreviewResult(bool Ok, string Message, PobPreviewResult? Preview = null);
+/// <summary>The preview result plus the raw share code/XML that was actually previewed (after fetching a sharing URL),
+/// so the later import can use exactly that content instead of downloading the URL again.</summary>
+public sealed record WebPobPreviewResult(bool Ok, string Message, PobPreviewResult? Preview = null, string? ResolvedInput = null);
 
 public sealed record WebPobImportRequest(string Input, bool Strict, string AccountName, bool CreateCharacter, string CharacterName, string League);
 
@@ -200,7 +202,6 @@ public sealed class WebRuntime : IDisposable
 {
     public WebOptions Options { get; }
     public WebLogHub Logs { get; }
-    public PendingConfirmations Confirmations { get; } = new();
     public AuditLog Audit { get; }
     public string RepoPath => Options.RepoPath;
     public LauncherSettings Settings { get; }
@@ -224,9 +225,12 @@ public sealed class WebRuntime : IDisposable
     readonly Stopwatch _timingsClock = Stopwatch.StartNew();
     readonly object _timingsLock = new();
     GatewayTimingsSession? _timingsSession;
+    DateTime _timingsRetryAfterUtc;
+    string? _timingsFailure;
+    int _timingsFailurePid;
     WebCommandCatalog? _commands;
     string _commandsStamp = "";
-    WebLabDay? _labDay;
+    LabDay? _labDay;
     string _labStamp = "";
     CrafterCatalog? _crafterCatalog;
     string _crafterStamp = "";
@@ -297,11 +301,11 @@ public sealed class WebRuntime : IDisposable
     /// then return this explanation instead of a raw process-start error. Direct server-only start/stop does not need it.</summary>
     static bool PowerShellAvailable => OperatingSystem.IsWindows() || Platform.PowerShell != "pwsh";
 
-    public const string PowerShellMissingMessage =
+    public static string PowerShellMissingMessage => L.Text(
         "PowerShell 7 (pwsh) was not found on PATH or in ~/.dotnet/tools. LocalExile's adapter needs it for Overview, "
         + "Accounts, Backups, Modules, Leagues and Mods. Install PowerShell 7 (for example `dotnet tool install --global PowerShell`, "
         + "or extract the official linux-x64 PowerShell build into a folder on PATH), then restart Waypoint.Web. "
-        + "Server-only Start/Stop and Install & setup work without it.";
+        + "Server-only Start/Stop and Install & setup work without it.");
     public double? BusyPercent
     {
         get { lock (_outputLock) return _busyPercent; }
@@ -452,33 +456,33 @@ public sealed class WebRuntime : IDisposable
 
     public Task<WebOperationResult?> SaveContentSettingsAsync(string id, string kind, JsonObject values, string expectedHash,
         CancellationToken cancellation = default, string? actor = null) =>
-        StageAndRun("SaveContentSettings", "Save settings", values,
+        StageAndRun("SaveContentSettings", L.Text("Save settings"), values,
             new ModRequest(Id: id, Target: kind == "modules" ? "Modules" : "Leagues", ExpectedHash: expectedHash), cancellation: cancellation, actor: actor);
 
     public Task<WebOperationResult?> SaveModSettingsAsync(string id, JsonObject values, string expectedHash, CancellationToken cancellation = default, string? actor = null) =>
-        StageAndRun("SaveModSettings", "Save mod settings", values,
+        StageAndRun("SaveModSettings", L.Text("Save mod settings"), values,
             new ModRequest(Id: id, ExpectedHash: expectedHash), fileHint: id + ".json", cancellation: cancellation, actor: actor);
 
     public Task<WebOperationResult?> SaveLeagueModulesAsync(JsonObject request, string expectedHash, CancellationToken cancellation = default, string? actor = null) =>
-        StageAndRun("SaveLeagueModules", "Save league choices", request, new ModRequest(ExpectedHash: expectedHash), cancellation: cancellation, actor: actor);
+        StageAndRun("SaveLeagueModules", L.Text("Save league choices"), request, new ModRequest(ExpectedHash: expectedHash), cancellation: cancellation, actor: actor);
 
     public Task<WebOperationResult?> CreateLeagueAsync(JsonObject request, CancellationToken cancellation = default, string? actor = null) =>
-        StageAndRun("CreateLeague", "Create league", request, cancellation: cancellation, actor: actor);
+        StageAndRun("CreateLeague", L.Text("Create league"), request, cancellation: cancellation, actor: actor);
 
     public Task<WebOperationResult?> SetLeagueVisibilityAsync(JsonObject request, CancellationToken cancellation = default, string? actor = null) =>
-        StageAndRun("SetLeagueVisibility", "Save league visibility", request, cancellation: cancellation, actor: actor);
+        StageAndRun("SetLeagueVisibility", L.Text("Save league visibility"), request, cancellation: cancellation, actor: actor);
 
     public Task<WebOperationResult?> ToggleModAsync(string id, bool enabled, CancellationToken cancellation = default, string? actor = null) =>
-        OperateAsync(enabled ? "EnableMod" : "DisableMod", enabled ? "Enable mod" : "Disable mod", new ModRequest(Id: id), cancellation: cancellation, actor: actor);
+        OperateAsync(enabled ? "EnableMod" : "DisableMod", enabled ? L.Text("Enable mod") : L.Text("Disable mod"), new ModRequest(Id: id), cancellation: cancellation, actor: actor);
 
     public Task<WebOperationResult?> BuildModAsync(string id, string project, CancellationToken cancellation = default, string? actor = null) =>
-        OperateAsync("BuildMod", "Build mod", new ModRequest(Id: id, Project: project), cancellation: cancellation, actor: actor);
+        OperateAsync("BuildMod", L.Text("Build mod"), new ModRequest(Id: id, Project: project), cancellation: cancellation, actor: actor);
 
     public Task<WebOperationResult?> BuildAllModsAsync(CancellationToken cancellation = default, string? actor = null) =>
-        OperateAsync("BuildMods", "Build all mods", cancellation: cancellation, actor: actor);
+        OperateAsync("BuildMods", L.Text("Build all mods"), cancellation: cancellation, actor: actor);
 
     public Task<WebOperationResult?> ReloadModAsync(string id, CancellationToken cancellation = default, string? actor = null) =>
-        OperateAsync("ReloadMod", "Reload mod", new ModRequest(Id: id), cancellation: cancellation, actor: actor);
+        OperateAsync("ReloadMod", L.Text("Reload mod"), new ModRequest(Id: id), cancellation: cancellation, actor: actor);
 
     /// <summary>The official LocalExile-Mods and community LocalExile/Archives catalogues with the installed state for
     /// this checkout. Read-only and safe while servers run; each source's error is returned separately so one failed
@@ -727,22 +731,22 @@ public sealed class WebRuntime : IDisposable
             : Task.FromResult<WebOperationResult?>(new(false, L.Text("Unsupported mod ID."), Snapshot));
 
     public Task<WebOperationResult?> BackupAsync(CancellationToken cancellation = default, string? actor = null) =>
-        OperateAsync("Backup", "Back up now", cancellation: cancellation, actor: actor);
+        OperateAsync("Backup", L.Text("Back up now"), cancellation: cancellation, actor: actor);
 
     public Task<WebOperationResult?> RestoreBackupAsync(string backupId, CancellationToken cancellation = default, string? actor = null) =>
-        OperateAsync("RestoreBackup", "Restore saves", backupId: backupId, cancellation: cancellation, actor: actor);
+        OperateAsync("RestoreBackup", L.Text("Restore saves"), backupId: backupId, cancellation: cancellation, actor: actor);
 
     public Task<WebOperationResult?> DeleteBackupAsync(string backupId, CancellationToken cancellation = default, string? actor = null) =>
-        OperateAsync("DeleteBackup", "Delete backup", backupId: backupId, cancellation: cancellation, actor: actor);
+        OperateAsync("DeleteBackup", L.Text("Delete backup"), backupId: backupId, cancellation: cancellation, actor: actor);
 
     public Task<WebOperationResult?> RestoreModChoicesAsync(string backupId, CancellationToken cancellation = default, string? actor = null) =>
-        OperateAsync("RestoreModChoices", "Restore mod choices", backupId: backupId, cancellation: cancellation, actor: actor);
+        OperateAsync("RestoreModChoices", L.Text("Restore mod choices"), backupId: backupId, cancellation: cancellation, actor: actor);
 
     public async Task<(AccountInventory? Inventory, string? Error)> QueryAccountsAsync(CancellationToken cancellation = default)
     {
-        if (!HasLocalExile) return (null, "LocalExile is not installed yet. Open Install & setup to download a release.");
+        if (!HasLocalExile) return (null, L.Text("LocalExile is not installed yet. Open Install & setup to download a release."));
         if (!PowerShellAvailable) return (null, PowerShellMissingMessage);
-        if (!await EnterAsync("Read accounts").ConfigureAwait(false)) return (null, "Another operation is running.");
+        if (!await EnterAsync(L.Text("Read accounts")).ConfigureAwait(false)) return (null, L.Text("Another operation is running."));
         try
         {
             var result = await _client.RunAsync(Settings, "QueryAccounts", cancellation: cancellation).ConfigureAwait(false);
@@ -757,22 +761,22 @@ public sealed class WebRuntime : IDisposable
     }
 
     public Task<WebOperationResult?> ManageAccountAsync(AccountDataRequest request, CancellationToken cancellation = default, string? actor = null) =>
-        OperateAsync("ManageAccount", "Change account", accountData: request, cancellation: cancellation, actor: actor);
+        OperateAsync("ManageAccount", L.Text("Change account"), accountData: request, cancellation: cancellation, actor: actor);
 
     public async Task<WebOperationResult?> RegisterAccountAsync(AccountRequest request, CancellationToken cancellation = default, string? actor = null)
     {
-        if (!HasLocalExile) return new(false, "LocalExile is not installed yet. Open Install & setup to download a release.", Snapshot);
+        if (!HasLocalExile) return new(false, L.Text("LocalExile is not installed yet. Open Install & setup to download a release."), Snapshot);
         if (LocalExileReleases.IsInstall(RepoPath))
-            return await OperateAsync("Register", "Create account", account: request, cancellation: cancellation, actor: actor).ConfigureAwait(false);
+            return await OperateAsync("Register", L.Text("Create account"), account: request, cancellation: cancellation, actor: actor).ConfigureAwait(false);
         return await RegisterViaDevHostAsync(request, cancellation, actor).ConfigureAwait(false);
     }
 
     async Task<WebOperationResult?> RegisterViaDevHostAsync(AccountRequest request, CancellationToken cancellation, string? actor)
     {
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
-        if (checkoutLock is null) return new(false, "Another Waypoint instance is using this checkout.", Snapshot, Busy: true);
+        if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."), Snapshot, Busy: true);
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        if (!await EnterAsync("Create account").ConfigureAwait(false)) return new(false, "Another operation is running.", Snapshot, Busy: true);
+        if (!await EnterAsync(L.Text("Create account")).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
         Process? startedHost = null;
         try
         {
@@ -786,13 +790,13 @@ public sealed class WebRuntime : IDisposable
             var payload = new JsonObject { ["op"] = "register", ["name"] = request.Name, ["password"] = request.Password };
             await writer.WriteLineAsync(payload.ToJsonString()).ConfigureAwait(false);
             string? line = await reader.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(15), cancellation).ConfigureAwait(false);
-            if (line is null) throw new InvalidOperationException("The account service closed the connection.");
+            if (line is null) throw new InvalidOperationException(L.Text("The account service closed the connection."));
             var reply = JsonNode.Parse(line) as JsonObject;
             if (reply?["ok"]?.GetValue<bool>() != true)
-                throw new InvalidOperationException(reply?["error"]?.ToString() ?? "The account could not be created.");
+                throw new InvalidOperationException(reply?["error"]?.ToString() ?? L.Text("The account could not be created."));
             Audit.Write(user, null, "Register", "ok", "Create account");
             AppendOutput("Create account: done");
-            return new(true, "Local account created. Sign in inside the game, then create a character there.", Snapshot);
+            return new(true, L.Text("Local account created. Sign in inside the game, then create a character there."), Snapshot);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or JsonException
             or System.ComponentModel.Win32Exception or TimeoutException or SocketException)
@@ -832,7 +836,7 @@ public sealed class WebRuntime : IDisposable
         foreach (string argument in new[] { "build", Path.Combine("src", "GameServer.Host"), "-v", "q", "-nologo" }) build.ArgumentList.Add(argument);
         build.Environment["MSBUILDDISABLENODEREUSE"] = "1";
         build.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0";
-        using (var process = Process.Start(build) ?? throw new InvalidOperationException("Could not start dotnet."))
+        using (var process = Process.Start(build) ?? throw new InvalidOperationException(L.Text("Could not start dotnet.")))
         {
             string stdout = await process.StandardOutput.ReadToEndAsync(cancellation).ConfigureAwait(false);
             string stderr = await process.StandardError.ReadToEndAsync(cancellation).ConfigureAwait(false);
@@ -888,7 +892,7 @@ public sealed class WebRuntime : IDisposable
         if (!HasLocalExile)
         {
             Snapshot = null;
-            InspectError = "LocalExile is not installed in this folder yet. Open Install & setup to download a release.";
+            InspectError = L.Text("LocalExile is not installed in this folder yet. Open Install & setup to download a release.");
             return new(false, InspectError, null);
         }
         if (!PowerShellAvailable)
@@ -896,7 +900,7 @@ public sealed class WebRuntime : IDisposable
             InspectError = PowerShellMissingMessage;
             return new(false, InspectError, Snapshot);
         }
-        if (!await EnterAsync("Inspect").ConfigureAwait(false)) return null;
+        if (!await EnterAsync(L.Text("Inspect")).ConfigureAwait(false)) return null;
         try
         {
             var result = await _client.RunAsync(Settings, "Inspect", cancellation: cancellation).ConfigureAwait(false);
@@ -916,12 +920,12 @@ public sealed class WebRuntime : IDisposable
     public async Task<WebOperationResult?> OperateAsync(string action, string title, ModRequest? mod = null, string? backupId = null,
         AccountRequest? account = null, AccountDataRequest? accountData = null, CancellationToken cancellation = default, string? actor = null)
     {
-        if (!HasLocalExile) return new(false, "LocalExile is not installed yet. Open Install & setup to download a release.", Snapshot);
+        if (!HasLocalExile) return new(false, L.Text("LocalExile is not installed yet. Open Install & setup to download a release."), Snapshot);
         if (!PowerShellAvailable) return new(false, PowerShellMissingMessage, Snapshot);
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
-        if (checkoutLock is null) return new(false, "Another Waypoint instance is using this checkout.", Snapshot, Busy: true);
+        if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."), Snapshot, Busy: true);
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, "Another operation is running.", Snapshot, Busy: true);
+        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
         try
         {
             AppendOutput($"> {title}");
@@ -950,34 +954,46 @@ public sealed class WebRuntime : IDisposable
     {
         if (!HasLocalExile)
         {
-            Logs.Write("LocalExile is not installed yet. Open Install & setup to download a release.", Severity.Warning);
+            Logs.Write(L.Text("LocalExile is not installed yet. Open Install & setup to download a release."), Severity.Warning);
             return -1;
         }
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
         if (checkoutLock is null) return null;
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        string name = mode == WebLiveMode.StartServers ? "Start servers" : "Stop all";
+        string action = mode == WebLiveMode.StartServers ? "server:start" : "server:stop";
+        string name = mode == WebLiveMode.StartServers ? L.Text("Start servers") : L.Text("Stop all");
         if (!await EnterAsync(name).ConfigureAwait(false)) return null;
+        using var abort = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        Volatile.Write(ref _activeCancel, abort);
+        Changed?.Invoke();
         try
         {
             Logs.Write($"> live.ps1 {(mode == WebLiveMode.StartServers ? "-NoClient" : "-Stop")}");
             int code;
             if (LocalExileReleases.IsInstall(RepoPath))
-                code = await RunInstallAsync(mode, cancellation).ConfigureAwait(false);
+                code = await RunInstallAsync(mode, abort.Token).ConfigureAwait(false);
             else
-                code = await RunSourceLiveAsync(mode, noBuild, noExtract, cancellation).ConfigureAwait(false);
-            Audit.Write(user, null, mode == WebLiveMode.StartServers ? "server:start" : "server:stop", code == 0 ? "ok" : "failed", $"exit {code}");
+                code = await RunSourceLiveAsync(mode, noBuild, noExtract, abort.Token).ConfigureAwait(false);
+            abort.Token.ThrowIfCancellationRequested();
+            Audit.Write(user, null, action, code == 0 ? "ok" : "failed", $"exit {code}");
             Logs.Write($"live.ps1 exited with {code}", code == 0 ? Severity.Info : Severity.Error);
             return code;
         }
+        catch (OperationCanceledException)
+        {
+            Audit.Write(user, null, action, "cancelled", "Stop requested");
+            Logs.Write($"{name}: cancelled", Severity.Warning);
+            return -1;
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            Audit.Write(user, null, mode == WebLiveMode.StartServers ? "server:start" : "server:stop", "failed", e.Message);
+            Audit.Write(user, null, action, "failed", e.Message);
             Logs.Write($"{name} failed: {e.Message}", Severity.Error);
             return -1;
         }
         finally
         {
+            Volatile.Write(ref _activeCancel, null);
             if (!PowerShellAvailable)
             {
                 InspectError = PowerShellMissingMessage;
@@ -1112,60 +1128,114 @@ public sealed class WebRuntime : IDisposable
         using var registration = cancellation.Register(() =>
         {
             try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
-            catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or ObjectDisposedException) { }
         });
-        await Task.WhenAny(ready.Task, exited.Task).ConfigureAwait(false);
+        using var readyTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        readyTimeout.CancelAfter(TimeSpan.FromMinutes(5));
+        await Task.WhenAny(ready.Task, exited.Task, Task.Delay(Timeout.InfiniteTimeSpan, readyTimeout.Token)).ConfigureAwait(false);
+        bool readyNow = ready.Task.IsCompletedSuccessfully;
+        if (!readyNow && !process.HasExited)
+        {
+            AppendOutput(cancellation.IsCancellationRequested
+                ? "Starting the servers was cancelled; stopping the release launcher."
+                : "The release launcher did not report ready within 5 minutes; stopping it.");
+            try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+            catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            try
+            {
+                using var wait = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                await process.WaitForExitAsync(wait.Token).ConfigureAwait(false);
+            }
+            catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or OperationCanceledException) { }
+            if (ReferenceEquals(_installProcess, process)) _installProcess = null;
+            process.Dispose();
+            cancellation.ThrowIfCancellationRequested();
+            return -1;
+        }
         await Task.WhenAny(stdoutDone.Task, Task.Delay(750)).ConfigureAwait(false);
-        if (process.HasExited) return process.ExitCode;
-        return ready.Task.IsCompletedSuccessfully ? 0 : -1;
+        if (process.HasExited)
+        {
+            int exitCode;
+            try { exitCode = process.ExitCode; }
+            catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { exitCode = -1; }
+            if (ReferenceEquals(_installProcess, process)) _installProcess = null;
+            process.Dispose();
+            return exitCode;
+        }
+        return readyNow ? 0 : -1;
     }
 
     async Task<int> StopServerOnlyAsync(CancellationToken cancellation)
     {
         _stoppingDirectServers = true;
-        int stopped = 0;
+        int stopped = 0, forced = 0, code = 0;
         try
         {
-        foreach (var (name, process) in _directServers.ToArray())
-        {
+            // Ask LocalExile to stop this install's processes first. That is the graceful path (Gateway and Auth can
+            // save), matching desktop Waypoint's rule; only processes still alive after the grace period are killed.
             try
             {
-                if (!process.HasExited)
+                var result = await LocalExileTool.RunAsync(RepoPath, ["stop"], e =>
                 {
-                    process.Kill(entireProcessTree: true);
-                    stopped++;
+                    if (!string.IsNullOrWhiteSpace(e.Message)) AppendOutput(e.Message);
+                }, output: AppendOutput, stop: cancellation).ConfigureAwait(false);
+                if (!string.IsNullOrWhiteSpace(result.Error)) AppendOutput(result.Error);
+                code = result.Code;
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
+            {
+                AppendOutput($"LocalExile stop: {e.Message}");
+            }
+            if (_directServers.Count > 0)
+            {
+                using (var grace = CancellationTokenSource.CreateLinkedTokenSource(cancellation))
+                {
+                    grace.CancelAfter(TimeSpan.FromSeconds(15));
+                    try
+                    {
+                        await Task.WhenAll(_directServers.Select(s => WaitForExitAsync(s.Process, grace.Token))).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        if (cancellation.IsCancellationRequested) throw;
+                    }
                 }
-                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-                timeout.CancelAfter(TimeSpan.FromSeconds(10));
-                await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+                foreach (var (name, process) in _directServers.ToArray())
+                {
+                    try
+                    {
+                        if (!process.HasExited)
+                        {
+                            AppendOutput($"{name} server did not stop within 15 s; terminating it now.");
+                            process.Kill(entireProcessTree: true);
+                            forced++;
+                            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+                            timeout.CancelAfter(TimeSpan.FromSeconds(10));
+                            await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+                        }
+                        if (process.HasExited) stopped++;
+                    }
+                    catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or OperationCanceledException)
+                    {
+                        AppendOutput($"{name} server did not stop in time: {e.Message}");
+                    }
+                    finally { process.Dispose(); }
+                }
+                _directServers.Clear();
             }
-            catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or OperationCanceledException)
-            {
-                AppendOutput($"{name} server did not stop in time: {e.Message}");
-            }
-            finally { process.Dispose(); }
-        }
-        _directServers.Clear();
-        // Also stop anything of this install an earlier panel run left (LocalExile stop scans the install's processes).
-        int code = 0;
-        try
-        {
-            var result = await LocalExileTool.RunAsync(RepoPath, ["stop"], e =>
-            {
-                if (!string.IsNullOrWhiteSpace(e.Message)) AppendOutput(e.Message);
-            }, output: AppendOutput, stop: cancellation).ConfigureAwait(false);
-            if (!string.IsNullOrWhiteSpace(result.Error)) AppendOutput(result.Error);
-            code = result.Code;
-        }
-        catch (OperationCanceledException) { throw; }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
-        {
-            AppendOutput($"LocalExile stop: {e.Message}");
-        }
-        AppendOutput(stopped > 0 ? $"Stopped {stopped} server-only process(es)." : "Server-only servers stopped.");
-        return code;
+            AppendOutput(stopped > 0
+                ? $"Stopped {stopped} server-only process(es){(forced > 0 ? $", {forced} terminated after the grace period" : "")}."
+                : "Server-only servers stopped.");
+            return code;
         }
         finally { _stoppingDirectServers = false; }
+    }
+
+    static async Task WaitForExitAsync(Process process, CancellationToken cancellation)
+    {
+        try { await process.WaitForExitAsync(cancellation).ConfigureAwait(false); }
+        catch (InvalidOperationException) { }
     }
 
     /// <summary>Starts the release's Patch, Gateway and Auth programs directly from app/ (server-only mode has no
@@ -1175,7 +1245,7 @@ public sealed class WebRuntime : IDisposable
     {
         var status = GetServerOnlyStatus();
         if (!status.Ready)
-            throw new InvalidOperationException("Server-only mode is not ready. Missing: " + string.Join(", ", status.Missing));
+            throw new InvalidOperationException(L.Text("Server-only mode is not ready. Missing: {0}", string.Join(", ", status.Missing)));
         AppendOutput("> Start servers (server-only mode, no game client)");
         await StopServerOnlyAsync(cancellation).ConfigureAwait(false);
         EnsureSteamClientConstants();
@@ -1292,7 +1362,7 @@ public sealed class WebRuntime : IDisposable
     async Task WaitForServerPortAsync(string name, Process process, int port, int seconds, string log, string err, CancellationToken cancellation)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        SetProgress($"Starting the {name} server…", null, force: true);
+        SetProgress(L.Text("Starting the {0} server…", name), null, force: true);
         while (!IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(e => e.Port == port))
         {
             cancellation.ThrowIfCancellationRequested();
@@ -1307,7 +1377,7 @@ public sealed class WebRuntime : IDisposable
                 string tail = TailOfFile(log);
                 throw new InvalidOperationException($"The {name} server did not listen on port {port} in {seconds} s. {tail}".Trim());
             }
-            SetProgress($"Starting the {name} server on port {port}… ({(int)clock.Elapsed.TotalSeconds} s)");
+            SetProgress(L.Text("Starting the {0} server on port {1}… ({2} s)", name, port, (int)clock.Elapsed.TotalSeconds));
             await Task.Delay(250, cancellation).ConfigureAwait(false);
         }
         AppendOutput($"{name} is up on port {port} after {(int)clock.Elapsed.TotalSeconds} s.");
@@ -1340,7 +1410,7 @@ public sealed class WebRuntime : IDisposable
         using var registration = cancellation.Register(() =>
         {
             try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
-            catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or ObjectDisposedException) { }
         });
         await exited.Task.ConfigureAwait(false);
         await Task.WhenAny(Task.WhenAll(outDone.Task, errDone.Task), Task.Delay(1000)).ConfigureAwait(false);
@@ -1402,37 +1472,37 @@ public sealed class WebRuntime : IDisposable
     /// </summary>
     public async Task<WebOperationResult?> InstallReleaseAsync(string tag, CancellationToken cancellation = default, string? actor = null)
     {
-        if (ReleaseVersion.Parse(tag) is null) return new(false, "That is not a LocalExile release tag.", Snapshot);
+        if (ReleaseVersion.Parse(tag) is null) return new(false, L.Text("That is not a LocalExile release tag."), Snapshot);
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
-        if (checkoutLock is null) return new(false, "Another Waypoint instance is using this checkout.", Snapshot, Busy: true);
+        if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."), Snapshot, Busy: true);
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        string title = $"Install LocalExile {tag}";
-        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, "Another operation is running.", Snapshot, Busy: true);
+        string title = L.Text("Install LocalExile {0}", tag);
+        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
         using var abort = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         Volatile.Write(ref _activeCancel, abort);
         Changed?.Invoke();
         try
         {
             if (IsCheckout)
-                return new(false, "This folder is a source checkout. Release installation needs an empty folder or a release install.", Snapshot);
+                return new(false, L.Text("This folder is a source checkout. Release installation needs an empty folder or a release install."), Snapshot);
             if (IsRelease)
             {
-                SetProgress("Checking running services…");
+                SetProgress(L.Text("Checking running services…"));
                 var before = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
                 if (before is { HasServers: true } or { GameRunning: true } || _installProcess is { HasExited: false })
-                    return new(false, "Stop the game and all LocalExile servers before updating LocalExile.", before);
+                    return new(false, L.Text("Stop the game and all LocalExile servers before updating LocalExile."), before);
             }
             AppendOutput($"> {title}");
-            SetProgress("Checking the release…");
+            SetProgress(L.Text("Checking the release…"));
             using var http = CreateHttpClient();
             var release = await LocalExileReleases.ByTagAsync(http, tag, abort.Token).ConfigureAwait(false)
-                ?? throw new InvalidOperationException($"LocalExile release {tag} was not found.");
+                ?? throw new InvalidOperationException(L.Text("LocalExile release {0} was not found.", tag));
             var installed = IsRelease ? LocalExileReleases.Installed(RepoPath) : null;
             if (installed is not null && !release.Version.IsNewerThan(installed))
-                return new(false, $"LocalExile {installed} is already the same or a newer version.", Snapshot);
+                return new(false, L.Text("LocalExile {0} is already the same or a newer version.", installed), Snapshot);
             if (installed is not null && LocalExileReleases.HasSaves(RepoPath))
             {
-                SetProgress("Backing up saves before updating…");
+                SetProgress(L.Text("Backing up saves before updating…"));
                 string? backup = LocalExileReleases.BackUpSaves(RepoPath, installed, DateTime.Now);
                 if (backup is not null) AppendOutput($"Saves backed up to {backup}");
             }
@@ -1444,10 +1514,11 @@ public sealed class WebRuntime : IDisposable
             await LocalExileReleases.InstallAsync(http, release, RepoPath,
                 (done, total) =>
                 {
-                    string label = extracting ? "Extracting" : "Downloading";
+                    string logLabel = extracting ? "Extracting" : "Downloading";
+                    string label = extracting ? L.Text("Extracting") : L.Text("Downloading");
                     string text = total > 0
-                        ? $"{label} LocalExile: {done / 1e6:0.#} of {total / 1e6:0.#} MB"
-                        : $"{label} LocalExile…";
+                        ? L.Text("{0} LocalExile: {1:0.#} of {2:0.#} MB", label, done / 1e6, total / 1e6)
+                        : L.Text("{0} LocalExile…", label);
                     double? overall = null;
                     if (total > 0)
                     {
@@ -1461,25 +1532,25 @@ public sealed class WebRuntime : IDisposable
                     {
                         lastLogAt = now;
                         lastPercent = percent;
-                        AppendOutput($"{label}: {done / 1e6:0.#} / {total / 1e6:0.#} MB");
+                        AppendOutput($"{logLabel}: {done / 1e6:0.#} / {total / 1e6:0.#} MB");
                     }
                 }, () =>
                 {
                     extracting = true;
                     lastPercent = -1;
-                    SetProgress("Extracting LocalExile…", 0.5, force: true);
+                    SetProgress(L.Text("Extracting LocalExile…"), 0.5, force: true);
                     AppendOutput("Extracted; installing files…");
                 }, abort.Token).ConfigureAwait(false);
             AppendOutput($"LocalExile {release.Version} installed.");
             Audit.Write(user, null, "release:install", "ok", title);
             var after = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
-            return new(true, $"LocalExile {release.Version} installed.", after);
+            return new(true, L.Text("LocalExile {0} installed.", release.Version), after);
         }
         catch (OperationCanceledException) when (abort.IsCancellationRequested || cancellation.IsCancellationRequested)
         {
             AppendOutput($"{title}: cancelled");
             Audit.Write(user, null, "release:install", "cancelled", title);
-            return new(false, "Installation cancelled. A running install was not changed.", Snapshot, Cancelled: true);
+            return new(false, L.Text("Installation cancelled. A running install was not changed."), Snapshot, Cancelled: true);
         }
         catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException or InvalidDataException
             or JsonException or InvalidOperationException or TaskCanceledException or System.ComponentModel.Win32Exception)
@@ -1505,21 +1576,21 @@ public sealed class WebRuntime : IDisposable
     public async Task<WebOperationResult?> SetupReleaseAsync(SetupRequest request, CancellationToken cancellation = default, string? actor = null)
     {
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
-        if (checkoutLock is null) return new(false, "Another Waypoint instance is using this checkout.", Snapshot, Busy: true);
+        if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."), Snapshot, Busy: true);
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        string title = "Run LocalExile setup";
-        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, "Another operation is running.", Snapshot, Busy: true);
+        string title = L.Text("Run LocalExile setup");
+        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
         using var abort = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         Volatile.Write(ref _activeCancel, abort);
         Changed?.Invoke();
         try
         {
             if (!IsRelease)
-                return new(false, "Setup here is for a LocalExile release install. Install a release first.", Snapshot);
-            SetProgress("Checking running services…");
+                return new(false, L.Text("Setup here is for a LocalExile release install. Install a release first."), Snapshot);
+            SetProgress(L.Text("Checking running services…"));
             var before = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
             if (before is { HasServers: true } or { GameRunning: true } || _installProcess is { HasExited: false })
-                return new(false, "Stop the game and all LocalExile servers before running setup.", before);
+                return new(false, L.Text("Stop the game and all LocalExile servers before running setup."), before);
             var args = new List<string> { "setup", "--no-update-check" };
             string clientDir = Path.Combine(RepoPath, "Client");
             if (Directory.Exists(clientDir) && !Directory.EnumerateFileSystemEntries(clientDir).Any())
@@ -1529,13 +1600,13 @@ public sealed class WebRuntime : IDisposable
             if (!hasClientDir)
             {
                 if (clientSource is null)
-                    return new(false, "No game client is in this folder yet. Download one from Steam or choose a client folder on this server first.", Snapshot);
+                    return new(false, L.Text("No game client is in this folder yet. Download one from Steam or choose a client folder on this server first."), Snapshot);
                 if (!Directory.Exists(clientSource))
-                    return new(false, $"The client folder does not exist: {clientSource}", Snapshot);
+                    return new(false, L.Text("The client folder does not exist: {0}", clientSource), Snapshot);
                 if (string.Equals(Path.TrimEndingDirectorySeparator(clientSource), Path.TrimEndingDirectorySeparator(RepoPath), StringComparison.OrdinalIgnoreCase))
-                    return new(false, "Choose the Path of Exile client folder, not the LocalExile folder.", Snapshot);
+                    return new(false, L.Text("Choose the Path of Exile client folder, not the LocalExile folder."), Snapshot);
                 if (ClientLocator.Describe(clientSource) is not { Usable: true })
-                    return new(false, $"That folder is not a Path of Exile {string.Join(" / ", ClientLocator.Current)} client that LocalExile can use. It needs a standalone Content.ggpk or a Steam Bundles2 folder.", Snapshot);
+                    return new(false, L.Text("That folder is not a Path of Exile {0} client that LocalExile can use. It needs a standalone Content.ggpk or a Steam Bundles2 folder.", string.Join(" / ", ClientLocator.Current)), Snapshot);
                 args.AddRange(["--client", clientSource, "--client-mode", "copy"]);
             }
             string? account = string.IsNullOrWhiteSpace(request.AccountName) ? null : request.AccountName.Trim();
@@ -1549,7 +1620,7 @@ public sealed class WebRuntime : IDisposable
             }
             else if (!LocalExileReleases.HasSaves(RepoPath))
             {
-                return new(false, "This install has no account yet. Enter an account name, a password and repeat the password.", Snapshot);
+                return new(false, L.Text("This install has no account yet. Enter an account name, a password and repeat the password."), Snapshot);
             }
             AppendOutput($"> {title}");
             if (clientSource is not null && !hasClientDir) AppendOutput($"Using client folder: {clientSource}");
@@ -1591,9 +1662,9 @@ public sealed class WebRuntime : IDisposable
             {
                 string needed = option switch
                 {
-                    "--client" => "LocalExile needs a game client folder before setup can go on.",
-                    "--account" or "--password-stdin" => "LocalExile needs an account name and password before setup can go on.",
-                    _ => $"LocalExile needs another option ({option}) that this panel does not provide.",
+                    "--client" => L.Text("LocalExile needs a game client folder before setup can go on."),
+                    "--account" or "--password-stdin" => L.Text("LocalExile needs an account name and password before setup can go on."),
+                    _ => L.Text("LocalExile needs another option ({0}) that this panel does not provide.", option),
                 };
                 AppendOutput($"{title}: {needed}");
                 Audit.Write(user, null, "release:setup", "failed", title);
@@ -1601,7 +1672,7 @@ public sealed class WebRuntime : IDisposable
             }
             if (result.Code != 0)
             {
-                string error = result.Error ?? $"LocalExile setup exited with code {result.Code}.";
+                string error = result.Error ?? L.Text("LocalExile setup exited with code {0}.", result.Code);
                 AppendOutput($"{title}: failed: {error}");
                 Audit.Write(user, null, "release:setup", "failed", title);
                 return new(false, error, Snapshot);
@@ -1609,13 +1680,13 @@ public sealed class WebRuntime : IDisposable
             AppendOutput("LocalExile setup finished.");
             Audit.Write(user, null, "release:setup", "ok", title);
             var after = await InspectWithinGateAsync(CancellationToken.None).ConfigureAwait(false);
-            return new(true, "LocalExile is set up. Start the servers from Overview & control.", after);
+            return new(true, L.Text("LocalExile is set up. Start the servers from Overview & control."), after);
         }
         catch (OperationCanceledException) when (abort.IsCancellationRequested || cancellation.IsCancellationRequested)
         {
             AppendOutput($"{title}: cancelled");
             Audit.Write(user, null, "release:setup", "cancelled", title);
-            return new(false, "Setup stopped. Completed steps are kept; run setup again to continue.", Snapshot, Cancelled: true);
+            return new(false, L.Text("Setup stopped. Completed steps are kept; run setup again to continue."), Snapshot, Cancelled: true);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException
             or InvalidOperationException or System.ComponentModel.Win32Exception)
@@ -1644,30 +1715,30 @@ public sealed class WebRuntime : IDisposable
     public async Task<WebOperationResult?> RemoveClientAsync(CancellationToken cancellation = default, string? actor = null)
     {
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
-        if (checkoutLock is null) return new(false, "Another Waypoint instance is using this checkout.", Snapshot, Busy: true);
+        if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."), Snapshot, Busy: true);
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        string title = "Remove game client";
-        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, "Another operation is running.", Snapshot, Busy: true);
+        string title = L.Text("Remove game client");
+        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
         try
         {
             if (!IsRelease)
-                return new(false, "Removing the game client here is for a LocalExile release install.", Snapshot);
-            SetProgress("Checking running services…");
+                return new(false, L.Text("Removing the game client here is for a LocalExile release install."), Snapshot);
+            SetProgress(L.Text("Checking running services…"));
             var before = await InspectWithinGateAsync(cancellation).ConfigureAwait(false);
             if (before is { HasServers: true } or { GameRunning: true } || _installProcess is { HasExited: false })
-                return new(false, "Stop the game and all LocalExile servers before removing the game client.", before);
+                return new(false, L.Text("Stop the game and all LocalExile servers before removing the game client."), before);
             AppendOutput($"> {title}");
-            SetProgress("Removing the game client folder…");
+            SetProgress(L.Text("Removing the game client folder…"));
             ClientLocator.RemoveClient(RepoPath);
             AppendOutput("Game client removed; its saved settings are kept for the next client.");
             Audit.Write(user, null, "client:remove", "ok", title);
             var after = await InspectWithinGateAsync(CancellationToken.None).ConfigureAwait(false);
-            return new(true, "Game client removed. Choose a client and run Prepare LocalExile again.", after);
+            return new(true, L.Text("Game client removed. Choose a client and run Prepare LocalExile again."), after);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
             Audit.Write(user, null, "client:remove", "cancelled", title);
-            return new(false, "Removing the game client was cancelled.", Snapshot, Cancelled: true);
+            return new(false, L.Text("Removing the game client was cancelled."), Snapshot, Cancelled: true);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException
             or System.ComponentModel.Win32Exception or ArgumentException)
@@ -1689,48 +1760,48 @@ public sealed class WebRuntime : IDisposable
     public async Task<WebOperationResult?> DownloadSteamClientAsync(CancellationToken cancellation = default, string? actor = null)
     {
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
-        if (checkoutLock is null) return new(false, "Another Waypoint instance is using this checkout.", Snapshot, Busy: true);
+        if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."), Snapshot, Busy: true);
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        string title = "Download game client from Steam";
-        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, "Another operation is running.", Snapshot, Busy: true);
+        string title = L.Text("Download game client from Steam");
+        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
         using var abort = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         Volatile.Write(ref _activeCancel, abort);
         Changed?.Invoke();
         try
         {
             if (!IsRelease)
-                return new(false, "The Steam client download is available for a LocalExile release install.", Snapshot);
-            SetProgress("Checking running services…");
+                return new(false, L.Text("The Steam client download is available for a LocalExile release install."), Snapshot);
+            SetProgress(L.Text("Checking running services…"));
             var before = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
             if (before is { HasServers: true } or { GameRunning: true } || _installProcess is { HasExited: false })
-                return new(false, "Stop the game and all LocalExile servers before downloading a game client.", before);
+                return new(false, L.Text("Stop the game and all LocalExile servers before downloading a game client."), before);
             if (ClientVersions.Layout(RepoPath) != ClientLayout.None)
-                return new(false, "This folder already has a game client.", Snapshot);
+                return new(false, L.Text("This folder already has a game client."), Snapshot);
             if (ClientVersions.Kept(RepoPath).Count != 0)
-                return new(false, "This folder already keeps a game client. Use that copy before downloading another.", Snapshot);
+                return new(false, L.Text("This folder already keeps a game client. Use that copy before downloading another."), Snapshot);
             if (!DepotTool.Supported)
-                return new(false, "The Steam download works on 64-bit Windows and Linux only.", Snapshot);
+                return new(false, L.Text("The Steam download works on 64-bit Windows and Linux only."), Snapshot);
             AppendOutput($"> {title}");
             long lastToolAt = 0;
-            SetProgress("Preparing the Steam download tool…");
+            SetProgress(L.Text("Preparing the Steam download tool…"));
             AppendOutput("Preparing DepotDownloader…");
             await DepotTool.InstallAsync(Options.DataDirectory, CreateHttpClient, (done, total) =>
             {
-                SetProgress(total > 0 ? $"Preparing DepotDownloader: {done / 1e6:0.#} of {total / 1e6:0.#} MB" : "Preparing DepotDownloader…",
+                SetProgress(total > 0 ? L.Text("Preparing DepotDownloader: {0:0.#} of {1:0.#} MB", done / 1e6, total / 1e6) : L.Text("Preparing DepotDownloader…"),
                     total > 0 ? (double)done / total : null);
                 long now = Environment.TickCount64;
                 if (now - lastToolAt > 1000) { lastToolAt = now; AppendOutput("Preparing DepotDownloader…"); }
             }, abort.Token).ConfigureAwait(false);
             string tool = DepotTool.Executable(Options.DataDirectory);
             string scratch = Path.Combine(DepotTool.Folder(Options.DataDirectory), "signin");
-            SetProgress("Looking for the client build LocalExile runs…");
+            SetProgress(L.Text("Looking for the client build LocalExile runs…"));
             var build = await Task.Run(() => ClientVersions.FirstDownload(RepoPath), abort.Token).ConfigureAwait(false)
-                ?? throw new InvalidOperationException("LocalExile did not list a Steam client build to download. Update LocalExile or use a client folder on this server.");
+                ?? throw new InvalidOperationException(L.Text("LocalExile did not list a Steam client build to download. Update LocalExile or use a client folder on this server."));
             async Task<string> SignInAsync()
             {
                 Volatile.Write(ref _steamQr, null);
                 AppendOutput("Waiting for Steam sign-in: scan the QR code with the Steam mobile app.");
-                SetProgress("Waiting for Steam sign-in — scan the QR code with the Steam mobile app.", null, force: true);
+                SetProgress(L.Text("Waiting for Steam sign-in — scan the QR code with the Steam mobile app."), null, force: true);
                 try
                 {
                     string? signed = await SteamDownload.SignInAsync(tool, build, scratch, code =>
@@ -1739,7 +1810,7 @@ public sealed class WebRuntime : IDisposable
                         Changed?.Invoke();
                     }, AppendOutput, abort.Token).ConfigureAwait(false);
                     if (signed is null || !SteamDownload.IsAccountName(signed))
-                        throw new InvalidOperationException("Steam sign-in was not completed. Press Download from Steam to try again.");
+                        throw new InvalidOperationException(L.Text("Steam sign-in was not completed. Press Download from Steam to try again."));
                     AppendOutput("Signed in to Steam.");
                     return signed;
                 }
@@ -1752,7 +1823,7 @@ public sealed class WebRuntime : IDisposable
             string? saved = SteamDownload.IsAccountName(SteamAccount) ? SteamAccount : null;
             if (saved is not null) AppendOutput("Using the Steam account DepotDownloader remembered.");
             string? account = saved ?? await SignInAsync().ConfigureAwait(false);
-            SetProgress("Checking the download size…");
+            SetProgress(L.Text("Checking the download size…"));
             var (bytes, sized) = await SteamDownload.SizeAsync(tool, build, account, scratch, AppendOutput, abort.Token).ConfigureAwait(false);
             if (sized.Outcome == SteamOutcome.SignInNeeded)
             {
@@ -1767,15 +1838,15 @@ public sealed class WebRuntime : IDisposable
             _webSettings.SteamAccount = account;
             long needed = size + ClientVersions.Margin;
             if (ClientCopy.FreeSpace(RepoPath) is { } free && free < needed)
-                throw new InvalidOperationException($"Not enough free space: Path of Exile {build.Version} needs {needed / 1e9:0.#} GB and {free / 1e9:0.#} GB are free.");
+                throw new InvalidOperationException(L.Text("Not enough free space: Path of Exile {0} needs {1:0.#} GB and {2:0.#} GB are free.", build.Version, needed / 1e9, free / 1e9));
             AppendOutput($"Downloading Path of Exile {build.Version} ({build.Name}) from Steam into the folder's Client directory…");
             var result = await ClientVersions.SwitchAsync(RepoPath, build, SwitchWay.KeepBoth, tool, account,
                 progress =>
                 {
                     double? fraction = progress.Stage == "validate" ? null : progress.Fraction;
                     string detail = progress.Stage == "validate"
-                        ? $"Verifying: {progress.Detail}"
-                        : $"Downloading from Steam: {progress.Detail}";
+                        ? L.Text("Verifying: {0}", progress.Detail)
+                        : L.Text("Downloading from Steam: {0}", progress.Detail);
                     SetProgress(detail, fraction);
                 }, AppendOutput, abort.Token).ConfigureAwait(false);
             if (result.Outcome == SteamOutcome.Stopped || abort.IsCancellationRequested)
@@ -1783,19 +1854,19 @@ public sealed class WebRuntime : IDisposable
             if (result.Outcome == SteamOutcome.SignInNeeded)
             {
                 _webSettings.SteamAccount = null;
-                throw new InvalidOperationException("Steam asks for the sign-in again. Press Download from Steam to sign in.");
+                throw new InvalidOperationException(L.Text("Steam asks for the sign-in again. Press Download from Steam to sign in."));
             }
             if (result.Outcome != SteamOutcome.Done)
                 throw new InvalidOperationException(SteamDownload.Explain(result));
             AppendOutput($"Path of Exile {build.Version} downloaded from Steam.");
             Audit.Write(user, null, "client:steam", "ok", title);
-            return new(true, $"Path of Exile {build.Version} downloaded. Run Prepare LocalExile next.", Snapshot);
+            return new(true, L.Text("Path of Exile {0} downloaded. Run Prepare LocalExile next.", build.Version), Snapshot);
         }
         catch (OperationCanceledException) when (abort.IsCancellationRequested || cancellation.IsCancellationRequested)
         {
             AppendOutput($"{title}: cancelled");
             Audit.Write(user, null, "client:steam", "cancelled", title);
-            return new(false, "Download stopped. Fetched files are kept and the download continues from them on the next try.", Snapshot, Cancelled: true);
+            return new(false, L.Text("Download stopped. Fetched files are kept and the download continues from them on the next try."), Snapshot, Cancelled: true);
         }
         catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException or InvalidDataException
             or JsonException or InvalidOperationException or TaskCanceledException or System.ComponentModel.Win32Exception)
@@ -1866,13 +1937,13 @@ public sealed class WebRuntime : IDisposable
             : hasPatchedClient && layout is ClientLayout.Standalone or ClientLayout.Steam ? ClientLocator.BuildOf(clientDir) : null;
         string[] supported = HasLocalExile ? (LocalExileBuilds.Of(RepoPath) ?? []).Select(b => b.Version).Distinct(StringComparer.Ordinal).ToArray() : [];
         string? packProblem = !HasLocalExile
-            ? "LocalExile is not installed."
+            ? L.Text("LocalExile is not installed.")
             : !hasPatchedClient
                 ? (serverOnly
-                    ? "Server-only mode needs data/server-only/Game.patched.steam.exe for the player pack."
-                    : "Prepare LocalExile first: Client/Game.patched.exe is missing.")
+                    ? L.Text("Server-only mode needs data/server-only/Game.patched.steam.exe for the player pack.")
+                    : L.Text("Prepare LocalExile first: Client/Game.patched.exe is missing."))
                 : !serverOnly && layout is not (ClientLayout.Standalone or ClientLayout.Steam)
-                    ? "Client/ prefers a standalone or Steam Path of Exile client to make a player pack."
+                    ? L.Text("Client/ prefers a standalone or Steam Path of Exile client to make a player pack.")
                     : null;
         return new(remote, playerHost, gatewayHost, config.LoginPort, config.GatewayPort, config.PatchPort, relayPort,
             config.LoginBindAddress, config.GatewayBindAddress, LocalExileConfig.PathFor(RepoPath), locals,
@@ -1891,7 +1962,7 @@ public sealed class WebRuntime : IDisposable
     public async Task<WebOperationResult?> SaveNetworkAsync(NetworkRequest request, string? actor = null, CancellationToken cancellation = default)
     {
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        string title = "Save network settings";
+        string title = L.Text("Save network settings");
         string playerHost = (request.PlayerHost ?? "").Trim();
         string gatewayHost = (request.GatewayHost ?? "").Trim();
         if (!LocalExileConfig.IsValidHost(playerHost))
@@ -1907,8 +1978,8 @@ public sealed class WebRuntime : IDisposable
         if (request.RemotePlayers && request.PatchPort == request.PatchRelayPort)
             return new(false, L.Text("The Patch relay port must differ from the Patch port."), Snapshot);
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
-        if (checkoutLock is null) return new(false, "Another Waypoint instance is using this checkout.", Snapshot, Busy: true);
-        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, "Another operation is running.", Snapshot, Busy: true);
+        if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."), Snapshot, Busy: true);
+        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
         try
         {
             LocalExileConfig.Update(RepoPath, new Dictionary<string, string>
@@ -1950,21 +2021,21 @@ public sealed class WebRuntime : IDisposable
     public async Task<PlayerPackResult> BuildPlayerPackAsync(string? actor = null, CancellationToken cancellation = default)
     {
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        string title = "Build player pack";
+        string title = L.Text("Build player pack");
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
-        if (checkoutLock is null) return new(false, "Another Waypoint instance is using this checkout.");
-        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, "Another operation is running.");
+        if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."));
+        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."));
         string? temporary = null;
         bool completed = false;
         try
         {
             var state = BuildNetworkState();
             if (state.PackProblem is { Length: > 0 } problem) return new(false, problem);
-            if (!state.RemotePlayers) return new(false, "Enable remote players and save the network settings first.");
+            if (!state.RemotePlayers) return new(false, L.Text("Enable remote players and save the network settings first."));
             if (!state.RelayRunning) return new(false, state.RelayError is { Length: > 0 } error
-                ? $"The Patch relay is not running: {error}"
-                : "The Patch relay is not running. Save the network settings with a free Patch relay port first.");
-            if (state.ClientLayout is not ("Standalone" or "Steam")) return new(false, "The client layout must be standalone or Steam.");
+                ? L.Text("The Patch relay is not running: {0}", error)
+                : L.Text("The Patch relay is not running. Save the network settings with a free Patch relay port first."));
+            if (state.ClientLayout is not ("Standalone" or "Steam")) return new(false, L.Text("The client layout must be standalone or Steam."));
             string folder = Path.Combine(Options.DataDirectory, "packs");
             Directory.CreateDirectory(folder);
             foreach (string stale in Directory.EnumerateFiles(folder, "tmp-*.zip"))
@@ -1989,12 +2060,12 @@ public sealed class WebRuntime : IDisposable
             AppendOutput($"Player pack built ({new FileInfo(temporary).Length / 1e6:0.#} MB).");
             Audit.Write(user, null, "players:pack", "ok", $"Player pack for {state.PlayerHost}:{state.LoginPort}, {state.ClientLayout}");
             completed = true;
-            return new(true, "Player pack ready.", temporary, fileName);
+            return new(true, L.Text("Player pack ready."), temporary, fileName);
         }
         catch (OperationCanceledException)
         {
             Audit.Write(user, null, "players:pack", "cancelled", title);
-            return new(false, "Building the player pack was cancelled.");
+            return new(false, L.Text("Building the player pack was cancelled."));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException or ArgumentException)
         {
@@ -2057,13 +2128,55 @@ public sealed class WebRuntime : IDisposable
         }
     }
 
+    const string LeceVersionFile = "version.txt", LeceCheckedFile = "checked.txt";
+    static readonly TimeSpan LeceCheckInterval = TimeSpan.FromHours(24);
+
+    static void TouchLeceChecked(string cache)
+    {
+        try { File.WriteAllText(Path.Combine(cache, LeceCheckedFile), DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
     async Task<string> EnsureLeceBundleAsync(HttpClient http, Action<string, double?> progress, CancellationToken stop)
     {
         string cache = LeceCacheDirectory;
-        if (HasLeceBundle(cache)) return cache;
+        bool cached = HasLeceBundle(cache);
+        if (cached)
+        {
+            try
+            {
+                string checkedFile = Path.Combine(cache, LeceCheckedFile);
+                if (File.Exists(checkedFile) && DateTime.UtcNow - File.GetLastWriteTimeUtc(checkedFile) < LeceCheckInterval) return cache;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        NativeModsReleaseInfo? release;
+        try
+        {
+            release = await NativeModsReleases.LatestAsync(http, stop).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException or System.Text.Json.JsonException or InvalidOperationException)
+        {
+            if (cached && !stop.IsCancellationRequested) return cache;
+            throw;
+        }
+        if (release is null)
+        {
+            if (cached) return cache;
+            throw new InvalidOperationException(L.Text("No LECE release was found on GitHub."));
+        }
+        string cachedVersion = "";
+        if (cached)
+        {
+            try { cachedVersion = (await File.ReadAllTextAsync(Path.Combine(cache, LeceVersionFile), stop).ConfigureAwait(false)).Trim(); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        if (cached && cachedVersion == release.Version)
+        {
+            TouchLeceChecked(cache);
+            return cache;
+        }
         progress(L.Text("Downloading LECE (LocalExile Client Extender)…"), null);
-        var release = await NativeModsReleases.LatestAsync(http, stop).ConfigureAwait(false)
-            ?? throw new InvalidOperationException(L.Text("No LECE release was found on GitHub."));
         var staged = await NativeModsReleases.DownloadAndStageAsync(http, release, (done, total) =>
         {
             progress(total > 0
@@ -2071,6 +2184,7 @@ public sealed class WebRuntime : IDisposable
                 : L.Text("Downloading LECE {0}…", release.Version), total > 0 ? Math.Clamp((double)done / total, 0d, 1d) : null);
         }, stop).ConfigureAwait(false);
         string temp = cache + ".tmp-" + Guid.NewGuid().ToString("N");
+        string old = cache + ".old-" + Guid.NewGuid().ToString("N");
         try
         {
             string root = Path.GetDirectoryName(staged.NativeShimPath)
@@ -2078,9 +2192,22 @@ public sealed class WebRuntime : IDisposable
             CopyDirectory(root, temp);
             if (!HasLeceBundle(temp))
                 throw new InvalidDataException(L.Text("The LECE bundle does not contain the expected client files."));
+            File.WriteAllText(Path.Combine(temp, LeceVersionFile), release.Version);
+            File.WriteAllText(Path.Combine(temp, LeceCheckedFile), DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
             Directory.CreateDirectory(Path.GetDirectoryName(cache)!);
-            TryDeleteDirectory(cache);
-            Directory.Move(temp, cache);
+            bool movedOld = false;
+            if (Directory.Exists(cache))
+            {
+                Directory.Move(cache, old);
+                movedOld = true;
+            }
+            try { Directory.Move(temp, cache); }
+            catch
+            {
+                if (movedOld && Directory.Exists(old) && !Directory.Exists(cache)) Directory.Move(old, cache);
+                throw;
+            }
+            TryDeleteDirectory(old);
             return cache;
         }
         finally
@@ -2133,18 +2260,19 @@ public sealed class WebRuntime : IDisposable
             } elseif (-not $inPlace -or -not (Test-Path -LiteralPath (Join-Path $targetRoot "LocalExile.ClientHost.dll"))) {
                 throw "The pack is incomplete: the 'lece' folder is missing. Extract the whole zip first."
             }
-            if (-not $inPlace) {
-                $packMods = Join-Path $packRoot "Mods"
-                if (Test-Path -LiteralPath $packMods) {
-                    $targetMods = Join-Path $targetRoot "Mods"
-                    New-Item -ItemType Directory -Force -Path $targetMods | Out-Null
-                    Get-ChildItem -LiteralPath $packMods -Directory | ForEach-Object {
-                        $existing = Join-Path $targetMods $_.Name
-                        if (Test-Path -LiteralPath $existing) {
-                            Remove-Item -LiteralPath $existing -Recurse -Force
-                        }
+            $packMods = Join-Path $packRoot "client-mods"
+            if (Test-Path -LiteralPath $packMods) {
+                $targetMods = Join-Path $targetRoot "Mods"
+                New-Item -ItemType Directory -Force -Path $targetMods | Out-Null
+                Get-ChildItem -LiteralPath $packMods -Directory | ForEach-Object {
+                    $existing = Join-Path $targetMods $_.Name
+                    if (Test-Path -LiteralPath $existing) {
+                        Remove-Item -LiteralPath $existing -Recurse -Force
                     }
-                    Copy-Item -Path (Join-Path $packMods "*") -Destination $targetMods -Recurse -Force
+                    Copy-Item -LiteralPath $_.FullName -Destination $existing -Recurse -Force
+                }
+                if ($inPlace) {
+                    Remove-Item -LiteralPath $packMods -Recurse -Force
                 }
             }
             $mergedCache = Join-Path $targetRoot "Mods\.merged-cache"
@@ -2326,7 +2454,7 @@ public sealed class WebRuntime : IDisposable
                         if (!ModCatalog.Physical(source)
                             || relative.Split('/').Any(part => part.Length == 0 || part is "." or ".." || part.Contains(':')))
                             throw new InvalidDataException($"Unsafe client file path for mod {mod.Id}.");
-                        await AddFileAsync(archive, $"Mods/{mod.Id}/{relative}", source, cancellation).ConfigureAwait(false);
+                        await AddFileAsync(archive, $"client-mods/{mod.Id}/{relative}", source, cancellation).ConfigureAwait(false);
                     }
                     addonMods++;
                     clientModLines.Add($"- {mod.Title} ({mod.Id} {mod.Version})" + (mod.NativeClient?.RawAccess == true ? " [raw memory access]" : ""));
@@ -2404,7 +2532,7 @@ public sealed class WebRuntime : IDisposable
             WHAT IS IN THIS ZIP
             - Game.patched.exe, gateway_list.txt (plus Bundles2\gateway_list.txt for Steam layout)
             - lece\ : LECE (LocalExile Client Extender), the optional client mod loader
-            - Mods\ : client parts of the enabled server mods that have a LECE client part
+            - client-mods\ : client parts of the enabled server mods that have a LECE client part; the installer copies them into Mods\ in your client copy
             - Install-ClientAddons.cmd / .ps1 : one-step installer
             - Play-LocalExile.cmd : launcher with LECE enabled and the patch relay address already set
 
@@ -2426,14 +2554,14 @@ public sealed class WebRuntime : IDisposable
                inside that client folder, the installer detects it and needs no path.
                Or run the script from PowerShell in the extracted folder:
                  powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-ClientAddons.ps1 -ClientDir "D:\Games\PathOfExileLocalExile"
-            4. The script copies Game.patched.exe, gateway lists, LECE, the client mods and
+            4. The script copies Game.patched.exe, gateway lists, LECE, the client mods (into Mods\) and
                Play-LocalExile.cmd into that folder and clears the old .merged-cache.
             5. In the client folder double-click Play-LocalExile.cmd.
                It starts Game.patched.exe with LECE enabled and
                --patching-server {state.PlayerHost}:{state.RelayListenPort}.
 
             WITHOUT INSTALLING LECE OR CLIENT MODS
-            If you only want the base game, ignore lece\ and Mods\ and copy Game.patched.exe and
+            If you only want the base game, ignore lece\ and client-mods\ and copy Game.patched.exe and
             gateway_list.txt (+ Bundles2\gateway_list.txt for Steam layout) into a copy of your
             compatible client yourself, then run from that client folder:
               Game.patched.exe --patching-server {state.PlayerHost}:{state.RelayListenPort}
@@ -2568,15 +2696,15 @@ public sealed class WebRuntime : IDisposable
 
     static void ValidateLoginKeysFile(string path)
     {
-        if (new FileInfo(path).Length > 16_384) throw new InvalidDataException("login-keys.json is too large to be LocalExile login keys.");
+        if (new FileInfo(path).Length > 16_384) throw new InvalidDataException(L.Text("login-keys.json is too large to be LocalExile login keys."));
         using var document = JsonDocument.Parse(File.ReadAllText(path));
         if (document.RootElement.ValueKind != JsonValueKind.Object)
-            throw new InvalidDataException("login-keys.json is not a LocalExile login key file.");
+            throw new InvalidDataException(L.Text("login-keys.json is not a LocalExile login key file."));
         foreach (string field in new[] { "dsaP", "dsaQ", "dsaG", "dsaY", "dsaX", "serverStaticPrivate", "clientStaticPublic" })
         {
             if (!document.RootElement.TryGetProperty(field, out var value) || value.ValueKind != JsonValueKind.String
                 || value.GetString() is not { Length: > 0 and <= 4096 } hex || !hex.All(Uri.IsHexDigit))
-                throw new InvalidDataException("login-keys.json is not a LocalExile login key file.");
+                throw new InvalidDataException(L.Text("login-keys.json is not a LocalExile login key file."));
         }
     }
 
@@ -2669,7 +2797,7 @@ public sealed class WebRuntime : IDisposable
             if (now - last >= 150)
             {
                 last = now;
-                SetProgress($"{label}: {done / 1e6:0.#} of {length / 1e6:0.#} MB", length > 0 ? (double)done / length : null);
+                SetProgress(L.Text("Copying {0}: {1:0.#} of {2:0.#} MB", label, done / 1e6, length / 1e6), length > 0 ? (double)done / length : null);
             }
         }
         await output.FlushAsync(stop).ConfigureAwait(false);
@@ -2679,7 +2807,7 @@ public sealed class WebRuntime : IDisposable
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
         string path = Path.GetFullPath(value.Trim());
-        if (!File.Exists(path)) throw new InvalidOperationException($"File not found on the server: {path}");
+        if (!File.Exists(path)) throw new InvalidOperationException(L.Text("File not found on the server: {0}", path));
         return path;
     }
 
@@ -2692,9 +2820,9 @@ public sealed class WebRuntime : IDisposable
     public async Task<WebOperationResult?> ImportServerOnlyAsync(ServerOnlyImportRequest request, string? actor = null, CancellationToken cancellation = default)
     {
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        string title = "Import server-only files";
+        string title = L.Text("Import server-only files");
         if (!IsRelease)
-            return new(false, "Server-only mode needs a LocalExile release install (not a source checkout).", Snapshot);
+            return new(false, L.Text("Server-only mode needs a LocalExile release install (not a source checkout)."), Snapshot);
         string? gameFilesSrc, keysSrc, gameExeSrc, patchedSrc;
         try
         {
@@ -2708,10 +2836,10 @@ public sealed class WebRuntime : IDisposable
             return new(false, e.Message, Snapshot);
         }
         if (gameFilesSrc is null && keysSrc is null && gameExeSrc is null && patchedSrc is null)
-            return new(false, "Give at least one prepared file path to import.", Snapshot);
+            return new(false, L.Text("Give at least one prepared file path to import."), Snapshot);
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
-        if (checkoutLock is null) return new(false, "Another Waypoint instance is using this checkout.", Snapshot, Busy: true);
-        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, "Another operation is running.", Snapshot, Busy: true);
+        if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."), Snapshot, Busy: true);
+        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
         using var abort = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         Volatile.Write(ref _activeCancel, abort);
         Changed?.Invoke();
@@ -2720,10 +2848,10 @@ public sealed class WebRuntime : IDisposable
         try
         {
             if (_directServers.Any(s => !s.Process.HasExited))
-                return new(false, "Stop the LocalExile servers before importing server-only files.", Snapshot);
+                return new(false, L.Text("Stop the LocalExile servers before importing server-only files."), Snapshot);
             var before = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
             if (before is { HasServers: true } || before is { GameRunning: true } || _installProcess is { HasExited: false })
-                return new(false, "Stop the game and all LocalExile servers before importing server-only files.", before);
+                return new(false, L.Text("Stop the game and all LocalExile servers before importing server-only files."), before);
             Directory.CreateDirectory(ServerOnlyDir);
             Directory.CreateDirectory(Path.Combine(RepoPath, "data"));
             bool keysChanged = false, gameExeChanged = false;
@@ -2734,16 +2862,16 @@ public sealed class WebRuntime : IDisposable
                 AppendOutput($"> {title}: game-files.zip from {gameFilesSrc}");
                 string temp = tempName(GameFilesPath);
                 temporaryFiles.Add(temp);
-                SetProgress("Copying game-files.zip…", 0);
+                SetProgress(L.Text("Copying game-files.zip…"), 0);
                 await CopyWithProgressAsync(gameFilesSrc, temp, "game-files.zip", abort.Token).ConfigureAwait(false);
                 try
                 {
                     using var zip = ZipFile.OpenRead(temp);
-                    if (zip.Entries.Count == 0) throw new InvalidDataException("game-files.zip is empty.");
+                    if (zip.Entries.Count == 0) throw new InvalidDataException(L.Text("game-files.zip is empty."));
                 }
                 catch (InvalidDataException e)
                 {
-                    throw new InvalidDataException($"That file is not a valid game-files.zip: {e.Message}");
+                    throw new InvalidDataException(L.Text("That file is not a valid game-files.zip: {0}", e.Message));
                 }
                 File.Move(temp, GameFilesPath, true);
                 imported.Add("data/game-files.zip");
@@ -2768,7 +2896,7 @@ public sealed class WebRuntime : IDisposable
                 await CopyWithProgressAsync(gameExeSrc, temp, "Game.exe", abort.Token).ConfigureAwait(false);
                 var build = await RunReleaseToolAsync("GameServer.Auth", ["build", temp], abort.Token).ConfigureAwait(false);
                 if (build.Code != 0)
-                    throw new InvalidDataException($"Game.exe is not a Path of Exile client executable LocalExile runs: {build.Output}");
+                    throw new InvalidDataException(L.Text("Game.exe is not a Path of Exile client executable LocalExile runs: {0}", build.Output));
                 AppendOutput("Game.exe: " + (build.Output.Length > 0 ? build.Output.Split('\n')[0] : "allowed client build"));
                 File.Move(temp, ServerOnlyGameExe, true);
                 gameExeChanged = true;
@@ -2776,10 +2904,10 @@ public sealed class WebRuntime : IDisposable
             }
             if (!File.Exists(LoginKeysPath) && File.Exists(ServerOnlyGameExe))
             {
-                SetProgress("Generating login keys with GameServer.Auth…");
+                SetProgress(L.Text("Generating login keys with GameServer.Auth…"));
                 var gen = await RunReleaseToolAsync("GameServer.Auth", ["keygen", ServerOnlyGameExe], abort.Token).ConfigureAwait(false);
                 if (gen.Code != 0 || !File.Exists(LoginKeysPath))
-                    throw new InvalidOperationException($"Generating login keys failed: {gen.Output}");
+                    throw new InvalidOperationException(L.Text("Generating login keys failed: {0}", gen.Output));
                 RestrictSecretFile(LoginKeysPath);
                 keysChanged = true;
                 AppendOutput("Generated data/login-keys.json from Game.exe.");
@@ -2788,21 +2916,21 @@ public sealed class WebRuntime : IDisposable
             if (patchedSrc is not null)
             {
                 if (!File.Exists(LoginKeysPath))
-                    throw new InvalidOperationException("A patched executable can only be verified with data/login-keys.json; import the matching login-keys.json or Game.exe too.");
+                    throw new InvalidOperationException(L.Text("A patched executable can only be verified with data/login-keys.json; import the matching login-keys.json or Game.exe too."));
                 AppendOutput($"> {title}: Game.patched.exe from {patchedSrc}");
                 string temp = tempName(ServerOnlyPatchedExe);
                 temporaryFiles.Add(temp);
                 await CopyWithProgressAsync(patchedSrc, temp, "Game.patched.exe", abort.Token).ConfigureAwait(false);
                 var verify = await RunReleaseToolAsync("GameServer.Auth", ["verify-patch", temp], abort.Token).ConfigureAwait(false);
                 if (verify.Code != 0)
-                    throw new InvalidDataException("That Game.patched.exe does not match this folder's login keys. " + verify.Output);
+                    throw new InvalidDataException(L.Text("That Game.patched.exe does not match this folder's login keys. {0}", verify.Output));
                 File.Move(temp, ServerOnlyPatchedExe, true);
                 imported.Add("data/server-only/Game.patched.steam.exe");
             }
             else if (File.Exists(ServerOnlyGameExe) && File.Exists(LoginKeysPath)
                 && (gameExeChanged || keysChanged || !File.Exists(ServerOnlyPatchedExe)))
             {
-                SetProgress("Building the patched Steam-layout executable with GameServer.Auth…");
+                SetProgress(L.Text("Building the patched Steam-layout executable with GameServer.Auth…"));
                 string tmpDir = Path.Combine(ServerOnlyDir, "patch-tmp-" + Guid.NewGuid().ToString("N"));
                 temporaryDirs.Add(tmpDir);
                 Directory.CreateDirectory(Path.Combine(tmpDir, "Bundles2"));
@@ -2810,11 +2938,11 @@ public sealed class WebRuntime : IDisposable
                 string tmpOut = Path.Combine(tmpDir, "Game.patched.exe");
                 var patch = await RunReleaseToolAsync("GameServer.Auth", ["patch", ServerOnlyGameExe, tmpOut], abort.Token).ConfigureAwait(false);
                 if (patch.Code != 0 || !File.Exists(tmpOut))
-                    throw new InvalidOperationException($"Building Game.patched.exe failed: {patch.Output}");
+                    throw new InvalidOperationException(L.Text("Building Game.patched.exe failed: {0}", patch.Output));
                 if (new FileInfo(tmpOut).Length != new FileInfo(ServerOnlyGameExe).Length)
-                    throw new InvalidDataException("The patched executable has a different size from Game.exe.");
+                    throw new InvalidDataException(L.Text("The patched executable has a different size from Game.exe."));
                 var verify = await RunReleaseToolAsync("GameServer.Auth", ["verify-patch", tmpOut], abort.Token).ConfigureAwait(false);
-                if (verify.Code != 0) throw new InvalidOperationException($"The generated patched executable failed verification: {verify.Output}");
+                if (verify.Code != 0) throw new InvalidOperationException(L.Text("The generated patched executable failed verification: {0}", verify.Output));
                 File.Move(tmpOut, ServerOnlyPatchedExe, true);
                 imported.Add("data/server-only/Game.patched.steam.exe (generated)");
                 AppendOutput("Generated a Steam-layout Game.patched.exe from Game.exe and the login keys.");
@@ -2844,15 +2972,15 @@ public sealed class WebRuntime : IDisposable
             if (status.Ready)
             {
                 Audit.Write(user, null, "serveronly:import", "ok", detail);
-                return new(true, "Server-only mode is ready. No game client is needed on this server; start the servers from Overview & control.", Snapshot);
+                return new(true, L.Text("Server-only mode is ready. No game client is needed on this server; start the servers from Overview & control."), Snapshot);
             }
             Audit.Write(user, null, "serveronly:import", "ok", "incomplete: " + detail);
-            return new(false, "Files imported, but server-only mode is not ready. Missing: " + string.Join(", ", status.Missing), Snapshot);
+            return new(false, L.Text("Files imported, but server-only mode is not ready. Missing: {0}", string.Join(", ", status.Missing)), Snapshot);
         }
         catch (OperationCanceledException) when (abort.IsCancellationRequested || cancellation.IsCancellationRequested)
         {
             Audit.Write(user, null, "serveronly:import", "cancelled", title);
-            return new(false, "Import cancelled.", Snapshot, Cancelled: true);
+            return new(false, L.Text("Import cancelled."), Snapshot, Cancelled: true);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException
             or InvalidOperationException or System.ComponentModel.Win32Exception or ArgumentException)
@@ -2877,27 +3005,27 @@ public sealed class WebRuntime : IDisposable
     public async Task<WebOperationResult?> EnableServerOnlyAsync(string? actor = null, CancellationToken cancellation = default)
     {
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        if (!IsRelease) return new(false, "Server-only mode needs a LocalExile release install.", Snapshot);
+        if (!IsRelease) return new(false, L.Text("Server-only mode needs a LocalExile release install."), Snapshot);
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
-        if (checkoutLock is null) return new(false, "Another Waypoint instance is using this checkout.", Snapshot, Busy: true);
-        if (!await EnterAsync("Enable server-only mode").ConfigureAwait(false)) return new(false, "Another operation is running.", Snapshot, Busy: true);
+        if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."), Snapshot, Busy: true);
+        if (!await EnterAsync(L.Text("Enable server-only mode")).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
         try
         {
             var before = await InspectWithinGateAsync(cancellation).ConfigureAwait(false);
             if (before is { HasServers: true } || before is { GameRunning: true } || _directServers.Any(s => !s.Process.HasExited))
-                return new(false, "Stop the game and all LocalExile servers before enabling server-only mode.", before);
+                return new(false, L.Text("Stop the game and all LocalExile servers before enabling server-only mode."), before);
             EnsureSteamClientConstants();
             var status = GetServerOnlyStatus();
-            if (!status.Ready) return new(false, "Server-only mode is not ready. Missing: " + string.Join(", ", status.Missing), before);
+            if (!status.Ready) return new(false, L.Text("Server-only mode is not ready. Missing: {0}", string.Join(", ", status.Missing)), before);
             WriteServerOnlyMarker();
             AppendOutput("Server-only mode enabled: LocalExile servers will run directly from app/ without a game client.");
             Audit.Write(user, null, "serveronly:enable", "ok", status.GameBuild ?? "");
-            return new(true, "Server-only mode is enabled. Start the servers from Overview & control.", before);
+            return new(true, L.Text("Server-only mode is enabled. Start the servers from Overview & control."), before);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or JsonException)
         {
             AppendOutput($"Enable server-only mode failed: {e.Message}");
-            Audit.Write(user, null, "serveronly:enable", "failed", "Enable server-only mode");
+            Audit.Write(user, null, "serveronly:enable", "failed", L.Text("Enable server-only mode"));
             return new(false, e.Message, Snapshot);
         }
         finally { Leave(); }
@@ -2906,20 +3034,20 @@ public sealed class WebRuntime : IDisposable
     public async Task<WebOperationResult?> DisableServerOnlyAsync(string? actor = null, CancellationToken cancellation = default)
     {
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        if (!IsRelease) return new(false, "This is not a LocalExile release install.", Snapshot);
+        if (!IsRelease) return new(false, L.Text("This is not a LocalExile release install."), Snapshot);
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
-        if (checkoutLock is null) return new(false, "Another Waypoint instance is using this checkout.", Snapshot, Busy: true);
-        if (!await EnterAsync("Turn off server-only mode").ConfigureAwait(false)) return new(false, "Another operation is running.", Snapshot, Busy: true);
+        if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."), Snapshot, Busy: true);
+        if (!await EnterAsync(L.Text("Turn off server-only mode")).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
         try
         {
             var before = await InspectWithinGateAsync(cancellation).ConfigureAwait(false);
             if (before is { HasServers: true } || before is { GameRunning: true } || _directServers.Any(s => !s.Process.HasExited))
-                return new(false, "Stop the game and all LocalExile servers before turning off server-only mode.", before);
+                return new(false, L.Text("Stop the game and all LocalExile servers before turning off server-only mode."), before);
             bool existed = File.Exists(ServerOnlyModePath);
             if (existed) File.Delete(ServerOnlyModePath);
             AppendOutput("Server-only mode turned off; prepared files are kept.");
             Audit.Write(user, null, "serveronly:disable", "ok", existed ? "disabled" : "was not enabled");
-            return new(true, "Server-only mode is off. Prepared files are kept; use Install & setup for the normal client setup.", before);
+            return new(true, L.Text("Server-only mode is off. Prepared files are kept; use Install & setup for the normal client setup."), before);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -3001,13 +3129,13 @@ public sealed class WebRuntime : IDisposable
                 hashResponse.EnsureSuccessStatusCode();
                 string sums = ToolDownloads.DecodeText(await hashResponse.Content.ReadAsByteArrayAsync(abort.Token).ConfigureAwait(false));
                 string expected = ToolDownloads.FindSha256(sums, release.FileName)
-                    ?? throw new InvalidDataException($"PowerShell release {release.Version} has no SHA-256 for {release.FileName}.");
+                    ?? throw new InvalidDataException(L.Text("PowerShell release {0} has no SHA-256 for {1}.", release.Version, release.FileName));
                 await DownloadToolAsync(http, release.AssetUrl, archive, release.FileName, expected, $"PowerShell {release.Version}", abort.Token).ConfigureAwait(false);
                 SetProgress(L.Text("Extracting PowerShell 7…"), force: true);
                 // The PowerShell tarball has pwsh and Modules/ at its root, so nothing is stripped.
                 await ExtractTarGzAsync(archive, extract, abort.Token).ConfigureAwait(false);
                 string executable = Path.Combine(extract, "pwsh");
-                if (!File.Exists(executable)) throw new InvalidDataException("The PowerShell archive did not contain pwsh.");
+                if (!File.Exists(executable)) throw new InvalidDataException(L.Text("The PowerShell archive did not contain pwsh."));
                 EnsureToolExecutable(executable);
                 ReplaceToolDirectory(extract, ToolsPwshDirectory, staging);
                 PrependPath(ToolsPwshDirectory);
@@ -3018,13 +3146,13 @@ public sealed class WebRuntime : IDisposable
                 SetProgress(L.Text("Looking up the latest Node.js release…"), force: true);
                 using var http = CreateToolHttpClient();
                 string sums = await http.GetStringAsync(ToolDownloads.NodeLatestSums, abort.Token).ConfigureAwait(false);
-                var download = ToolDownloads.NodeLinuxX64(sums) ?? throw new InvalidOperationException("The Node.js download index has no linux-x64 archive.");
+                var download = ToolDownloads.NodeLinuxX64(sums) ?? throw new InvalidOperationException(L.Text("The Node.js download index has no linux-x64 archive."));
                 await DownloadToolAsync(http, download.Url, archive, download.FileName, download.Sha256, $"Node.js {download.Version}", abort.Token).ConfigureAwait(false);
                 SetProgress(L.Text("Extracting Node.js…"), force: true);
                 // The Node.js tarball has one top-level folder (node-v<version>-linux-x64/): strip it.
                 await ExtractTarGzAsync(archive, extract, abort.Token, stripComponents: 1).ConfigureAwait(false);
                 string executable = Path.Combine(extract, "bin", "node");
-                if (!File.Exists(executable)) throw new InvalidDataException("The Node.js archive did not contain bin/node.");
+                if (!File.Exists(executable)) throw new InvalidDataException(L.Text("The Node.js archive did not contain bin/node."));
                 EnsureToolExecutable(executable);
                 ReplaceToolDirectory(extract, ToolsNodeDirectory, staging);
                 string nodeBin = Path.Combine(ToolsNodeDirectory, "bin");
@@ -3103,11 +3231,11 @@ public sealed class WebRuntime : IDisposable
 
     async Task ExtractTarGzAsync(string archive, string target, CancellationToken stop, int stripComponents = 0)
     {
-        string tar = Platform.OnPath("tar") ?? throw new InvalidOperationException("The server has no tar program; install tar (for example: sudo apt install -y tar).");
+        string tar = Platform.OnPath("tar") ?? throw new InvalidOperationException(L.Text("The server has no tar program; install tar (for example: sudo apt install -y tar)."));
         var info = new ProcessStartInfo(tar) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = ToolsDirectory, RedirectStandardOutput = true, RedirectStandardError = true };
         foreach (string argument in new[] { "-xzf", archive, "-C", target }) info.ArgumentList.Add(argument);
         if (stripComponents > 0) info.ArgumentList.Add($"--strip-components={stripComponents}");
-        using var process = Process.Start(info) ?? throw new InvalidOperationException("Could not start tar.");
+        using var process = Process.Start(info) ?? throw new InvalidOperationException(L.Text("Could not start tar."));
         using var registration = stop.Register(() =>
         {
             try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
@@ -3117,7 +3245,7 @@ public sealed class WebRuntime : IDisposable
         await process.WaitForExitAsync(stop).ConfigureAwait(false);
         stop.ThrowIfCancellationRequested();
         if (process.ExitCode != 0)
-            throw new InvalidOperationException($"Extracting the archive failed (tar exit {process.ExitCode}): {(error.Length > 0 ? error : output).Trim()}");
+            throw new InvalidOperationException(L.Text("Extracting the archive failed (tar exit {0}): {1}", process.ExitCode, (error.Length > 0 ? error : output).Trim()));
     }
 
     static void EnsureToolExecutable(string path)
@@ -3344,7 +3472,7 @@ public sealed class WebRuntime : IDisposable
         try
         {
             string output = await AskGatewayAsync(["labyrinth", day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)], cancellation).ConfigureAwait(false);
-            var parsed = WebLabyrinth.Parse(output);
+            var parsed = LabLayoutParser.Parse(output);
             if (parsed.Tiers.Count == 0) return new(null, L.Text("This Gateway returned no Labyrinth layouts."));
             _labDay = parsed;
             _labStamp = stamp;
@@ -3662,15 +3790,14 @@ public sealed class WebRuntime : IDisposable
 
     /// <summary>Whether a custom item catalog translation file was imported for this panel language.</summary>
     public bool HasCustomCrafterTranslations(string language) =>
-        !string.IsNullOrWhiteSpace(language) && L.Supported(language) is not null
-        && File.Exists(CrafterLanguage.LocalPath(language, SettingsStore.DataDirectory));
+        L.Supported(language) is { } tag && File.Exists(CrafterLanguage.LocalPath(tag, SettingsStore.DataDirectory));
 
     /// <summary>Validates a Waypoint item catalog translation file (.jsonl, up to 64 MB) and stores it for the given panel
     /// language in the panel's data folder (<c>data/localization/crafter.&lt;tag&gt;.jsonl</c>).</summary>
     public async Task<WebOperationResult?> ImportCrafterTranslationsAsync(Stream? source, string language, string? actor = null, CancellationToken cancellation = default)
     {
         if (source is null) return new(false, L.Text("No file was selected."), Snapshot);
-        if (string.IsNullOrWhiteSpace(language) || L.Supported(language) is null)
+        if (L.Supported(language) is not { } tag)
             return new(false, L.Text("Unsupported language for item translations."), Snapshot);
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
         await _crafterLanguageGate.WaitAsync(cancellation).ConfigureAwait(false);
@@ -3692,19 +3819,19 @@ public sealed class WebRuntime : IDisposable
                     await file.WriteAsync(buffer.AsMemory(0, read), cancellation).ConfigureAwait(false);
                 }
             }
-            int count = CrafterLanguage.ImportFile(temp, language, SettingsStore.DataDirectory);
-            Audit.Write(user, null, "crafter:translations-import", "ok", $"{language}: {count} entries");
-            return new(true, L.Text("{0} item translation entries imported for {1}.", count, language), Snapshot);
+            int count = CrafterLanguage.ImportFile(temp, tag, SettingsStore.DataDirectory);
+            Audit.Write(user, null, "crafter:translations-import", "ok", $"{tag}: {count} entries");
+            return new(true, L.Text("{0} item translation entries imported for {1}.", count, tag), Snapshot);
         }
         catch (OperationCanceledException)
         {
-            Audit.Write(user, null, "crafter:translations-import", "cancelled", language);
+            Audit.Write(user, null, "crafter:translations-import", "cancelled", tag);
             return new(false, L.Text("Importing item translations was cancelled."), Snapshot);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException
             or FormatException or ArgumentException or KeyNotFoundException or InvalidOperationException or NotSupportedException)
         {
-            Audit.Write(user, null, "crafter:translations-import", "failed", $"{language}: {e.Message}");
+            Audit.Write(user, null, "crafter:translations-import", "failed", $"{tag}: {e.Message}");
             return new(false, e.Message, Snapshot);
         }
         finally
@@ -3718,20 +3845,20 @@ public sealed class WebRuntime : IDisposable
     /// <summary>Removes the custom item catalog translation file for the language, restoring the bundled catalog.</summary>
     public async Task<WebOperationResult?> RemoveCrafterTranslationsAsync(string language, string? actor = null, CancellationToken cancellation = default)
     {
-        if (string.IsNullOrWhiteSpace(language) || L.Supported(language) is null)
+        if (L.Supported(language) is not { } tag)
             return new(false, L.Text("Unsupported language for item translations."), Snapshot);
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
         await _crafterLanguageGate.WaitAsync(cancellation).ConfigureAwait(false);
         try
         {
-            string path = CrafterLanguage.LocalPath(language, SettingsStore.DataDirectory);
+            string path = CrafterLanguage.LocalPath(tag, SettingsStore.DataDirectory);
             if (File.Exists(path)) File.Delete(path);
-            Audit.Write(user, null, "crafter:translations-reset", "ok", language);
-            return new(true, L.Text("Custom item translations removed for {0}.", language), Snapshot);
+            Audit.Write(user, null, "crafter:translations-reset", "ok", tag);
+            return new(true, L.Text("Custom item translations removed for {0}.", tag), Snapshot);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
         {
-            Audit.Write(user, null, "crafter:translations-reset", "failed", $"{language}: {e.Message}");
+            Audit.Write(user, null, "crafter:translations-reset", "failed", $"{tag}: {e.Message}");
             return new(false, e.Message, Snapshot);
         }
         finally { _crafterLanguageGate.Release(); }
@@ -3800,22 +3927,51 @@ public sealed class WebRuntime : IDisposable
         var gateway = Snapshot?.Services.FirstOrDefault(s => s.Name.Equals("Gateway", StringComparison.OrdinalIgnoreCase));
         int? gatewayPid = gateway is { ProcessId: > 0 } && ProcessAlive(gateway.ProcessId) ? gateway.ProcessId : null;
         GatewayTimingsSession? session;
+        string? failure;
         lock (_timingsLock)
         {
             if (gatewayPid is int pid)
             {
-                if (_timingsSession is null || _timingsSession.Pid != pid)
+                if (_timingsSession is not null && (_timingsSession.Pid != pid || _timingsSession.NeedsRetry))
                 {
-                    _timingsSession?.Dispose();
-                    _timingsSession = new GatewayTimingsSession(pid, _timings, () => _timingsClock.Elapsed.TotalSeconds);
+                    if (_timingsSession.Pid == pid)
+                    {
+                        _timingsFailure = _timingsSession.Error ?? _timingsSession.TimingsError ?? L.Text("the timings session ended");
+                        _timingsFailurePid = pid;
+                        _timingsRetryAfterUtc = DateTime.UtcNow.AddSeconds(15);
+                    }
+                    _timingsSession.Dispose();
+                    _timingsSession = null;
+                }
+                if (_timingsSession is null && !(_timingsFailurePid == pid && _timingsFailure is not null && DateTime.UtcNow < _timingsRetryAfterUtc))
+                {
+                    var created = new GatewayTimingsSession(pid, _timings, () => _timingsClock.Elapsed.TotalSeconds);
+                    if (created.NeedsRetry)
+                    {
+                        _timingsFailure = created.Error ?? created.TimingsError ?? L.Text("the timings session ended");
+                        _timingsFailurePid = pid;
+                        _timingsRetryAfterUtc = DateTime.UtcNow.AddSeconds(15);
+                        created.Dispose();
+                    }
+                    else
+                    {
+                        _timingsSession = created;
+                        _timingsFailure = null;
+                        _timingsFailurePid = 0;
+                    }
                 }
                 session = _timingsSession;
+                failure = session?.Error ?? session?.TimingsError
+                    ?? (_timingsFailurePid == pid && DateTime.UtcNow < _timingsRetryAfterUtc ? _timingsFailure : null);
             }
             else
             {
                 _timingsSession?.Dispose();
                 _timingsSession = null;
+                _timingsFailure = null;
+                _timingsFailurePid = 0;
                 session = null;
+                failure = null;
             }
         }
         double now = _timingsClock.Elapsed.TotalSeconds;
@@ -3831,11 +3987,13 @@ public sealed class WebRuntime : IDisposable
             slow.Add(new WebTimingSeries(row.Label, MapTimingSeries(p95, from, window)));
             load.Add(new WebTimingSeries(row.Label, MapTimingSeries(loadSeries, from, window)));
         }
-        string state = session is null ? L.Text("Gateway not running")
-            : session.Error is { } error ? L.Text("no timings: {0}", error)
-            : session.TimingsError is { } timingsError ? L.Text("no timings: {0}", timingsError)
-            : L.Text("Gateway pid {0}", session.Pid);
-        return Task.FromResult(new WebServerTimings(rows, slow, load, state, window, session is not null, session?.Error ?? session?.TimingsError));
+        string state = session is not null
+            ? session.TimingsError is { } timingsError ? L.Text("no timings: {0}", timingsError) : L.Text("Gateway pid {0}", session.Pid)
+            : gatewayPid is null ? L.Text("Gateway not running")
+            : failure is { } error ? L.Text("no timings: {0}; retrying shortly", error)
+            : L.Text("connecting to Gateway pid {0}…", gatewayPid.Value);
+        return Task.FromResult(new WebServerTimings(rows, slow, load, state, window, session is not null,
+            session?.Error ?? session?.TimingsError ?? failure));
     }
 
     static IReadOnlyList<WebTimingPoint> MapTimingSeries(TimingSeries series, double from, double window)
@@ -3898,7 +4056,7 @@ public sealed class WebRuntime : IDisposable
             var preview = await Task.Run(() => PobBuildImporter.Preview(text, RepoPath, strict, cancellation), cancellation).ConfigureAwait(false);
             return new(preview.Success,
                 preview.Success ? L.Text("Build preview ready.") : (preview.Errors.FirstOrDefault() ?? L.Text("The build could not be converted.")),
-                preview);
+                preview, preview.Success ? text : null);
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception e) when (e is HttpRequestException or InvalidOperationException or InvalidDataException or IOException
@@ -3930,12 +4088,10 @@ public sealed class WebRuntime : IDisposable
             string input = (request.Input ?? "").Trim();
             if (input.Length == 0)
                 return new(false, L.Text("Paste a Path of Building share code, XML or a supported sharing URL."));
+            // A sharing URL is fetched once, during preview; the import must carry the exact content that was previewed
+            // and confirmed, never re-download a URL that may have changed in between.
             if (PobUrlFetcher.IsUrl(input))
-            {
-                if (!PobUrlFetcher.IsSupportedUrl(input))
-                    return new(false, L.Text("Unsupported Path of Building sharing URL."));
-                input = await PobUrlFetcher.FetchAsync(input, abort.Token).ConfigureAwait(false);
-            }
+                return new(false, L.Text("Sharing URLs are downloaded during preview. Preview the build again, then import the previewed build."));
             var preview = await Task.Run(() => PobBuildImporter.Preview(input, RepoPath, request.Strict, abort.Token), abort.Token).ConfigureAwait(false);
             if (!preview.Success || preview.PreparedBuild is not { } prepared)
                 return new(false, preview.Errors.FirstOrDefault() ?? L.Text("The build could not be converted."));

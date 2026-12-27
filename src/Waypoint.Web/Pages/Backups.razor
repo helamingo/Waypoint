@@ -5,6 +5,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @inject WebRuntime Runtime
 @inject AuthenticationStateProvider Auth
+@inject PendingConfirmations Confirmations
 @implements IDisposable
 
 <PageTitle>Waypoint Web - @L.Text("Backups")</PageTitle>
@@ -136,7 +137,7 @@ else
     {
         string user = await UserName();
         string action = "backup:" + kind;
-        string token = Runtime.Confirmations.Create(action, backup.Id, user);
+        string token = Confirmations.Create(action, backup.Id, user);
         _pending = kind switch
         {
             ConfirmKind.RestoreSaves => new(token, kind, backup, L.Text("Restore saves?"),
@@ -154,7 +155,7 @@ else
         if (_pending is not { } pending) return;
         string user = await UserName();
         string action = "backup:" + pending.Kind;
-        if (!Runtime.Confirmations.Consume(pending.Token, action, pending.Backup.Id, user))
+        if (!Confirmations.Consume(pending.Token, action, pending.Backup.Id, user))
         {
             _messageOk = false;
             _message = L.Text("The confirmation expired or belongs to another session. Request it again.");

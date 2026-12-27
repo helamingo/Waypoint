@@ -135,9 +135,9 @@
                 <span><span class="badge good">1</span> @L.Text("on the shortest way")</span>
                 <span><span class="lab-legend-door"></span> @L.Text("Door")</span>
                 <span><svg viewBox="0 0 24 24" class="lab-legend-icon mark-izaro" role="img" aria-label="@L.Text("Izaro")"><path d="@LabIcons.Skull" /></svg> @L.Text("Izaro")</span>
-                @foreach (var feature in WebLabyrinth.Features)
+                @foreach (var feature in LabFeatures.All)
                 {
-                    <span><svg viewBox="0 0 24 24" class="lab-legend-icon @LabIcons.Css(feature)" role="img" aria-label="@WebLabyrinth.FeatureLabel(feature)"><path d="@LabIcons.ForFeature(feature)" /></svg> @WebLabyrinth.FeatureLabel(feature)</span>
+                    <span><svg viewBox="0 0 24 24" class="lab-legend-icon @LabIcons.Css(feature)" role="img" aria-label="@LabFeatures.Label(feature)"><path d="@LabIcons.ForFeature(feature)" /></svg> @LabFeatures.Label(feature)</span>
                 }
             </div>
         }
@@ -170,19 +170,19 @@
 
         <div class="card">
             <h2>@L.Text("Notes")</h2>
-            @if (tier.Holding(WebLabFeature.Darkshrine).Count > 0)
+            @if (tier.Holding(LabFeature.Darkshrine).Count > 0)
             {
                 <p class="muted" style="margin:6px 0">@L.Text("Darkshrines are in rooms holding the Hidden secret.")</p>
             }
-            @foreach (var feature in WebLabyrinth.Features)
+            @foreach (var feature in LabFeatures.All)
             {
                 var rooms = tier.Holding(feature);
                 if (rooms.Count > 0)
                 {
-                    <p style="margin:6px 0"><strong>@WebLabyrinth.FeatureLabel(feature):</strong> @L.Text("rooms {0}", string.Join(", ", rooms))</p>
+                    <p style="margin:6px 0"><strong>@LabFeatures.Label(feature):</strong> @L.Text("rooms {0}", string.Join(", ", rooms))</p>
                 }
             }
-            @if (WebLabyrinth.Features.All(feature => tier.Holding(feature).Count == 0))
+            @if (LabFeatures.All.All(feature => tier.Holding(feature).Count == 0))
             {
                 <p class="muted">@L.Text("This tier lists no special rooms.")</p>
             }
@@ -222,7 +222,7 @@
 }
 
 @code {
-    WebLabDay? _day;
+    LabDay? _day;
     bool _loading;
     bool _started;
     string? _error;
@@ -231,7 +231,7 @@
 
     static DateOnly TodayUtc => DateOnly.FromDateTime(DateTime.UtcNow);
 
-    WebLabTier? Tier => _day?.Tiers.FirstOrDefault(t => t.Tier == _tier) ?? _day?.Tiers.FirstOrDefault();
+    LabTier? Tier => _day?.Tiers.FirstOrDefault(t => t.Tier == _tier) ?? _day?.Tiers.FirstOrDefault();
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -301,34 +301,34 @@
     static string F(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
     static double MapHeight => MapTop + 2 * Unit + 40;
 
-    static double MapWidth(WebLabTier tier)
+    static double MapWidth(LabTier tier)
     {
         int slots = Math.Max(3, tier.Rooms.Count == 0 ? 0 : tier.Rooms.Max(r => r.Slot) + 1);
         return MapLeft * 2 + ((slots - 1) * 4 + 3) * Unit;
     }
 
-    static (double X, double Y) Centre(WebLabRoom room) =>
+    static (double X, double Y) Centre(LabRoom room) =>
         (MapLeft + (room.Slot * 4 + room.X) * Unit, MapTop + room.Y * Unit);
 
-    static (double DX, double DY)? DoorDirection(IReadOnlyDictionary<int, IReadOnlyDictionary<int, double>> sides, WebLabRoom room, int to)
+    static (double DX, double DY)? DoorDirection(IReadOnlyDictionary<int, IReadOnlyDictionary<int, double>> sides, LabRoom room, int to)
     {
         if (!sides.TryGetValue(room.Index, out var map) || !map.TryGetValue(to, out double degrees)) return null;
         double radians = degrees * Math.PI / 180;
         return (Math.Cos(radians), -Math.Sin(radians));
     }
 
-    static (double X, double Y) DoorPoint(IReadOnlyDictionary<int, IReadOnlyDictionary<int, double>> sides, WebLabRoom room, int to)
+    static (double X, double Y) DoorPoint(IReadOnlyDictionary<int, IReadOnlyDictionary<int, double>> sides, LabRoom room, int to)
     {
         var centre = Centre(room);
         var direction = DoorDirection(sides, room, to);
         return direction is { } dir ? (centre.X + dir.DX * (Room / 2), centre.Y + dir.DY * (Room / 2)) : centre;
     }
 
-    static string DoorTip(WebLabTier tier, WebLabRoom room, int to) =>
+    static string DoorTip(LabTier tier, LabRoom room, int to) =>
         to >= 0 && to < tier.Rooms.Count ? L.Text("Door to room {0}: {1}", tier.Rooms[to].Number, tier.Rooms[to].Name ?? "")
         : room.Index == 0 ? L.Text("Door to the Aspirants' Plaza") : L.Text("The way on to Izaro");
 
-    static IReadOnlyList<LabDoorDot> DoorDots(WebLabTier tier, WebLabRoom room,
+    static IReadOnlyList<LabDoorDot> DoorDots(LabTier tier, LabRoom room,
         IReadOnlyDictionary<int, IReadOnlyDictionary<int, double>> sides, HashSet<(int From, int To)> wayLinks, bool onWay)
     {
         var dots = new List<LabDoorDot>();
@@ -345,26 +345,26 @@
         return dots;
     }
 
-    static IReadOnlyList<LabRoomIcon> RoomIcons(WebLabRoom room)
+    static IReadOnlyList<LabRoomIcon> RoomIcons(LabRoom room)
     {
         var icons = new List<LabRoomIcon>();
         if (room.Izaro > 0) icons.Add(new LabRoomIcon(LabIcons.Skull, "mark-izaro", L.Text("Izaro")));
-        foreach (var feature in room.Secrets.Select(secret => secret.Feature).OfType<WebLabFeature>().Distinct())
-            icons.Add(new LabRoomIcon(LabIcons.ForFeature(feature), LabIcons.Css(feature), WebLabyrinth.FeatureLabel(feature)));
+        foreach (var feature in room.Secrets.Select(secret => secret.Feature).OfType<LabFeature>().Distinct())
+            icons.Add(new LabRoomIcon(LabIcons.ForFeature(feature), LabIcons.Css(feature), LabFeatures.Label(feature)));
         return icons;
     }
 
-    static string SecretText(WebLabSecret secret) =>
-        secret.Feature is { } feature ? WebLabyrinth.FeatureLabel(feature) : WebLabyrinth.Mechanic(secret.Id);
+    static string SecretText(LabSecret secret) =>
+        secret.Feature is { } feature ? LabFeatures.Label(feature) : LabFeatures.Mechanic(secret.Id);
 
-    static string SecretsText(WebLabRoom room) =>
+    static string SecretsText(LabRoom room) =>
         room.Secrets.Count == 0 ? "—" : string.Join(", ", room.Secrets.Select(SecretText).Distinct());
 
-    static string LinkText(WebLabTier tier, WebLabRoom room) =>
+    static string LinkText(LabTier tier, LabRoom room) =>
         room.Links.Count == 0 ? "—" : string.Join(", ", room.Links.Select(link =>
             link < 0 ? "↔" : link < tier.Rooms.Count ? tier.Rooms[link].Number.ToString(CultureInfo.InvariantCulture) : "?"));
 
-    static string RoomTooltip(WebLabRoom room)
+    static string RoomTooltip(LabRoom room)
     {
         string text = $"#{room.Number} {room.DisplayName}";
         if (room.Izaro > 0) text += " · " + L.Text("Izaro fight {0}", room.Izaro);

@@ -8,6 +8,7 @@
 @using Waypoint.Pob
 @inject WebRuntime Runtime
 @inject AuthenticationStateProvider Auth
+@inject PendingConfirmations Confirmations
 
 <PageTitle>Waypoint Web - @L.Text("Path of Building importer")</PageTitle>
 
@@ -365,7 +366,9 @@ else
         {
             var result = await Runtime.PreviewPobAsync(_input, _strict);
             _preview = result;
-            _previewInput = result.Ok ? _input : null;
+            // For a sharing URL the runtime returns the raw build data it fetched; the confirmation and import are
+            // bound to that exact content, not to the URL (which could change between preview and import).
+            _previewInput = result.Ok ? (result.ResolvedInput ?? _input) : null;
             _previewStrict = _strict;
             _messageOk = result.Ok;
             _message = result.Message;
@@ -435,7 +438,7 @@ else
         }
         var request = new WebPobImportRequest(previewInput, _previewStrict, account.Name, create, characterName, create ? _league : "");
         _pendingImport = request;
-        _pendingImportToken = Runtime.Confirmations.Create("pob:import", ImportKey(request), await User() ?? "");
+        _pendingImportToken = Confirmations.Create("pob:import", ImportKey(request), await User() ?? "");
     }
 
     static string ImportKey(WebPobImportRequest request)
@@ -460,7 +463,7 @@ else
         string user = await User() ?? "";
         _pendingImport = null;
         _pendingImportToken = null;
-        if (!Runtime.Confirmations.Consume(token, "pob:import", ImportKey(request), user))
+        if (!Confirmations.Consume(token, "pob:import", ImportKey(request), user))
         {
             Fail(L.Text("The confirmation expired or belongs to another session. Request it again."));
             return;

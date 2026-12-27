@@ -65,6 +65,7 @@ public sealed class SetupModel(AdminUserStore users, FirstRunSetup setup, LoginT
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
+            setup.ReleaseClaim();
             audit.Write(name, ip, "setup", "failed", e.Message);
             Error = L.Text("The administrator could not be saved. Check the panel data folder permissions and try again.");
             return Page();

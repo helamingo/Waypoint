@@ -23,10 +23,6 @@
     <InternalsVisibleTo Include="Waypoint.Web.Tests" />
   </ItemGroup>
 
-  <ItemGroup>
-    <EmbeddedResource Include="..\Waypoint\Resources\crafter.zh-CN.jsonl" LogicalName="Localization/crafter.zh-CN.jsonl" WithCulture="false" />
-  </ItemGroup>
-
   <!-- Official DepotDownloader release (unchanged, GPL-2.0), embedded for the Steam client download when tools/Get-DepotDownloader.ps1 has fetched it. -->
   <ItemGroup>
     <EmbeddedResource Include="..\..\tools\bundled\DepotDownloader-windows-x64.zip" LogicalName="Bundled/DepotDownloader.zip"

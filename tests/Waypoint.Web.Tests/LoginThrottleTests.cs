@@ -57,4 +57,21 @@ public sealed class LoginThrottleTests
         for (int i = 0; i < 4; i++) throttle.Fail(key);
         Assert.Null(throttle.LockedFor(key));
     }
+
+    [Fact]
+    public void State_is_bounded_and_evicts_the_oldest_keys()
+    {
+        var clock = new TestClock(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var throttle = new LoginThrottle(clock);
+        for (int i = 0; i < LoginThrottle.MaxEntries * 2; i++)
+        {
+            string key = LoginThrottle.Key("10.0.0.1", "guess" + i);
+            throttle.Fail(key);
+            if ((i & 1023) == 0) clock.Advance(TimeSpan.FromSeconds(1));
+        }
+        Assert.InRange(throttle.Count, 1, LoginThrottle.MaxEntries);
+        for (int i = 1; i <= 5; i++) throttle.Fail(LoginThrottle.Key("10.0.0.2", "admin"));
+        Assert.NotNull(throttle.LockedFor(LoginThrottle.Key("10.0.0.2", "admin")));
+        Assert.Null(throttle.LockedFor(LoginThrottle.Key("10.0.0.1", "guess0")));
+    }
 }

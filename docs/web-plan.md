@@ -613,6 +613,53 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   manual `Content.ggpk` gateway patch.
 - Background process started by tooling may be killed by tool timeout; run detached with `Start-Process` if needed.
 
+## Review fixes after `0d1ec96`
+
+- **Shared code (architecture)**: moved crafter model/parsing/import/translations (`CrafterCatalog`, `CraftedItem`/
+  `CraftedMod`, `UniqueCrafting`, `ItemImport`, `CrafterLanguage`), lab layout models/parser/door geometry
+  (`LabLayout.cs`: `LabSecret`, `LabRoom`, `LabTier`, `LabFeature(s)`, `LabLayoutParser`) and operation timings
+  (`TimingSeries`, `OperationRow`, `OperationTimings`) from `src/Waypoint.Web` / `src/Waypoint` copies into
+  `Launcher.Core` (namespace `Waypoint`). Desktop `LabyrinthDay` keeps its Gateway loader/cache, desktop
+  `CrafterCatalogLoader` owns `LoadAsync`, desktop `CraftedItems` keeps the saved-file store, and `TimeSeries` is now a
+  coloured `TimingSeries` subclass. `Launcher.Core` embeds `Localization/crafter.*.jsonl` once (removed duplicate
+  resources from desktop/Linux/web csproj); `Waypoint.Linux.csproj` no longer links the moved files. Web tests/desktop
+  tests compile against the shared types; no behaviour change intended on desktop.
+- **Server-only stop/restart**: `StopServerOnlyAsync` now invokes release `LocalExile stop` first and waits up to 15 s
+  for the tracked processes to exit; only leftovers are killed (logged as forced). Restart uses the same graceful path.
+- **Localization**: every UI-visible runtime result message, `BusyWith`/title, progress detail, `PackProblem`, tool
+  hint/error, validation message, Patch relay error and PoB URL fetch error now goes through `L.Text`; 145 new catalog
+  entries added to `Strings*.resx` (ru, zh-CN) via `tools/add-translations.py`/`update-translation.py`, plus
+  `PowerShellMissingMessage` is computed via `L.Text`. Added `tools/check-razor-translations.py` for `.razor`/`.cshtml`
+  since `missing-translations.py` covers `.cs` only.
+- **PoB**: preview returns `ResolvedInput` (the raw code/XML fetched from a sharing URL); the confirmation key and import
+  use that exact content and `ImportPobAsync` refuses URL inputs, so a URL cannot change content between preview and
+  import. Sharing-URL redirects are followed manually (`AllowAutoRedirect=false`) with HTTPS + supported-host allowlist,
+  5-hop cap and credential-in-URL rejection.
+- **Timings retry**: `GatewayTimingsSession` exposes `NeedsRetry` (attach failed or reader ended);
+  `ServerTimingsAsync` retries attachment for the same PID after a 15-second backoff and reports the failure while
+  waiting instead of staying stuck on the first error.
+- **Login throttle**: keyed by client IP only (`LoginThrottle.Key(RemoteIp, null)`), bounded to 4096 entries with
+  once-a-minute expired sweep and LRU eviction; added tests for bounded eviction and IP-only lockout across user names.
+- **Live operations**: `RunLiveAsync` now registers `_activeCancel` (cancellable from Overview), audit/logs cancellation
+  separately, `StartInstallAsync` waits for `ready` with a 5-minute timeout and terminates the launcher it timed out
+  (returning -1; cancellation throws), and disposes finished launchers; Index shows Stop/progress while busy.
+- **Confirmation sessions**: `PendingConfirmations` is a scoped service per Blazor circuit; removed the singleton
+  `WebRuntime.Confirmations`; pages inject `Confirmations`. Tokens can no longer be consumed by another session of the
+  same admin account.
+- **CSP/auth**: `connect-src 'self'` only; `/logs/download/{source}` has explicit `.RequireAuthorization()`.
+- **Crafter translations**: language tags canonicalized through `L.Supported` everywhere (e.g. `ru-RU` -> `ru`,
+  `zh-SG` -> `zh-CN` in `CrafterLanguage.LocalPath`/`HasBundledCatalog` and runtime methods). `CrafterLanguage.Load`
+  has an overload returning a custom-file load error; the page shows a warning while using the bundled fallback.
+- **Logs clear**: per-browser clear (timestamp filter in `Logs.razor`), shared `LogSource.Lines` untouched.
+- **Client pack/LECE**: client mods are stored under `client-mods/<id>/` in the zip and the installer replaces
+  `Mods/<id>/` in the target (works in-place too, no stale mod files) before removing the staging folder. LECE cache
+  stores `version.txt` + `checked.txt`: once per 24 h it checks the latest release, refreshes on version change (atomic
+  directory swap), and falls back to a valid cache when GitHub is unreachable; tests seed `checked.txt`.
+- **Setup/admin store**: `AdminUserStore.Add/Remove` roll back in-memory changes if saving throws; `FirstRunSetup`
+  releases a claim when saving the first admin fails so setup can be retried (`ReleaseClaim`).
+- **Tests**: Web tests 70 pass (new throttle eviction, Pob redirect validation, canonical translation/error loading,
+  setup claim release, WebHost CSP + IP lockout); desktop/full suites checked after the refactor.
+
 ## Useful commands
 
 ```powershell

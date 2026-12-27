@@ -18,21 +18,21 @@ public static class LabIcons
     public const string DiamondStone = "M16,9H19L14,16M10,9H14L12,17M5,9H8L10,16M15,4H17L19,7H16M11,4H13L14,7H10M7,4H9L8,7H5M6,2L2,8L12,22L22,8L18,2H6Z";
     public const string Gate = "M9 6V11H7V7H5V11H3V9H1V21H3V19H5V21H7V19H9V21H11V19H13V21H15V19H17V21H19V19H21V21H23V9H21V11H19V7H17V11H15V6H13V11H11V6H9M3 13H5V17H3V13M7 13H9V17H7V13M11 13H13V17H11V13M15 13H17V17H15V13M19 13H21V17H19V13Z";
 
-    public static string ForFeature(WebLabFeature feature) => feature switch
+    public static string ForFeature(LabFeature feature) => feature switch
     {
-        WebLabFeature.Argus => ShieldSword,
-        WebLabFeature.TrapGauntlet => RunFast,
-        WebLabFeature.EscortGauntlet => Cart,
-        WebLabFeature.Puzzle => Puzzle,
-        WebLabFeature.Darkshrine => Candle,
-        WebLabFeature.SilverKey => KeyVariant,
-        WebLabFeature.SilverCache => TreasureChest,
-        WebLabFeature.GoldKey => KeyVariant,
-        WebLabFeature.GoldDoor => DoorClosedLock,
-        WebLabFeature.Reliquary => DiamondStone,
-        WebLabFeature.SecretPassage => Gate,
+        LabFeature.Argus => ShieldSword,
+        LabFeature.TrapGauntlet => RunFast,
+        LabFeature.EscortGauntlet => Cart,
+        LabFeature.Puzzle => Puzzle,
+        LabFeature.Darkshrine => Candle,
+        LabFeature.SilverKey => KeyVariant,
+        LabFeature.SilverCache => TreasureChest,
+        LabFeature.GoldKey => KeyVariant,
+        LabFeature.GoldDoor => DoorClosedLock,
+        LabFeature.Reliquary => DiamondStone,
+        LabFeature.SecretPassage => Gate,
         _ => Gate,
     };
 
-    public static string Css(WebLabFeature feature) => "mark-" + feature.ToString().ToLowerInvariant();
+    public static string Css(LabFeature feature) => "mark-" + feature.ToString().ToLowerInvariant();
 }

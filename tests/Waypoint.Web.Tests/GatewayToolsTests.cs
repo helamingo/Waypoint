@@ -1,3 +1,4 @@
+using Waypoint;
 namespace Waypoint.Web.Tests;
 
 [Collection("web-host")]
@@ -37,7 +38,7 @@ public sealed class GatewayToolsTests
             {"type":"tier","tier":4,"name":"The Eternal Labyrinth"}
             {"type":"room","tier":4,"index":0,"area":"e0","name":"Domain","slot":0,"place":1,"x":0.5,"y":1,"links":[-1],"secrets":[],"izaro":0}
             """;
-        var day = WebLabyrinth.Parse(output);
+        var day = LabLayoutParser.Parse(output);
         Assert.Equal(123u, day.Seed);
         Assert.Equal(new DateOnly(2026, 12, 27), day.Date);
         Assert.Equal(2, day.Tiers.Count);
@@ -51,10 +52,10 @@ public sealed class GatewayToolsTests
         Assert.Equal([0, 1, 2, 3], way.Rooms.Order());
         Assert.Equal(3, way.Links.Count);
 
-        Assert.Equal([1], day.Tiers[0].Holding(WebLabFeature.Darkshrine));
-        Assert.Equal([2], day.Tiers[0].Holding(WebLabFeature.Puzzle));
-        Assert.Equal([3], day.Tiers[0].Holding(WebLabFeature.TrapGauntlet));
-        Assert.Empty(day.Tiers[0].Holding(WebLabFeature.GoldKey));
+        Assert.Equal([1], day.Tiers[0].Holding(LabFeature.Darkshrine));
+        Assert.Equal([2], day.Tiers[0].Holding(LabFeature.Puzzle));
+        Assert.Equal([3], day.Tiers[0].Holding(LabFeature.TrapGauntlet));
+        Assert.Empty(day.Tiers[0].Holding(LabFeature.GoldKey));
         var fights = day.Tiers[0].IzaroFights();
         Assert.Single(fights);
         Assert.Equal(1, fights[0].Fight);
@@ -77,7 +78,7 @@ public sealed class GatewayToolsTests
             {"type":"room","tier":1,"index":2,"area":"a2","name":"Passage","slot":1,"place":1,"x":1,"y":1,"links":[1,3],"secrets":[],"izaro":0}
             {"type":"room","tier":1,"index":3,"area":"a3","name":"Trial","slot":1,"place":2,"x":2,"y":1,"links":[2,-1],"secrets":[],"izaro":1}
             """;
-        var tier = WebLabyrinth.Parse(output).Tiers.Single();
+        var tier = LabLayoutParser.Parse(output).Tiers.Single();
         var sides = tier.DoorSides();
         Assert.Equal([(-1, 270.0), (1, 30.0)], sides[0].OrderBy(s => s.Key).Select(s => (s.Key, s.Value)));
         Assert.Equal([(0, 270.0), (2, 30.0)], sides[1].OrderBy(s => s.Key).Select(s => (s.Key, s.Value)));
@@ -88,16 +89,16 @@ public sealed class GatewayToolsTests
     [Fact]
     public void Lab_secret_ids_map_to_features_and_mechanics()
     {
-        Assert.Equal(WebLabFeature.TrapGauntlet, WebLabyrinth.FeatureOf("Gauntlet"));
-        Assert.Equal(WebLabFeature.EscortGauntlet, WebLabyrinth.FeatureOf("Payload"));
-        Assert.Equal(WebLabFeature.Argus, WebLabyrinth.FeatureOf("Argus"));
-        Assert.Equal(WebLabFeature.Darkshrine, WebLabyrinth.FeatureOf("Hidden"));
-        Assert.Equal(WebLabFeature.GoldDoor, WebLabyrinth.FeatureOf("GoldDoorModal"));
-        Assert.Equal(WebLabFeature.Reliquary, WebLabyrinth.FeatureOf("Trinket"));
-        Assert.Null(WebLabyrinth.FeatureOf("GargoylesNormal1"));
-        Assert.Equal("Gargoyles", WebLabyrinth.Mechanic("GargoylesNormal1"));
-        Assert.Equal("Gargoyles", WebLabyrinth.Mechanic("GargoylesEndgame2"));
-        Assert.Equal("Charge disruptors", WebLabyrinth.Mechanic("ChargeDisruptorsEndgame1"));
-        Assert.Equal("CustomMechanic", WebLabyrinth.Mechanic("CustomMechanic2"));
+        Assert.Equal(LabFeature.TrapGauntlet, LabFeatures.Of("Gauntlet"));
+        Assert.Equal(LabFeature.EscortGauntlet, LabFeatures.Of("Payload"));
+        Assert.Equal(LabFeature.Argus, LabFeatures.Of("Argus"));
+        Assert.Equal(LabFeature.Darkshrine, LabFeatures.Of("Hidden"));
+        Assert.Equal(LabFeature.GoldDoor, LabFeatures.Of("GoldDoorModal"));
+        Assert.Equal(LabFeature.Reliquary, LabFeatures.Of("Trinket"));
+        Assert.Null(LabFeatures.Of("GargoylesNormal1"));
+        Assert.Equal("Gargoyles", LabFeatures.Mechanic("GargoylesNormal1"));
+        Assert.Equal("Gargoyles", LabFeatures.Mechanic("GargoylesEndgame2"));
+        Assert.Equal("Charge disruptors", LabFeatures.Mechanic("ChargeDisruptorsEndgame1"));
+        Assert.Equal("CustomMechanic", LabFeatures.Mechanic("CustomMechanic2"));
     }
 }

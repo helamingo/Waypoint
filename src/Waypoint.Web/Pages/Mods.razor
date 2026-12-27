@@ -4,6 +4,7 @@
 @using Launcher.Core
 @inject WebRuntime Runtime
 @inject AuthenticationStateProvider Auth
+@inject PendingConfirmations Confirmations
 @implements IDisposable
 
 <PageTitle>Waypoint Web - @L.Text("Mods")</PageTitle>
@@ -379,7 +380,7 @@ else
             return;
         }
         _install = offer;
-        _installToken = Runtime.Confirmations.Create("mod:install-confirm", InstallKey(offer), await User() ?? "");
+        _installToken = Confirmations.Create("mod:install-confirm", InstallKey(offer), await User() ?? "");
     }
 
     static string InstallKey(WebModOffer offer) => $"{offer.Source}:{offer.Repository}:{offer.Id}";
@@ -396,7 +397,7 @@ else
         string user = await User() ?? "";
         _install = null;
         _installToken = null;
-        if (!Runtime.Confirmations.Consume(token, "mod:install-confirm", InstallKey(offer), user))
+        if (!Confirmations.Consume(token, "mod:install-confirm", InstallKey(offer), user))
         {
             _messageOk = false;
             _message = L.Text("The confirmation expired or belongs to another session. Request it again.");
@@ -420,7 +421,7 @@ else
     {
         _message = null;
         _uninstall = mod;
-        _uninstallToken = Runtime.Confirmations.Create("mod:uninstall", mod.Id, await User() ?? "");
+        _uninstallToken = Confirmations.Create("mod:uninstall", mod.Id, await User() ?? "");
         await Task.CompletedTask;
     }
 
@@ -436,7 +437,7 @@ else
         string user = await User() ?? "";
         _uninstall = null;
         _uninstallToken = null;
-        if (!Runtime.Confirmations.Consume(token, "mod:uninstall", mod.Id, user))
+        if (!Confirmations.Consume(token, "mod:uninstall", mod.Id, user))
         {
             _messageOk = false;
             _message = L.Text("The confirmation expired or belongs to another session. Request it again.");

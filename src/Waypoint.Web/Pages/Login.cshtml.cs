@@ -35,7 +35,8 @@ public sealed class LoginModel(AdminUserStore users, LoginThrottle throttle, Aud
             Error = L.Text("No local administrator exists. Create the first one with first-run setup, or on the server machine first.");
             return Page();
         }
-        string key = LoginThrottle.Key(RemoteIp, UserName);
+        // Keyed by address only: changing the user name must not dodge a lockout or create a fresh state per guess.
+        string key = LoginThrottle.Key(RemoteIp, null);
         if (throttle.LockedFor(key) is { } locked)
         {
             int seconds = Math.Max(1, (int)Math.Ceiling(locked.TotalSeconds));

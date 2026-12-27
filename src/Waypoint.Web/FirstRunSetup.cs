@@ -33,6 +33,9 @@ public sealed class FirstRunSetup
     /// <summary>True for exactly one caller: the setup POST that creates the first administrator.</summary>
     public bool TryClaim() => Interlocked.Exchange(ref _claimed, 1) == 0;
 
+    /// <summary>Gives the claim back when saving the first administrator failed, so setup can be retried with the same code.</summary>
+    public void ReleaseClaim() => Interlocked.Exchange(ref _claimed, 0);
+
     public bool Claimed => Volatile.Read(ref _claimed) != 0;
 
     static string Normalize(string text) =>

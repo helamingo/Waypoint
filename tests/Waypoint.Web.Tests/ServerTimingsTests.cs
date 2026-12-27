@@ -1,3 +1,4 @@
+using Waypoint;
 using Waypoint.Web;
 
 namespace Waypoint.Web.Tests;

@@ -188,6 +188,32 @@ public sealed class CrafterTests
     }
 
     [Fact]
+    public void Custom_translation_language_tags_are_canonicalized_and_load_errors_are_reported()
+    {
+        var catalog = CrafterCatalog.Parse(Lines);
+        string folder = Directory.CreateTempSubdirectory("waypoint-web-crafter-lang-").FullName;
+        try
+        {
+            string source = Path.Combine(folder, "custom.jsonl");
+            File.WriteAllText(source, """{"type":"class","id":"Ring","name":"Кольца"}""");
+            Assert.Equal(1, CrafterLanguage.ImportFile(source, "ru-RU", folder));
+            Assert.True(File.Exists(CrafterLanguage.LocalPath("ru", folder)));
+            Assert.False(File.Exists(Path.Combine(folder, "localization", "crafter.ru-RU.jsonl")));
+
+            var display = CrafterLanguage.Load(catalog, "ru-RU", folder, out string? error);
+            Assert.Null(error);
+            Assert.Equal("Кольца", display.ClassName("Ring"));
+            Assert.True(CrafterLanguage.HasBundledCatalog("zh-SG"));
+
+            File.WriteAllText(CrafterLanguage.LocalPath("ru", folder), "{not json");
+            var fallback = CrafterLanguage.Load(catalog, "ru", folder, out error);
+            Assert.NotNull(error);
+            Assert.Equal("Rings", fallback.ClassName("Ring"));
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
+
+    [Fact]
     public void Item_give_spec_validation_accepts_the_crafted_contract_and_rejects_bad_fields()
     {
         string valid = new CraftedItem
