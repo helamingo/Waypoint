@@ -426,6 +426,20 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       13 rooms with 1 red `A` Argus marker (`Аргус`, visible bounding box) and 2 green Darkshrine markers; hover titles
       and room table contained `Аргус` and `Тёмная святыня`; no browser exceptions. Web tests 54; build warning-free;
       `missing-translations.py` and all Razor-string checks pass (no new strings needed); docs updated.
+- [x] Performance monitoring quality upgrade: `/performance` now shows four summary cards (running services / snapshot
+      count, total CPU, total memory, last sample time), proportional CPU/memory bars in the service table (CPU bar red
+      at 80%+), 30-minute and 1-hour windows, and rebuilt CPU/memory charts with labelled 4-step grids (CPU fixed
+      0–100%; memory on a nice auto-scaled axis), filled areas, average/peak/sample-count stats, start/now x-axis labels
+      and a selected-service detail strip. Added `PerformanceMetrics` (pure chart polyline/area math, nice memory axis,
+      memory/uptime formatting) with `PerformanceMetricsTests` covering scaling, clamping, axis steps and formatting
+      (also fixing day+hour uptime formatting); Web tests 61. Verified in Edge on the Linux lab (Russian UI): stopped
+      state showed `0 / 4` running, `0 MB`, no charts, five window options and the history note; started servers from
+      Overview (hydration wait added), then `/performance` showed 3 running services (Patch 60 MB, Gateway 708 MB,
+      Auth 66 MB), memory bars, 2 charts with 5-point lines/areas, 16 grid lines, CPU axis `100%…0%`, memory axis
+      `80 MB…0 MB`, stats `сред. … · пик … · замеров: 5`, and the selected-service strip; switching window to `1 ч` and
+      clicking Gateway moved the selection, headings (`CPU: 0.0%`, `Память: 708 MB`) and detail strip; no browser
+      exceptions. Servers were left running as they had been before the check. Build warning-free; `missing-translations.py`
+      and Razor-string checks pass; 17 ru/zh-CN translations added; docs updated.
 - [x] Full web UI localization: moved all remaining page text (Accounts, Backups, Connect, Index, Install, Leagues, Logs,
       Mods, Modules, Tools, SettingsForm, `_Host`, confirmations and status labels) through `L.Text`; added 400+ Russian
       translations to `Strings.ru.resx` (English fallback for the new web-only strings in `Strings.zh-CN.resx` until

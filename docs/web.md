@@ -270,10 +270,14 @@ sidebar and shows the sub-tab bar inside the page.
   package hint for Python/Git. The panel picks installed tools up immediately and at every later start.
 - **Overview & control** – checkout snapshot, services, setup checks, conflicts, output; **Start / restart servers**
   (`live.ps1 -NoClient` or release `LocalExile run --no-client`); **Stop all** with server-side confirmation.
-- **Performance** – live CPU %, memory, threads, uptime and ports of the processes in the current service snapshot,
-  polled every second with CPU share computed between samples; a service table plus CPU and memory history charts for
-  the selected service over a 1, 5 or 15 minute window. **Refresh** re-reads the snapshot (for example after starting
-  or stopping servers).
+- **Performance** – live monitoring of LocalExile services, polled every second: four summary cards (running
+  services / snapshot count, total CPU across services, total working-set memory, last sample time), a service table
+  with status, PID, CPU and memory values with proportional bars (CPU bar turns red at 80%+), threads, uptime and
+  ports, and CPU/memory history charts for the selected service over a 1, 5, 15, 30 minute or 1 hour window. Charts
+  have a labelled grid (CPU fixed 0–100%; memory auto-scaled to a nice 4-step axis for the window peak), filled area
+  under the line, average and peak stats with sample counts, start/now time labels and a selected-service detail strip
+  (PID, threads, uptime, ports). Clicking a table row or using **Chart service** switches the charts; **Refresh**
+  re-reads the service snapshot. History is collected while the page is open.
 - **Logs** – live tail of Gateway/Auth/Patch/Walk maps/Dev host/Client/Waypoint Web logs, clear view and download.
 - **Console commands** – the Gateway's chat commands from its `GameServer.Gateway commands` listing mode, cached until
   the Gateway build changes. Search by command name, usage or argument kind and copy a command for the game's chat
