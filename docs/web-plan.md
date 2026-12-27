@@ -457,6 +457,19 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       stated that no Gateway operations were recorded yet in this window (idle server with no client connections), no
       browser exceptions; servers left running as they were before the check. Build warning-free;
       `missing-translations.py` and Razor-string checks pass; 5 ru/zh-CN translations added; docs updated.
+- [x] Lab layout drawn like the desktop app: replaced the temporary letter badges with Material Design SVG icon
+      paths from the desktop icon set (`LabIcons`: ShieldSword Argus, Candle Darkshrine, RunFast/Cart/Puzzle for
+      gauntlets/puzzles, KeyVariant, TreasureChest, DoorClosedLock, DiamondStone, Gate, Skull, DoorOpen) placed in a
+      row above each room with localized hover titles and a matching icon legend; added desktop `DoorSides()` geometry
+      to `WebLabTier` so connections run door-to-door and each room circle gets 13 px door dots at the correct clock
+      side (accent on the shortest way, tooltips naming the room and door), section dividers, and the way in from the
+      Aspirants' Plaza with an open-door icon. Added a `DoorSides` unit test (Web tests 65). Verified in Edge on the
+      Linux lab (Russian UI): tier 1 map `1390×352`, 10 rooms, 26 door dots all within 0.003 px of the 22 px circle
+      radius (no bad dots), 16 feature icons with SVG paths (3 Darkshrines, 2 Reliquaries, 3 Izaro skulls), plaza-door
+      icon, 12 legend icons, no old letter markers; first room's plaza door at 6 o'clock and last room's Izaro way out
+      at 3 o'clock; tier 3 had 13 rooms, 36 dots, 1 Argus shield-sword icon (`Аргус`) and 2 Darkshrine candle icons;
+      no browser exceptions. Servers left running as they were before the check. Build warning-free;
+      `missing-translations.py` and Razor-string checks pass (all labels already in catalogs); docs updated.
 - [x] Full web UI localization: moved all remaining page text (Accounts, Backups, Connect, Index, Install, Leagues, Logs,
       Mods, Modules, Tools, SettingsForm, `_Host`, confirmations and status labels) through `L.Text`; added 400+ Russian
       translations to `Strings.ru.resx` (English fallback for the new web-only strings in `Strings.zh-CN.resx` until

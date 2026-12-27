@@ -80,26 +80,28 @@ label { font-size: 13px; font-weight: 600; display: block; margin: 10px 0 4px; }
 .command-row:last-child { border-bottom: 0; }
 .command-main { min-width: 0; overflow-wrap: anywhere; }
 .lab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start; }
-.lab-map { width: 100%; min-width: 900px; height: auto; display: block; }
-.lab-link { stroke: var(--border-row); stroke-width: 3; }
+.lab-map { width: 100%; min-width: 1000px; height: auto; display: block; }
+.lab-section-divider { stroke: var(--border-row); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.lab-way-in { stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
+.lab-link { stroke: var(--border-row); stroke-width: 3; stroke-linecap: round; }
 .lab-link.shortest { stroke: var(--accent); stroke-width: 5; }
-.lab-room circle { fill: var(--card); stroke: var(--input-border); stroke-width: 3; }
-.lab-room.shortest circle { stroke: var(--accent); stroke-width: 4; }
-.lab-room.izaro circle { stroke: var(--danger); }
-.lab-room text { fill: var(--text); font-size: 14px; font-weight: 700; }
-.lab-marker rect { fill: var(--text-secondary); stroke: var(--card); stroke-width: 1.5; }
-.lab-marker text { fill: #fff; font-size: 11px; font-weight: 700; pointer-events: none; }
-.lab-marker.mark-argus rect, .lab-marker.mark-izaro rect { fill: #d24a4a; }
-.lab-marker.mark-darkshrine rect { fill: #3f9e4c; }
-.lab-marker.mark-trapgauntlet rect, .lab-marker.mark-escortgauntlet rect, .lab-marker.mark-puzzle rect { fill: #4a78e0; }
-.lab-marker.mark-goldkey rect, .lab-marker.mark-golddoor rect, .lab-marker.mark-reliquary rect { fill: #c78a1e; }
-.lab-legend-mark { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 5px; background: var(--text-secondary); color: #fff; font-size: 11px; font-weight: 700; margin-right: 3px; vertical-align: middle; }
-.lab-legend-mark.mark-argus, .lab-legend-mark.mark-izaro { background: #d24a4a; }
-.lab-legend-mark.mark-darkshrine { background: #3f9e4c; }
-.lab-legend-mark.mark-trapgauntlet, .lab-legend-mark.mark-escortgauntlet, .lab-legend-mark.mark-puzzle { background: #4a78e0; }
-.lab-legend-mark.mark-goldkey, .lab-legend-mark.mark-golddoor, .lab-legend-mark.mark-reliquary { background: #c78a1e; }
+.lab-room > circle { fill: var(--card); stroke: var(--input-border); stroke-width: 3; }
+.lab-room.shortest > circle { stroke: var(--accent); stroke-width: 4; }
+.lab-room.izaro > circle { stroke: var(--danger); }
+.lab-room > text { fill: var(--text); font-size: 16px; font-weight: 700; }
+.lab-door { fill: var(--text-secondary); stroke: var(--card); stroke-width: 2; }
+.lab-door.way { fill: var(--accent); }
+.lab-map-icon path, .lab-legend-icon path { fill: currentColor; }
+.lab-map-icon { color: var(--text-secondary); }
+.lab-plaza-door { color: var(--accent); }
+.lab-legend-icon { width: 17px; height: 17px; vertical-align: -4px; margin-right: 3px; color: var(--text-secondary); }
+.mark-argus, .mark-izaro { color: var(--danger); }
+.mark-darkshrine { color: var(--good-text); }
+.mark-trapgauntlet, .mark-escortgauntlet, .mark-puzzle { color: var(--accent); }
+.mark-goldkey, .mark-golddoor, .mark-reliquary { color: var(--warn-text); }
+.lab-legend-door { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--card); vertical-align: -1px; margin-right: 3px; }
 .lab-section { fill: var(--text-secondary); font-size: 13px; }
-.lab-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin-top: 6px; }
+.lab-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; align-items: center; color: var(--text-secondary); margin-top: 6px; }
 .lab-shortest-row { background: var(--list-selected); }
 .perf-chart { width: 100%; height: 160px; background: var(--output-bg); border-radius: 8px; display: block; }
 .perf-axis { stroke: var(--border-row); stroke-width: 1; }

@@ -67,6 +67,25 @@ public sealed class GatewayToolsTests
     }
 
     [Fact]
+    public void Lab_doors_are_placed_on_circle_sides_like_desktop()
+    {
+        const string output = """
+            {"type":"day","seed":1,"date":"2026-12-27"}
+            {"type":"tier","tier":1,"name":"The Labyrinth"}
+            {"type":"room","tier":1,"index":0,"area":"a0","name":"Start","slot":0,"place":1,"x":1,"y":1,"links":[-1,1],"secrets":[],"izaro":0}
+            {"type":"room","tier":1,"index":1,"area":"a1","name":"Hall","slot":0,"place":2,"x":2,"y":1,"links":[0,2],"secrets":[],"izaro":0}
+            {"type":"room","tier":1,"index":2,"area":"a2","name":"Passage","slot":1,"place":1,"x":1,"y":1,"links":[1,3],"secrets":[],"izaro":0}
+            {"type":"room","tier":1,"index":3,"area":"a3","name":"Trial","slot":1,"place":2,"x":2,"y":1,"links":[2,-1],"secrets":[],"izaro":1}
+            """;
+        var tier = WebLabyrinth.Parse(output).Tiers.Single();
+        var sides = tier.DoorSides();
+        Assert.Equal([(-1, 270.0), (1, 30.0)], sides[0].OrderBy(s => s.Key).Select(s => (s.Key, s.Value)));
+        Assert.Equal([(0, 270.0), (2, 30.0)], sides[1].OrderBy(s => s.Key).Select(s => (s.Key, s.Value)));
+        Assert.Equal([(1, 270.0), (3, 30.0)], sides[2].OrderBy(s => s.Key).Select(s => (s.Key, s.Value)));
+        Assert.Equal([(-1, 0.0), (2, 180.0)], sides[3].OrderBy(s => s.Key).Select(s => (s.Key, s.Value)));
+    }
+
+    [Fact]
     public void Lab_secret_ids_map_to_features_and_mechanics()
     {
         Assert.Equal(WebLabFeature.TrapGauntlet, WebLabyrinth.FeatureOf("Gauntlet"));

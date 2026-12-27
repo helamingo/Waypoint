@@ -295,10 +295,13 @@ Backups and Accounts; opening any tool keeps **Tools** highlighted, and opening 
 - **Lab layout** – the UTC day's four Labyrinths from `GameServer.Gateway labyrinth <yyyy-MM-dd>`: date navigation,
   **Today (UTC)**, tier selector, an SVG map of rooms and connections with the shortest way and Izaro rooms
   highlighted, Izaro fight mechanics, feature/special-room notes and a room table with area, secrets, links and
-  Izaro fights. Above each room the map shows letter badges for everything it holds (including red **A** for Argus,
-  green **S** for Darkshrines, blue gauntlets/puzzles, keys/caches/doors, reliquary, secret passage and red **!** for
-  Izaro), with hover titles and a full legend under the map. Results are cached per Gateway build and date; the panel
-  checks that the Gateway assembly has the `labyrinth` listing mode before running it.
+  Izaro fights. The map matches desktop Waypoint: Material Design icons above each room (shield/sword for Argus,
+  candle for Darkshrines, running figure/cart/puzzle for gauntlets and puzzles, key, chest, locked door, reliquary,
+  gate and a skull for Izaro), each with a localized hover title; connection lines run from door to door and every room
+  circle carries door dots at their correct clock side (accent-coloured on the shortest way), with dashed section
+  dividers and the way in from the Aspirants' Plaza marked by an open-door icon. A full icon legend sits under the map.
+  Results are cached per Gateway build and date; the panel checks that the Gateway assembly has the `labyrinth` listing
+  mode before running it.
 - **Path of Building importer** – imports a Path of Building 3.29 build from a share code, an XML/text file (up to
   2 MB) or a supported HTTPS sharing URL (pobb.in, poe.ninja, maxroll.gg, pob.codes, pastebin.com, poedb.tw) into a new
   or existing save character. Preview converts and validates the build offline against `data/client.db`/`data/world.db`

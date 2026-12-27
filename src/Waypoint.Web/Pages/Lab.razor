@@ -67,39 +67,65 @@
         </div>
         @if (tier.Rooms.Count > 0)
         {
+            var sides = tier.DoorSides();
+            int slots = Math.Max(3, tier.Rooms.Max(r => r.Slot) + 1);
+            var first = tier.Rooms[0];
+            var firstDir = DoorDirection(sides, first, -1) ?? (DX: 0d, DY: 1d);
+            var firstCentre = Centre(first);
+            var plaza = (X: firstCentre.X + firstDir.DX * 0.6 * Unit, Y: firstCentre.Y + firstDir.DY * 0.6 * Unit);
+            var plazaDoor = DoorPoint(sides, first, -1);
             <div style="overflow:auto; margin-top:10px">
-                <svg viewBox="0 0 1320 390" class="lab-map" role="img" aria-label="@L.Text("Labyrinth map")">
-                    @for (int slot = 0; slot < 3; slot++)
+                <svg viewBox="0 0 @F(MapWidth(tier)) @F(MapHeight)" class="lab-map" role="img" aria-label="@L.Text("Labyrinth map")">
+                    @for (int slot = 0; slot < slots; slot++)
                     {
-                        @((MarkupString)$"""<text class="lab-section" x="{70 + slot * 420 + 165}" y="22" text-anchor="middle">{System.Net.WebUtility.HtmlEncode(L.Text("Section {0}", slot + 1))}</text>""")
+                        double sx = MapLeft + slot * 4 * Unit + 1.5 * Unit;
+                        @((MarkupString)$"""<text class="lab-section" x="{F(sx)}" y="22" text-anchor="middle">{System.Net.WebUtility.HtmlEncode(L.Text("Section {0}", slot + 1))}</text>""")
                     }
+                    @for (int slot = 1; slot < slots; slot++)
+                    {
+                        double x = MapLeft + (slot * 4 - 0.5) * Unit;
+                        <line x1="@F(x)" y1="@F(MapTop - 30)" x2="@F(x)" y2="@F(MapTop + 2 * Unit + 20)" class="lab-section-divider" />
+                    }
+                    <line x1="@F(plaza.X)" y1="@F(plaza.Y)" x2="@F(plazaDoor.X)" y2="@F(plazaDoor.Y)" class="lab-way-in" />
+                    <g class="lab-map-icon lab-plaza-door" transform="translate(@F(plaza.X - 13),@F(plaza.Y - 13)) scale(@F(26 / 24.0))">
+                        <title>@L.Text("Door to the Aspirants' Plaza")</title>
+                        <path d="@LabIcons.DoorOpen" />
+                    </g>
                     @foreach (var (from, to) in tier.Links())
                     {
                         var a = tier.Rooms[from];
                         var b = tier.Rooms[to];
-                        <line x1="@MapX(a)" y1="@MapY(a)" x2="@MapX(b)" y2="@MapY(b)" class="lab-link @(way.Links.Contains((from, to)) ? "shortest" : "")" />
+                        var p1 = DoorPoint(sides, a, to);
+                        var p2 = DoorPoint(sides, b, from);
+                        <line x1="@F(p1.X)" y1="@F(p1.Y)" x2="@F(p2.X)" y2="@F(p2.Y)" class="lab-link @(way.Links.Contains((from, to)) ? "shortest" : "")" />
                     }
                     @foreach (var room in tier.Rooms)
                     {
                         bool onWay = way.Rooms.Contains(room.Index);
-                        var markers = RoomMarkers(room);
-                        double markerTotal = markers.Count == 0 ? 0 : markers.Count * 18 + (markers.Count - 1) * 3;
-                        double markerX = MapX(room) - markerTotal / 2;
-                        double markerY = MapY(room) - 26 - 22;
+                        var centre = Centre(room);
+                        var dots = DoorDots(tier, room, sides, way.Links, onWay);
+                        var icons = RoomIcons(room);
+                        double iconStart = centre.X - icons.Count * (IconSize + 2) / 2.0;
+                        double iconY = centre.Y - Room / 2 - IconSize - 4;
                         <g class="lab-room @(onWay ? "shortest" : "") @(room.Izaro > 0 ? "izaro" : "")">
                             <title>@RoomTooltip(room)</title>
-                            @for (int m = 0; m < markers.Count; m++)
+                            <circle cx="@F(centre.X)" cy="@F(centre.Y)" r="@F(Room / 2)" />
+                            @((MarkupString)$"""<text x="{F(centre.X)}" y="{F(centre.Y)}" text-anchor="middle" dominant-baseline="central">{room.Number}</text>""")
+                            @foreach (var dot in dots)
                             {
-                                var marker = markers[m];
-                                double mx = markerX + m * 21;
-                                <g class="lab-marker @marker.Css" transform="@($"translate({mx.ToString("0.##", CultureInfo.InvariantCulture)},{markerY.ToString("0.##", CultureInfo.InvariantCulture)})")">
-                                    <title>@marker.Label</title>
-                                    <rect width="18" height="18" rx="5" />
-                                    @((MarkupString)$"""<text x="9" y="13" text-anchor="middle">{System.Net.WebUtility.HtmlEncode(marker.Glyph)}</text>""")
+                                <circle cx="@F(dot.X)" cy="@F(dot.Y)" r="6.5" class="lab-door @(dot.OnWay ? "way" : "")">
+                                    <title>@dot.Tip</title>
+                                </circle>
+                            }
+                            @for (int i = 0; i < icons.Count; i++)
+                            {
+                                var icon = icons[i];
+                                double ix = iconStart + i * (IconSize + 2);
+                                <g class="lab-map-icon @icon.Css" transform="translate(@F(ix),@F(iconY)) scale(@F(IconSize / 24.0))">
+                                    <title>@icon.Label</title>
+                                    <path d="@icon.Path" />
                                 </g>
                             }
-                            <circle cx="@MapX(room)" cy="@MapY(room)" r="26" />
-                            @((MarkupString)$"""<text x="{MapX(room):0.#}" y="{MapY(room):0.#}" text-anchor="middle" dominant-baseline="central">{room.Number}</text>""")
                         </g>
                     }
                 </svg>
@@ -107,10 +133,11 @@
             <div class="lab-legend">
                 <span>@L.Text("Rooms are numbered left to right by section.")</span>
                 <span><span class="badge good">1</span> @L.Text("on the shortest way")</span>
-                <span><span class="lab-legend-mark mark-izaro">!</span> @L.Text("Izaro room")</span>
+                <span><span class="lab-legend-door"></span> @L.Text("Door")</span>
+                <span><svg viewBox="0 0 24 24" class="lab-legend-icon mark-izaro" role="img" aria-label="@L.Text("Izaro")"><path d="@LabIcons.Skull" /></svg> @L.Text("Izaro")</span>
                 @foreach (var feature in WebLabyrinth.Features)
                 {
-                    <span><span class="lab-legend-mark @FeatureCss(feature)">@FeatureGlyph(feature)</span> @WebLabyrinth.FeatureLabel(feature)</span>
+                    <span><svg viewBox="0 0 24 24" class="lab-legend-icon @LabIcons.Css(feature)" role="img" aria-label="@WebLabyrinth.FeatureLabel(feature)"><path d="@LabIcons.ForFeature(feature)" /></svg> @WebLabyrinth.FeatureLabel(feature)</span>
                 }
             </div>
         }
@@ -267,34 +294,64 @@
         return LoadAsync();
     }
 
-    static double MapX(WebLabRoom room) => 70 + room.Slot * 420 + room.X * 110;
-    static double MapY(WebLabRoom room) => 82 + room.Y * 120;
+    const double Unit = 110, MapLeft = 90, MapTop = 92, Room = 44, IconSize = 20;
+    sealed record LabDoorDot(double X, double Y, bool OnWay, string Tip);
+    sealed record LabRoomIcon(string Path, string Css, string Label);
 
-    static string FeatureGlyph(WebLabFeature feature) => feature switch
+    static string F(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+    static double MapHeight => MapTop + 2 * Unit + 40;
+
+    static double MapWidth(WebLabTier tier)
     {
-        WebLabFeature.Argus => "A",
-        WebLabFeature.TrapGauntlet => "T",
-        WebLabFeature.EscortGauntlet => "E",
-        WebLabFeature.Puzzle => "P",
-        WebLabFeature.Darkshrine => "S",
-        WebLabFeature.SilverKey => "K",
-        WebLabFeature.SilverCache => "C",
-        WebLabFeature.GoldKey => "G",
-        WebLabFeature.GoldDoor => "D",
-        WebLabFeature.Reliquary => "R",
-        WebLabFeature.SecretPassage => "H",
-        _ => "?",
-    };
+        int slots = Math.Max(3, tier.Rooms.Count == 0 ? 0 : tier.Rooms.Max(r => r.Slot) + 1);
+        return MapLeft * 2 + ((slots - 1) * 4 + 3) * Unit;
+    }
 
-    static string FeatureCss(WebLabFeature feature) => "mark-" + feature.ToString().ToLowerInvariant();
+    static (double X, double Y) Centre(WebLabRoom room) =>
+        (MapLeft + (room.Slot * 4 + room.X) * Unit, MapTop + room.Y * Unit);
 
-    static IReadOnlyList<(string Glyph, string Css, string Label)> RoomMarkers(WebLabRoom room)
+    static (double DX, double DY)? DoorDirection(IReadOnlyDictionary<int, IReadOnlyDictionary<int, double>> sides, WebLabRoom room, int to)
     {
-        var markers = new List<(string Glyph, string Css, string Label)>();
-        if (room.Izaro > 0) markers.Add(("!", "mark-izaro", L.Text("Izaro fight {0}", room.Izaro)));
+        if (!sides.TryGetValue(room.Index, out var map) || !map.TryGetValue(to, out double degrees)) return null;
+        double radians = degrees * Math.PI / 180;
+        return (Math.Cos(radians), -Math.Sin(radians));
+    }
+
+    static (double X, double Y) DoorPoint(IReadOnlyDictionary<int, IReadOnlyDictionary<int, double>> sides, WebLabRoom room, int to)
+    {
+        var centre = Centre(room);
+        var direction = DoorDirection(sides, room, to);
+        return direction is { } dir ? (centre.X + dir.DX * (Room / 2), centre.Y + dir.DY * (Room / 2)) : centre;
+    }
+
+    static string DoorTip(WebLabTier tier, WebLabRoom room, int to) =>
+        to >= 0 && to < tier.Rooms.Count ? L.Text("Door to room {0}: {1}", tier.Rooms[to].Number, tier.Rooms[to].Name ?? "")
+        : room.Index == 0 ? L.Text("Door to the Aspirants' Plaza") : L.Text("The way on to Izaro");
+
+    static IReadOnlyList<LabDoorDot> DoorDots(WebLabTier tier, WebLabRoom room,
+        IReadOnlyDictionary<int, IReadOnlyDictionary<int, double>> sides, HashSet<(int From, int To)> wayLinks, bool onWay)
+    {
+        var dots = new List<LabDoorDot>();
+        if (!sides.TryGetValue(room.Index, out var map)) return dots;
+        var links = room.Links.Where(l => l < tier.Rooms.Count).Distinct().Where(map.ContainsKey).ToList();
+        foreach (var group in links.GroupBy(l => map[l]))
+        {
+            if (DoorDirection(sides, room, group.First()) is not { } dir) continue;
+            var centre = Centre(room);
+            bool way = group.Any(to => to < 0 ? onWay : wayLinks.Contains((Math.Min(room.Index, to), Math.Max(room.Index, to))));
+            string tip = string.Join("\n", group.Select(to => DoorTip(tier, room, to)));
+            dots.Add(new LabDoorDot(centre.X + dir.DX * (Room / 2), centre.Y + dir.DY * (Room / 2), way, tip));
+        }
+        return dots;
+    }
+
+    static IReadOnlyList<LabRoomIcon> RoomIcons(WebLabRoom room)
+    {
+        var icons = new List<LabRoomIcon>();
+        if (room.Izaro > 0) icons.Add(new LabRoomIcon(LabIcons.Skull, "mark-izaro", L.Text("Izaro")));
         foreach (var feature in room.Secrets.Select(secret => secret.Feature).OfType<WebLabFeature>().Distinct())
-            markers.Add((FeatureGlyph(feature), FeatureCss(feature), WebLabyrinth.FeatureLabel(feature)));
-        return markers;
+            icons.Add(new LabRoomIcon(LabIcons.ForFeature(feature), LabIcons.Css(feature), WebLabyrinth.FeatureLabel(feature)));
+        return icons;
     }
 
     static string SecretText(WebLabSecret secret) =>

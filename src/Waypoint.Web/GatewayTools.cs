@@ -85,6 +85,77 @@ public sealed class WebLabTier(int tier, string name, IReadOnlyList<WebLabRoom> 
         return distance;
     }
 
+    /// <summary>Where each of a room's connections leaves its circle on the map: schematic side angles in degrees
+    /// counter-clockwise from the right. The way in (the plaza's door in the first room, else the neighbour nearest the
+    /// start) is at 6 o'clock; other doors take the 10, 12 and 2 o'clock sides in the left-to-right order of their
+    /// neighbours. In an Izaro room the doors within its section are on the left and the way on is on the right.</summary>
+    public IReadOnlyDictionary<int, IReadOnlyDictionary<int, double>> DoorSides()
+    {
+        var sides = new Dictionary<int, IReadOnlyDictionary<int, double>>();
+        if (Rooms.Count == 0) return sides;
+        int[] start = Distances(0);
+        int Far(int to) => start[to] < 0 ? int.MaxValue : start[to];
+        foreach (var room in Rooms)
+        {
+            var links = room.Links.Where(l => l < Rooms.Count).Distinct().ToList();
+            var placed = new Dictionary<int, double>();
+            int? way = room.Index == 0 && links.Contains(-1) ? -1
+                : links.Where(l => l >= 0).OrderBy(Far).ThenBy(l => l).Cast<int?>().FirstOrDefault();
+            if (room.Izaro > 0)
+            {
+                var on = links.Where(l => l < 0 || Rooms[l].Slot > room.Slot).ToList();
+                Spread(placed, [.. links.Except(on).OrderByDescending(l => Upward(room, l))], 180);
+                Spread(placed, [.. on.OrderByDescending(l => Upward(room, l))], 0);
+            }
+            else
+            {
+                if (way is int inWay) placed[inWay] = 270;
+                var doors = links.Where(l => l != way)
+                    .Select(l => (To: l, Toward: Angle(room, l) is double a ? (a > 270 ? a - 360 : a) : 90))
+                    .OrderByDescending(d => d.Toward).ToList();
+                double[] hours = [150, 90, 30];
+                int[] best = [];
+                double bestCost = double.MaxValue;
+                int count = Math.Min(doors.Count, 3);
+                foreach (int[] pick in Choose(3, count))
+                {
+                    double cost = pick.Select((h, i) => Math.Abs(hours[h] - Math.Clamp(doors[i].Toward, 30, 150))).Sum();
+                    if (cost < bestCost) { bestCost = cost; best = pick; }
+                }
+                for (int i = 0; i < doors.Count; i++)
+                    placed[doors[i].To] = i < count ? hours[best[i]]
+                        : hours.OrderBy(h => Math.Abs(h - Math.Clamp(doors[i].Toward, 30, 150))).First();
+            }
+            sides[room.Index] = placed;
+        }
+        return sides;
+    }
+
+    static void Spread(Dictionary<int, double> placed, List<int> doors, double side)
+    {
+        double step = doors.Count == 2 ? 60 : 30, up = side == 0 ? 1 : -1;
+        for (int i = 0; i < doors.Count; i++) placed[doors[i]] = Normalise(side - up * (i - (doors.Count - 1) / 2.0) * step);
+    }
+
+    double Upward(WebLabRoom room, int to) => to < 0 || to >= Rooms.Count ? 0 : room.Y - Rooms[to].Y;
+
+    static IEnumerable<int[]> Choose(int n, int k, int from = 0)
+    {
+        if (k == 0) { yield return []; yield break; }
+        for (int i = from; i <= n - k; i++)
+            foreach (int[] rest in Choose(n, k - 1, i + 1)) yield return [i, .. rest];
+    }
+
+    static double Normalise(double degrees) => ((degrees % 360) + 360) % 360;
+
+    double? Angle(WebLabRoom room, int target)
+    {
+        if (target < 0 || target >= Rooms.Count) return null;
+        var other = Rooms[target];
+        double dx = (other.Slot - room.Slot) * 4 + other.X - room.X, dy = other.Y - room.Y;
+        return dx == 0 && dy == 0 ? null : Normalise(Math.Atan2(-dy, dx) * 180 / Math.PI);
+    }
+
     public IReadOnlyList<int> Holding(WebLabFeature feature) =>
         [.. Rooms.Where(r => r.Secrets.Any(s => s.Feature == feature)).Select(r => r.Number).Order()];
 
