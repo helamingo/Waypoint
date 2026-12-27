@@ -279,6 +279,15 @@ Interface text uses the same `L.Text` / `Strings.<language>.resx` catalogs and t
   highlighted, Izaro fight mechanics, feature/special-room notes and a room table with area, secrets, links and
   Izaro fights. Results are cached per Gateway build and date; the panel checks that the Gateway assembly has the
   `labyrinth` listing mode before running it.
+- **Path of Building importer** – imports a Path of Building 3.29 build from a share code, an XML/text file (up to
+  2 MB) or a supported HTTPS sharing URL (pobb.in, poe.ninja, maxroll.gg, pob.codes, pastebin.com, poedb.tw) into a new
+  or existing save character. Preview converts and validates the build offline against `data/client.db`/`data/world.db`
+  (fetching a sharing URL is the only network use) and shows class, level, passive/ascendancy/bloodline nodes, masteries,
+  cluster jewels, tattoos, equipped item and socketed gem summaries, warnings and errors; optional strict mode requires
+  a 3.29 passive tree version. Import requires the game and all LocalExile servers stopped and a server-side one-time
+  confirmation naming the target, backs up saves first (falling back to a direct SQLite backup), writes through the
+  offline save applier, and records `pob:import` in the audit log. If imbued supports are left out, the message says to
+  start and stop LocalExile once before importing again.
 - **Mods** – installed mods, enable/disable, build/build all, reload in game, mod settings editor, **Uninstall…** with a
   server-side confirmation, and both mod catalogs: official **LocalExile-Mods** and community **LocalExile/Archives**
   (the latter adds 50+ community mods). The catalog has a source selector (All mods / Official / Community), token search
@@ -305,8 +314,8 @@ Interface text uses the same `L.Text` / `Strings.<language>.resx` catalogs and t
 
 Not included in this version: launching the game client from the browser (the panel controls the servers; the client is
 started locally), custom third-party mod repositories/mod-zip upload, updating an installed mod in place (uninstall and
-install the new release instead), desktop-only game tools (map viewer, item/unique crafters, Path of Building importer,
-loot filter editor), sending console commands to the game, server timings, Versions/git, multi-user roles and TOTP.
+install the new release instead), desktop-only game tools (map viewer, item/unique crafters, loot filter editor),
+sending console commands to the game, server timings, Versions/git, multi-user roles and TOTP.
 
 ## Language and translations
 

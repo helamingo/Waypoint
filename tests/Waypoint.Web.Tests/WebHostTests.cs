@@ -47,6 +47,8 @@ public sealed class WebHostTests
             Assert.Equal(HttpStatusCode.Redirect, protectedClientPack.StatusCode);
             var protectedUpload = await anonymous.GetAsync("/install/upload");
             Assert.Equal(HttpStatusCode.Redirect, protectedUpload.StatusCode);
+            var protectedPob = await anonymous.GetAsync("/pob");
+            Assert.Equal(HttpStatusCode.Redirect, protectedPob.StatusCode);
 
             var loginPage = await anonymous.GetAsync("/Login");
             Assert.Equal(HttpStatusCode.OK, loginPage.StatusCode);

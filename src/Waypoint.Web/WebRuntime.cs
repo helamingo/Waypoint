@@ -12,6 +12,7 @@ using System.Text.Json.Nodes;
 using Launcher.Core;
 using Launcher.Core.NativeMods;
 using LocalExile.Client.Waypoint;
+using Waypoint.Pob;
 
 namespace Waypoint.Web;
 
@@ -183,6 +184,14 @@ public static class WebModQuery
             + (entry.HasNativeClient ? " lece" : ""), tokens)).ToList();
     }
 }
+
+public sealed record WebPobStatus(bool Available, string? MissingReason, IReadOnlyList<PobAccountInfo> Accounts, IReadOnlyList<string> Leagues);
+
+public sealed record WebPobPreviewResult(bool Ok, string Message, PobPreviewResult? Preview = null);
+
+public sealed record WebPobImportRequest(string Input, bool Strict, string AccountName, bool CreateCharacter, string CharacterName, string League);
+
+public sealed record WebPobImportResult(bool Ok, string Message, PobApplyResult? Apply = null);
 
 /// <summary>The web host's single owner of one LocalExile checkout. It uses only the same hooks the desktop Waypoint uses:
 /// the adapter (RuntimeBridge.ps1) and the checkout's live.ps1 / release launcher.</summary>
@@ -3373,6 +3382,187 @@ public sealed class WebRuntime : IDisposable
             }
             return rows;
         }, cancellation);
+    }
+
+    /// <summary>Whether the Path of Building importer's offline game data is present, plus the save accounts,
+    /// characters and leagues available as import targets.</summary>
+    public Task<WebPobStatus> PobStatusAsync(CancellationToken cancellation = default) => Task.Run(() =>
+    {
+        if (!HasLocalExile)
+            return new WebPobStatus(false, L.Text("LocalExile is not installed yet. Open Install & setup to download a release."), [], []);
+        if (!PobBuildImporter.IsDataAvailable(RepoPath, out string? missing))
+            return new WebPobStatus(false, L.Text("Path of Building import data is unavailable: {0}", missing ?? ""), [], []);
+        IReadOnlyList<PobAccountInfo> accounts = [];
+        IReadOnlyList<string> leagues = [];
+        try { accounts = PobSaveApplier.ListAccountsAndCharacters(RepoPath); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException) { }
+        try { leagues = PobSaveApplier.ListLeagues(RepoPath); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException) { }
+        if (leagues.Count == 0) leagues = ["Standard"];
+        return new WebPobStatus(true, null, accounts, leagues);
+    }, cancellation);
+
+    /// <summary>Converts and validates a Path of Building share code, XML document or supported sharing URL without
+    /// changing any save. Read-only and safe while servers run.</summary>
+    public async Task<WebPobPreviewResult> PreviewPobAsync(string input, bool strict, CancellationToken cancellation = default)
+    {
+        if (!HasLocalExile)
+            return new(false, L.Text("LocalExile is not installed yet. Open Install & setup to download a release."));
+        if (!PobBuildImporter.IsDataAvailable(RepoPath, out string? missing))
+            return new(false, L.Text("Path of Building import data is unavailable: {0}", missing ?? ""));
+        string text = (input ?? "").Trim();
+        if (text.Length == 0)
+            return new(false, L.Text("Paste a Path of Building share code, XML or a supported sharing URL."));
+        try
+        {
+            if (PobUrlFetcher.IsUrl(text))
+            {
+                if (!PobUrlFetcher.IsSupportedUrl(text))
+                    return new(false, L.Text("Unsupported Path of Building sharing URL."));
+                text = await PobUrlFetcher.FetchAsync(text, cancellation).ConfigureAwait(false);
+            }
+            var preview = await Task.Run(() => PobBuildImporter.Preview(text, RepoPath, strict, cancellation), cancellation).ConfigureAwait(false);
+            return new(preview.Success,
+                preview.Success ? L.Text("Build preview ready.") : (preview.Errors.FirstOrDefault() ?? L.Text("The build could not be converted.")),
+                preview);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception e) when (e is HttpRequestException or InvalidOperationException or InvalidDataException or IOException
+            or UnauthorizedAccessException or ArgumentException or JsonException or TaskCanceledException or TimeoutException)
+        {
+            return new(false, e.Message);
+        }
+    }
+
+    /// <summary>Backs up the saves and imports a previously previewed Path of Building build as a new character or over
+    /// an existing one. Refused while the game or any LocalExile server runs; backing up first is mandatory. The caller
+    /// must have passed a server-side confirmation token in the UI.</summary>
+    public async Task<WebPobImportResult> ImportPobAsync(WebPobImportRequest request, string? actor = null, CancellationToken cancellation = default)
+    {
+        if (!HasLocalExile)
+            return new(false, L.Text("LocalExile is not installed yet. Open Install & setup to download a release."));
+        if (!PowerShellAvailable) return new(false, PowerShellMissingMessage);
+        string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
+        string title = L.Text("Import Path of Building build");
+        using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
+        if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."));
+        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."));
+        using var abort = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        Volatile.Write(ref _activeCancel, abort);
+        Changed?.Invoke();
+        try
+        {
+            AppendOutput($"> {title}");
+            string input = (request.Input ?? "").Trim();
+            if (input.Length == 0)
+                return new(false, L.Text("Paste a Path of Building share code, XML or a supported sharing URL."));
+            if (PobUrlFetcher.IsUrl(input))
+            {
+                if (!PobUrlFetcher.IsSupportedUrl(input))
+                    return new(false, L.Text("Unsupported Path of Building sharing URL."));
+                input = await PobUrlFetcher.FetchAsync(input, abort.Token).ConfigureAwait(false);
+            }
+            var preview = await Task.Run(() => PobBuildImporter.Preview(input, RepoPath, request.Strict, abort.Token), abort.Token).ConfigureAwait(false);
+            if (!preview.Success || preview.PreparedBuild is not { } prepared)
+                return new(false, preview.Errors.FirstOrDefault() ?? L.Text("The build could not be converted."));
+
+            var accounts = PobSaveApplier.ListAccountsAndCharacters(RepoPath);
+            string requestedAccount = (request.AccountName ?? "").Trim();
+            var account = accounts.FirstOrDefault(a => a.Name.Equals(requestedAccount, StringComparison.OrdinalIgnoreCase))
+                ?? throw new InvalidDataException(L.Text("Account '{0}' was not found. Create it on the Accounts page first.", requestedAccount));
+            string characterName;
+            string league;
+            if (request.CreateCharacter)
+            {
+                if (!PobSaveApplier.IsValidCharacterName(request.CharacterName, out string? nameError))
+                    return new(false, nameError ?? L.Text("Enter a valid character name (3-23 letters, digits, _ or -)."));
+                characterName = request.CharacterName.Trim();
+                if (accounts.Any(a => a.Characters.Any(c => c.Name.Equals(characterName, StringComparison.OrdinalIgnoreCase))))
+                    return new(false, L.Text("A character named '{0}' already exists. Pick a different name or choose the existing character.", characterName));
+                league = string.IsNullOrWhiteSpace(request.League) ? "Standard" : request.League.Trim();
+            }
+            else
+            {
+                string requestedCharacter = (request.CharacterName ?? "").Trim();
+                var existing = account.Characters.FirstOrDefault(c => c.Name.Equals(requestedCharacter, StringComparison.OrdinalIgnoreCase))
+                    ?? throw new InvalidDataException(L.Text("Character '{0}' was not found on account '{1}'.", requestedCharacter, account.Name));
+                if (existing.IsHardcoreDead)
+                    return new(false, L.Text("Cannot import into a dead Hardcore character."));
+                characterName = existing.Name;
+                league = existing.League;
+            }
+
+            var before = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
+            if (before is null)
+                return new(false, L.Text("Could not check whether the game and servers are stopped."));
+            if (before.HasServers || before.GameRunning || before.EditConflicts.Length > 0 || before.AccountWriteBlockedReason.Length > 0)
+                return new(false, L.Text("Stop the game and all LocalExile servers before importing a build into a character."));
+
+            bool backupOk = false;
+            string? backupMessage = null;
+            try
+            {
+                var backup = await _client.RunAsync(Settings, "Backup", log: AppendOutput, cancellation: abort.Token).ConfigureAwait(false);
+                if (backup.Snapshot is not null) Snapshot = backup.Snapshot;
+                backupOk = backup.Ok;
+                if (!backup.Ok) backupMessage = backup.Message;
+                else AppendOutput(L.Text("Saves backed up before import."));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException
+                or JsonException or Microsoft.Data.Sqlite.SqliteException or TaskCanceledException or System.ComponentModel.Win32Exception)
+            {
+                backupMessage = e.Message;
+            }
+            if (!backupOk)
+            {
+                string fallbackDir = Path.Combine(RepoPath, "data", "backups", $"pob-import-{DateTime.UtcNow:yyyyMMdd-HHmmss}");
+                await Task.Run(() => PobSaveApplier.CreateSqliteBackup(RepoPath, fallbackDir), abort.Token).ConfigureAwait(false);
+                AppendOutput($"Backup adapter unavailable ({(backupMessage ?? "unknown error")}); wrote a direct SQLite backup to {fallbackDir}.");
+            }
+
+            var recent = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
+            if (recent is null || recent.HasServers || recent.GameRunning || recent.EditConflicts.Length > 0 || recent.AccountWriteBlockedReason.Length > 0)
+                return new(false, L.Text("The game or a LocalExile server started before the import could run. Stop them and try again."));
+
+            var applied = await Task.Run(() => request.CreateCharacter
+                ? PobSaveApplier.CreateAndApply(RepoPath, account.Name, characterName, league, prepared)
+                : PobSaveApplier.Apply(RepoPath, account.Name, characterName, prepared), abort.Token).ConfigureAwait(false);
+            await InspectWithinGateAsync(CancellationToken.None).ConfigureAwait(false);
+
+            string outcome = request.CreateCharacter
+                ? L.Text("Imported as new character '{0}'", characterName)
+                : L.Text("Imported into '{0}'", characterName);
+            string message = L.Text("{0}: {1}. Backup saved.", outcome, prepared.Summary);
+            if (applied.ImbuesLeftOut > 0)
+            {
+                message += " " + L.Text("{0} imbued support(s) were left out: start and stop LocalExile once, then import again.", applied.ImbuesLeftOut);
+                AppendOutput($"[PoB] left out {applied.ImbuesLeftOut} imbued support(s): items.support_gem_index is missing.");
+            }
+            Audit.Write(user, null, "pob:import", "ok",
+                $"{account.Name}/{characterName} as {(request.CreateCharacter ? "new" : "existing")} level {preview.Level} {preview.Class}, {preview.EquippedItemCount} items, {preview.SocketedGemCount} gems");
+            AppendOutput($"{title}: done: {account.Name}/{characterName} ({preview.Level} {preview.Class})");
+            return new(true, message, applied);
+        }
+        catch (OperationCanceledException)
+        {
+            AppendOutput($"{title}: cancelled");
+            Audit.Write(user, null, "pob:import", "cancelled", title);
+            return new(false, L.Text("Importing the build was cancelled."));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException
+            or ArgumentException or JsonException or HttpRequestException or TaskCanceledException
+            or System.ComponentModel.Win32Exception or Microsoft.Data.Sqlite.SqliteException)
+        {
+            AppendOutput($"{title}: failed: {e.Message}");
+            Audit.Write(user, null, "pob:import", "failed", e.Message);
+            return new(false, e.Message);
+        }
+        finally
+        {
+            Volatile.Write(ref _activeCancel, null);
+            Changed?.Invoke();
+            Leave();
+        }
     }
 
     public void Dispose()

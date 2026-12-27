@@ -1,0 +1,511 @@
+@page "/pob"
+@attribute [Authorize]
+@using System.Security.Cryptography
+@using System.Text
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using Launcher.Core
+@using Waypoint.Pob
+@inject WebRuntime Runtime
+@inject AuthenticationStateProvider Auth
+
+<PageTitle>Waypoint Web - @L.Text("Path of Building importer")</PageTitle>
+
+<div class="row between">
+    <div>
+        <h1>@L.Text("Path of Building importer")</h1>
+        <p class="subtitle">@L.Text("Import a Path of Building 3.29 build into a character: paste a share code, XML or a supported sharing URL. Offline; no network access except fetching a sharing URL. The game and all LocalExile servers must be stopped; a save backup is made first.")</p>
+    </div>
+</div>
+
+@if (_message is not null)
+{
+    <div class="alert @(_messageOk ? "ok" : "error")">@_message</div>
+}
+@if (_previewing)
+{
+    <div class="alert warn">@L.Text("Converting the build offline…")</div>
+}
+@if (_importing)
+{
+    <div class="alert warn">@L.Text("Importing the build and backing up saves…")</div>
+}
+else if (Runtime.IsBusy)
+{
+    <div class="alert warn">@L.Text("Running: {0}", Runtime.BusyWith)</div>
+}
+
+@if (_pendingImport is { } pending)
+{
+    <div class="alert warn">
+        <strong>@L.Text("Import this build?")</strong>
+        <p style="margin:6px 0 10px">@L.Text("Import into {0} on account {1}? Existing character data will be replaced. The game and all LocalExile servers must be stopped; saves are backed up first.", TargetLabel(pending), pending.AccountName)</p>
+        <div class="row">
+            <button class="danger" @onclick="ConfirmImport" disabled="@(Runtime.IsBusy || _importing)">@L.Text("Import build")</button>
+            <button class="secondary" @onclick="CancelImport" disabled="@(Runtime.IsBusy || _importing)">@L.Text("Cancel")</button>
+        </div>
+    </div>
+}
+
+@if (_status is null)
+{
+    <div class="card"><p class="muted">@L.Text("Checking Path of Building import data…")</p></div>
+}
+else if (!_status.Available)
+{
+    <div class="card">
+        <div class="alert warn" style="margin-bottom:0">@L.Text("Path of Building import is unavailable: {0}", _status.MissingReason ?? L.Text("required game data is missing"))</div>
+    </div>
+}
+else
+{
+    <div class="card">
+        <h2>@L.Text("Build source")</h2>
+        <textarea rows="8" style="width:100%; font-family:Consolas, 'Cascadia Mono', monospace" @bind="_input"
+                  placeholder="@L.Text("Paste a Path of Building share code, XML, or a supported sharing URL")"
+                  disabled="@(_previewing || _importing || Runtime.IsBusy)"></textarea>
+        <div class="row" style="margin-top:8px">
+            <InputFile OnChange="LoadFileAsync" accept=".xml,.txt" disabled="@(_previewing || _importing || Runtime.IsBusy)" />
+            <span class="muted" style="font-size:12px">@L.Text("Or load an XML/text file (max 2 MB). Supported sharing URLs include pobb.in, poe.ninja, maxroll.gg, pob.codes, pastebin.com and poedb.tw.")</span>
+        </div>
+        <label class="check-row" style="margin-top:10px">
+            <input type="checkbox" @bind="_strict" disabled="@(_previewing || _importing || Runtime.IsBusy)" />
+            @L.Text("Strict mode: require a 3.29 passive tree version")
+        </label>
+        <div class="row" style="margin-top:10px">
+            <button @onclick="PreviewAsync" disabled="@(_previewing || _importing || Runtime.IsBusy || string.IsNullOrWhiteSpace(_input))">
+                @(_previewing ? L.Text("Converting…") : L.Text("Preview build"))
+            </button>
+            <button class="secondary" @onclick="ClearSource" disabled="@(_previewing || _importing || Runtime.IsBusy)">@L.Text("Clear")</button>
+        </div>
+    </div>
+
+    @if (_preview is { } result)
+    {
+        <div class="card">
+            <h2>@L.Text("Preview")</h2>
+            @if (result.Preview is { } preview)
+            {
+                @if (result.Ok)
+                {
+                    <div class="alert ok">@preview.Summary</div>
+                }
+                else
+                {
+                    <div class="alert error">@(preview.Errors.FirstOrDefault() ?? result.Message)</div>
+                }
+                <dl class="kv">
+                    <dt>@L.Text("Class")</dt>
+                    <dd>@preview.Class@(string.IsNullOrWhiteSpace(preview.Ascendancy) ? "" : $" ({preview.Ascendancy})")@(string.IsNullOrWhiteSpace(preview.Bloodline) ? "" : $" / {preview.Bloodline}")</dd>
+                    <dt>@L.Text("Level")</dt>
+                    <dd>@preview.Level</dd>
+                    <dt>@L.Text("Passive points")</dt>
+                    <dd>@preview.PassiveCount</dd>
+                    <dt>@L.Text("Ascendancy nodes")</dt>
+                    <dd>@preview.AscendancyNodeCount</dd>
+                    @if (preview.BloodlineNodeCount > 0)
+                    {
+                        <dt>@L.Text("Bloodline nodes")</dt>
+                        <dd>@preview.BloodlineNodeCount</dd>
+                    }
+                    <dt>@L.Text("Masteries")</dt>
+                    <dd>@preview.MasteryCount</dd>
+                    <dt>@L.Text("Cluster jewels")</dt>
+                    <dd>@preview.ClusterCount</dd>
+                    <dt>@L.Text("Tattoos")</dt>
+                    <dd>@preview.TattooCount</dd>
+                    <dt>@L.Text("Equipped items")</dt>
+                    <dd>@preview.EquippedItemCount</dd>
+                    <dt>@L.Text("Socketed gems")</dt>
+                    <dd>@preview.SocketedGemCount</dd>
+                    @if (!string.IsNullOrWhiteSpace(preview.TreeVersion))
+                    {
+                        <dt>@L.Text("Tree version")</dt>
+                        <dd>@preview.TreeVersion</dd>
+                    }
+                </dl>
+                @if (preview.Warnings.Count > 0)
+                {
+                    <h2 style="margin-top:14px">@L.Text("Warnings ({0})", preview.Warnings.Count)</h2>
+                    <div class="alert warn">
+                        @foreach (string warning in preview.Warnings)
+                        {
+                            <div>• @warning</div>
+                        }
+                    </div>
+                }
+                @if (preview.Errors.Count > 0)
+                {
+                    <h2 style="margin-top:14px">@L.Text("Errors ({0})", preview.Errors.Count)</h2>
+                    <div class="alert error">
+                        @foreach (string error in preview.Errors)
+                        {
+                            <div>• @error</div>
+                        }
+                    </div>
+                }
+                @if (preview.ItemSummaries.Count > 0)
+                {
+                    <details style="margin-top:12px">
+                        <summary>@L.Text("Items ({0})", preview.ItemSummaries.Count)</summary>
+                        <div style="max-height:38vh; overflow:auto; margin-top:6px">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>@L.Text("Slot")</th>
+                                        <th>@L.Text("Item")</th>
+                                        <th>@L.Text("Base")</th>
+                                        <th>@L.Text("Rarity")</th>
+                                        <th>@L.Text("Sockets")</th>
+                                        <th>@L.Text("Gems")</th>
+                                        <th>@L.Text("Warnings")</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in preview.ItemSummaries)
+                                    {
+                                        <tr>
+                                            <td>@item.Slot</td>
+                                            <td>@item.Name</td>
+                                            <td>@item.BaseType</td>
+                                            <td>@item.Rarity</td>
+                                            <td>@item.SocketCount</td>
+                                            <td>@item.GemCount</td>
+                                            <td>@string.Join("; ", item.Warnings)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+                }
+                @if (preview.SkillSummaries.Count > 0)
+                {
+                    <details style="margin-top:10px">
+                        <summary>@L.Text("Skills ({0})", preview.SkillSummaries.Count)</summary>
+                        <div style="max-height:30vh; overflow:auto; margin-top:6px">
+                            <table>
+                                <thead><tr><th>@L.Text("Slot")</th><th>@L.Text("Gems")</th><th>@L.Text("Source")</th></tr></thead>
+                                <tbody>
+                                    @foreach (var skill in preview.SkillSummaries)
+                                    {
+                                        <tr>
+                                            <td>@skill.Slot</td>
+                                            <td>@(skill.Enabled ? string.Join(", ", skill.Gems) : "—")</td>
+                                            <td>@(skill.Source ?? "")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+                }
+            }
+            else
+            {
+                <div class="alert error">@result.Message</div>
+            }
+        </div>
+    }
+
+    @if (_preview?.Ok == true && _preview.Preview?.PreparedBuild is not null)
+    {
+        <div class="card">
+            <h2>@L.Text("Target character")</h2>
+            @if (_status.Accounts.Count == 0)
+            {
+                <div class="alert warn" style="margin-bottom:0">@L.Text("Create a LocalExile account first on the Accounts page.")</div>
+            }
+            else
+            {
+                <p class="muted">@L.Text("The game and all LocalExile servers must be stopped; the panel makes a save backup first.")</p>
+                <div class="form-grid">
+                    <div>
+                        <label for="pob-account">@L.Text("Account")</label>
+                        <select id="pob-account" @bind="_account" @bind:after="OnAccountChanged" disabled="@(_previewing || _importing || Runtime.IsBusy)">
+                            @foreach (var account in _status.Accounts)
+                            {
+                                <option value="@account.Name">@account.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label for="pob-character">@L.Text("Character")</label>
+                        <select id="pob-character" @bind="_character" disabled="@(_previewing || _importing || Runtime.IsBusy)">
+                            <option value="">@L.Text("New character…")</option>
+                            @if (SelectedAccount is { } selectedAccount)
+                            {
+                                @foreach (var character in selectedAccount.Characters)
+                                {
+                                    <option value="@character.Name">@CharacterLabel(character)</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    @if (CreateCharacter)
+                    {
+                        <div>
+                            <label for="pob-name">@L.Text("New character name")</label>
+                            <input id="pob-name" maxlength="23" @bind="_newName" disabled="@(_importing || Runtime.IsBusy)" />
+                            <div class="muted" style="font-size:12px">@L.Text("3-23 letters, digits, underscores or hyphens; the name must be free on all accounts.")</div>
+                        </div>
+                        <div>
+                            <label for="pob-league">@L.Text("League")</label>
+                            <select id="pob-league" @bind="_league" disabled="@(_importing || Runtime.IsBusy)">
+                                @foreach (string league in _status.Leagues)
+                                {
+                                    <option value="@league">@league</option>
+                                }
+                            </select>
+                        </div>
+                    }
+                </div>
+                <div class="row" style="margin-top:10px">
+                    <button @onclick="RequestImport" disabled="@(Runtime.IsBusy || _previewing || _importing)">@L.Text("Import build…")</button>
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    WebPobStatus? _status;
+    bool _started;
+    string _input = "";
+    bool _strict;
+    bool _previewing;
+    bool _importing;
+    string? _message;
+    bool _messageOk;
+    WebPobPreviewResult? _preview;
+    string? _previewInput;
+    bool _previewStrict;
+    string _account = "";
+    string _character = "";
+    string _newName = "";
+    string _league = "Standard";
+    WebPobImportRequest? _pendingImport;
+    string? _pendingImportToken;
+
+    bool CreateCharacter => string.IsNullOrEmpty(_character);
+    PobAccountInfo? SelectedAccount => _status?.Accounts.FirstOrDefault(a => a.Name.Equals(_account, StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _started) return;
+        _started = true;
+        await ReloadStatusAsync();
+        StateHasChanged();
+    }
+
+    async Task ReloadStatusAsync()
+    {
+        try
+        {
+            _status = await Runtime.PobStatusAsync();
+            if (_status.Available)
+            {
+                if (string.IsNullOrEmpty(_account) || _status.Accounts.All(a => !a.Name.Equals(_account, StringComparison.OrdinalIgnoreCase)))
+                    _account = _status.Accounts.FirstOrDefault()?.Name ?? "";
+                if (string.IsNullOrEmpty(_league) || !_status.Leagues.Contains(_league, StringComparer.OrdinalIgnoreCase))
+                    _league = _status.Leagues.FirstOrDefault() ?? "Standard";
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            _status = null;
+            Fail(e.Message);
+        }
+    }
+
+    void OnAccountChanged() => _character = "";
+
+    async Task LoadFileAsync(InputFileChangeEventArgs args)
+    {
+        _message = null;
+        _pendingImport = null;
+        try
+        {
+            if (args.File.Size > 2 * 1024 * 1024)
+            {
+                Fail(L.Text("The build file is larger than 2 MB."));
+                return;
+            }
+            await using var stream = args.File.OpenReadStream(2 * 1024 * 1024);
+            using var reader = new StreamReader(stream);
+            _input = await reader.ReadToEndAsync();
+            _preview = null;
+            _previewInput = null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            Fail(e.Message);
+        }
+    }
+
+    void ClearSource()
+    {
+        _input = "";
+        _preview = null;
+        _previewInput = null;
+        _message = null;
+        _pendingImport = null;
+        _newName = "";
+    }
+
+    async Task PreviewAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_input)) return;
+        _previewing = true;
+        _message = null;
+        _pendingImport = null;
+        try
+        {
+            var result = await Runtime.PreviewPobAsync(_input, _strict);
+            _preview = result;
+            _previewInput = result.Ok ? _input : null;
+            _previewStrict = _strict;
+            _messageOk = result.Ok;
+            _message = result.Message;
+            if (result.Ok && result.Preview is { } preview)
+            {
+                if (string.IsNullOrWhiteSpace(_newName)) _newName = SuggestName(preview);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException
+            or HttpRequestException or TaskCanceledException)
+        {
+            Fail(e.Message);
+            _preview = null;
+            _previewInput = null;
+        }
+        finally
+        {
+            _previewing = false;
+        }
+    }
+
+    string SuggestName(PobPreviewResult preview)
+    {
+        string raw = (string.IsNullOrWhiteSpace(preview.Ascendancy) ? preview.Class : preview.Ascendancy).Trim();
+        string baseName = new([.. raw.Where(c => char.IsLetterOrDigit(c) || c is '_' or '-')]);
+        baseName = baseName.Trim('_', '-');
+        if (baseName.Length > 20) baseName = baseName[..20];
+        if (baseName.Length < 3) baseName = "PoB_Build";
+        var existing = _status?.Accounts.SelectMany(a => a.Characters).Select(c => c.Name).ToHashSet(StringComparer.OrdinalIgnoreCase) ?? [];
+        if (!existing.Contains(baseName)) return baseName;
+        string trimmed = baseName.Length > 19 ? baseName[..19] : baseName;
+        for (int n = 2; n < 10000; n++)
+        {
+            string candidate = $"{trimmed}_{n}";
+            if (!existing.Contains(candidate)) return candidate;
+        }
+        return "PoB_Build";
+    }
+
+    async Task RequestImport()
+    {
+        _message = null;
+        if (_preview?.Ok != true || _preview.Preview?.PreparedBuild is null || _previewInput is not { } previewInput)
+        {
+            Fail(L.Text("Preview the build successfully first."));
+            return;
+        }
+        if (SelectedAccount is not { } account)
+        {
+            Fail(L.Text("Choose an account for the imported character."));
+            return;
+        }
+        bool create = CreateCharacter;
+        string characterName = create ? _newName.Trim() : _character.Trim();
+        if (create)
+        {
+            if (!PobSaveApplier.IsValidCharacterName(characterName, out string? nameError))
+            {
+                Fail(nameError ?? L.Text("Enter a valid character name (3-23 letters, digits, _ or -)."));
+                return;
+            }
+            if (_status!.Accounts.Any(a => a.Characters.Any(c => c.Name.Equals(characterName, StringComparison.OrdinalIgnoreCase))))
+            {
+                Fail(L.Text("A character named '{0}' already exists. Pick a different name or choose the existing character.", characterName));
+                return;
+            }
+        }
+        var request = new WebPobImportRequest(previewInput, _previewStrict, account.Name, create, characterName, create ? _league : "");
+        _pendingImport = request;
+        _pendingImportToken = Runtime.Confirmations.Create("pob:import", ImportKey(request), await User() ?? "");
+    }
+
+    static string ImportKey(WebPobImportRequest request)
+    {
+        string inputHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(request.Input.Trim())));
+        return $"{request.AccountName}|{(request.CreateCharacter ? "new" : "existing")}|{request.CharacterName}|{request.League}|{request.Strict}|{inputHash}";
+    }
+
+    string TargetLabel(WebPobImportRequest request) => request.CreateCharacter
+        ? L.Text("new character {0} ({1})", request.CharacterName, request.League)
+        : L.Text("character {0}", request.CharacterName);
+
+    void CancelImport()
+    {
+        _pendingImport = null;
+        _pendingImportToken = null;
+    }
+
+    async Task ConfirmImport()
+    {
+        if (_pendingImport is not { } request || _pendingImportToken is not { } token) return;
+        string user = await User() ?? "";
+        _pendingImport = null;
+        _pendingImportToken = null;
+        if (!Runtime.Confirmations.Consume(token, "pob:import", ImportKey(request), user))
+        {
+            Fail(L.Text("The confirmation expired or belongs to another session. Request it again."));
+            return;
+        }
+        _importing = true;
+        _message = null;
+        try
+        {
+            var result = await Runtime.ImportPobAsync(request, actor: user);
+            _messageOk = result.Ok;
+            _message = result.Message;
+            if (result.Ok)
+            {
+                string account = request.AccountName;
+                string character = request.CharacterName;
+                _preview = null;
+                _previewInput = null;
+                _newName = "";
+                _account = account;
+                _character = "";
+                await ReloadStatusAsync();
+                _account = _status?.Accounts.FirstOrDefault(a => a.Name.Equals(account, StringComparison.OrdinalIgnoreCase))?.Name ?? account;
+                _character = SelectedAccount?.Characters.Any(c => c.Name.Equals(character, StringComparison.OrdinalIgnoreCase)) == true ? character : "";
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException
+            or HttpRequestException or TaskCanceledException)
+        {
+            Fail(e.Message);
+        }
+        finally
+        {
+            _importing = false;
+        }
+    }
+
+    static string CharacterLabel(PobCharacterInfo character)
+    {
+        string role = string.IsNullOrWhiteSpace(character.Ascendancy) ? character.Class : $"{character.Class} ({character.Ascendancy})";
+        return $"{character.Name} — Lv {character.Level} {role} [{character.League}]{(character.IsHardcoreDead ? " (Dead HC)" : "")}";
+    }
+
+    async Task<string?> User() => (await Auth.GetAuthenticationStateAsync()).User.Identity?.Name;
+
+    void Fail(string text)
+    {
+        _messageOk = false;
+        _message = text;
+    }
+}

@@ -338,6 +338,22 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       two SVG charts with 4 points, then stopping them restored the original stopped state; no browser exceptions.
       Web tests now 47. `missing-translations.py` passes; ru/zh-CN translations added (several existing desktop
       translations were also aligned in wording).
+- [x] Path of Building importer (desktop parity): `/pob` sidebar page wraps `Launcher.Core/Pob` (`PobBuildImporter`,
+      `PobSaveApplier`, `PobUrlFetcher`). `WebRuntime.PobStatusAsync` checks `data/client.db`/`data/world.db` and lists
+      save accounts/leagues; `PreviewPobAsync` converts a share code, XML/text file up to 2 MB or supported HTTPS
+      sharing URL offline and returns the preview without touching saves; `ImportPobAsync` re-validates, requires the
+      game and all servers stopped (checked before and after backup), makes a save backup (adapter Backup with direct
+      SQLite fallback), creates or overwrites the target character and audits `pob:import`. The page shows preview
+      metadata, warnings/errors and item/gem tables, strict 3.29 tree mode, new/existing character targets, league
+      selection and a server-side one-time confirmation bound to the target and SHA-256 of the previewed input; the
+      imported source and strict flag are pinned to the previewed build. Verified in Edge on the Linux lab (Russian UI):
+      nav link `Импорт из Path of Building`; invalid input and a strict `3_30` build showed errors without a target
+      card; a 3_29 Witch level 90 XML previewed with zero items/passives and suggested `Witch`; cancel kept the preview;
+      confirming created `test1/PobWebTest` on Standard, showed the success alert and audit `pob:import ok detail
+      test1/PobWebTest as new level 90 Witch, 0 items, 0 gems`, and added a backup. Restored that backup via Backups
+      (`PobWebTest` gone, `YoloName` kept) and deleted both test backups; servers left stopped; no browser exceptions.
+      Web tests 47 (added anonymous `/pob` redirect check). `missing-translations.py` passes; 52 ru/zh-CN translations
+      added; docs updated.
 - [x] Full web UI localization: moved all remaining page text (Accounts, Backups, Connect, Index, Install, Leagues, Logs,
       Mods, Modules, Tools, SettingsForm, `_Host`, confirmations and status labels) through `L.Text`; added 400+ Russian
       translations to `Strings.ru.resx` (English fallback for the new web-only strings in `Strings.zh-CN.resx` until
@@ -421,10 +437,10 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 ### Later / optional
 
 - [ ] Custom mod repositories and mod-zip upload, true in-place mod updates, mod README/changelog/versions pages,
-      desktop-only game tools (map viewer, item/unique crafters, Path of Building importer, loot filter editor),
-      sending console commands to the game, server timings, Versions/git, source-checkout setup guide, multi-user roles,
-      TOTP 2FA, backup download/upload, replacing a kept Steam client version from the web UI (only remove current client
-      is exposed; kept copies are not managed).
+      desktop-only game tools (map viewer, item/unique crafters, loot filter editor), sending console commands to the
+      game, server timings, Versions/git, source-checkout setup guide, multi-user roles, TOTP 2FA, backup download/upload,
+      replacing a kept Steam client version from the web UI (only remove current client is exposed; kept copies are not
+      managed).
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.
 
