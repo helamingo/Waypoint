@@ -14,8 +14,9 @@ public sealed class GatewayToolsTests
             not json
             {"name":"give","usage":"/item_give [item]"}
             """;
-        var commands = WebGatewayCommands.Parse(output);
-        Assert.Equal(["give", "goto", "waypoint_status"], commands.Select(c => c.Name));
+        var commands = GatewayCommandListing.Parse(output);
+        // The shared parser keeps the Gateway's order (desktop completion relies on it); the web cache sorts by name.
+        Assert.Equal(["waypoint_status", "goto", "give"], commands.Select(c => c.Name));
         Assert.Equal("/goto <area>", commands[1].Short);
         Assert.Equal("teleport to an area", commands[1].Explanation);
         Assert.Equal(["area"], commands[1].Args);

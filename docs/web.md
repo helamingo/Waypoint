@@ -162,8 +162,10 @@ release's `app/GameServer.*` programs directly. Nothing under `Client/` is neede
    later; **Turn off server-only mode** keeps the prepared files and returns to the normal setup path.
 4. **Overview & control → Start / restart servers** now starts `app/GameServer.Patch`, `app/GameServer.Gateway` and
    `app/GameServer.Auth serve` directly (same order and logs `logs/live-*.log` / `.err` as LocalExile), and **Stop all**
-   asks LocalExile's own `stop` command to shut them down first (so the Gateway can save); only processes still alive
-   after a 15-second grace period are terminated, with that fallback logged. Services, mods, modules, leagues, backups and accounts pages work the same; the first Gateway start builds
+   first connects to the Gateway's same-user stop pipe (`LocalExile.Gateway.Stop.&lt;pid&gt;`, the GatewayControl
+   listener) and waits up to 20 seconds for it to save unsaved progress and exit. Only after that does LocalExile's own
+   `stop` command stop Auth/Patch and any remaining old processes; a Gateway that did not exit in time is reported as
+   needing a forced stop. Services, mods, modules, leagues, backups and accounts pages work the same; the first Gateway start builds
    `data/client.db`/`world.db` from the release's `sql/` and can take a little while.
 5. **Players & network** works unchanged: the Patch relay forwards remote players to the local Patch port, and the player
    pack uses `data/server-only/Game.patched.steam.exe` with the Steam-layout instructions. Server-only mode's player pack
@@ -313,7 +315,7 @@ Backups and Accounts; opening any tool keeps **Tools** highlighted, and opening 
   2 MB) or a supported HTTPS sharing URL (pobb.in, poe.ninja, maxroll.gg, pob.codes, pastebin.com, poedb.tw) into a new
   or existing save character. Preview converts and validates the build offline against `data/client.db`/`data/world.db`
   (fetching a sharing URL is the only network use; redirects are followed manually only to HTTPS hosts on the supported
-  list, up to five hops) and shows class, level, passive/ascendancy/bloodline nodes, masteries,
+  list, default HTTPS port only, no credentials in URLs, up to five hops) and shows class, level, passive/ascendancy/bloodline nodes, masteries,
   cluster jewels, tattoos, equipped item and socketed gem summaries, warnings and errors; optional strict mode requires
   a 3.29 passive tree version. Preview returns the raw build content it parsed (for a URL, the fetched share code/XML);
   the confirmation is bound to that exact content and the import uses it without downloading the URL again, so a changed
@@ -404,9 +406,12 @@ desktop launcher, Waypoint.Linux and Waypoint.Web:
   and `LabLayoutParser` for the Gateway's `labyrinth` listing; desktop `LabyrinthDay` keeps only its loader/cache.
 - `Launcher.Core/Diagnostics/OperationTimings.cs`: `TimingSeries` ring buffer, `OperationRow`, `OperationTimings`
   aggregation and metric tag/quantile parsing used by desktop timings and web Server timings.
+- `Launcher.Core/CommandListing.cs`: `ChatCommand` and `GatewayCommandListing.Parse` for the Gateway's `commands`
+  listing mode, shared by desktop console completion and the web Console commands page.
 
 `Waypoint.Web` had private copies of these before; they were removed in favour of the shared files. `LabyrinthDay`,
-`CrafterCatalogLoader`, `CraftedItems` and the view code stay platform-specific.
+`CrafterCatalogLoader`, `CraftedItems` and the view code stay platform-specific. Web Server timings also retries a
+failed EventPipe session with a 15-second backoff for the same Gateway PID instead of staying stuck on the first error.
 
 To add or update a translation (from the repository root, Python 3):
 
@@ -598,12 +603,17 @@ a service wrapper such as NSSM if a Windows service is required.
   LocalExile's own client check/copy. Optionally set `WAYPOINT_GITHUB_TOKEN` in the service environment for a higher
   GitHub API rate limit (the panel captures it at startup and removes it from child process environments).
 - Existing Waypoint rules remain: automatic backups before risky adapter operations, no in-place save overwrites,
-  one operation at a time per checkout. In server-only mode **Stop all / restart** asks LocalExile's own `stop` command
-  first and gives the Gateway a 15-second grace period to exit; killing a leftover process is only a logged last
-  resort, never the first step. Starting servers from Overview can be cancelled while it waits for the launcher (with a
-  five-minute readiness timeout). A cross-process checkout lock also
+  one operation at a time per checkout. In server-only mode **Stop all / restart** first sends the Gateway its same-user
+  `LocalExile.Gateway.Stop.<pid>` pipe signal and waits up to 20 seconds for a graceful exit (so unsaved progress can be
+  saved); only then does LocalExile's own `stop` command stop Auth/Patch and any remaining processes, and a forced stop
+  is logged. Starting or stopping servers from Overview can be cancelled while it waits (startup readiness also has a
+  five-minute timeout); a cancelled start/stop is reported as cancelled, not as a failed exit code. A cross-process
+  checkout lock also
   prevents a running desktop Waypoint and `Waypoint.Web` from mutating the same checkout at once (read-only checks
   remain allowed).
+- Audit `action` codes and details stay stable English strings independent of the panel language (localized titles are
+  only used for the UI busy/progress text); per-browser **Clear view** in Logs filters by a monotonic log sequence, not
+  wall-clock timestamps.
 
 ## Build and test
 
@@ -617,8 +627,9 @@ local certificates, host auth/CSRF/headers/CSP, cross-process checkout lock, the
 code/administrator creation and claim rollback, empty-folder status, release extraction Unix permissions, LocalExile
 config editing, gateway-list encoding, the Patch relay, player-pack and full-client-pack contents (including the
 `client-mods` layout and verified LECE cache), server-only mode import/enable/disable and its player pack, catalog
-source/search/sort filtering, Gateway command/Labyrinth listing parsers, shared crafter/translation canonicalization,
-PoB URL redirect validation, and the official tool-release checksum/release parsers. Shared pure logic is also covered
+source/search/sort filtering, shared Gateway command/Labyrinth listing parsers, shared crafter/translation
+canonicalization, PoB URL redirect/default-port/import-URL refusal, Gateway stop-pipe signalling, scoped confirmation
+services, and the official tool-release checksum/release parsers. Shared pure logic is also covered
 by the desktop and Launcher.Core test suites (`Waypoint.slnx` and `Waypoint.Linux.slnx`).
 
 Publish framework-dependent builds:

@@ -21,6 +21,10 @@ public enum WebLiveMode { StartServers, StopAll }
 
 public sealed record WebOperationResult(bool Ok, string Message, RuntimeSnapshot? Snapshot, bool Busy = false, bool Cancelled = false);
 
+/// <summary>The outcome of a server start/stop: a process exit code, null when another operation held the panel,
+/// and whether the administrator stopped the operation with Cancel.</summary>
+public sealed record WebLiveResult(int? Code, bool Cancelled = false);
+
 public sealed record WebRelease(LocalExileRelease Release, bool Installed, bool Newer, bool Latest);
 
 /// <summary>What the Install &amp; setup page shows about the managed folder. Read-only and safe for an empty folder.</summary>
@@ -430,7 +434,7 @@ public sealed class WebRuntime : IDisposable
     static HttpClient CreateHttpClient() => GitHubHttp.CreateClient("Waypoint-Web", TimeSpan.FromSeconds(30));
 
     async Task<WebOperationResult?> StageAndRun(string action, string title, JsonObject payload, ModRequest? baseRequest = null,
-        string? fileHint = null, CancellationToken cancellation = default, string? actor = null)
+        string? fileHint = null, CancellationToken cancellation = default, string? actor = null, string? displayTitle = null)
     {
         string folder = Path.Combine(SettingsStore.DataDirectory, "mod-downloads", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
@@ -441,7 +445,7 @@ public sealed class WebRuntime : IDisposable
             var request = baseRequest is null
                 ? new ModRequest(Staged: file)
                 : baseRequest with { Staged = file };
-            return await OperateAsync(action, title, mod: request, cancellation: cancellation, actor: actor).ConfigureAwait(false);
+            return await OperateAsync(action, title, mod: request, cancellation: cancellation, actor: actor, displayTitle: displayTitle).ConfigureAwait(false);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -456,33 +460,39 @@ public sealed class WebRuntime : IDisposable
 
     public Task<WebOperationResult?> SaveContentSettingsAsync(string id, string kind, JsonObject values, string expectedHash,
         CancellationToken cancellation = default, string? actor = null) =>
-        StageAndRun("SaveContentSettings", L.Text("Save settings"), values,
-            new ModRequest(Id: id, Target: kind == "modules" ? "Modules" : "Leagues", ExpectedHash: expectedHash), cancellation: cancellation, actor: actor);
+        StageAndRun("SaveContentSettings", "Save settings", values,
+            new ModRequest(Id: id, Target: kind == "modules" ? "Modules" : "Leagues", ExpectedHash: expectedHash), cancellation: cancellation, actor: actor,
+            displayTitle: L.Text("Save settings"));
 
     public Task<WebOperationResult?> SaveModSettingsAsync(string id, JsonObject values, string expectedHash, CancellationToken cancellation = default, string? actor = null) =>
-        StageAndRun("SaveModSettings", L.Text("Save mod settings"), values,
-            new ModRequest(Id: id, ExpectedHash: expectedHash), fileHint: id + ".json", cancellation: cancellation, actor: actor);
+        StageAndRun("SaveModSettings", "Save mod settings", values,
+            new ModRequest(Id: id, ExpectedHash: expectedHash), fileHint: id + ".json", cancellation: cancellation, actor: actor,
+            displayTitle: L.Text("Save mod settings"));
 
     public Task<WebOperationResult?> SaveLeagueModulesAsync(JsonObject request, string expectedHash, CancellationToken cancellation = default, string? actor = null) =>
-        StageAndRun("SaveLeagueModules", L.Text("Save league choices"), request, new ModRequest(ExpectedHash: expectedHash), cancellation: cancellation, actor: actor);
+        StageAndRun("SaveLeagueModules", "Save league choices", request, new ModRequest(ExpectedHash: expectedHash), cancellation: cancellation, actor: actor,
+            displayTitle: L.Text("Save league choices"));
 
     public Task<WebOperationResult?> CreateLeagueAsync(JsonObject request, CancellationToken cancellation = default, string? actor = null) =>
-        StageAndRun("CreateLeague", L.Text("Create league"), request, cancellation: cancellation, actor: actor);
+        StageAndRun("CreateLeague", "Create league", request, cancellation: cancellation, actor: actor,
+            displayTitle: L.Text("Create league"));
 
     public Task<WebOperationResult?> SetLeagueVisibilityAsync(JsonObject request, CancellationToken cancellation = default, string? actor = null) =>
-        StageAndRun("SetLeagueVisibility", L.Text("Save league visibility"), request, cancellation: cancellation, actor: actor);
+        StageAndRun("SetLeagueVisibility", "Save league visibility", request, cancellation: cancellation, actor: actor,
+            displayTitle: L.Text("Save league visibility"));
 
     public Task<WebOperationResult?> ToggleModAsync(string id, bool enabled, CancellationToken cancellation = default, string? actor = null) =>
-        OperateAsync(enabled ? "EnableMod" : "DisableMod", enabled ? L.Text("Enable mod") : L.Text("Disable mod"), new ModRequest(Id: id), cancellation: cancellation, actor: actor);
+        OperateAsync(enabled ? "EnableMod" : "DisableMod", enabled ? "Enable mod" : "Disable mod", new ModRequest(Id: id), cancellation: cancellation, actor: actor,
+            displayTitle: enabled ? L.Text("Enable mod") : L.Text("Disable mod"));
 
     public Task<WebOperationResult?> BuildModAsync(string id, string project, CancellationToken cancellation = default, string? actor = null) =>
-        OperateAsync("BuildMod", L.Text("Build mod"), new ModRequest(Id: id, Project: project), cancellation: cancellation, actor: actor);
+        OperateAsync("BuildMod", "Build mod", new ModRequest(Id: id, Project: project), cancellation: cancellation, actor: actor, displayTitle: L.Text("Build mod"));
 
     public Task<WebOperationResult?> BuildAllModsAsync(CancellationToken cancellation = default, string? actor = null) =>
-        OperateAsync("BuildMods", L.Text("Build all mods"), cancellation: cancellation, actor: actor);
+        OperateAsync("BuildMods", "Build all mods", cancellation: cancellation, actor: actor, displayTitle: L.Text("Build all mods"));
 
     public Task<WebOperationResult?> ReloadModAsync(string id, CancellationToken cancellation = default, string? actor = null) =>
-        OperateAsync("ReloadMod", L.Text("Reload mod"), new ModRequest(Id: id), cancellation: cancellation, actor: actor);
+        OperateAsync("ReloadMod", "Reload mod", new ModRequest(Id: id), cancellation: cancellation, actor: actor, displayTitle: L.Text("Reload mod"));
 
     /// <summary>The official LocalExile-Mods and community LocalExile/Archives catalogues with the installed state for
     /// this checkout. Read-only and safe while servers run; each source's error is returned separately so one failed
@@ -727,20 +737,20 @@ public sealed class WebRuntime : IDisposable
     /// <summary>Removes an installed mod through the adapter; the adapter archives replaced files under Mods/.replaced.</summary>
     public Task<WebOperationResult?> UninstallModAsync(string id, CancellationToken cancellation = default, string? actor = null) =>
         ModCatalog.ValidId(id)
-            ? OperateAsync("UninstallMod", L.Text("Uninstall mod {0}", id), new ModRequest(Id: id), cancellation: cancellation, actor: actor)
+            ? OperateAsync("UninstallMod", $"Uninstall mod {id}", new ModRequest(Id: id), cancellation: cancellation, actor: actor, displayTitle: L.Text("Uninstall mod {0}", id))
             : Task.FromResult<WebOperationResult?>(new(false, L.Text("Unsupported mod ID."), Snapshot));
 
     public Task<WebOperationResult?> BackupAsync(CancellationToken cancellation = default, string? actor = null) =>
-        OperateAsync("Backup", L.Text("Back up now"), cancellation: cancellation, actor: actor);
+        OperateAsync("Backup", "Back up now", cancellation: cancellation, actor: actor, displayTitle: L.Text("Back up now"));
 
     public Task<WebOperationResult?> RestoreBackupAsync(string backupId, CancellationToken cancellation = default, string? actor = null) =>
-        OperateAsync("RestoreBackup", L.Text("Restore saves"), backupId: backupId, cancellation: cancellation, actor: actor);
+        OperateAsync("RestoreBackup", "Restore saves", backupId: backupId, cancellation: cancellation, actor: actor, displayTitle: L.Text("Restore saves"));
 
     public Task<WebOperationResult?> DeleteBackupAsync(string backupId, CancellationToken cancellation = default, string? actor = null) =>
-        OperateAsync("DeleteBackup", L.Text("Delete backup"), backupId: backupId, cancellation: cancellation, actor: actor);
+        OperateAsync("DeleteBackup", "Delete backup", backupId: backupId, cancellation: cancellation, actor: actor, displayTitle: L.Text("Delete backup"));
 
     public Task<WebOperationResult?> RestoreModChoicesAsync(string backupId, CancellationToken cancellation = default, string? actor = null) =>
-        OperateAsync("RestoreModChoices", L.Text("Restore mod choices"), backupId: backupId, cancellation: cancellation, actor: actor);
+        OperateAsync("RestoreModChoices", "Restore mod choices", backupId: backupId, cancellation: cancellation, actor: actor, displayTitle: L.Text("Restore mod choices"));
 
     public async Task<(AccountInventory? Inventory, string? Error)> QueryAccountsAsync(CancellationToken cancellation = default)
     {
@@ -761,13 +771,13 @@ public sealed class WebRuntime : IDisposable
     }
 
     public Task<WebOperationResult?> ManageAccountAsync(AccountDataRequest request, CancellationToken cancellation = default, string? actor = null) =>
-        OperateAsync("ManageAccount", L.Text("Change account"), accountData: request, cancellation: cancellation, actor: actor);
+        OperateAsync("ManageAccount", "Change account", accountData: request, cancellation: cancellation, actor: actor, displayTitle: L.Text("Change account"));
 
     public async Task<WebOperationResult?> RegisterAccountAsync(AccountRequest request, CancellationToken cancellation = default, string? actor = null)
     {
         if (!HasLocalExile) return new(false, L.Text("LocalExile is not installed yet. Open Install & setup to download a release."), Snapshot);
         if (LocalExileReleases.IsInstall(RepoPath))
-            return await OperateAsync("Register", L.Text("Create account"), account: request, cancellation: cancellation, actor: actor).ConfigureAwait(false);
+            return await OperateAsync("Register", "Create account", account: request, cancellation: cancellation, actor: actor, displayTitle: L.Text("Create account")).ConfigureAwait(false);
         return await RegisterViaDevHostAsync(request, cancellation, actor).ConfigureAwait(false);
     }
 
@@ -842,7 +852,7 @@ public sealed class WebRuntime : IDisposable
             string stderr = await process.StandardError.ReadToEndAsync(cancellation).ConfigureAwait(false);
             await process.WaitForExitAsync(cancellation).ConfigureAwait(false);
             if (process.ExitCode != 0)
-                throw new InvalidOperationException($"Build failed: GameServer.Host\n{(stdout + stderr).Trim()}");
+                throw new InvalidOperationException(L.Text("Building the account service failed: {0}", (stdout + stderr).Trim()));
         }
         string logs = Path.Combine(RepoPath, "logs");
         Directory.CreateDirectory(logs);
@@ -918,14 +928,15 @@ public sealed class WebRuntime : IDisposable
     }
 
     public async Task<WebOperationResult?> OperateAsync(string action, string title, ModRequest? mod = null, string? backupId = null,
-        AccountRequest? account = null, AccountDataRequest? accountData = null, CancellationToken cancellation = default, string? actor = null)
+        AccountRequest? account = null, AccountDataRequest? accountData = null, CancellationToken cancellation = default, string? actor = null,
+        string? displayTitle = null)
     {
         if (!HasLocalExile) return new(false, L.Text("LocalExile is not installed yet. Open Install & setup to download a release."), Snapshot);
         if (!PowerShellAvailable) return new(false, PowerShellMissingMessage, Snapshot);
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
         if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."), Snapshot, Busy: true);
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
+        if (!await EnterAsync(displayTitle ?? L.Text(title)).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
         try
         {
             AppendOutput($"> {title}");
@@ -950,19 +961,19 @@ public sealed class WebRuntime : IDisposable
     }
 
     /// <summary>Checks the folder is a source checkout or release and starts/stops the servers the same way the launcher does.</summary>
-    public async Task<int?> RunLiveAsync(WebLiveMode mode, bool noBuild = false, bool noExtract = false, CancellationToken cancellation = default, string? actor = null)
+    public async Task<WebLiveResult> RunLiveAsync(WebLiveMode mode, bool noBuild = false, bool noExtract = false, CancellationToken cancellation = default, string? actor = null)
     {
         if (!HasLocalExile)
         {
             Logs.Write(L.Text("LocalExile is not installed yet. Open Install & setup to download a release."), Severity.Warning);
-            return -1;
+            return new WebLiveResult(-1);
         }
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
-        if (checkoutLock is null) return null;
+        if (checkoutLock is null) return new WebLiveResult(null);
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
         string action = mode == WebLiveMode.StartServers ? "server:start" : "server:stop";
-        string name = mode == WebLiveMode.StartServers ? L.Text("Start servers") : L.Text("Stop all");
-        if (!await EnterAsync(name).ConfigureAwait(false)) return null;
+        string name = mode == WebLiveMode.StartServers ? "Start servers" : "Stop all";
+        if (!await EnterAsync(L.Text(name)).ConfigureAwait(false)) return new WebLiveResult(null);
         using var abort = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         Volatile.Write(ref _activeCancel, abort);
         Changed?.Invoke();
@@ -977,19 +988,19 @@ public sealed class WebRuntime : IDisposable
             abort.Token.ThrowIfCancellationRequested();
             Audit.Write(user, null, action, code == 0 ? "ok" : "failed", $"exit {code}");
             Logs.Write($"live.ps1 exited with {code}", code == 0 ? Severity.Info : Severity.Error);
-            return code;
+            return new WebLiveResult(code);
         }
         catch (OperationCanceledException)
         {
             Audit.Write(user, null, action, "cancelled", "Stop requested");
             Logs.Write($"{name}: cancelled", Severity.Warning);
-            return -1;
+            return new WebLiveResult(-1, Cancelled: true);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             Audit.Write(user, null, action, "failed", e.Message);
             Logs.Write($"{name} failed: {e.Message}", Severity.Error);
-            return -1;
+            return new WebLiveResult(-1);
         }
         finally
         {
@@ -1132,7 +1143,9 @@ public sealed class WebRuntime : IDisposable
         });
         using var readyTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         readyTimeout.CancelAfter(TimeSpan.FromMinutes(5));
-        await Task.WhenAny(ready.Task, exited.Task, Task.Delay(Timeout.InfiniteTimeSpan, readyTimeout.Token)).ConfigureAwait(false);
+        var timeoutTask = Task.Delay(Timeout.InfiniteTimeSpan, readyTimeout.Token);
+        await Task.WhenAny(ready.Task, exited.Task, timeoutTask).ConfigureAwait(false);
+        if (!timeoutTask.IsCompleted) readyTimeout.Cancel();
         bool readyNow = ready.Task.IsCompletedSuccessfully;
         if (!readyNow && !process.HasExited)
         {
@@ -1165,14 +1178,60 @@ public sealed class WebRuntime : IDisposable
         return readyNow ? 0 : -1;
     }
 
+    static bool SafeHasExited(Process process)
+    {
+        try { return process.HasExited; }
+        catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or ObjectDisposedException) { return true; }
+    }
+
+    /// <summary>Asks a Gateway process to stop through its same-user stop pipe and waits up to <paramref name="grace"/>.
+    /// Returns true when the Gateway exited within the grace period (or was already gone).</summary>
+    async Task<bool> StopGatewayGracefullyAsync(int pid, TimeSpan grace, CancellationToken cancellation)
+    {
+        bool signaled = await GatewayStopSignal.SendAsync(pid, TimeSpan.FromSeconds(3), cancellation).ConfigureAwait(false);
+        if (!signaled)
+        {
+            AppendOutput($"Gateway PID {pid}: the graceful stop signal did not answer.");
+            return false;
+        }
+        AppendOutput($"Gateway PID {pid}: asked to stop gracefully.");
+        var clock = Stopwatch.StartNew();
+        while (clock.Elapsed < grace)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            if (!ProcessAlive(pid)) return true;
+            await Task.Delay(100, cancellation).ConfigureAwait(false);
+        }
+        return !ProcessAlive(pid);
+    }
+
     async Task<int> StopServerOnlyAsync(CancellationToken cancellation)
     {
         _stoppingDirectServers = true;
         int stopped = 0, forced = 0, code = 0;
         try
         {
-            // Ask LocalExile to stop this install's processes first. That is the graceful path (Gateway and Auth can
-            // save), matching desktop Waypoint's rule; only processes still alive after the grace period are killed.
+            // 1. Give the Gateway its own graceful stop first (save unsaved progress). LocalExile's `stop` command
+            // terminates the servers outright, so it must only run after the Gateway has exited or its grace expired.
+            var gatewayPids = new HashSet<int>();
+            foreach (var (name, process) in _directServers)
+                if (name.Equals("Gateway", StringComparison.OrdinalIgnoreCase) && !SafeHasExited(process)) gatewayPids.Add(process.Id);
+            if (gatewayPids.Count == 0 && IsServerOnly && Snapshot?.Services.FirstOrDefault(s => s.Name.Equals("Gateway", StringComparison.OrdinalIgnoreCase)) is { ProcessId: > 0 } service
+                && ProcessAlive(service.ProcessId))
+                gatewayPids.Add(service.ProcessId);
+            foreach (int pid in gatewayPids)
+            {
+                if (await StopGatewayGracefullyAsync(pid, TimeSpan.FromSeconds(20), cancellation).ConfigureAwait(false))
+                {
+                    AppendOutput($"Gateway PID {pid} stopped gracefully.");
+                }
+                else
+                {
+                    AppendOutput($"Gateway PID {pid} did not stop within the grace period; LocalExile stop will finish it.");
+                    forced++;
+                }
+            }
+            // 2. Stop Auth, Patch, any Gateway that missed its grace and processes an earlier panel run left behind.
             try
             {
                 var result = await LocalExileTool.RunAsync(RepoPath, ["stop"], e =>
@@ -1191,7 +1250,7 @@ public sealed class WebRuntime : IDisposable
             {
                 using (var grace = CancellationTokenSource.CreateLinkedTokenSource(cancellation))
                 {
-                    grace.CancelAfter(TimeSpan.FromSeconds(15));
+                    grace.CancelAfter(TimeSpan.FromSeconds(10));
                     try
                     {
                         await Task.WhenAll(_directServers.Select(s => WaitForExitAsync(s.Process, grace.Token))).ConfigureAwait(false);
@@ -1205,16 +1264,16 @@ public sealed class WebRuntime : IDisposable
                 {
                     try
                     {
-                        if (!process.HasExited)
+                        if (!SafeHasExited(process))
                         {
-                            AppendOutput($"{name} server did not stop within 15 s; terminating it now.");
+                            AppendOutput($"{name} server did not stop within 10 s; terminating it now.");
                             process.Kill(entireProcessTree: true);
                             forced++;
                             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
                             timeout.CancelAfter(TimeSpan.FromSeconds(10));
                             await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
                         }
-                        if (process.HasExited) stopped++;
+                        if (SafeHasExited(process)) stopped++;
                     }
                     catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or OperationCanceledException)
                     {
@@ -1224,8 +1283,8 @@ public sealed class WebRuntime : IDisposable
                 }
                 _directServers.Clear();
             }
-            AppendOutput(stopped > 0
-                ? $"Stopped {stopped} server-only process(es){(forced > 0 ? $", {forced} terminated after the grace period" : "")}."
+            AppendOutput(stopped > 0 || forced > 0
+                ? $"Stopped {stopped} server-only process(es){(forced > 0 ? $", {forced} needed a forced stop" : "")}."
                 : "Server-only servers stopped.");
             return code;
         }
@@ -1252,12 +1311,17 @@ public sealed class WebRuntime : IDisposable
         Directory.CreateDirectory(Path.Combine(RepoPath, "logs"));
         var config = LocalExileConfig.Read(RepoPath);
         var started = new List<(string Name, Process Process)>();
-        void StopStarted()
+        async Task StopStartedAsync()
         {
+            foreach (var (name, process) in started)
+                if (name == "Gateway" && !SafeHasExited(process))
+                    await StopGatewayGracefullyAsync(process.Id, TimeSpan.FromSeconds(10), CancellationToken.None).ConfigureAwait(false);
             foreach (var (_, process) in started)
             {
-                try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
-                try { process.WaitForExit(5000); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+                try { if (!SafeHasExited(process)) process.Kill(entireProcessTree: true); }
+                catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+                try { if (!SafeHasExited(process)) process.WaitForExit(5000); }
+                catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
                 process.Dispose();
             }
             started.Clear();
@@ -1293,7 +1357,7 @@ public sealed class WebRuntime : IDisposable
         }
         catch
         {
-            StopStarted();
+            await StopStartedAsync().ConfigureAwait(false);
             throw;
         }
     }
@@ -1476,8 +1540,9 @@ public sealed class WebRuntime : IDisposable
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
         if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."), Snapshot, Busy: true);
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        string title = L.Text("Install LocalExile {0}", tag);
-        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
+        string title = $"Install LocalExile {tag}";
+        string displayTitle = L.Text("Install LocalExile {0}", tag);
+        if (!await EnterAsync(displayTitle).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
         using var abort = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         Volatile.Write(ref _activeCancel, abort);
         Changed?.Invoke();
@@ -1578,8 +1643,8 @@ public sealed class WebRuntime : IDisposable
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
         if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."), Snapshot, Busy: true);
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        string title = L.Text("Run LocalExile setup");
-        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
+        string title = "Run LocalExile setup";
+        if (!await EnterAsync(L.Text(title)).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
         using var abort = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         Volatile.Write(ref _activeCancel, abort);
         Changed?.Invoke();
@@ -1717,8 +1782,8 @@ public sealed class WebRuntime : IDisposable
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
         if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."), Snapshot, Busy: true);
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        string title = L.Text("Remove game client");
-        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
+        string title = "Remove game client";
+        if (!await EnterAsync(L.Text(title)).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
         try
         {
             if (!IsRelease)
@@ -1762,8 +1827,8 @@ public sealed class WebRuntime : IDisposable
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
         if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."), Snapshot, Busy: true);
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        string title = L.Text("Download game client from Steam");
-        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
+        string title = "Download game client from Steam";
+        if (!await EnterAsync(L.Text(title)).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
         using var abort = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         Volatile.Write(ref _activeCancel, abort);
         Changed?.Invoke();
@@ -1962,7 +2027,8 @@ public sealed class WebRuntime : IDisposable
     public async Task<WebOperationResult?> SaveNetworkAsync(NetworkRequest request, string? actor = null, CancellationToken cancellation = default)
     {
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        string title = L.Text("Save network settings");
+        string title = "Save network settings";
+        string displayTitle = L.Text("Save network settings");
         string playerHost = (request.PlayerHost ?? "").Trim();
         string gatewayHost = (request.GatewayHost ?? "").Trim();
         if (!LocalExileConfig.IsValidHost(playerHost))
@@ -1979,7 +2045,7 @@ public sealed class WebRuntime : IDisposable
             return new(false, L.Text("The Patch relay port must differ from the Patch port."), Snapshot);
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
         if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."), Snapshot, Busy: true);
-        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
+        if (!await EnterAsync(displayTitle).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
         try
         {
             LocalExileConfig.Update(RepoPath, new Dictionary<string, string>
@@ -2021,10 +2087,10 @@ public sealed class WebRuntime : IDisposable
     public async Task<PlayerPackResult> BuildPlayerPackAsync(string? actor = null, CancellationToken cancellation = default)
     {
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        string title = L.Text("Build player pack");
+        string title = "Build player pack";
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
         if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."));
-        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."));
+        if (!await EnterAsync(L.Text(title)).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."));
         string? temporary = null;
         bool completed = false;
         try
@@ -2335,10 +2401,10 @@ public sealed class WebRuntime : IDisposable
     public async Task<PlayerPackResult> BuildFullClientPackAsync(string? actor = null, CancellationToken cancellation = default)
     {
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        string title = L.Text("Build full client pack");
+        string title = "Build full client pack";
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
         if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."));
-        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."));
+        if (!await EnterAsync(L.Text(title)).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."));
         string id = Guid.NewGuid().ToString("N");
         string folder = Path.Combine(Options.DataDirectory, "packs");
         string? temporary = null;
@@ -2820,7 +2886,7 @@ public sealed class WebRuntime : IDisposable
     public async Task<WebOperationResult?> ImportServerOnlyAsync(ServerOnlyImportRequest request, string? actor = null, CancellationToken cancellation = default)
     {
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        string title = L.Text("Import server-only files");
+        string title = "Import server-only files";
         if (!IsRelease)
             return new(false, L.Text("Server-only mode needs a LocalExile release install (not a source checkout)."), Snapshot);
         string? gameFilesSrc, keysSrc, gameExeSrc, patchedSrc;
@@ -2839,7 +2905,7 @@ public sealed class WebRuntime : IDisposable
             return new(false, L.Text("Give at least one prepared file path to import."), Snapshot);
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
         if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."), Snapshot, Busy: true);
-        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
+        if (!await EnterAsync(L.Text(title)).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
         using var abort = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         Volatile.Write(ref _activeCancel, abort);
         Changed?.Invoke();
@@ -3025,7 +3091,7 @@ public sealed class WebRuntime : IDisposable
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or JsonException)
         {
             AppendOutput($"Enable server-only mode failed: {e.Message}");
-            Audit.Write(user, null, "serveronly:enable", "failed", L.Text("Enable server-only mode"));
+            Audit.Write(user, null, "serveronly:enable", "failed", "Enable server-only mode");
             return new(false, e.Message, Snapshot);
         }
         finally { Leave(); }
@@ -3102,8 +3168,9 @@ public sealed class WebRuntime : IDisposable
             return new(false, L.Text("Installing tools from the panel is available on 64-bit Linux servers. On Windows PowerShell is built in; install Node.js, Python and Git with their normal installers."), Snapshot);
         if (tool is not ("pwsh" or "node")) return new(false, L.Text("Unknown tool."), Snapshot);
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        string title = tool == "pwsh" ? L.Text("Install PowerShell 7") : L.Text("Install Node.js");
-        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
+        string title = tool == "pwsh" ? "Install PowerShell 7" : "Install Node.js";
+        string displayTitle = L.Text(title);
+        if (!await EnterAsync(displayTitle).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
         using var abort = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         Volatile.Write(ref _activeCancel, abort);
         Changed?.Invoke();
@@ -3161,7 +3228,7 @@ public sealed class WebRuntime : IDisposable
             }
             AppendOutput($"{title}: installed {versionLine} in {(tool == "pwsh" ? ToolsPwshDirectory : ToolsNodeDirectory)}");
             Audit.Write(user, null, "tools:install", "ok", $"{tool} {versionLine}");
-            return new(true, L.Text("{0} installed ({1}). The panel uses it immediately and on later starts.", title, versionLine), Snapshot);
+            return new(true, L.Text("{0} installed ({1}). The panel uses it immediately and on later starts.", displayTitle, versionLine), Snapshot);
         }
         catch (OperationCanceledException) when (abort.IsCancellationRequested || cancellation.IsCancellationRequested)
         {
@@ -3446,7 +3513,7 @@ public sealed class WebRuntime : IDisposable
         try
         {
             string output = await AskGatewayAsync(["commands"], cancellation).ConfigureAwait(false);
-            var catalog = new WebCommandCatalog(WebGatewayCommands.Parse(output), built, null);
+            var catalog = new WebCommandCatalog([.. GatewayCommandListing.Parse(output).OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)], built, null);
             _commands = catalog;
             _commandsStamp = stamp;
             return catalog;
@@ -4071,27 +4138,27 @@ public sealed class WebRuntime : IDisposable
     /// must have passed a server-side confirmation token in the UI.</summary>
     public async Task<WebPobImportResult> ImportPobAsync(WebPobImportRequest request, string? actor = null, CancellationToken cancellation = default)
     {
+        string input = (request.Input ?? "").Trim();
+        if (input.Length == 0)
+            return new(false, L.Text("Paste a Path of Building share code, XML or a supported sharing URL."));
+        // A sharing URL is fetched once, during preview; the import must carry the exact content that was previewed
+        // and confirmed, never re-download a URL that may have changed in between.
+        if (PobUrlFetcher.IsUrl(input))
+            return new(false, L.Text("Sharing URLs are downloaded during preview. Preview the build again, then import the previewed build."));
         if (!HasLocalExile)
             return new(false, L.Text("LocalExile is not installed yet. Open Install & setup to download a release."));
         if (!PowerShellAvailable) return new(false, PowerShellMissingMessage);
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        string title = L.Text("Import Path of Building build");
+        string title = "Import Path of Building build";
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
         if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."));
-        if (!await EnterAsync(title).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."));
+        if (!await EnterAsync(L.Text(title)).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."));
         using var abort = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         Volatile.Write(ref _activeCancel, abort);
         Changed?.Invoke();
         try
         {
             AppendOutput($"> {title}");
-            string input = (request.Input ?? "").Trim();
-            if (input.Length == 0)
-                return new(false, L.Text("Paste a Path of Building share code, XML or a supported sharing URL."));
-            // A sharing URL is fetched once, during preview; the import must carry the exact content that was previewed
-            // and confirmed, never re-download a URL that may have changed in between.
-            if (PobUrlFetcher.IsUrl(input))
-                return new(false, L.Text("Sharing URLs are downloaded during preview. Preview the build again, then import the previewed build."));
             var preview = await Task.Run(() => PobBuildImporter.Preview(input, RepoPath, request.Strict, abort.Token), abort.Token).ConfigureAwait(false);
             if (!preview.Success || preview.PreparedBuild is not { } prepared)
                 return new(false, preview.Errors.FirstOrDefault() ?? L.Text("The build could not be converted."));

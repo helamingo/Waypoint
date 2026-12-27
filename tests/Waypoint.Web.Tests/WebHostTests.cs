@@ -52,6 +52,14 @@ public sealed class WebHostTests
             var protectedCrafter = await anonymous.GetAsync("/crafter");
             Assert.Equal(HttpStatusCode.Redirect, protectedCrafter.StatusCode);
 
+            using (var scopeA = app.Services.CreateScope())
+            using (var scopeB = app.Services.CreateScope())
+            {
+                var first = scopeA.ServiceProvider.GetRequiredService<PendingConfirmations>();
+                Assert.Same(first, scopeA.ServiceProvider.GetRequiredService<PendingConfirmations>());
+                Assert.NotSame(first, scopeB.ServiceProvider.GetRequiredService<PendingConfirmations>());
+            }
+
             var loginPage = await anonymous.GetAsync("/Login");
             Assert.Equal(HttpStatusCode.OK, loginPage.StatusCode);
             Assert.Equal("nosniff", Header(loginPage, "X-Content-Type-Options"));

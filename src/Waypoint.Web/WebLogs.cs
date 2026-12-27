@@ -6,7 +6,11 @@ namespace Waypoint.Web;
 
 public enum Severity { Info, Warning, Error }
 
-public sealed record LogLine(string Source, string Text, Severity Severity, DateTime At);
+public sealed record LogLine(string Source, string Text, Severity Severity, DateTime At)
+{
+    /// <summary>Monotonic position in the hub's stream; lets a browser hide everything up to a point without timestamps.</summary>
+    public long Sequence { get; internal set; }
+}
 
 /// <summary>Follows one log file and returns the lines appended since the last read.</summary>
 sealed class LogTail(string path, long initialBytes = 512 * 1024)
@@ -113,6 +117,13 @@ public sealed class WebLogHub : IDisposable
     readonly Timer _timer;
     readonly Lock _lock = new();
     int _busy;
+    long _sequence;
+
+    /// <summary>The newest sequence assigned to a log line; pass this to ClearView filtering.</summary>
+    public long Sequence
+    {
+        get { lock (_lock) return _sequence; }
+    }
 
     public WebLogHub(string repoPath, string dataDirectory)
     {
@@ -173,6 +184,8 @@ public sealed class WebLogHub : IDisposable
 
     void Add(LogSource source, List<LogLine> lines, bool restarted)
     {
+        foreach (var line in lines)
+            if (line.Sequence == 0) line.Sequence = ++_sequence;
         if (restarted) { source.Lines.Clear(); source.Errors = 0; }
         source.Lines.AddRange(lines);
         if (source.Lines.Count > LogSource.MaxLines) source.Lines.RemoveRange(0, source.Lines.Count - LogSource.MaxLines);

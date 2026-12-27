@@ -624,25 +624,32 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   coloured `TimingSeries` subclass. `Launcher.Core` embeds `Localization/crafter.*.jsonl` once (removed duplicate
   resources from desktop/Linux/web csproj); `Waypoint.Linux.csproj` no longer links the moved files. Web tests/desktop
   tests compile against the shared types; no behaviour change intended on desktop.
-- **Server-only stop/restart**: `StopServerOnlyAsync` now invokes release `LocalExile stop` first and waits up to 15 s
-  for the tracked processes to exit; only leftovers are killed (logged as forced). Restart uses the same graceful path.
+- **Server-only stop/restart**: first review made `StopServerOnlyAsync` call release `LocalExile stop`; the second
+  review found that `LocalExile stop` (`Servers.StopInstall`) calls `Process.Kill(entireProcessTree: true)` itself, so
+  the final implementation sends the Gateway's same-user stop pipe (`LocalExile.Gateway.Stop.<pid>`,
+  `GatewayControl.ListenForStopAsync`) and waits up to 20 s for a graceful save/exit, then runs `LocalExile stop` for
+  Auth/Patch/leftovers and kills only processes still alive after another 10 s; failed startup uses the same graceful
+  Gateway signal before cleanup. `GatewayStopSignal` is unit-tested.
 - **Localization**: every UI-visible runtime result message, `BusyWith`/title, progress detail, `PackProblem`, tool
-  hint/error, validation message, Patch relay error and PoB URL fetch error now goes through `L.Text`; 145 new catalog
+  hint/error, validation message, Patch relay error and PoB URL fetch error now goes through `L.Text`; 150 new catalog
   entries added to `Strings*.resx` (ru, zh-CN) via `tools/add-translations.py`/`update-translation.py`, plus
   `PowerShellMissingMessage` is computed via `L.Text`. Added `tools/check-razor-translations.py` for `.razor`/`.cshtml`
   since `missing-translations.py` covers `.cs` only.
 - **PoB**: preview returns `ResolvedInput` (the raw code/XML fetched from a sharing URL); the confirmation key and import
   use that exact content and `ImportPobAsync` refuses URL inputs, so a URL cannot change content between preview and
   import. Sharing-URL redirects are followed manually (`AllowAutoRedirect=false`) with HTTPS + supported-host allowlist,
-  5-hop cap and credential-in-URL rejection.
+  default HTTPS port only, 5-hop cap and credential-in-URL rejection. `ImportPobAsync` rejects URL inputs before any
+  other work (unit-tested).
 - **Timings retry**: `GatewayTimingsSession` exposes `NeedsRetry` (attach failed or reader ended);
   `ServerTimingsAsync` retries attachment for the same PID after a 15-second backoff and reports the failure while
   waiting instead of staying stuck on the first error.
 - **Login throttle**: keyed by client IP only (`LoginThrottle.Key(RemoteIp, null)`), bounded to 4096 entries with
   once-a-minute expired sweep and LRU eviction; added tests for bounded eviction and IP-only lockout across user names.
-- **Live operations**: `RunLiveAsync` now registers `_activeCancel` (cancellable from Overview), audit/logs cancellation
-  separately, `StartInstallAsync` waits for `ready` with a 5-minute timeout and terminates the launcher it timed out
-  (returning -1; cancellation throws), and disposes finished launchers; Index shows Stop/progress while busy.
+- **Live operations**: `RunLiveAsync` now registers `_activeCancel` (cancellable from Overview), returns a
+  `WebLiveResult(Code, Cancelled)` so the Index page shows "Operation cancelled." instead of a failed exit code -1, and
+  audit/logs cancellation separately. `StartInstallAsync` waits for `ready` with a 5-minute timeout, cancels and
+  disposes the timeout delay when ready/exited wins, terminates the launcher it timed out, and disposes finished
+  launchers; Index shows Stop/progress while busy.
 - **Confirmation sessions**: `PendingConfirmations` is a scoped service per Blazor circuit; removed the singleton
   `WebRuntime.Confirmations`; pages inject `Confirmations`. Tokens can no longer be consumed by another session of the
   same admin account.
@@ -650,15 +657,44 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 - **Crafter translations**: language tags canonicalized through `L.Supported` everywhere (e.g. `ru-RU` -> `ru`,
   `zh-SG` -> `zh-CN` in `CrafterLanguage.LocalPath`/`HasBundledCatalog` and runtime methods). `CrafterLanguage.Load`
   has an overload returning a custom-file load error; the page shows a warning while using the bundled fallback.
-- **Logs clear**: per-browser clear (timestamp filter in `Logs.razor`), shared `LogSource.Lines` untouched.
+- **Logs clear**: per-browser clear using a monotonic `LogLine.Sequence` assigned by `WebLogHub` (no same-tick
+  timestamp race), shared `LogSource.Lines` untouched.
 - **Client pack/LECE**: client mods are stored under `client-mods/<id>/` in the zip and the installer replaces
   `Mods/<id>/` in the target (works in-place too, no stale mod files) before removing the staging folder. LECE cache
   stores `version.txt` + `checked.txt`: once per 24 h it checks the latest release, refreshes on version change (atomic
   directory swap), and falls back to a valid cache when GitHub is unreachable; tests seed `checked.txt`.
 - **Setup/admin store**: `AdminUserStore.Add/Remove` roll back in-memory changes if saving throws; `FirstRunSetup`
   releases a claim when saving the first admin fails so setup can be retried (`ReleaseClaim`).
-- **Tests**: Web tests 70 pass (new throttle eviction, Pob redirect validation, canonical translation/error loading,
-  setup claim release, WebHost CSP + IP lockout); desktop/full suites checked after the refactor.
+- **Tests**: Web tests 74 pass (throttle eviction, PoB redirect/default-port/import-URL refusal, canonical
+  translation/error loading, setup claim release, WebHost CSP + IP lockout + scoped confirmation services, Gateway
+  stop-pipe signal); desktop/full suites checked after the refactor.
+
+## Second review fixes (final pass)
+
+- **Audit log language stability**: `OperateAsync`/`StageAndRun` take an optional localized `displayTitle` for
+  `BusyWith`; audit entries and operation logs keep stable English titles (`Back up now`, `Install mod <id>`,
+  `Install LocalExile <tag>`, etc.) independent of the selected UI language.
+- **Cancelled live runs**: `RunLiveAsync` returns `WebLiveResult(Code, Cancelled)`; Overview reports "Operation
+  cancelled." instead of "live.ps1 exited with code -1." `StartInstallAsync` cancels its infinite delay CTS when the
+  launcher reports ready or exits.
+- **PoB redirect hardening**: manual redirects now also require the default HTTPS port
+  (`PobUrlFetcher.IsAllowedRedirect`), with a unit test; compatibility of real provider redirects remains to be checked
+  against live sample links.
+- **Logs clear edge**: replaced timestamps with `LogLine.Sequence` from `WebLogHub` so a line read in the same clock
+  tick as Clear view is not lost.
+- **Localized diagnostics**: `LabLayoutParser` JSON errors and the account-service build failure prefix use `L.Text`;
+  five new catalog entries added.
+- **Shared command listing**: moved `ChatCommand` and the Gateway `commands` JSON-line parser to
+  `Launcher.Core/CommandListing.cs` (`GatewayCommandListing`, `SearchText`); desktop `CommandCatalog.Parse` and web
+  Console commands use it (web still sorts by name for its list).
+- **Tests added**: `GatewayStopSignalTests` (same-user pipe connects; missing pipe returns false),
+  `PobUrlFetcherTests` (non-default port rejected; `ImportPobAsync` refuses a URL), `WebHostTests` scoped
+  `PendingConfirmations` check; Web tests 74 pass, Waypoint 923 (+2 skip), Linux 62 (+2 skip), Launcher.Checks 331,
+  `missing-translations.py` and `check-razor-translations.py` clean.
+- **Live verification (Linux lab, server-only release)**: panel redeployed (PID 117948), `Stop all` log showed
+  `Gateway PID 116910: asked to stop gracefully.` / `stopped gracefully.` with no forced stop, then `Start / restart
+  servers` brought Patch/Gateway/Auth back (PIDs 118066/118089/118127) with no browser exceptions; `e2e-lab-draw`,
+  `e2e-timings` (Gateway attached), and `e2e-performance2` passed.
 
 ## Useful commands
 
