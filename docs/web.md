@@ -1,8 +1,10 @@
 # Waypoint Web
 
 `Waypoint.Web` is an optional browser control panel for a LocalExile release install or source checkout. It is a separate
-ASP.NET Core / Blazor Server host that uses the same adapter, `live.ps1` hooks and save rules as the desktop Waypoint. It
-does not modify or replace the Windows or Linux desktop applications, and it opens no ports unless started explicitly.
+ASP.NET Core / Blazor Server host that uses the same adapter, `live.ps1` hooks, shared `Launcher.Core` logic and save rules
+as the desktop Waypoint. It does not replace the Windows or Linux desktop applications; the fork's `feat/shared-core`
+base branch keeps desktop and web behaviour aligned through shared code, and `Waypoint.Web` opens no ports unless started
+explicitly.
 
 A fresh machine can be taken from an empty folder to running servers in the browser: create the first administrator on
 `/Setup`, install a LocalExile release on **Install & setup**, then either download the Path of Exile client from Steam
@@ -408,10 +410,18 @@ desktop launcher, Waypoint.Linux and Waypoint.Web:
   aggregation and metric tag/quantile parsing used by desktop timings and web Server timings.
 - `Launcher.Core/CommandListing.cs`: `ChatCommand` and `GatewayCommandListing.Parse` for the Gateway's `commands`
   listing mode, shared by desktop console completion and the web Console commands page.
+- `Launcher.Core/GatewayMetadata.cs`: assembly metadata checks for listing modes (`ItemCrafter`, `CommandUsages`,
+  `LabyrinthDay.Listing`), used by both desktop Waypoint and `Waypoint.Web`.
+- `Launcher.Core/GatewayStopSignal.cs`: the same-user Gateway stop pipe (`LocalExile.Gateway.Stop.<pid>`) and release
+  Gateway process lookup, used before `LocalExile stop` by both desktop Waypoint and the web panel so the Gateway saves
+  before it is terminated. Server-only mode uses the same helper.
+- `Launcher.Core/CheckoutLock.cs`, PoB URL fetch hardening and release Unix-mode extraction are shared by desktop and web.
 
 `Waypoint.Web` had private copies of these before; they were removed in favour of the shared files. `LabyrinthDay`,
-`CrafterCatalogLoader`, `CraftedItems` and the view code stay platform-specific. Web Server timings also retries a
-failed EventPipe session with a 15-second backoff for the same Gateway PID instead of staying stuck on the first error.
+`CrafterCatalogLoader`, `CraftedItems` and the view code stay platform-specific. Both desktop and web check the same
+Gateway metadata and fall back to the dated `/lab_layout` command when an older Gateway lacks the assembly listing. Web
+Server timings also retries a failed EventPipe session with a 15-second backoff for the same Gateway PID instead of
+staying stuck on the first error.
 
 To add or update a translation (from the repository root, Python 3):
 

@@ -7,7 +7,9 @@ announcement and must be removed or replaced with user-facing docs before an ups
 
 - Work only in the fork (`fork` remote = `https://github.com/helamingo/Waypoint.git`).
 - Do **not** open upstream issues, PRs, comments or push branches to `LocalExile/Waypoint` until the user asks.
-- Keep the existing desktop Waypoint applications unchanged; the web panel is an additive host.
+- Desktop and web use the same shared logic and behaviour. Shared launcher-core/desktop changes live on the
+  `feat/shared-core` base branch; `feat/web-panel` builds on it and adds only the web host, web tests, docs, packaging,
+  and web interface translation entries. Do not reintroduce web-only changes into shared/desktop files.
 - Support both Windows and Linux server hosts.
 - Security is mandatory: local admin only, loopback HTTP by default, HTTPS for LAN, server-side confirmations for
   destructive actions, no arbitrary filesystem or command endpoints.
@@ -17,10 +19,14 @@ announcement and must be removed or replaced with user-facing docs before an ups
 
 ## Current state
 
-Branch: `feat/web-panel`. See `git log origin/main..HEAD --oneline` for the current commits (all authored as the fork account).
+Branch stack in the fork:
+- `feat/shared-core` (based on `origin/main`): shared `Launcher.Core` logic and the desktop `Waypoint` / `Waypoint.Linux`
+  adaptations that use it, so desktop and web execute the same behavior. It contains no `src/Waypoint.Web` files.
+- `feat/web-panel` (based on `feat/shared-core`): the web panel, its tests, docs, packaging, solution entries and the
+  web interface entries in the shared translation catalogs. `git diff feat/shared-core..feat/web-panel` is web-only.
 
-New project: `src/Waypoint.Web` (`net10.0`, ASP.NET Core + Blazor Server). It references `src/Launcher.Core`; existing
-`Waypoint` / `Waypoint.Linux` projects are untouched.
+New project: `src/Waypoint.Web` (`net10.0`, ASP.NET Core + Blazor Server). It references `src/Launcher.Core`; the
+desktop projects consume the shared core from the base branch without referencing the web project.
 
 Implemented:
 
@@ -561,9 +567,10 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 
 ## Known issues / notes
 
-- `Waypoint.Web` currently uses only `Launcher.Core` + its own host code; the desktop engine was not refactored yet.
-  This keeps desktop unchanged but duplicates small pieces (`live.ps1` runner, log tail, `Workspace`-like wrapper).
-  Decide later whether to extract a shared engine for maintainability/upstreaming.
+- `Waypoint.Web` uses `Launcher.Core` + its own host code; the large desktop engine (`live.ps1` runner, log tail,
+  `Workspace`-like wrapper) is still not shared. Pure logic needed by both (crafting, lab layout, timings, command and
+  lab listing, Gateway stop/metadata, PoB URL hardening, checkout lock) now lives in `Launcher.Core` on the
+  `feat/shared-core` base branch.
 - `LoginModel` returns the same generic error for wrong credentials and displays remaining lockout time; audit log
   records failed and locked attempts without passwords.
 - `SettingsForm` validates per declaration; complex settings remain JSON textareas (optional structured editors remain
@@ -623,7 +630,8 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   `CrafterCatalogLoader` owns `LoadAsync`, desktop `CraftedItems` keeps the saved-file store, and `TimeSeries` is now a
   coloured `TimingSeries` subclass. `Launcher.Core` embeds `Localization/crafter.*.jsonl` once (removed duplicate
   resources from desktop/Linux/web csproj); `Waypoint.Linux.csproj` no longer links the moved files. Web tests/desktop
-  tests compile against the shared types; no behaviour change intended on desktop.
+  tests compile against the shared types. The shared part now lives on the `feat/shared-core` base branch; desktop and
+  web follow the same metadata checks, listing fallbacks and Gateway stop behaviour.
 - **Server-only stop/restart**: first review made `StopServerOnlyAsync` call release `LocalExile stop`; the second
   review found that `LocalExile stop` (`Servers.StopInstall`) calls `Process.Kill(entireProcessTree: true)` itself, so
   the final implementation sends the Gateway's same-user stop pipe (`LocalExile.Gateway.Stop.<pid>`,
@@ -695,6 +703,21 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   `Gateway PID 116910: asked to stop gracefully.` / `stopped gracefully.` with no forced stop, then `Start / restart
   servers` brought Patch/Gateway/Auth back (PIDs 118066/118089/118127) with no browser exceptions; `e2e-lab-draw`,
   `e2e-timings` (Gateway attached), and `e2e-performance2` passed.
+
+## Scope split and desktop/web parity
+
+- **Separate branches**: `feat/shared-core` (from `origin/main`) holds only shared/desktop changes: `Launcher.Core`
+  shared logic (`Crafting/`, `Lab/LabLayout.cs`, `Diagnostics/OperationTimings.cs`, `CommandListing.cs`,
+  `GatewayMetadata.cs`, `GatewayStopSignal.cs`, `CheckoutLock.cs`, PoB redirect hardening, release Unix modes),
+  `RuntimeBridge.ps1` Python lookup, desktop `Waypoint`/`Waypoint.Linux` adaptations, and shared non-web translation
+  entries. `feat/web-panel` is stacked on it and adds only `src/Waypoint.Web`, Web tests, Web docs/packaging/tools,
+  solution entries, and Web interface translation entries. Shared checks (`CheckoutLock`, Gateway stop pipe, Gateway
+  metadata, PoB redirects) live in `tests/Launcher.Checks/SharedChecks.cs` on the base branch.
+- **Parity before splitting**: desktop and web now both send the Gateway graceful stop pipe (including regular release
+  `LocalExile stop`, not only server-only mode), use the same Gateway metadata checks for `commands`/`crafter`/
+  `labyrinth`, and use the same dated `/lab_layout` fallback when an older Gateway has no assembly listing mode.
+  Shared/desktop checks: `Waypoint.slnx` 923 passed + 2 skipped, `Waypoint.Linux.slnx` built, `Launcher.Checks` 346
+  checks, `missing-translations.py` clean; Web checks are run on the stacked branch.
 
 ## Useful commands
 
