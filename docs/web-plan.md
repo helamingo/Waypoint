@@ -305,6 +305,21 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       community confirmation warned about `amx2142/fullstackdrops`, installed `Full Stack Drops 1.2.1`, audit logged
       `fullstackdrops 1.2.1 (community:amx2142/fullstackdrops)`, then UI uninstall restored the original six mods; no
       browser exceptions. Web tests now 44. `missing-translations.py` passes; ru/zh-CN translations added.
+- [x] Incompatible mod override (desktop Waypoint parity): `WebModOffer` now carries the mod's declared
+      `ClientVersions`; `Runtime.ServerVersion` exposes the installed LocalExile release. Incompatible catalog rows show
+      the warning badge plus **Install anyway** (`Установить всё равно`). Clicking it opens a server-side one-time
+      confirmation naming the mod's declared versions and the server's version, warning that it may fail to load or
+      cause server errors; the backend still refuses incompatible mods unless `allowIncompatible` is passed, and the
+      audit detail records `incompatible override` (e.g.
+      `quest-gems-all-classes 1.1.0 (community:wuxiangjinxing/PersonalModsForLocalExile, incompatible override)`).
+      Verified in Edge on the Linux lab: `Quest Gems: All Classes` 1.1.0 (declared `0.9.1-beta`, server
+      `0.10.0-beta`) showed the warning, cancel did not install it, confirming installed it, audit logged the override,
+      then UI uninstall restored the original six mods; no browser exceptions. ru/zh-CN translations added;
+      `missing-translations.py` passes. Desktop Tools reviewed for future web work: map viewer (source checkout with
+      extracted map data), item/unique crafters (Gateway `crafter`/`unique` + Waypoint Tools mod), Path of Building
+      importer (`data/client.db`), lab layout (Gateway `labyrinth`), loot filter editor (local game filter folder),
+      Console commands (client control bridge / release copies commands) are desktop-only for now and need larger
+      interactive pages or the local Windows client/data; see `docs/web.md` limits.
 - [x] Full web UI localization: moved all remaining page text (Accounts, Backups, Connect, Index, Install, Leagues, Logs,
       Mods, Modules, Tools, SettingsForm, `_Host`, confirmations and status labels) through `L.Text`; added 400+ Russian
       translations to `Strings.ru.resx` (English fallback for the new web-only strings in `Strings.zh-CN.resx` until
@@ -388,7 +403,8 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 ### Later / optional
 
 - [ ] Custom mod repositories and mod-zip upload, true in-place mod updates, mod README/changelog/versions pages,
-      Versions/git, Console/chat commands, Performance/timings, Tools (crafter/map/
+      desktop game tools (map viewer, item/unique crafters, Path of Building importer, lab layout, loot filter editor),
+      Console/chat commands, Performance/timings, Versions/git, Tools (crafter/map/
       loot filter), source-checkout setup guide, multi-user roles, TOTP 2FA, backup download/upload, replacing a kept
       Steam client version from the web UI (only remove current client is exposed; kept copies are not managed).
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/

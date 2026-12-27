@@ -125,6 +125,7 @@ public sealed record WebModOffer(
     public bool RequiresLece { get; init; }
     public bool UpdateAvailable { get; init; }
     public bool IsProject { get; init; }
+    public string[] ClientVersions { get; init; } = [];
     public bool IsCommunity => Source == CommunitySource;
 }
 
@@ -223,6 +224,8 @@ public sealed class WebRuntime : IDisposable
 
     /// <summary>A release install (LocalExile launcher and release.json).</summary>
     public bool IsRelease => LocalExileReleases.IsInstall(RepoPath);
+    /// <summary>The installed LocalExile release version used for mod compatibility checks, or "?" when unknown.</summary>
+    public string ServerVersion => LocalExileReleases.Installed(RepoPath)?.ToString() ?? "?";
     public bool IsServerOnly => IsRelease && File.Exists(ServerOnlyModePath);
     /// <summary>Current server-only readiness (which prepared files are present); recomputed from the checkout on each read.</summary>
     public ServerOnlyStatus ServerOnly => GetServerOnlyStatus();
@@ -540,6 +543,7 @@ public sealed class WebRuntime : IDisposable
             RequiresLece = listing.NativeClient?.Required == true,
             UpdateAvailable = update,
             IsProject = listing.IsProject,
+            ClientVersions = listing.ClientVersions?.ToArray() ?? [],
         };
     }
 
@@ -555,7 +559,7 @@ public sealed class WebRuntime : IDisposable
     /// Community packages are fetched from a fresh catalogue snapshot and checked against their catalogue entry (including
     /// the restricted LECE client payload rules) before the adapter sees them.</summary>
     public async Task<WebOperationResult?> InstallCatalogModAsync(string source, string id, string? repository = null,
-        string? actor = null, CancellationToken cancellation = default)
+        string? actor = null, CancellationToken cancellation = default, bool allowIncompatible = false)
     {
         bool community = string.Equals(source, WebModOffer.CommunitySource, StringComparison.OrdinalIgnoreCase);
         if (!community && !string.Equals(source, WebModOffer.OfficialSource, StringComparison.OrdinalIgnoreCase))
@@ -622,8 +626,12 @@ public sealed class WebRuntime : IDisposable
                 release = newest;
                 repositoryName = ModSource.Official.Key;
             }
-            if (!ClientCompatibility.Fits(listing.ClientVersions, serverVersion))
+            bool incompatible = !ClientCompatibility.Fits(listing.ClientVersions, serverVersion);
+            if (incompatible && !allowIncompatible)
                 return new(false, L.Text("Mod {0} ({1}) is not compatible with this server version ({2}).", listing.Name, listing.Version, serverVersion?.ToString() ?? "?"), Snapshot);
+            if (incompatible)
+                AppendOutput($"Warning: installing {listing.Id} {listing.Version} despite declared compatibility "
+                    + $"{(listing.ClientVersions is { Count: > 0 } declared ? string.Join(", ", declared) : "unknown")} (server {serverVersion?.ToString() ?? "?"}).");
             if (release.Sha256 is null && release.HashAssetId == 0)
                 return new(false, L.Text("The release for {0} has no published SHA-256; it was not installed.", listing.Name), Snapshot);
             SetProgress(L.Text("Downloading mod {0}…", listing.Name), 0, force: true);
@@ -654,7 +662,8 @@ public sealed class WebRuntime : IDisposable
                 mod: new ModRequest(Id: staged.Id, Staged: staged.Folder, Target: staged.Target)).ConfigureAwait(false);
             if (result.Snapshot is not null) Snapshot = result.Snapshot;
             LastFailure = result.Ok ? null : result.Message;
-            Audit.Write(user, null, "mod:install", result.Ok ? "ok" : "failed", $"{staged.Id} {staged.Version} ({sourceName}:{repositoryName})");
+            string auditSource = $"{sourceName}:{repositoryName}{(incompatible ? ", incompatible override" : "")}";
+            Audit.Write(user, null, "mod:install", result.Ok ? "ok" : "failed", $"{staged.Id} {staged.Version} ({auditSource})");
             AppendOutput(result.Ok ? L.Text("Mod {0} installed.", listing.Name) : $"Install mod {listing.Id}: {result.Message}");
             string message = result.Ok
                 ? L.Text("Mod {0} installed. Restart the servers to apply it.", listing.Name)

@@ -65,10 +65,17 @@
 @if (_install is { } installOffer)
 {
     <div class="alert warn">
-        <strong>@L.Text("Install community mod {0}?", installOffer.Name)</strong>
-        <p style="margin:6px 0 10px">@L.Text("This mod comes from the community catalogue (LocalExile/Archives), repository {0}. Community mods are not reviewed by LocalExile and run server-side code; install only mods you trust.", installOffer.Repository)</p>
+        <strong>@L.Text("Install mod {0}?", installOffer.Name)</strong>
+        @if (!installOffer.Compatible)
+        {
+            <p style="margin:6px 0 10px">@L.Text("Mod {0} ({1}) declares support for LocalExile {2}, but this server runs {3}. It may fail to load or cause server errors. Install it anyway only if you accept the risk.", installOffer.Name, installOffer.Version, string.Join(", ", installOffer.ClientVersions), Runtime.ServerVersion)</p>
+        }
+        @if (installOffer.IsCommunity)
+        {
+            <p style="margin:6px 0 10px">@L.Text("This mod comes from the community catalogue (LocalExile/Archives), repository {0}. Community mods are not reviewed by LocalExile and run server-side code; install only mods you trust.", installOffer.Repository)</p>
+        }
         <div class="row">
-            <button @onclick="ConfirmInstallCommunity" disabled="@Runtime.IsBusy">@L.Text("Install")</button>
+            <button class="@(!installOffer.Compatible ? "danger" : "")" @onclick="ConfirmInstall" disabled="@Runtime.IsBusy">@(installOffer.Compatible ? L.Text("Install") : L.Text("Install anyway"))</button>
             <button class="secondary" @onclick="CancelInstall" disabled="@Runtime.IsBusy">@L.Text("Cancel")</button>
         </div>
     </div>
@@ -171,6 +178,7 @@ else
                             else if (!offer.Compatible)
                             {
                                 <span class="badge warn">@L.Text("incompatible with this server version")</span>
+                                <button class="secondary" @onclick="() => RequestInstall(offer)" disabled="@(Runtime.IsBusy || _install is not null)">@L.Text("Install anyway")</button>
                             }
                             else
                             {
@@ -365,13 +373,13 @@ else
     async Task RequestInstall(WebModOffer offer)
     {
         _message = null;
-        if (!offer.IsCommunity)
+        if (offer.Compatible && !offer.IsCommunity)
         {
             await InstallMod(offer);
             return;
         }
         _install = offer;
-        _installToken = Runtime.Confirmations.Create("mod:install-community", InstallKey(offer), await User() ?? "");
+        _installToken = Runtime.Confirmations.Create("mod:install-confirm", InstallKey(offer), await User() ?? "");
     }
 
     static string InstallKey(WebModOffer offer) => $"{offer.Source}:{offer.Repository}:{offer.Id}";
@@ -382,13 +390,13 @@ else
         _installToken = null;
     }
 
-    async Task ConfirmInstallCommunity()
+    async Task ConfirmInstall()
     {
         if (_install is not { } offer || _installToken is not { } token) return;
         string user = await User() ?? "";
         _install = null;
         _installToken = null;
-        if (!Runtime.Confirmations.Consume(token, "mod:install-community", InstallKey(offer), user))
+        if (!Runtime.Confirmations.Consume(token, "mod:install-confirm", InstallKey(offer), user))
         {
             _messageOk = false;
             _message = L.Text("The confirmation expired or belongs to another session. Request it again.");
@@ -400,7 +408,8 @@ else
     async Task InstallMod(WebModOffer offer)
     {
         _message = null;
-        var result = await Runtime.InstallCatalogModAsync(offer.Source, offer.Id, offer.Repository, actor: await User());
+        var result = await Runtime.InstallCatalogModAsync(offer.Source, offer.Id, offer.Repository,
+            actor: await User(), allowIncompatible: !offer.Compatible);
         _messageOk = result?.Ok == true;
         _message = result?.Message ?? L.Text("Another operation is already running.");
         LoadEntries();
