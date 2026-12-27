@@ -411,6 +411,21 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       were `ru: 4 entries`, failed invalid file and `reset ok detail ru`; localization folder left empty; no browser
       exceptions; servers stopped. `missing-translations.py` and the Razor-string check pass; 10 ru/zh-CN translations
       added; docs updated.
+- [x] Sidebar tools sub-tabs and Lab map feature markers: moved Console commands, Lab layout, Item & unique crafter and
+      Path of Building importer out of the top-level sidebar into a shared `ToolsTabs` sub-tab bar under **Tools**;
+      **Tools & dependencies** is the first sub-tab. `MainLayout` keeps Tools highlighted for `/tools`, `/commands`,
+      `/lab`, `/crafter` and `/pob`; each tool page renders `<ToolsTabs />` below its title. On `/lab`, the SVG map now
+      draws a row of letter badges above every room for its secrets and Izaro: Argus (`A`, red), Darkshrine (`S`,
+      green), gauntlets/puzzles (blue), keys/caches/doors/reliquary (gold/gray), secret passage, plus `!` for Izaro,
+      each with a localized hover title, and the legend lists every feature glyph and label. Map Y was shifted to leave
+      room for markers; the room table and Notes keep their text. Added `Argus` feature-mapping assertion in
+      `GatewayToolsTests`. Verified in Edge on the Linux lab (Russian UI): sidebar had 11 links (no `/commands`, `/lab`,
+      `/crafter`, `/pob`; one `/tools`), `/tools` showed 5 sub-tabs with **Инструменты и зависимости** active and
+      **Инструменты** highlighted; `/lab` kept the sidebar Tools highlight and **Схема Лабиринта** active; fixed date
+      2026-12-27 tier 1 showed 3 green `S` Darkshrine markers and legend `A Аргус` / `S Тёмная святыня`; tier 3 showed
+      13 rooms with 1 red `A` Argus marker (`Аргус`, visible bounding box) and 2 green Darkshrine markers; hover titles
+      and room table contained `Аргус` and `Тёмная святыня`; no browser exceptions. Web tests 54; build warning-free;
+      `missing-translations.py` and all Razor-string checks pass (no new strings needed); docs updated.
 - [x] Full web UI localization: moved all remaining page text (Accounts, Backups, Connect, Index, Install, Leagues, Logs,
       Mods, Modules, Tools, SettingsForm, `_Host`, confirmations and status labels) through `L.Text`; added 400+ Russian
       translations to `Strings.ru.resx` (English fallback for the new web-only strings in `Strings.zh-CN.resx` until

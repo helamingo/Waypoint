@@ -71,6 +71,7 @@ public sealed class GatewayToolsTests
     {
         Assert.Equal(WebLabFeature.TrapGauntlet, WebLabyrinth.FeatureOf("Gauntlet"));
         Assert.Equal(WebLabFeature.EscortGauntlet, WebLabyrinth.FeatureOf("Payload"));
+        Assert.Equal(WebLabFeature.Argus, WebLabyrinth.FeatureOf("Argus"));
         Assert.Equal(WebLabFeature.Darkshrine, WebLabyrinth.FeatureOf("Hidden"));
         Assert.Equal(WebLabFeature.GoldDoor, WebLabyrinth.FeatureOf("GoldDoorModal"));
         Assert.Equal(WebLabFeature.Reliquary, WebLabyrinth.FeatureOf("Trinket"));

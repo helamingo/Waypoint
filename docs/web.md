@@ -254,6 +254,11 @@ The sidebar also has a **Language** selector (English, Русский, 简体中
 Interface text uses the same `L.Text` / `Strings.<language>.resx` catalogs and tools as desktop Waypoint
 (`docs/localization.md`); see **Language and translations** below for adding a translation.
 
+The sidebar keeps Waypoint's sections down to one entry per area: **Tools** holds the game-tool pages as sub-tabs
+instead of separate sidebar links. The top-level list is Overview & control, Performance, Install & setup, Players &
+network, Logs, Tools, Mods, Modules, Leagues, Backups and Accounts; opening any tool keeps **Tools** highlighted in the
+sidebar and shows the sub-tab bar inside the page.
+
 - **Install & setup** – status of the managed folder, LocalExile release install/update, game client (server folder or
   Steam download with QR sign-in), first account and `LocalExile setup` for release installs, and **server-only mode**
   (import/upload prepared files and start servers without a game client on the server).
@@ -277,8 +282,10 @@ Interface text uses the same `L.Text` / `Strings.<language>.resx` catalogs and t
 - **Lab layout** – the UTC day's four Labyrinths from `GameServer.Gateway labyrinth <yyyy-MM-dd>`: date navigation,
   **Today (UTC)**, tier selector, an SVG map of rooms and connections with the shortest way and Izaro rooms
   highlighted, Izaro fight mechanics, feature/special-room notes and a room table with area, secrets, links and
-  Izaro fights. Results are cached per Gateway build and date; the panel checks that the Gateway assembly has the
-  `labyrinth` listing mode before running it.
+  Izaro fights. Above each room the map shows letter badges for everything it holds (including red **A** for Argus,
+  green **S** for Darkshrines, blue gauntlets/puzzles, keys/caches/doors, reliquary, secret passage and red **!** for
+  Izaro), with hover titles and a full legend under the map. Results are cached per Gateway build and date; the panel
+  checks that the Gateway assembly has the `labyrinth` listing mode before running it.
 - **Path of Building importer** – imports a Path of Building 3.29 build from a share code, an XML/text file (up to
   2 MB) or a supported HTTPS sharing URL (pobb.in, poe.ninja, maxroll.gg, pob.codes, pastebin.com, poedb.tw) into a new
   or existing save character. Preview converts and validates the build offline against `data/client.db`/`data/world.db`

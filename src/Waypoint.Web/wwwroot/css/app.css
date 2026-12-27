@@ -12,6 +12,10 @@ a:hover { text-decoration: underline; }
 .sidebar nav a { color: var(--sidebar-link); padding: 9px 11px; border-radius: 7px; font-weight: 500; }
 .sidebar nav a:hover { background: var(--sidebar-hover); text-decoration: none; }
 .sidebar nav a.active { background: var(--sidebar-active); color: #fff; }
+.subtabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 16px; border-bottom: 1px solid var(--border-row); }
+.subtabs .subtab { padding: 7px 12px; border-radius: 7px 7px 0 0; color: var(--text-secondary); font-weight: 600; font-size: 13px; border-bottom: 2px solid transparent; }
+.subtabs .subtab:hover { background: var(--list-selected); color: var(--text); text-decoration: none; }
+.subtabs .subtab.active { color: var(--text); border-bottom-color: var(--accent); background: var(--list-selected); }
 .sidebar-footer { margin-top: auto; padding: 14px 10px 0; border-top: 1px solid var(--sidebar-border); display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
 .sidebar-footer .user { color: var(--sidebar-strong); font-weight: 600; }
 .sidebar-footer a { color: var(--sidebar-footer-link); }
@@ -83,6 +87,17 @@ label { font-size: 13px; font-weight: 600; display: block; margin: 10px 0 4px; }
 .lab-room.shortest circle { stroke: var(--accent); stroke-width: 4; }
 .lab-room.izaro circle { stroke: var(--danger); }
 .lab-room text { fill: var(--text); font-size: 14px; font-weight: 700; }
+.lab-marker rect { fill: var(--text-secondary); stroke: var(--card); stroke-width: 1.5; }
+.lab-marker text { fill: #fff; font-size: 11px; font-weight: 700; pointer-events: none; }
+.lab-marker.mark-argus rect, .lab-marker.mark-izaro rect { fill: #d24a4a; }
+.lab-marker.mark-darkshrine rect { fill: #3f9e4c; }
+.lab-marker.mark-trapgauntlet rect, .lab-marker.mark-escortgauntlet rect, .lab-marker.mark-puzzle rect { fill: #4a78e0; }
+.lab-marker.mark-goldkey rect, .lab-marker.mark-golddoor rect, .lab-marker.mark-reliquary rect { fill: #c78a1e; }
+.lab-legend-mark { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 5px; background: var(--text-secondary); color: #fff; font-size: 11px; font-weight: 700; margin-right: 3px; vertical-align: middle; }
+.lab-legend-mark.mark-argus, .lab-legend-mark.mark-izaro { background: #d24a4a; }
+.lab-legend-mark.mark-darkshrine { background: #3f9e4c; }
+.lab-legend-mark.mark-trapgauntlet, .lab-legend-mark.mark-escortgauntlet, .lab-legend-mark.mark-puzzle { background: #4a78e0; }
+.lab-legend-mark.mark-goldkey, .lab-legend-mark.mark-golddoor, .lab-legend-mark.mark-reliquary { background: #c78a1e; }
 .lab-section { fill: var(--text-secondary); font-size: 13px; }
 .lab-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin-top: 6px; }
 .lab-shortest-row { background: var(--list-selected); }

@@ -5,6 +5,8 @@
 
 <PageTitle>Waypoint Web - @L.Text("Lab layout")</PageTitle>
 
+<ToolsTabs />
+
 <div class="row between">
     <div>
         <h1>@L.Text("Lab layout")</h1>
@@ -66,7 +68,7 @@
         @if (tier.Rooms.Count > 0)
         {
             <div style="overflow:auto; margin-top:10px">
-                <svg viewBox="0 0 1320 370" class="lab-map" role="img" aria-label="@L.Text("Labyrinth map")">
+                <svg viewBox="0 0 1320 390" class="lab-map" role="img" aria-label="@L.Text("Labyrinth map")">
                     @for (int slot = 0; slot < 3; slot++)
                     {
                         @((MarkupString)$"""<text class="lab-section" x="{70 + slot * 420 + 165}" y="22" text-anchor="middle">{System.Net.WebUtility.HtmlEncode(L.Text("Section {0}", slot + 1))}</text>""")
@@ -80,8 +82,22 @@
                     @foreach (var room in tier.Rooms)
                     {
                         bool onWay = way.Rooms.Contains(room.Index);
+                        var markers = RoomMarkers(room);
+                        double markerTotal = markers.Count == 0 ? 0 : markers.Count * 18 + (markers.Count - 1) * 3;
+                        double markerX = MapX(room) - markerTotal / 2;
+                        double markerY = MapY(room) - 26 - 22;
                         <g class="lab-room @(onWay ? "shortest" : "") @(room.Izaro > 0 ? "izaro" : "")">
                             <title>@RoomTooltip(room)</title>
+                            @for (int m = 0; m < markers.Count; m++)
+                            {
+                                var marker = markers[m];
+                                double mx = markerX + m * 21;
+                                <g class="lab-marker @marker.Css" transform="@($"translate({mx.ToString("0.##", CultureInfo.InvariantCulture)},{markerY.ToString("0.##", CultureInfo.InvariantCulture)})")">
+                                    <title>@marker.Label</title>
+                                    <rect width="18" height="18" rx="5" />
+                                    @((MarkupString)$"""<text x="9" y="13" text-anchor="middle">{System.Net.WebUtility.HtmlEncode(marker.Glyph)}</text>""")
+                                </g>
+                            }
                             <circle cx="@MapX(room)" cy="@MapY(room)" r="26" />
                             @((MarkupString)$"""<text x="{MapX(room):0.#}" y="{MapY(room):0.#}" text-anchor="middle" dominant-baseline="central">{room.Number}</text>""")
                         </g>
@@ -91,7 +107,11 @@
             <div class="lab-legend">
                 <span>@L.Text("Rooms are numbered left to right by section.")</span>
                 <span><span class="badge good">1</span> @L.Text("on the shortest way")</span>
-                <span><span class="badge bad">!</span> @L.Text("Izaro room")</span>
+                <span><span class="lab-legend-mark mark-izaro">!</span> @L.Text("Izaro room")</span>
+                @foreach (var feature in WebLabyrinth.Features)
+                {
+                    <span><span class="lab-legend-mark @FeatureCss(feature)">@FeatureGlyph(feature)</span> @WebLabyrinth.FeatureLabel(feature)</span>
+                }
             </div>
         }
         else
@@ -248,7 +268,34 @@
     }
 
     static double MapX(WebLabRoom room) => 70 + room.Slot * 420 + room.X * 110;
-    static double MapY(WebLabRoom room) => 60 + room.Y * 120;
+    static double MapY(WebLabRoom room) => 82 + room.Y * 120;
+
+    static string FeatureGlyph(WebLabFeature feature) => feature switch
+    {
+        WebLabFeature.Argus => "A",
+        WebLabFeature.TrapGauntlet => "T",
+        WebLabFeature.EscortGauntlet => "E",
+        WebLabFeature.Puzzle => "P",
+        WebLabFeature.Darkshrine => "S",
+        WebLabFeature.SilverKey => "K",
+        WebLabFeature.SilverCache => "C",
+        WebLabFeature.GoldKey => "G",
+        WebLabFeature.GoldDoor => "D",
+        WebLabFeature.Reliquary => "R",
+        WebLabFeature.SecretPassage => "H",
+        _ => "?",
+    };
+
+    static string FeatureCss(WebLabFeature feature) => "mark-" + feature.ToString().ToLowerInvariant();
+
+    static IReadOnlyList<(string Glyph, string Css, string Label)> RoomMarkers(WebLabRoom room)
+    {
+        var markers = new List<(string Glyph, string Css, string Label)>();
+        if (room.Izaro > 0) markers.Add(("!", "mark-izaro", L.Text("Izaro fight {0}", room.Izaro)));
+        foreach (var feature in room.Secrets.Select(secret => secret.Feature).OfType<WebLabFeature>().Distinct())
+            markers.Add((FeatureGlyph(feature), FeatureCss(feature), WebLabyrinth.FeatureLabel(feature)));
+        return markers;
+    }
 
     static string SecretText(WebLabSecret secret) =>
         secret.Feature is { } feature ? WebLabyrinth.FeatureLabel(feature) : WebLabyrinth.Mechanic(secret.Id);
