@@ -1055,6 +1055,9 @@ public sealed class WebRuntime : IDisposable
     async Task<int> StopInstallAsync(CancellationToken cancellation)
     {
         if (IsServerOnly || _directServers.Count > 0) return await StopServerOnlyAsync(cancellation).ConfigureAwait(false);
+        // Ask the release Gateway to save and exit before LocalExile's stop command terminates the server processes,
+        // as both server-only mode and desktop Waypoint do.
+        await GatewayStopSignal.StopRunningInAsync(RepoPath, TimeSpan.FromSeconds(20), AppendOutput, cancellation).ConfigureAwait(false);
         var result = await LocalExileTool.RunAsync(RepoPath, ["stop"], e =>
         {
             if (!string.IsNullOrWhiteSpace(e.Message)) AppendOutput(e.Message);
@@ -1184,27 +1187,6 @@ public sealed class WebRuntime : IDisposable
         catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or ObjectDisposedException) { return true; }
     }
 
-    /// <summary>Asks a Gateway process to stop through its same-user stop pipe and waits up to <paramref name="grace"/>.
-    /// Returns true when the Gateway exited within the grace period (or was already gone).</summary>
-    async Task<bool> StopGatewayGracefullyAsync(int pid, TimeSpan grace, CancellationToken cancellation)
-    {
-        bool signaled = await GatewayStopSignal.SendAsync(pid, TimeSpan.FromSeconds(3), cancellation).ConfigureAwait(false);
-        if (!signaled)
-        {
-            AppendOutput($"Gateway PID {pid}: the graceful stop signal did not answer.");
-            return false;
-        }
-        AppendOutput($"Gateway PID {pid}: asked to stop gracefully.");
-        var clock = Stopwatch.StartNew();
-        while (clock.Elapsed < grace)
-        {
-            cancellation.ThrowIfCancellationRequested();
-            if (!ProcessAlive(pid)) return true;
-            await Task.Delay(100, cancellation).ConfigureAwait(false);
-        }
-        return !ProcessAlive(pid);
-    }
-
     async Task<int> StopServerOnlyAsync(CancellationToken cancellation)
     {
         _stoppingDirectServers = true;
@@ -1221,15 +1203,8 @@ public sealed class WebRuntime : IDisposable
                 gatewayPids.Add(service.ProcessId);
             foreach (int pid in gatewayPids)
             {
-                if (await StopGatewayGracefullyAsync(pid, TimeSpan.FromSeconds(20), cancellation).ConfigureAwait(false))
-                {
-                    AppendOutput($"Gateway PID {pid} stopped gracefully.");
-                }
-                else
-                {
-                    AppendOutput($"Gateway PID {pid} did not stop within the grace period; LocalExile stop will finish it.");
-                    forced++;
-                }
+                var outcome = await GatewayStopSignal.StopAsync(pid, TimeSpan.FromSeconds(20), AppendOutput, cancellation).ConfigureAwait(false);
+                if (outcome is GatewayStopOutcome.NotSignaled or GatewayStopOutcome.TimedOut) forced++;
             }
             // 2. Stop Auth, Patch, any Gateway that missed its grace and processes an earlier panel run left behind.
             try
@@ -1315,7 +1290,7 @@ public sealed class WebRuntime : IDisposable
         {
             foreach (var (name, process) in started)
                 if (name == "Gateway" && !SafeHasExited(process))
-                    await StopGatewayGracefullyAsync(process.Id, TimeSpan.FromSeconds(10), CancellationToken.None).ConfigureAwait(false);
+                    await GatewayStopSignal.StopAsync(process.Id, TimeSpan.FromSeconds(10), cancellation: CancellationToken.None).ConfigureAwait(false);
             foreach (var (_, process) in started)
             {
                 try { if (!SafeHasExited(process)) process.Kill(entireProcessTree: true); }
@@ -3379,69 +3354,6 @@ public sealed class WebRuntime : IDisposable
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
     }
 
-    static bool HasAssemblyType(string path, string typeName)
-    {
-        try
-        {
-            if (File.Exists(path + ".dll")) path += ".dll";
-            using var stream = File.OpenRead(path);
-            using var pe = new System.Reflection.PortableExecutable.PEReader(stream);
-            if (!pe.HasMetadata) return false;
-            var metadata = System.Reflection.Metadata.PEReaderExtensions.GetMetadataReader(pe);
-            return metadata.TypeDefinitions.Any(h => metadata.StringComparer.Equals(metadata.GetTypeDefinition(h).Name, typeName));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or BadImageFormatException or InvalidOperationException)
-        {
-            return false;
-        }
-    }
-
-    static bool HasAssemblyTypeMethod(string path, string typeName, string methodName)
-    {
-        try
-        {
-            if (File.Exists(path + ".dll")) path += ".dll";
-            using var stream = File.OpenRead(path);
-            using var pe = new System.Reflection.PortableExecutable.PEReader(stream);
-            if (!pe.HasMetadata) return false;
-            var metadata = System.Reflection.Metadata.PEReaderExtensions.GetMetadataReader(pe);
-            foreach (var handle in metadata.TypeDefinitions)
-            {
-                var type = metadata.GetTypeDefinition(handle);
-                if (!metadata.StringComparer.Equals(type.Name, typeName)) continue;
-                return type.GetMethods().Any(m => metadata.StringComparer.Equals(metadata.GetMethodDefinition(m).Name, methodName));
-            }
-            return false;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or BadImageFormatException or InvalidOperationException)
-        {
-            return false;
-        }
-    }
-
-    static bool HasAssemblyMethod(string path, string methodName)
-    {
-        try
-        {
-            if (File.Exists(path + ".dll")) path += ".dll";
-            using var stream = File.OpenRead(path);
-            using var pe = new System.Reflection.PortableExecutable.PEReader(stream);
-            if (!pe.HasMetadata) return false;
-            var metadata = System.Reflection.Metadata.PEReaderExtensions.GetMetadataReader(pe);
-            foreach (var handle in metadata.TypeDefinitions)
-            {
-                var type = metadata.GetTypeDefinition(handle);
-                if (type.GetMethods().Any(m => metadata.StringComparer.Equals(metadata.GetMethodDefinition(m).Name, methodName)))
-                    return true;
-            }
-            return false;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or BadImageFormatException or InvalidOperationException)
-        {
-            return false;
-        }
-    }
-
     /// <summary>Runs the built Gateway in one of its short listing modes and returns standard output. The same temporary
     /// folder isolation as desktop Waypoint is used on Linux, and the process is killed on timeout or cancellation.</summary>
     async Task<string> AskGatewayAsync(string[] arguments, CancellationToken stop)
@@ -3506,7 +3418,7 @@ public sealed class WebRuntime : IDisposable
         string path = GatewayBinaryPath();
         if (!File.Exists(path)) return new([], DateTime.MinValue, L.Text("The Gateway is not built yet. Start the servers once so it is built."));
         DateTime built = File.GetLastWriteTimeUtc(path);
-        if (!HasGatewayLauncherHooks() || !HasAssemblyMethod(path, "CommandUsages"))
+        if (!HasGatewayLauncherHooks() || !GatewayMetadata.HasMethod(path, "CommandUsages"))
             return new([], built, L.Text("This Gateway cannot list its commands yet: update LocalExile, then play or start the servers once to build it."));
         string stamp = $"{path}|{built.Ticks}";
         if (!refresh && _commands is { } cached && _commandsStamp == stamp) return cached;
@@ -3532,7 +3444,13 @@ public sealed class WebRuntime : IDisposable
         string path = GatewayBinaryPath();
         if (!File.Exists(path)) return new(null, L.Text("The Gateway is not built yet. Start the servers once so it is built."));
         DateTime built = File.GetLastWriteTimeUtc(path);
-        if (!HasGatewayLauncherHooks() || !HasAssemblyTypeMethod(path, "LabyrinthDay", "Listing"))
+        bool listable = GatewayMetadata.HasTypeMethod(path, "LabyrinthDay", "Listing");
+        if (!listable && HasGatewayLauncherHooks())
+        {
+            var commands = await GatewayCommandsAsync(cancellation: cancellation).ConfigureAwait(false);
+            listable = commands.Error is null && LabLayoutParser.HasDateLayouts(commands.Commands);
+        }
+        if (!HasGatewayLauncherHooks() || !listable)
             return new(null, L.Text("This Gateway cannot list the Labyrinth's layouts yet: update LocalExile, then play or start the servers once to build it."));
         string stamp = $"{path}|{built.Ticks}|{day:yyyy-MM-dd}";
         if (!refresh && _labDay is { } cached && _labStamp == stamp) return new(cached);
@@ -3563,7 +3481,7 @@ public sealed class WebRuntime : IDisposable
         bool loaded = installed && WaypointToolsMod.Loaded(RepoPath, "item_give");
         string? error = !built ? L.Text("The Gateway is not built yet. Start the servers once so it is built.")
             : !HasGatewayLauncherHooks() ? L.Text("This checkout is older than the launcher hooks, so its Gateway cannot list data for tools.")
-            : !HasAssemblyType(path, "ItemCrafter") ? L.Text("This Gateway cannot list the item crafter catalog yet: update LocalExile, then play or start the servers once to build it.")
+            : !GatewayMetadata.HasType(path, "ItemCrafter") ? L.Text("This Gateway cannot list the item crafter catalog yet: update LocalExile, then play or start the servers once to build it.")
             : null;
         return new WebCrafterStatus(error is null, built, installed, loaded, error);
     }, cancellation);
@@ -3577,7 +3495,7 @@ public sealed class WebRuntime : IDisposable
         string path = GatewayBinaryPath();
         if (!File.Exists(path)) return new(null, DateTime.MinValue, L.Text("The Gateway is not built yet. Start the servers once so it is built."));
         DateTime built = File.GetLastWriteTimeUtc(path);
-        if (!HasGatewayLauncherHooks() || !HasAssemblyType(path, "ItemCrafter"))
+        if (!HasGatewayLauncherHooks() || !GatewayMetadata.HasType(path, "ItemCrafter"))
             return new(null, built, L.Text("This Gateway cannot list the item crafter catalog yet: update LocalExile, then play or start the servers once to build it."));
         string stamp = $"{path}|{built.Ticks}";
         if (!refresh && _crafterCatalog is { } cached && _crafterStamp == stamp) return new(cached, built);
@@ -4070,18 +3988,7 @@ public sealed class WebRuntime : IDisposable
             Math.Clamp((point.T - from) / denominator, 0d, 1d), double.IsNaN(point.V) ? null : point.V))];
     }
 
-    static bool ProcessAlive(int pid)
-    {
-        try
-        {
-            using var process = Process.GetProcessById(pid);
-            return !process.HasExited;
-        }
-        catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
-        {
-            return false;
-        }
-    }
+    static bool ProcessAlive(int pid) => GatewayStopSignal.IsAlive(pid);
 
     /// <summary>Whether the Path of Building importer's offline game data is present, plus the save accounts,
     /// characters and leagues available as import targets.</summary>
