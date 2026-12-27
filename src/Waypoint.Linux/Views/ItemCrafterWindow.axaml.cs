@@ -174,7 +174,7 @@ partial class ItemCrafterWindow : FormWindow
         Status(L.Text("Reading the item data from the Gateway …"));
         try
         {
-            _catalog = await CrafterCatalog.LoadAsync();
+            _catalog = await CrafterCatalogLoader.LoadAsync();
             LoadDisplayLanguage();
         }
         catch (Exception e) when (e is IOException or InvalidOperationException or TimeoutException

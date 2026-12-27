@@ -39,8 +39,9 @@ sealed class Metrics : IDisposable
     public Dictionary<Service, TimeSeries> Cpu { get; } = [];
     public Dictionary<Service, TimeSeries> Memory { get; } = [];
     public Dictionary<(Service, string), TimeSeries> Runtime { get; } = [];
-    /// <summary>What each Gateway operation costs, read in the Gateway's counter session.</summary>
-    public OperationTimings Timings { get; } = new();
+    /// <summary>What each Gateway operation costs, read in the Gateway's counter session. Its series are chart
+    /// <see cref="TimeSeries"/> so the timings tab can colour them by rank.</summary>
+    public OperationTimings Timings { get; } = new(name => new TimeSeries(name, Color.FromRgb(0x80, 0x80, 0x80)));
 
     public double Now => _clock.Elapsed.TotalSeconds;
 

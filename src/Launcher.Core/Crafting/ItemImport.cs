@@ -1,22 +1,23 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Launcher.Core;
 
 namespace Waypoint;
 
 /// <summary>How the import took a line of the text.</summary>
-enum ImportStatus { Skipped, Used, Mod, Unmatched }
+public enum ImportStatus { Skipped, Used, Mod, Unmatched }
 
 /// <summary>A line of the text (0-based, as a text box counts them), how the import took it, and a word on it.</summary>
-sealed record ImportLine(int Number, string Text, ImportStatus Status, string Note);
+public sealed record ImportLine(int Number, string Text, ImportStatus Status, string Note);
 
 /// <summary>Why the text gives no item, and the line that says so (-1 for the whole text).</summary>
-sealed class ImportException(string message, int line = -1) : FormatException(message)
+public sealed class ImportException(string message, int line = -1) : FormatException(message)
 {
     public int Line { get; } = line;
 }
 
 /// <summary>An imported item: what the crafter opens, its name, and every line of the text with how it was taken.</summary>
-sealed record ImportedItem(CraftedItem Item, string Name, IReadOnlyList<ImportLine> Lines)
+public sealed record ImportedItem(CraftedItem Item, string Name, IReadOnlyList<ImportLine> Lines)
 {
     public IReadOnlyList<ImportLine> Unmatched => [.. Lines.Where(l => l.Status == ImportStatus.Unmatched)];
 }
@@ -35,7 +36,7 @@ sealed record ImportedItem(CraftedItem Item, string Name, IReadOnlyList<ImportLi
 /// ranges and affix names first, then the base's own pools, then any mod; the values are the ones that give the line's
 /// numbers. Uniques are not read: the crafter makes normal, magic and rare items.
 /// </summary>
-static class ItemImport
+public static class ItemImport
 {
     /// <summary>A line with its numbers taken out: its words with # for each number, and the numbers.</summary>
     internal readonly record struct Shape(string Words, double[] Numbers);

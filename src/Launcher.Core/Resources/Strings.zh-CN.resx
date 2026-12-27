@@ -389,6 +389,9 @@
   <data name="Text_05b29e057577" xml:space="preserve">
     <value>存档状态管理</value>
   </data>
+  <data name="Text_05b9a84f35d3" xml:space="preserve">
+    <value>无效的 pob.codes 链接。</value>
+  </data>
   <data name="Text_05bf5b37b1f4" xml:space="preserve">
     <value>自定义仓库归类规则</value>
   </data>
@@ -550,6 +553,9 @@
   </data>
   <data name="Text_0812850451d6" xml:space="preserve">
     <value>模组专属的 23 种通货（content/craftorbs.json）。几率为每 N 只普通怪物掉落 1 个，魔法怪物为 3 倍、稀有为 6 倍、传奇为 10 倍，0 表示不掉落。作为参考，Loot Rework 默认设置下神圣石约为 1/148,000。</value>
+  </data>
+  <data name="Text_0829c01a58be" xml:space="preserve">
+    <value>连接 {0} 超时。请检查网络连接，或离线导入：粘贴 PoB 分享代码或加载 XML 文件。</value>
   </data>
   <data name="Text_085529a3f7fa" xml:space="preserve">
     <value>残暴模式的规则与共享设置。</value>
@@ -1217,6 +1223,9 @@
   <data name="Text_110ca02d1eab" xml:space="preserve">
     <value>保存联盟选择</value>
   </data>
+  <data name="Text_1114299a8b8f" xml:space="preserve">
+    <value>仅允许使用默认 HTTPS 端口</value>
+  </data>
   <data name="Text_111928cd0b2c" xml:space="preserve">
     <value>Client/{0}/ 中缺少托管宿主文件。</value>
   </data>
@@ -1776,7 +1785,7 @@
     <value>共生之瓶掉落几率：1/N</value>
   </data>
   <data name="Text_19734a1b58ca" xml:space="preserve">
-    <value>时间范围</value>
+    <value>时间窗口</value>
   </data>
   <data name="Text_19766ed6ccb2" xml:space="preserve">
     <value>取消</value>
@@ -2050,7 +2059,7 @@
     <value>此文件夹是“最新版”：来自源代码的 LocalExile 最新改动。切换到发布版可继续使用简易模式；若要运行此副本并选择分支和拉取请求，请使用高级模式。</value>
   </data>
   <data name="Text_1cceb5ebd12e" xml:space="preserve">
-    <value>最短路线</value>
+    <value>最短路径</value>
   </data>
   <data name="Text_1ce2913deb7b" xml:space="preserve">
     <value>最大范围拾取半径（格）</value>
@@ -4731,6 +4740,9 @@
   <data name="Text_4301a52bd0d5" xml:space="preserve">
     <value>此模组还没有说明。</value>
   </data>
+  <data name="Text_4302d9545038" xml:space="preserve">
+    <value>无效的 pobb.in 构建链接。</value>
+  </data>
   <data name="Text_431027eb3edb" xml:space="preserve">
     <value>打开 Waypoint</value>
   </data>
@@ -4913,6 +4925,9 @@
   </data>
   <data name="Text_45fd5081ff0d" xml:space="preserve">
     <value>检查更新失败</value>
+  </data>
+  <data name="Text_46059e7dac52" xml:space="preserve">
+    <value>{0} 上的链接不含构建标识符。</value>
   </data>
   <data name="Text_460b3a7da007" xml:space="preserve">
     <value>聊天</value>
@@ -5126,6 +5141,9 @@
   </data>
   <data name="Text_48db6ba05959" xml:space="preserve">
     <value>以高级模式显示此副本：显示所有部分，分支和拉取请求在“版本”部分。发布版保留你在那里选择的模式。</value>
+  </data>
+  <data name="Text_48e48eb852ac" xml:space="preserve">
+    <value>{0} 的响应为空。</value>
   </data>
   <data name="Text_48f4cfabd619" xml:space="preserve">
     <value>停止复制</value>
@@ -5652,6 +5670,9 @@
   <data name="Text_50dee90771a3" xml:space="preserve">
     <value>为 {0} 选择的程序 {1} 不存在，Waypoint 将自行查找 {0}。</value>
   </data>
+  <data name="Text_50e6c7df6476" xml:space="preserve">
+    <value>无效的 pastebin.com 链接。</value>
+  </data>
   <data name="Text_50f5f601c670" xml:space="preserve">
     <value>药剂、饰品和神像：每 N 件中有 1 件</value>
   </data>
@@ -5708,6 +5729,9 @@
   </data>
   <data name="Text_51b0451ee87b" xml:space="preserve">
     <value>关闭游戏</value>
+  </data>
+  <data name="Text_51d56ae8e552" xml:space="preserve">
+    <value>获取的 PoB 代码超过 2 MiB 大小限制。</value>
   </data>
   <data name="Text_51d57324deb6" xml:space="preserve">
     <value>魔法物品</value>
@@ -6217,6 +6241,9 @@
   </data>
   <data name="Text_5964d4672956" xml:space="preserve">
     <value>宽松</value>
+  </data>
+  <data name="Text_5991c02bf20e" xml:space="preserve">
+    <value>从 {0} 获取 PoB 代码时重定向次数过多。</value>
   </data>
   <data name="Text_59976865a56d" xml:space="preserve">
     <value>安装 .NET 10 SDK；可用 dotnet --list-sdks 检查</value>
@@ -6734,6 +6761,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_61349ac32677" xml:space="preserve">
     <value>已关闭的联盟和模式</value>
   </data>
+  <data name="Text_6141e2f2dc02" xml:space="preserve">
+    <value>此 Gateway 尚不能列出命令：请更新 LocalExile，然后运行游戏或启动一次服务器以完成构建。</value>
+  </data>
   <data name="Text_6144214b4f33" xml:space="preserve">
     <value>第 1 代</value>
   </data>
@@ -6987,7 +7017,7 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
     <value>传奇物品掉落时即已鉴定。</value>
   </data>
   <data name="Text_64a298faf914" xml:space="preserve">
-    <value>伊泽洛</value>
+    <value>伊扎罗</value>
   </data>
   <data name="Text_64a4fbeb1e6f" xml:space="preserve">
     <value>每座城镇的机器人数量（自定义）</value>
@@ -7158,6 +7188,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_66a37eb59f1a" xml:space="preserve">
     <value>已保存到 {0}。</value>
+  </data>
+  <data name="Text_66a3e0908f86" xml:space="preserve">
+    <value>提供的值不是有效的绝对 URL。</value>
   </data>
   <data name="Text_66b06e996553" xml:space="preserve">
     <value>生长</value>
@@ -7782,6 +7815,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_6fe131573ffa" xml:space="preserve">
     <value>将这些物品加入普通掉落池，不增加传奇总掉落量。</value>
+  </data>
+  <data name="Text_6fe985eeb7f7" xml:space="preserve">
+    <value>无网络连接（无法访问 {0}）。仍可离线导入：粘贴 PoB 分享代码或加载 XML 文件。</value>
   </data>
   <data name="Text_7006fe9be9c1" xml:space="preserve">
     <value>（已删除的复刻）</value>
@@ -8695,6 +8731,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_7dc8263567ab" xml:space="preserve">
     <value>正在检查你的存档</value>
   </data>
+  <data name="Text_7dced2ee3f17" xml:space="preserve">
+    <value>迷宫数据行缺少数值 {0}。</value>
+  </data>
   <data name="Text_7ddb44d8a533" xml:space="preserve">
     <value>刚刚</value>
   </data>
@@ -9147,6 +9186,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_8479ef23a909" xml:space="preserve">
     <value>replace 像游戏内的幽魂皮肤一样替换半透明外观，效果最清晰。add 叠加在幽魂外观上，效果较淡。</value>
+  </data>
+  <data name="Text_847da858cfd8" xml:space="preserve">
+    <value>不支持的 maxroll.gg URL 格式。请使用 maxroll.gg/poe/pob/&lt;id&gt; 链接。</value>
   </data>
   <data name="Text_848e96567d6b" xml:space="preserve">
     <value>力量</value>
@@ -9676,6 +9718,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_8ce42612009d" xml:space="preserve">
     <value>设为 0 时沿用游戏的最低等级 20。设为 68 时仅在 68 级及以上区域掉落。词缀阶级仍取决于物品等级。</value>
   </data>
+  <data name="Text_8ce602422c73" xml:space="preserve">
+    <value>{0} 上的链接返回了网页而非原始 PoB 导出代码。</value>
+  </data>
   <data name="Text_8d045173c5d6" xml:space="preserve">
     <value>传奇神像：1/N</value>
   </data>
@@ -9889,6 +9934,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_8fc69fdf44c7" xml:space="preserve">
     <value>按掉落的神像计算，0 表示从不。</value>
   </data>
+  <data name="Text_8fd10506a0d2" xml:space="preserve">
+    <value>获取 PoB 仅支持 HTTPS 链接。</value>
+  </data>
   <data name="Text_8fe8781e5cbe" xml:space="preserve">
     <value>额外通货掉落</value>
   </data>
@@ -9899,7 +9947,7 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
     <value>模块 ID 无效或重复。</value>
   </data>
   <data name="Text_9024c197d849" xml:space="preserve">
-    <value>链接</value>
+    <value>连接</value>
   </data>
   <data name="Text_902a32aaa9b5" xml:space="preserve">
     <value>装备无敏捷需求，下方开关开启后也适用于宝石。</value>
@@ -10019,7 +10067,7 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
     <value>删除所选物品（Delete 键）；按住 Ctrl 或 Shift 可多选</value>
   </data>
   <data name="Text_920e413c7d41" xml:space="preserve">
-    <value>启用状态</value>
+    <value>状态</value>
   </data>
   <data name="Text_920e9e98bd8c" xml:space="preserve">
     <value>选择模式以管理其模块和可用性。每个模式拥有独立的角色和仓库。</value>
@@ -10659,6 +10707,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_9a05eeed8b20" xml:space="preserve">
     <value>“发放物品”通过 Waypoint Tools 模组完成，但没有正在运行的游戏加载了它。请开始游戏，如果它已关闭，请在“模组”中开启它，用角色进入一个区域，然后再次发放物品。</value>
   </data>
+  <data name="Text_9a087b437917" xml:space="preserve">
+    <value>仅允许 HTTPS 链接</value>
+  </data>
   <data name="Text_9a2ad8cb272e" xml:space="preserve">
     <value>已删除 {0} 个已保存的物品</value>
   </data>
@@ -11125,6 +11176,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_a0403f503787" xml:space="preserve">
     <value>采矿速度</value>
   </data>
+  <data name="Text_a047f15bd334" xml:space="preserve">
+    <value>不支持的 PoB 主机 '{0}'。支持的主机：pobb.in、poe.ninja、maxroll.gg、pob.codes、pastebin.com、poedb.tw。</value>
+  </data>
   <data name="Text_a049c9a619b1" xml:space="preserve">
     <value>额外加入（传奇名称）</value>
   </data>
@@ -11239,6 +11293,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_a23f3e1e3ab4" xml:space="preserve">
     <value>追忆</value>
   </data>
+  <data name="Text_a251be65dc64" xml:space="preserve">
+    <value>不支持的 poedb.tw URL 格式。请使用 poedb.tw/pob/&lt;id&gt; 链接。</value>
+  </data>
   <data name="Text_a25890814951" xml:space="preserve">
     <value>退出前停止服务</value>
   </data>
@@ -11280,6 +11337,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_a2e2aaad7f17" xml:space="preserve">
     <value>不支持 Path of Exile {0}。LocalExile 需要 {1}。</value>
+  </data>
+  <data name="Text_a2e986bd8967" xml:space="preserve">
+    <value>迷宫数据行缺少类型。</value>
   </data>
   <data name="Text_a2eb75051e19" xml:space="preserve">
     <value>Client 是指向 {0} 的链接，而不是副本。LocalExile 会修改该文件夹中的文件，而且那里的流放之路一旦更新，就可能导致这个 LocalExile 无法运行。使用独立副本可以避免这两个问题。</value>
@@ -11352,6 +11412,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_a3dc8f59f7b2" xml:space="preserve">
     <value>Client 必须是此源码副本中独立的实体文件夹，而不是指向其他文件夹的链接。</value>
+  </data>
+  <data name="Text_a3e04c490cd0" xml:space="preserve">
+    <value>迷宫数据行缺少数字 {0}。</value>
   </data>
   <data name="Text_a3e55e6e2d1c" xml:space="preserve">
     <value>在这台电脑上找到了 Path of Exile {0}。Waypoint 可以把它复制过来替换你当前的客户端。</value>
@@ -11791,8 +11854,14 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_a9ada4eade1d" xml:space="preserve">
     <value>进行此更改前将创建存档备份。</value>
   </data>
+  <data name="Text_a9ba32105248" xml:space="preserve">
+    <value>poe.ninja 角色资料页不允许直接自动导出。请在浏览器中打开角色页面，点击“Copy PoB code”（或“Open in PoB”），然后将分享代码或 poe.ninja/poe1/pob/&lt;id&gt; 链接粘贴到此处。</value>
+  </data>
   <data name="Text_a9c8cf61662e" xml:space="preserve">
     <value>提高堆叠上限</value>
+  </data>
+  <data name="Text_a9cbc9948312" xml:space="preserve">
+    <value>无法从 {0} 下载构建：{1}。仍可离线导入：粘贴 PoB 分享代码或加载 XML 文件。</value>
   </data>
   <data name="Text_a9cdee2ac3fb" xml:space="preserve">
     <value>永恒帝王迷宫</value>
@@ -12009,6 +12078,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_ad3c7c6418d1" xml:space="preserve">
     <value>物品制作器暂不支持 Linux。</value>
+  </data>
+  <data name="Text_ad445cea2af5" xml:space="preserve">
+    <value>不允许在 URL 中包含凭据</value>
   </data>
   <data name="Text_ad56e3fa73f0" xml:space="preserve">
     <value>移动并重新启动</value>
@@ -13188,6 +13260,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   <data name="Text_bdd7b10165da" xml:space="preserve">
     <value>自动检测</value>
   </data>
+  <data name="Text_bde7e116e280" xml:space="preserve">
+    <value>不支持的 PoB 分享链接。</value>
+  </data>
   <data name="Text_be330ee79b3c" xml:space="preserve">
     <value>联盟</value>
   </data>
@@ -13406,6 +13481,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   </data>
   <data name="Text_c128c9f4bdea" xml:space="preserve">
     <value>藏身处编辑</value>
+  </data>
+  <data name="Text_c12b1b07caea" xml:space="preserve">
+    <value>{0} 上的链接重定向到了不支持的地址：{1}</value>
   </data>
   <data name="Text_c13a15b406fd" xml:space="preserve">
     <value>裂隙遭遇战与奖励。</value>
@@ -14352,6 +14430,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_cf97478c04ab" xml:space="preserve">
     <value>缺少 frida：无法使用行走地图和控制台</value>
   </data>
+  <data name="Text_cfa554995ccf" xml:space="preserve">
+    <value>不支持的 poe.ninja URL 格式。请使用 poe.ninja/poe1/pob/&lt;id&gt; 链接，或直接粘贴 PoB 导出代码。</value>
+  </data>
   <data name="Text_cfa63e97e7e5" xml:space="preserve">
     <value>启用模组</value>
   </data>
@@ -14390,6 +14471,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_d05887c0da64" xml:space="preserve">
     <value>塑界者</value>
+  </data>
+  <data name="Text_d05c0b0a97dc" xml:space="preserve">
+    <value>不支持的主机 '{0}'</value>
   </data>
   <data name="Text_d05c2a0b11d9" xml:space="preserve">
     <value>未在此电脑上找到兼容的 {0} 客户端。</value>
@@ -15724,7 +15808,7 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
     <value>两种模式都按原赛季规则依物品等级开放阶级。1 级起可出现第 1 阶，45 级起第 2 阶，68 级起第 3 和第 4 阶。</value>
   </data>
   <data name="Text_e3ebaa16dd9d" xml:space="preserve">
-    <value>未找到</value>
+    <value>页面不存在</value>
   </data>
   <data name="Text_e3f02e617e2c" xml:space="preserve">
     <value>3–32 个字母、数字、下划线或连字符。</value>
@@ -15830,6 +15914,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_e5be28abcd84" xml:space="preserve">
     <value>稀有词缀更容易保留（3.25.1）</value>
+  </data>
+  <data name="Text_e5c0b78e8a2d" xml:space="preserve">
+    <value>无法从 {0} 获取 PoB 代码（HTTP {1}）。</value>
   </data>
   <data name="Text_e5c698594bff" xml:space="preserve">
     <value>无论如何设置，替换几率都在所有区域生效。</value>

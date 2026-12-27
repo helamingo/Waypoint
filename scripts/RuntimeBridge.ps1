@@ -449,7 +449,8 @@ function Test-Sdk {
 function Test-Python {
     $python = $null
     foreach ($candidate in @((At '.venv/Scripts/python.exe'), (At '.venv/bin/python'))) { if (Test-Path -LiteralPath $candidate) { $python = $candidate; break } }
-    if (-not $python) { foreach ($name in 'python', 'python3') { $command = Get-Command $name -ErrorAction SilentlyContinue; if ($command) { $python = $command.Source; break } } }
+    # Applications only: LinuxBridge aliases python to python3, and an alias has no .Source path to execute.
+    if (-not $python) { foreach ($name in 'python', 'python3') { $command = Get-Command $name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1; if ($command) { $python = $command.Source; break } } }
     if (-not $python) { return $false }
     try { & $python -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>$null | Out-Null } catch { return $false }
     return $LASTEXITCODE -eq 0

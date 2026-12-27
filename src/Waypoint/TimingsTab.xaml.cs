@@ -55,9 +55,11 @@ public partial class TimingsTab : UserControl
         for (int i = 0; i < Math.Min(rows.Count, Palette.Length); i++)
         {
             var (p95, load) = timings.Series(rows[i].Key);
-            p95.Color = load.Color = Palette[i];
-            SlowChart.Series.Add(p95);
-            LoadChart.Series.Add(load);
+            var p95Series = (TimeSeries)p95;
+            var loadSeries = (TimeSeries)load;
+            p95Series.Color = loadSeries.Color = Palette[i];
+            SlowChart.Series.Add(p95Series);
+            LoadChart.Series.Add(loadSeries);
         }
         foreach (var chart in Charts)
         {

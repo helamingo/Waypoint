@@ -175,7 +175,7 @@
     <value>Шанс выпадения компаса ереси — 1 из</value>
   </data>
   <data name="Text_024dc204d7ba" xml:space="preserve">
-    <value>Область</value>
+    <value>Зона</value>
   </data>
   <data name="Text_024e575db6ff" xml:space="preserve">
     <value>Это не репозиторий сервера</value>
@@ -389,6 +389,9 @@
   <data name="Text_05b29e057577" xml:space="preserve">
     <value>Управление сохранениями</value>
   </data>
+  <data name="Text_05b9a84f35d3" xml:space="preserve">
+    <value>Некорректная ссылка pob.codes.</value>
+  </data>
   <data name="Text_05bf5b37b1f4" xml:space="preserve">
     <value>Свои правила распределения по вкладкам тайника</value>
   </data>
@@ -550,6 +553,9 @@
   </data>
   <data name="Text_0812850451d6" xml:space="preserve">
     <value>23 валюты мода (content/craftorbs.json). Шанс 1 из N обычных монстров, для волшебных выше в 3 раза, редких — в 6, уникальных — в 10. При 0 не выпадает. Для сравнения, в Loot Rework по умолчанию шанс божественной сферы около 1 из 148 000.</value>
+  </data>
+  <data name="Text_0829c01a58be" xml:space="preserve">
+    <value>Превышено время ожидания ответа от {0}. Проверьте подключение к интернету или импортируйте офлайн: вставьте код обмена PoB или загрузите XML-файл.</value>
   </data>
   <data name="Text_085529a3f7fa" xml:space="preserve">
     <value>Правила и общие настройки Безжалостного режима.</value>
@@ -1217,6 +1223,9 @@
   <data name="Text_110ca02d1eab" xml:space="preserve">
     <value>Сохранить выбор для лиги</value>
   </data>
+  <data name="Text_1114299a8b8f" xml:space="preserve">
+    <value>разрешён только стандартный порт HTTPS</value>
+  </data>
   <data name="Text_111928cd0b2c" xml:space="preserve">
     <value>В папке Client/{0}/ отсутствуют файлы управляемого хоста.</value>
   </data>
@@ -1776,7 +1785,7 @@
     <value>Шанс выпадения сосуда симбиоза — 1 из</value>
   </data>
   <data name="Text_19734a1b58ca" xml:space="preserve">
-    <value>Период</value>
+    <value>Окно</value>
   </data>
   <data name="Text_19766ed6ccb2" xml:space="preserve">
     <value>Отмена</value>
@@ -4731,6 +4740,9 @@
   <data name="Text_4301a52bd0d5" xml:space="preserve">
     <value>У этого мода пока нет описания.</value>
   </data>
+  <data name="Text_4302d9545038" xml:space="preserve">
+    <value>Некорректная ссылка сборки pobb.in.</value>
+  </data>
   <data name="Text_431027eb3edb" xml:space="preserve">
     <value>Открыть Waypoint</value>
   </data>
@@ -4810,7 +4822,7 @@
     <value>Обновите рабочую среду, чтобы просмотреть модули и лиги.</value>
   </data>
   <data name="Text_442aded87a55" xml:space="preserve">
-    <value>Мониторинг</value>
+    <value>Производительность</value>
   </data>
   <data name="Text_443580332091" xml:space="preserve">
     <value>Выпадение и применение сфер преодоления предела</value>
@@ -4913,6 +4925,9 @@
   </data>
   <data name="Text_45fd5081ff0d" xml:space="preserve">
     <value>Не удалось проверить обновления</value>
+  </data>
+  <data name="Text_46059e7dac52" xml:space="preserve">
+    <value>Ссылка на {0} не содержит идентификатор сборки.</value>
   </data>
   <data name="Text_460b3a7da007" xml:space="preserve">
     <value>Чат</value>
@@ -5126,6 +5141,9 @@
   </data>
   <data name="Text_48db6ba05959" xml:space="preserve">
     <value>Показывает эту копию в расширенном режиме: все разделы, ветки и запросы на слияние в разделе «Версии». Релиз сохраняет режим, выбранный для него.</value>
+  </data>
+  <data name="Text_48e48eb852ac" xml:space="preserve">
+    <value>Ответ от {0} пуст.</value>
   </data>
   <data name="Text_48f4cfabd619" xml:space="preserve">
     <value>Остановить копирование</value>
@@ -5652,6 +5670,9 @@
   <data name="Text_50dee90771a3" xml:space="preserve">
     <value>Программы, выбранной для {0} ({1}), нет, поэтому Waypoint сам найдёт {0}.</value>
   </data>
+  <data name="Text_50e6c7df6476" xml:space="preserve">
+    <value>Некорректная ссылка pastebin.com.</value>
+  </data>
   <data name="Text_50f5f601c670" xml:space="preserve">
     <value>Флаконы, брелоки и идолы — 1 из</value>
   </data>
@@ -5708,6 +5729,9 @@
   </data>
   <data name="Text_51b0451ee87b" xml:space="preserve">
     <value>Закрыть игру</value>
+  </data>
+  <data name="Text_51d56ae8e552" xml:space="preserve">
+    <value>Полученный код PoB превышает ограничение в 2 МБ.</value>
   </data>
   <data name="Text_51d57324deb6" xml:space="preserve">
     <value>Волшебные предметы</value>
@@ -6217,6 +6241,9 @@
   </data>
   <data name="Text_5964d4672956" xml:space="preserve">
     <value>Мягкий</value>
+  </data>
+  <data name="Text_5991c02bf20e" xml:space="preserve">
+    <value>Слишком много перенаправлений при получении кода PoB с {0}.</value>
   </data>
   <data name="Text_59976865a56d" xml:space="preserve">
     <value>Установите .NET 10 SDK; проверка: dotnet --list-sdks</value>
@@ -6734,6 +6761,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_61349ac32677" xml:space="preserve">
     <value>Отключённые лиги и режимы</value>
   </data>
+  <data name="Text_6141e2f2dc02" xml:space="preserve">
+    <value>Этот Gateway пока не умеет выводить список команд: обновите LocalExile, затем запустите игру или серверы один раз, чтобы он собрался.</value>
+  </data>
   <data name="Text_6144214b4f33" xml:space="preserve">
     <value>пок. 1</value>
   </data>
@@ -7158,6 +7188,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_66a37eb59f1a" xml:space="preserve">
     <value>Сохранено: {0}.</value>
+  </data>
+  <data name="Text_66a3e0908f86" xml:space="preserve">
+    <value>Указанное значение не является корректным абсолютным URL.</value>
   </data>
   <data name="Text_66b06e996553" xml:space="preserve">
     <value>Рост</value>
@@ -7783,6 +7816,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_6fe131573ffa" xml:space="preserve">
     <value>Добавляет их в обычную добычу без увеличения общего числа уникальных предметов.</value>
   </data>
+  <data name="Text_6fe985eeb7f7" xml:space="preserve">
+    <value>Нет подключения к интернету (не удалось связаться с {0}). Можно импортировать офлайн: вставьте код обмена PoB или загрузите XML-файл.</value>
+  </data>
   <data name="Text_7006fe9be9c1" xml:space="preserve">
     <value>(форк удалён)</value>
   </data>
@@ -8009,7 +8045,7 @@ Waypoint сначала создаст резервную копию. Экипи
     <value>Минимум</value>
   </data>
   <data name="Text_7361e548af05" xml:space="preserve">
-    <value>Загрузка LECE {0}…</value>
+    <value>Скачивание LECE {0}…</value>
   </data>
   <data name="Text_736ecab62973" xml:space="preserve">
     <value>Золотой ключ</value>
@@ -8591,7 +8627,7 @@ Waypoint сначала создаст резервную копию. Экипи
     <value>Самая ранняя версия</value>
   </data>
   <data name="Text_7bf6ecedbcdb" xml:space="preserve">
-    <value>Карта лабиринта</value>
+    <value>Схема Лабиринта</value>
   </data>
   <data name="Text_7c0189e54acf" xml:space="preserve">
     <value>Открыть мастер настройки</value>
@@ -8694,6 +8730,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_7dc8263567ab" xml:space="preserve">
     <value>Проверка сохранений</value>
+  </data>
+  <data name="Text_7dced2ee3f17" xml:space="preserve">
+    <value>В строке лабиринта нет целого числа {0}.</value>
   </data>
   <data name="Text_7ddb44d8a533" xml:space="preserve">
     <value>только что</value>
@@ -9147,6 +9186,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_8479ef23a909" xml:space="preserve">
     <value>replace заменяет полупрозрачный облик как у обликов призраков в игре (ярче). add накладывает эффект поверх него (бледнее).</value>
+  </data>
+  <data name="Text_847da858cfd8" xml:space="preserve">
+    <value>Неподдерживаемый формат ссылки maxroll.gg. Используйте ссылку maxroll.gg/poe/pob/&lt;id&gt;.</value>
   </data>
   <data name="Text_848e96567d6b" xml:space="preserve">
     <value>Мощь</value>
@@ -9676,6 +9718,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_8ce42612009d" xml:space="preserve">
     <value>При 0 сохраняется игровой минимум 20. При 68 требуется область уровня 68 или выше. Ранги свойств по-прежнему зависят от уровня предмета.</value>
   </data>
+  <data name="Text_8ce602422c73" xml:space="preserve">
+    <value>Ссылка на {0} вернула веб-страницу вместо исходного кода экспорта PoB.</value>
+  </data>
   <data name="Text_8d045173c5d6" xml:space="preserve">
     <value>Уникальные идолы — 1 из</value>
   </data>
@@ -9889,6 +9934,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_8fc69fdf44c7" xml:space="preserve">
     <value>Среди выпавших идолов. 0 — никогда.</value>
   </data>
+  <data name="Text_8fd10506a0d2" xml:space="preserve">
+    <value>Для загрузки PoB поддерживаются только HTTPS-ссылки.</value>
+  </data>
   <data name="Text_8fe8781e5cbe" xml:space="preserve">
     <value>Дополнительная валюта</value>
   </data>
@@ -10019,7 +10067,7 @@ Waypoint сначала создаст резервную копию. Экипи
     <value>Удалить выбранные предметы (клавиша Delete); Ctrl или Shift выбирает несколько</value>
   </data>
   <data name="Text_920e413c7d41" xml:space="preserve">
-    <value>Состояние</value>
+    <value>Статус</value>
   </data>
   <data name="Text_920e9e98bd8c" xml:space="preserve">
     <value>Выберите режим для управления его модулями и доступностью. У каждого режима собственные персонажи и тайник.</value>
@@ -10654,10 +10702,13 @@ Waypoint сначала создаст резервную копию. Экипи
     <value>Устраните конфликт рабочей папки</value>
   </data>
   <data name="Text_9a01feecae67" xml:space="preserve">
-    <value>Копировать команду</value>
+    <value>Скопировать команду</value>
   </data>
   <data name="Text_9a05eeed8b20" xml:space="preserve">
     <value>«Выдать предмет» работает через мод Waypoint Tools, а ни одна запущенная игра его не загрузила. Нажмите «Играть», включите мод в разделе «Моды», если он выключен, войдите в локацию персонажем и выдайте предмет снова.</value>
+  </data>
+  <data name="Text_9a087b437917" xml:space="preserve">
+    <value>разрешены только HTTPS-ссылки</value>
   </data>
   <data name="Text_9a2ad8cb272e" xml:space="preserve">
     <value>Удалено сохранённых предметов: {0}</value>
@@ -11125,6 +11176,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_a0403f503787" xml:space="preserve">
     <value>Скорость добычи руды</value>
   </data>
+  <data name="Text_a047f15bd334" xml:space="preserve">
+    <value>Неподдерживаемый хост PoB '{0}'. Поддерживаются: pobb.in, poe.ninja, maxroll.gg, pob.codes, pastebin.com, poedb.tw.</value>
+  </data>
   <data name="Text_a049c9a619b1" xml:space="preserve">
     <value>Также включать (названия уникальных предметов)</value>
   </data>
@@ -11239,6 +11293,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_a23f3e1e3ab4" xml:space="preserve">
     <value>Синтез</value>
   </data>
+  <data name="Text_a251be65dc64" xml:space="preserve">
+    <value>Неподдерживаемый формат ссылки poedb.tw. Используйте ссылку poedb.tw/pob/&lt;id&gt;.</value>
+  </data>
   <data name="Text_a25890814951" xml:space="preserve">
     <value>Остановить службы перед выходом</value>
   </data>
@@ -11280,6 +11337,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_a2e2aaad7f17" xml:space="preserve">
     <value>Path of Exile {0} не поддерживается. LocalExile требует {1}.</value>
+  </data>
+  <data name="Text_a2e986bd8967" xml:space="preserve">
+    <value>В строке лабиринта нет типа.</value>
   </data>
   <data name="Text_a2eb75051e19" xml:space="preserve">
     <value>Client — это ссылка на {0}, а не копия. LocalExile изменяет файлы в этой папке, и обновление Path of Exile в ней может сломать этот LocalExile. Отдельная копия защищает и от того, и от другого.</value>
@@ -11352,6 +11412,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_a3dc8f59f7b2" xml:space="preserve">
     <value>Папка Client должна быть отдельной копией внутри этой установки, а не ссылкой на другую папку.</value>
+  </data>
+  <data name="Text_a3e04c490cd0" xml:space="preserve">
+    <value>В строке лабиринта нет числа {0}.</value>
   </data>
   <data name="Text_a3e55e6e2d1c" xml:space="preserve">
     <value>На этом ПК найден Path of Exile {0}. Waypoint может скопировать его поверх вашего текущего клиента.</value>
@@ -11791,8 +11854,14 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_a9ada4eade1d" xml:space="preserve">
     <value>Перед изменением будет создана резервная копия сохранений.</value>
   </data>
+  <data name="Text_a9ba32105248" xml:space="preserve">
+    <value>Страницы персонажей poe.ninja не поддерживают автоматический экспорт. Откройте страницу персонажа в браузере, нажмите «Copy PoB code» (или «Open in PoB») и вставьте код обмена или ссылку poe.ninja/poe1/pob/&lt;id&gt;.</value>
+  </data>
   <data name="Text_a9c8cf61662e" xml:space="preserve">
     <value>Увеличенные стопки</value>
+  </data>
+  <data name="Text_a9cbc9948312" xml:space="preserve">
+    <value>Не удалось скачать сборку с {0}: {1}. Можно импортировать офлайн: вставьте код обмена PoB или загрузите XML-файл.</value>
   </data>
   <data name="Text_a9cdee2ac3fb" xml:space="preserve">
     <value>Вечный Лабиринт</value>
@@ -12009,6 +12078,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_ad3c7c6418d1" xml:space="preserve">
     <value>Конструктор предметов пока недоступен в Linux.</value>
+  </data>
+  <data name="Text_ad445cea2af5" xml:space="preserve">
+    <value>учётные данные в URL не разрешены</value>
   </data>
   <data name="Text_ad56e3fa73f0" xml:space="preserve">
     <value>Перенести и перезапустить</value>
@@ -13188,6 +13260,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_bdd7b10165da" xml:space="preserve">
     <value>Определять автоматически</value>
   </data>
+  <data name="Text_bde7e116e280" xml:space="preserve">
+    <value>Неподдерживаемая ссылка для обмена PoB.</value>
+  </data>
   <data name="Text_be330ee79b3c" xml:space="preserve">
     <value>Лиги</value>
   </data>
@@ -13406,6 +13481,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_c128c9f4bdea" xml:space="preserve">
     <value>Редактирование убежища</value>
+  </data>
+  <data name="Text_c12b1b07caea" xml:space="preserve">
+    <value>Ссылка на {0} перенаправила на неподдерживаемый адрес: {1}</value>
   </data>
   <data name="Text_c13a15b406fd" xml:space="preserve">
     <value>Сражения и награды Разлома.</value>
@@ -14352,6 +14430,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_cf97478c04ab" xml:space="preserve">
     <value>нет frida: запись планировок и консоль недоступны</value>
   </data>
+  <data name="Text_cfa554995ccf" xml:space="preserve">
+    <value>Неподдерживаемый формат ссылки poe.ninja. Используйте ссылку poe.ninja/poe1/pob/&lt;id&gt; или вставьте код экспорта PoB напрямую.</value>
+  </data>
   <data name="Text_cfa63e97e7e5" xml:space="preserve">
     <value>Включить мод</value>
   </data>
@@ -14390,6 +14471,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_d05887c0da64" xml:space="preserve">
     <value>Создатель</value>
+  </data>
+  <data name="Text_d05c0b0a97dc" xml:space="preserve">
+    <value>неподдерживаемый хост '{0}'</value>
   </data>
   <data name="Text_d05c2a0b11d9" xml:space="preserve">
     <value>Совместимый клиент {0} на этом ПК не найден.</value>
@@ -15724,7 +15808,7 @@ Waypoint сначала создаст резервную копию сохра�
     <value>Оба режима сохраняют зависимость ранга от уровня предмета в лиге. Ранг 1 доступен с уровня 1, ранг 2 — с 45, ранги 3 и 4 — с 68.</value>
   </data>
   <data name="Text_e3ebaa16dd9d" xml:space="preserve">
-    <value>Не найдено</value>
+    <value>Страница не найдена</value>
   </data>
   <data name="Text_e3f02e617e2c" xml:space="preserve">
     <value>От 3 до 32 латинских букв, цифр, знаков подчёркивания или дефисов.</value>
@@ -15830,6 +15914,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_e5be28abcd84" xml:space="preserve">
     <value>Приоритет редких свойств (3.25.1)</value>
+  </data>
+  <data name="Text_e5c0b78e8a2d" xml:space="preserve">
+    <value>Не удалось получить код PoB с {0} (HTTP {1}).</value>
   </data>
   <data name="Text_e5c698594bff" xml:space="preserve">
     <value>Шанс замены в любом случае действует везде.</value>
@@ -16354,7 +16441,7 @@ Waypoint сначала создаст резервную копию сохра�
     <value>Отражённый</value>
   </data>
   <data name="Text_ed077f3d8125" xml:space="preserve">
-    <value>Открыть</value>
+    <value>Откройте</value>
   </data>
   <data name="Text_ed1a5a81b812" xml:space="preserve">
     <value>Волшебный</value>

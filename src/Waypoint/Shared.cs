@@ -70,6 +70,12 @@ sealed class Shared : IDisposable
     public async Task<int?> RunLiveAsync(LiveRequest request, Action<string> output)
     {
         if (Interlocked.CompareExchange(ref _running, 1, 0) == 1) return null;
+        using var checkoutLock = CheckoutLock.TryAcquire(Environment.CurrentDirectory);
+        if (checkoutLock is null)
+        {
+            Volatile.Write(ref _running, 0);
+            return null;
+        }
         BusyWith = "live.ps1";
         LiveRunning?.Invoke(true);
         try
@@ -119,6 +125,12 @@ sealed class Shared : IDisposable
     public async Task<bool> RunExclusiveAsync(string name, Func<Task> work)
     {
         if (Interlocked.CompareExchange(ref _running, 1, 0) == 1) return false;
+        using var checkoutLock = CheckoutLock.TryAcquire(Environment.CurrentDirectory);
+        if (checkoutLock is null)
+        {
+            Volatile.Write(ref _running, 0);
+            return false;
+        }
         BusyWith = name;
         LiveRunning?.Invoke(true);
         try { await work(); }
@@ -166,7 +178,10 @@ sealed class Shared : IDisposable
         _quietUntil = DateTime.UtcNow.AddSeconds(3);
         try
         {
-            var result = await LocalExileTool.RunAsync(Environment.CurrentDirectory, ["stop"], e => { if (e.Message is { } message) { Logs.Write($"LocalExile: {message}"); output(message); } });
+            void Report(string message) { Logs.Write($"LocalExile: {message}"); output(message); }
+            // Save the release Gateway before LocalExile's stop command terminates the server processes outright.
+            await GatewayStopSignal.StopRunningInAsync(Environment.CurrentDirectory, TimeSpan.FromSeconds(20), Report);
+            var result = await LocalExileTool.RunAsync(Environment.CurrentDirectory, ["stop"], e => { if (e.Message is { } message) Report(message); });
             return result.Code;
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)

@@ -1,23 +1,66 @@
 using System.Globalization;
-using System.Windows.Media;
+using Launcher.Core;
 
 namespace Waypoint;
 
 /// <summary>One operation's numbers over the shown window, a row of the timings tab. <see cref="P95"/> and
 /// <see cref="P99"/> are the worst second's: the runtime publishes quantiles per interval, not over the window.</summary>
-sealed record OperationRow((string Phase, string Operation) Key, string Kind, string Label, double PerSecond, double Average,
+public sealed record OperationRow((string Phase, string Operation) Key, string Kind, string Label, double PerSecond, double Average,
     double P95, double P99, double MsPerSecond)
 {
     public string KindText => L.Text(Kind);
 }
 
+/// <summary>A named series of (seconds since collection started, value) points, the newest <see cref="Capacity"/> of
+/// them. NaN marks a gap (an interval without calls, or a stopped process). Written by the sampler, read by the chart;
+/// both lock it. Shared by desktop Waypoint (whose chart series adds a colour) and Waypoint Web.</summary>
+public class TimingSeries(string name, int capacity = 3600)
+{
+    readonly (double T, double V)[] _points = new (double, double)[capacity];
+    int _start, _count;
+
+    public string Name { get; } = name;
+    public int Capacity => _points.Length;
+
+    public void Add(double t, double v)
+    {
+        lock (_points)
+        {
+            _points[(_start + _count) % _points.Length] = (t, v);
+            if (_count < _points.Length) _count++;
+            else _start = (_start + 1) % _points.Length;
+        }
+    }
+
+    /// <summary>The points from <paramref name="from"/> on, oldest first.</summary>
+    public List<(double T, double V)> Since(double from)
+    {
+        lock (_points)
+        {
+            var list = new List<(double, double)>();
+            for (int i = 0; i < _count; i++)
+            {
+                var p = _points[(_start + i) % _points.Length];
+                if (p.T >= from) list.Add(p);
+            }
+            return list;
+        }
+    }
+
+    public double Last
+    {
+        get { lock (_points) return _count == 0 ? double.NaN : _points[(_start + _count - 1) % _points.Length].V; }
+    }
+}
+
 /// <summary>
 /// What each Gateway operation costs, from the server's <c>LocalExile.Gateway</c> meter: its
 /// <c>localexile.gateway.duration</c> histogram (ms, tags <c>phase</c> and <c>operation</c>) as the runtime's
-/// <c>System.Diagnostics.Metrics</c> event source publishes it once a second (<see cref="RuntimeCounters"/>): per
-/// operation the interval's count, sum and p50/p95/p99. Kept from the launcher's start, across Gateway restarts.
+/// <c>System.Diagnostics.Metrics</c> event source publishes it once a second: per operation the interval's count, sum
+/// and p50/p95/p99. Kept from the panel's or launcher's session start, across Gateway restarts. Shared by desktop
+/// Waypoint and Waypoint Web; the optional series factory lets the desktop charts create their coloured series subclass.
 /// </summary>
-sealed class OperationTimings
+public sealed class OperationTimings
 {
     public const string Meter = "LocalExile.Gateway", Instrument = "localexile.gateway.duration";
     public const string Messages = "Client messages", Phases = "Server phases", LevelGen = "Level generation";
@@ -28,33 +71,38 @@ sealed class OperationTimings
     {
         public readonly string Kind, Label;
         public readonly Queue<Interval> Intervals = new();
-        public readonly TimeSeries P95, Load;
+        public readonly TimingSeries P95, Load;
 
-        public Operation(string phase, string operation)
+        public Operation(string phase, string operation, Func<string, TimingSeries> seriesFactory)
         {
             Kind = phase switch { "Message" => Messages, "LevelGen" => LevelGen, _ => Phases };
             // A message by its id, a generated area by its id, a phase by its name and, when it has one, its operation.
             Label = phase is "Message" or "LevelGen" ? operation : operation == "all" ? phase : $"{phase} ({operation})";
-            // The tab colours the busiest ones by rank.
-            P95 = new(Label, Colors.Gray);
-            Load = new(Label, Colors.Gray);
+            P95 = seriesFactory(Label);
+            Load = seriesFactory(Label);
         }
     }
 
-    /// <summary>How far back the table can look: the longest window the tab offers.</summary>
+    /// <summary>How far back the views can look: the longest window offered.</summary>
     const double KeptSeconds = 3600;
 
     readonly Dictionary<(string, string), Operation> _operations = [];
+    readonly Func<string, TimingSeries> _seriesFactory;
     double _first = double.NaN;
 
-    /// <summary>One interval of one operation, at <paramref name="t"/> seconds of the launcher's clock. An interval without
+    public OperationTimings(Func<string, TimingSeries>? seriesFactory = null)
+    {
+        _seriesFactory = seriesFactory ?? (name => new TimingSeries(name));
+    }
+
+    /// <summary>One interval of one operation, at <paramref name="t"/> seconds of the collector's clock. An interval without
     /// calls is a gap in its p95 line and zero load.</summary>
     public void Add(double t, string phase, string operation, double count, double sum, double p95, double p99)
     {
         lock (_operations)
         {
             if (double.IsNaN(_first)) _first = t;
-            if (!_operations.TryGetValue((phase, operation), out var op)) _operations[(phase, operation)] = op = new(phase, operation);
+            if (!_operations.TryGetValue((phase, operation), out var op)) _operations[(phase, operation)] = op = new(phase, operation, _seriesFactory);
             if (count > 0) op.Intervals.Enqueue(new(t, count, sum, p95, p99));
             while (op.Intervals.TryPeek(out var old) && old.T < t - KeptSeconds) op.Intervals.Dequeue();
             op.P95.Add(t, count > 0 ? p95 : double.NaN);
@@ -63,7 +111,7 @@ sealed class OperationTimings
     }
 
     /// <summary>Every operation called in the window (<paramref name="from"/> to <paramref name="now"/>), busiest first.
-    /// Rates are over the part of the window the launcher has seen.</summary>
+    /// Rates are over the part of the window the collector has seen.</summary>
     public List<OperationRow> Window(double from, double now)
     {
         lock (_operations)
@@ -88,16 +136,16 @@ sealed class OperationTimings
     }
 
     /// <summary>An operation's charted series: its p95 per second and its milliseconds per second.</summary>
-    public (TimeSeries P95, TimeSeries Load) Series((string Phase, string Operation) key)
+    public (TimingSeries P95, TimingSeries Load) Series((string Phase, string Operation) key)
     {
         lock (_operations) return _operations.TryGetValue(key, out var op) ? (op.P95, op.Load) : throw new KeyNotFoundException();
     }
 
     /// <summary>The <c>phase</c> and <c>operation</c> of a published tag list ("phase=Message,operation=0x0025").</summary>
-    internal static (string Phase, string Operation)? Tags(string? tags)
+    public static (string Phase, string Operation)? Tags(string? tags)
     {
         string? phase = null, operation = null;
-        foreach (var pair in (tags ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+        foreach (string pair in (tags ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
         {
             int eq = pair.IndexOf('=');
             if (eq <= 0) continue;
@@ -109,10 +157,10 @@ sealed class OperationTimings
     }
 
     /// <summary>p95 and p99 of a published quantile list ("0.5=1.2;0.95=3.4;0.99=5.6"); null for an empty interval.</summary>
-    internal static (double P95, double P99)? Quantiles(string? quantiles)
+    public static (double P95, double P99)? Quantiles(string? quantiles)
     {
         double p95 = double.NaN, p99 = double.NaN;
-        foreach (var pair in (quantiles ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
+        foreach (string pair in (quantiles ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
             int eq = pair.IndexOf('=');
             if (eq <= 0 || !double.TryParse(pair[(eq + 1)..], NumberStyles.Float, CultureInfo.InvariantCulture, out double v)) continue;

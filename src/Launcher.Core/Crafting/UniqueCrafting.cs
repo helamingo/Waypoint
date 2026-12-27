@@ -6,7 +6,7 @@ namespace Waypoint;
 /// multiplier of 0.78-1.22 for its scalable stats, rounded away from zero. Also rolls the random modifier pools a
 /// unique draws from and lists the options a drawn slot may take.
 /// </summary>
-static class UniqueCrafting
+public static class UniqueCrafting
 {
     public const int MinPercent = 78, MaxPercent = 122, MaxFoulborn = 2;
 

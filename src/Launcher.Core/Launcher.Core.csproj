@@ -8,9 +8,12 @@
     <EmbeddedResource Include="../../scripts/*.ps1;../../scripts/*.py" Exclude="../../scripts/New-Icon.ps1" LogicalName="Bridge/%(Filename)%(Extension)" />
     <EmbeddedResource Include="MapSpawnCatalog.cs" LogicalName="Bridge/MapSpawnCatalog.cs" />
     <EmbeddedResource Include="../../scripts/map-viewer/MapViewer.cs;../../scripts/map-viewer/MapViewer.csproj" LogicalName="Bridge/%(Filename)%(Extension)" />
+    <!-- The bundled desktop item catalog translation, shared by the desktop and web item crafters. -->
+    <EmbeddedResource Include="../Waypoint/Resources/crafter.*.jsonl" LogicalName="Localization/%(Filename)%(Extension)" WithCulture="false" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Waypoint.Tests" />
+    <InternalsVisibleTo Include="Waypoint.Web.Tests" />
     <InternalsVisibleTo Include="Launcher.Checks" />
     <PackageReference Include="Markdig" Version="0.40.0" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.12" />

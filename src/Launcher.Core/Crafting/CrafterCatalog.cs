@@ -1,13 +1,14 @@
+using Launcher.Core;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace Waypoint;
 
-sealed record CraftStat(string Id, int Min, int Max, bool Scalable = true);
+public sealed record CraftStat(string Id, int Min, int Max, bool Scalable = true);
 
 /// <param name="Generation">Mods.dat GenerationType: 1 prefix, 2 suffix, 3 implicit, 5 corruption, 28/29 Eldritch …</param>
-sealed record CraftMod(string Id, string Name, int Generation, int Domain, int Level, IReadOnlyList<int> Families,
+public sealed record CraftMod(string Id, string Name, int Generation, int Domain, int Level, IReadOnlyList<int> Families,
     IReadOnlyList<string> Tags, IReadOnlyList<CraftStat> Stats, bool Unscalable = false,
     IReadOnlyList<string>? Sources = null, bool Legacy = false)
 {
@@ -20,66 +21,66 @@ sealed record CraftMod(string Id, string Name, int Generation, int Domain, int L
 }
 
 /// <summary>A crafting-source category from the Gateway's catalog (Beastcrafted, Essence, Veiled …).</summary>
-sealed record CraftSource(string Id, string Name);
+public sealed record CraftSource(string Id, string Name);
 
 /// <summary>A mod a new item of a base has in its enchant list (the catalog's "enchants"): a value per stat, and the
 /// range the base gives each value. A cluster jewel's passives come from these.</summary>
-sealed record CraftEnchant(string Id, IReadOnlyList<int> Values, IReadOnlyList<(int Min, int Max)> Ranges);
+public sealed record CraftEnchant(string Id, IReadOnlyList<int> Values, IReadOnlyList<(int Min, int Max)> Ranges);
 
 /// <summary>What a cluster jewel's small passives are: one of its base's "themes".</summary>
 /// <param name="Value">What the first value of the passives mod is for this theme.</param>
 /// <param name="Stats">What a small passive grants (each stat's Min and Max are its one value).</param>
 /// <param name="Pool">The affix pool of a jewel with this theme: its notables are in it.</param>
-sealed record CraftTheme(int Value, string Name, string Tag, IReadOnlyList<CraftStat> Stats, int Pool);
+public sealed record CraftTheme(int Value, string Name, string Tag, IReadOnlyList<CraftStat> Stats, int Pool);
 
 /// <summary>What a cluster jewel base's enchantments can be changed to (the catalog's "cluster").</summary>
 /// <param name="Passives">The mod whose values are the theme and the passive count.</param>
 /// <param name="Sockets">The mod for each jewel socket count; none on a small jewel.</param>
-sealed record CraftCluster(int Size, string Passives, int Min, int Max, IReadOnlyList<(int Count, string Mod)> Sockets,
+public sealed record CraftCluster(int Size, string Passives, int Min, int Max, IReadOnlyList<(int Count, string Mod)> Sockets,
     IReadOnlyList<CraftTheme> Themes);
 
 /// <param name="Pools">"pool" (prefixes and suffixes), "crafted", "corrupted", "eldritch", and "shaper" … "warlord" (what
 /// an influence adds).</param>
 /// <param name="Enchants">Empty for most bases, and for every base of a Gateway that does not list them yet.</param>
 /// <param name="QualityTypes">The ids of the quality types (catalysts, chisels) the base takes, in the catalog's order.</param>
-sealed record CraftBase(string Id, string Name, string Class, int Width, int Height, int DropLevel, IReadOnlyList<int> Requirements,
+public sealed record CraftBase(string Id, string Name, string Class, int Width, int Height, int DropLevel, IReadOnlyList<int> Requirements,
     int Sockets, bool Quality, IReadOnlyList<string> Implicits, IReadOnlyDictionary<string, int> Pools, IReadOnlyList<CraftEnchant> Enchants,
     CraftCluster? Cluster = null, IReadOnlyList<string>? QualityTypes = null);
 
 /// <summary>A quality type from a catalog "quality" line: what it raises (a catalyst or chisel), the tags of the mods it
 /// raises (none: all of the kinds it raises), and the kinds it raises (implicit, enchant, prefix, suffix, explicit).</summary>
-sealed record CraftQuality(string Id, string Name, string Item, IReadOnlyList<string> Tags, IReadOnlyList<string> Raises);
+public sealed record CraftQuality(string Id, string Name, string Item, IReadOnlyList<string> Tags, IReadOnlyList<string> Raises);
 
 /// <summary>A row of the quality type box: a type's id (null for the base's ordinary quality or none) and its text.</summary>
-sealed record QualityTypeRow(string? Id, string Text);
+public sealed record QualityTypeRow(string? Id, string Text);
 
-sealed record DescriptionVariant(IReadOnlyList<string> When, string Text, IReadOnlyList<(string Name, int Stat)> Handlers);
+public sealed record DescriptionVariant(IReadOnlyList<string> When, string Text, IReadOnlyList<(string Name, int Stat)> Handlers);
 
-sealed record StatDescription(IReadOnlyList<string> Stats, IReadOnlyList<DescriptionVariant> Variants);
+public sealed record StatDescription(IReadOnlyList<string> Stats, IReadOnlyList<DescriptionVariant> Variants);
 
-sealed record RareWord(int List, uint Key, string Text);
+public sealed record RareWord(int List, uint Key, string Text);
 
 /// <summary>One Foulborn replacement for a unique explicit mod.</summary>
-sealed record UniqueFoulbornMod(string Id, IReadOnlyList<int> Values, IReadOnlyList<(int Min, int Max)> Ranges);
+public sealed record UniqueFoulbornMod(string Id, IReadOnlyList<int> Values, IReadOnlyList<(int Min, int Max)> Ranges);
 
 /// <summary>A unique modifier from a catalog "unique" line: its list, a representative roll, the unique's own range
 /// per stat, any Foulborn counterparts for an explicit mod, and which random roll pool it was drawn from.</summary>
-sealed record UniqueMod(string Id, string Section, IReadOnlyList<int> Values, IReadOnlyList<(int Min, int Max)> Ranges,
+public sealed record UniqueMod(string Id, string Section, IReadOnlyList<int> Values, IReadOnlyList<(int Min, int Max)> Ranges,
     IReadOnlyList<UniqueFoulbornMod>? Foulborn = null, int? Roll = null);
 
 /// <summary>One option a random unique modifier pool can draw: a mod, a representative roll, its own ranges, a weight
 /// (left out of the catalog when 1, a fraction on Forbidden jewels) and an optional label for a choice the mod's wording cannot name.</summary>
 /// <param name="Excludes">In a pool that repeats: the mods this option cannot be on the item with (its own id: once only).</param>
-sealed record UniqueRollOption(string Id, IReadOnlyList<int> Values, IReadOnlyList<(int Min, int Max)> Ranges,
+public sealed record UniqueRollOption(string Id, IReadOnlyList<int> Values, IReadOnlyList<(int Min, int Max)> Ranges,
     double Weight = 1, string? Label = null, IReadOnlyList<string>? Excludes = null);
 
 /// <summary>A random unique modifier pool from a catalog "unique" line ("rolls"): the options it draws from and how
 /// several draws of it stay distinct.</summary>
 /// <param name="Repeats">The same option can be drawn more than once (Precursor's Emblem).</param>
-sealed record UniqueRollPool(string? Distinct, IReadOnlyList<UniqueRollOption> Options, bool Repeats = false);
+public sealed record UniqueRollPool(string? Distinct, IReadOnlyList<UniqueRollOption> Options, bool Repeats = false);
 
 /// <summary>A selectable unique from a catalog "unique" line (a definition or one of its variants).</summary>
-sealed record CraftUnique(string Name, string Base, string Class, int ItemLevel, IReadOnlyList<string> States, int Fractured,
+public sealed record CraftUnique(string Name, string Base, string Class, int ItemLevel, IReadOnlyList<string> States, int Fractured,
     bool Volatile, IReadOnlyList<UniqueMod> Mods, IReadOnlyList<UniqueRollPool>? Rolls = null, int MaxQuality = 0);
 
 /// <summary>
@@ -87,7 +88,7 @@ sealed record CraftUnique(string Name, string Base, string Class, int ItemLevel,
 /// Agents/docs/dev/item-crafter.md): item classes, bases, the mods each base can have, how the game words their stats,
 /// and the rare name words. Read once per Gateway build.
 /// </summary>
-sealed class CrafterCatalog
+public sealed class CrafterCatalog
 {
     public IReadOnlyDictionary<string, string> Classes { get; }
     public IReadOnlyList<CraftBase> Bases { get; }
@@ -101,7 +102,7 @@ sealed class CrafterCatalog
     readonly Dictionary<int, Dictionary<string, int>> _tiers = [];
 
     /// <summary>When the Gateway the catalog came from was built.</summary>
-    public DateTime Built { get; private set; }
+    public DateTime Built { get; set; }
 
     CrafterCatalog(Dictionary<string, string> classes, List<CraftBase> bases, Dictionary<string, CraftMod> mods,
         Dictionary<int, IReadOnlyList<CraftMod>> pools, Dictionary<string, StatDescription> descriptions, List<RareWord> words,
@@ -118,55 +119,19 @@ sealed class CrafterCatalog
         Qualities = qualities ?? new Dictionary<string, CraftQuality>(StringComparer.Ordinal);
     }
 
-    static CrafterCatalog? _loaded;
-
-    /// <summary>The catalog of the Gateway the servers run, read again after it was built again.</summary>
-    public static async Task<CrafterCatalog> LoadAsync()
-    {
-        string dll = Repo.ServerDll("Gateway");
-        if (!File.Exists(dll)) throw new FileNotFoundException(L.Text("{0} is not built yet: start the servers once (live.ps1 builds it)", dll));
-        DateTime built = File.GetLastWriteTimeUtc(dll);
-        if (_loaded is { } loaded && loaded.Built == built) return loaded;
-        // A Gateway built before the crafter hook does not know `crafter` and starts for real: the saves, Auth, the port.
-        // Its assembly says whether it has the hook (the ItemCrafter type), read without running it. /item_give, which
-        // came with the hook, moved to the gm-commands mod in v0.4.0-beta, so `commands` no longer lists it everywhere.
-        if (!HasCrafter(GatewayAssembly(dll))) throw new InvalidOperationException(NoCrafter);
-        string output = await CommandCatalog.AskGateway(TimeSpan.FromSeconds(90), dll, "crafter");
-        var catalog = Parse(output);
-        if (catalog.Bases.Count == 0) throw new InvalidOperationException(NoCrafter);
-        catalog.Built = built;
-        return _loaded = catalog;
-    }
-
-    static string NoCrafter => L.Text("This checkout's Gateway has no item crafter yet: update LocalExile, then play or start the servers once to build it.");
-
     /// <summary>The Gateway's managed assembly: a release's <c>app\GameServer.Gateway.exe</c> (or the Linux host without an
     /// extension) is an apphost beside <c>GameServer.Gateway.dll</c>; a checkout's build is the .dll itself.</summary>
-    internal static string GatewayAssembly(string gateway) =>
+    public static string GatewayAssembly(string gateway) =>
         gateway.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ? gateway
         : gateway.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? gateway[..^4] + ".dll"
         : gateway + ".dll";
 
     /// <summary>Whether this Gateway build has the crafter hook: its assembly defines <c>ItemCrafter</c> (LocalExile's
     /// GameServer.Gateway/Item/ItemCrafter.cs, which came with the <c>crafter</c> mode). Read from the metadata alone.</summary>
-    internal static bool HasCrafter(string assembly)
-    {
-        try
-        {
-            using var stream = File.OpenRead(assembly);
-            using var pe = new System.Reflection.PortableExecutable.PEReader(stream);
-            if (!pe.HasMetadata) return false;
-            var metadata = System.Reflection.Metadata.PEReaderExtensions.GetMetadataReader(pe);
-            return metadata.TypeDefinitions.Any(t => metadata.StringComparer.Equals(metadata.GetTypeDefinition(t).Name, "ItemCrafter"));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or BadImageFormatException or InvalidOperationException)
-        {
-            return false;
-        }
-    }
+    public static bool HasCrafter(string assembly) => GatewayMetadata.HasType(assembly, "ItemCrafter");
 
     /// <summary>The `crafter` mode's JSON lines; other lines (the Gateway's own log) are skipped.</summary>
-    internal static CrafterCatalog Parse(string jsonLines)
+    public static CrafterCatalog Parse(string jsonLines)
     {
         var classes = new Dictionary<string, string>(StringComparer.Ordinal);
         var bases = new List<CraftBase>();

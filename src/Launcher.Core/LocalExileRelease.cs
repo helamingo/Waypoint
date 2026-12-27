@@ -216,6 +216,8 @@ public static class LocalExileReleases
                 string target = Path.Combine(staging, relative);
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 entry.ExtractToFile(target, overwrite: true);
+                if (!OperatingSystem.IsWindows() && UnixModeFor(entry.ExternalAttributes, relative) is { } mode)
+                    File.SetUnixFileMode(target, mode);
                 done += entry.Length;
                 progress?.Invoke(done, total);
             }
@@ -228,6 +230,21 @@ public static class LocalExileReleases
                 File.Move(Path.Combine(staging, relative), target, overwrite: true);
             }
         }, CancellationToken.None);
+    }
+
+    /// <summary>
+    /// The Unix permission bits for a file extracted from a release zip. <see cref="ZipArchiveEntry.ExternalAttributes"/> keeps
+    /// the creator's mode in its upper 16 bits (Info-ZIP); only the ordinary rwx bits are taken, so setuid/setgid/sticky can
+    /// never come from a zip. A zip made without Unix modes still gets the release launcher executable.
+    /// </summary>
+    public static UnixFileMode? UnixModeFor(int externalAttributes, string relative)
+    {
+        int mode = (externalAttributes >> 16) & 0x1FF;
+        if (mode != 0) return (UnixFileMode)mode;
+        return relative == Launcher
+            ? UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+                | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute
+            : null;
     }
 
     /// <summary>Downloads a release, checks it against its SHA-256 and puts it in <paramref name="folder"/>.</summary>

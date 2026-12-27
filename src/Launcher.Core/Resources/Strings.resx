@@ -389,6 +389,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   <data name="Text_05b29e057577" xml:space="preserve">
     <value>State Control</value>
   </data>
+  <data name="Text_05b9a84f35d3" xml:space="preserve">
+    <value>Invalid pob.codes URL.</value>
+  </data>
   <data name="Text_05bf5b37b1f4" xml:space="preserve">
     <value>Custom Stash Affinity Routes</value>
   </data>
@@ -550,6 +553,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   </data>
   <data name="Text_0812850451d6" xml:space="preserve">
     <value>Twenty-three currencies of this mod's own (content/craftorbs.json). Each drop chance is 1 in that many normal monsters; magic monsters are 3 times as likely, rare 6, unique 10; 0: never. For scale, a Divine Orb is about 1 in 148,000 with Loot Rework's defaults.</value>
+  </data>
+  <data name="Text_0829c01a58be" xml:space="preserve">
+    <value>Timed out reaching {0}. Check your internet connection, or import offline by pasting a PoB share code or loading an XML file.</value>
   </data>
   <data name="Text_085529a3f7fa" xml:space="preserve">
     <value>Rules and shared settings for Ruthless mode.</value>
@@ -1216,6 +1222,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   </data>
   <data name="Text_110ca02d1eab" xml:space="preserve">
     <value>Save league choices</value>
+  </data>
+  <data name="Text_1114299a8b8f" xml:space="preserve">
+    <value>only the default HTTPS port is allowed</value>
   </data>
   <data name="Text_111928cd0b2c" xml:space="preserve">
     <value>Missing managed host bundle in Client/{0}/.</value>
@@ -4731,6 +4740,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_4301a52bd0d5" xml:space="preserve">
     <value>This mod has no description yet.</value>
   </data>
+  <data name="Text_4302d9545038" xml:space="preserve">
+    <value>Invalid pobb.in build URL.</value>
+  </data>
   <data name="Text_431027eb3edb" xml:space="preserve">
     <value>Open Waypoint</value>
   </data>
@@ -4913,6 +4925,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_45fd5081ff0d" xml:space="preserve">
     <value>Update check failed</value>
+  </data>
+  <data name="Text_46059e7dac52" xml:space="preserve">
+    <value>The URL on {0} does not contain a build identifier.</value>
   </data>
   <data name="Text_460b3a7da007" xml:space="preserve">
     <value>Chat</value>
@@ -5126,6 +5141,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_48db6ba05959" xml:space="preserve">
     <value>Shows this copy in Advanced mode: every section, with branches and pull requests under Versions. A release keeps the mode you chose there.</value>
+  </data>
+  <data name="Text_48e48eb852ac" xml:space="preserve">
+    <value>The response from {0} was empty.</value>
   </data>
   <data name="Text_48f4cfabd619" xml:space="preserve">
     <value>Stop the copy</value>
@@ -5652,6 +5670,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_50dee90771a3" xml:space="preserve">
     <value>The program chosen for {0}, {1}, is not there, so Waypoint finds {0} itself.</value>
   </data>
+  <data name="Text_50e6c7df6476" xml:space="preserve">
+    <value>Invalid pastebin.com URL.</value>
+  </data>
   <data name="Text_50f5f601c670" xml:space="preserve">
     <value>Flasks, trinkets and Idols: 1 in</value>
   </data>
@@ -5708,6 +5729,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_51b0451ee87b" xml:space="preserve">
     <value>Close game</value>
+  </data>
+  <data name="Text_51d56ae8e552" xml:space="preserve">
+    <value>The fetched PoB code exceeds the 2 MiB size limit.</value>
   </data>
   <data name="Text_51d57324deb6" xml:space="preserve">
     <value>Magic items</value>
@@ -6217,6 +6241,9 @@ Current saves are unchanged. This backup will no longer be available to restore.
   </data>
   <data name="Text_5964d4672956" xml:space="preserve">
     <value>Soft</value>
+  </data>
+  <data name="Text_5991c02bf20e" xml:space="preserve">
+    <value>Too many redirects while fetching PoB code from {0}.</value>
   </data>
   <data name="Text_59976865a56d" xml:space="preserve">
     <value>Install .NET 10 SDK; check with dotnet --list-sdks</value>
@@ -6734,6 +6761,9 @@ Waypoint will create a backup first. Equipped gear, flasks, sockets/gems, passiv
   <data name="Text_61349ac32677" xml:space="preserve">
     <value>Turned-off leagues and modes</value>
   </data>
+  <data name="Text_6141e2f2dc02" xml:space="preserve">
+    <value>This Gateway cannot list its commands yet: update LocalExile, then play or start the servers once to build it.</value>
+  </data>
   <data name="Text_6144214b4f33" xml:space="preserve">
     <value>gen 1</value>
   </data>
@@ -7158,6 +7188,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_66a37eb59f1a" xml:space="preserve">
     <value>Saved to {0}.</value>
+  </data>
+  <data name="Text_66a3e0908f86" xml:space="preserve">
+    <value>The provided value is not a valid absolute URL.</value>
   </data>
   <data name="Text_66b06e996553" xml:space="preserve">
     <value>Growth</value>
@@ -7782,6 +7815,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_6fe131573ffa" xml:space="preserve">
     <value>Puts them in the normal drop pool without more uniques dropping overall.</value>
+  </data>
+  <data name="Text_6fe985eeb7f7" xml:space="preserve">
+    <value>No internet connection (could not reach {0}). You can still import offline by pasting a PoB share code or loading an XML file.</value>
   </data>
   <data name="Text_7006fe9be9c1" xml:space="preserve">
     <value>(deleted fork)</value>
@@ -8695,6 +8731,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_7dc8263567ab" xml:space="preserve">
     <value>Checking your saves</value>
   </data>
+  <data name="Text_7dced2ee3f17" xml:space="preserve">
+    <value>Labyrinth line has no integer {0}.</value>
+  </data>
   <data name="Text_7ddb44d8a533" xml:space="preserve">
     <value>just now</value>
   </data>
@@ -9147,6 +9186,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_8479ef23a909" xml:space="preserve">
     <value>replace: in place of their see-through spectral look, as the game's spectre skins do (clearest). add: on top of the spectral look (fainter).</value>
+  </data>
+  <data name="Text_847da858cfd8" xml:space="preserve">
+    <value>Unsupported maxroll.gg URL format. Use a maxroll.gg/poe/pob/&lt;id&gt; link.</value>
   </data>
   <data name="Text_848e96567d6b" xml:space="preserve">
     <value>Power</value>
@@ -9676,6 +9718,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_8ce42612009d" xml:space="preserve">
     <value>0 keeps the game data's own floor (level 20). 68 requires area level 68 or higher. Its modifiers' tiers still follow the item level.</value>
   </data>
+  <data name="Text_8ce602422c73" xml:space="preserve">
+    <value>The URL on {0} returned a web page instead of a raw PoB export code.</value>
+  </data>
   <data name="Text_8d045173c5d6" xml:space="preserve">
     <value>Unique Idols: 1 in</value>
   </data>
@@ -9888,6 +9933,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_8fc69fdf44c7" xml:space="preserve">
     <value>Of the Idols that drop. 0: never.</value>
+  </data>
+  <data name="Text_8fd10506a0d2" xml:space="preserve">
+    <value>Only HTTPS URLs are supported for explicit PoB fetching.</value>
   </data>
   <data name="Text_8fe8781e5cbe" xml:space="preserve">
     <value>Currency Loot</value>
@@ -10659,6 +10707,9 @@ Dependencies: {3}
   <data name="Text_9a05eeed8b20" xml:space="preserve">
     <value>Give item uses the Waypoint Tools mod, and no running game has it loaded. Play, turn it on in Mods if it is off, enter an area with a character, then give the item again.</value>
   </data>
+  <data name="Text_9a087b437917" xml:space="preserve">
+    <value>only HTTPS URLs are allowed</value>
+  </data>
   <data name="Text_9a2ad8cb272e" xml:space="preserve">
     <value>Deleted {0} saved items</value>
   </data>
@@ -11125,6 +11176,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   <data name="Text_a0403f503787" xml:space="preserve">
     <value>Mining speed</value>
   </data>
+  <data name="Text_a047f15bd334" xml:space="preserve">
+    <value>Unsupported PoB host '{0}'. Supported hosts: pobb.in, poe.ninja, maxroll.gg, pob.codes, pastebin.com, poedb.tw.</value>
+  </data>
   <data name="Text_a049c9a619b1" xml:space="preserve">
     <value>Also these (unique names)</value>
   </data>
@@ -11239,6 +11293,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   <data name="Text_a23f3e1e3ab4" xml:space="preserve">
     <value>synthesis</value>
   </data>
+  <data name="Text_a251be65dc64" xml:space="preserve">
+    <value>Unsupported poedb.tw URL format. Use a poedb.tw/pob/&lt;id&gt; link.</value>
+  </data>
   <data name="Text_a25890814951" xml:space="preserve">
     <value>Stop services before exiting</value>
   </data>
@@ -11280,6 +11337,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   </data>
   <data name="Text_a2e2aaad7f17" xml:space="preserve">
     <value>Path of Exile {0} is not supported. LocalExile requires {1}.</value>
+  </data>
+  <data name="Text_a2e986bd8967" xml:space="preserve">
+    <value>Labyrinth line has no type.</value>
   </data>
   <data name="Text_a2eb75051e19" xml:space="preserve">
     <value>Client is a link to {0}, not a copy. LocalExile changes files in that folder, and a Path of Exile update there can break this LocalExile. A separate copy is safe from both.</value>
@@ -11352,6 +11412,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   </data>
   <data name="Text_a3dc8f59f7b2" xml:space="preserve">
     <value>Client must be a separate physical copy in this checkout, not a link to another folder.</value>
+  </data>
+  <data name="Text_a3e04c490cd0" xml:space="preserve">
+    <value>Labyrinth line has no number {0}.</value>
   </data>
   <data name="Text_a3e55e6e2d1c" xml:space="preserve">
     <value>Path of Exile {0} was found on this PC. Waypoint can copy it over your current client.</value>
@@ -11791,8 +11854,14 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   <data name="Text_a9ada4eade1d" xml:space="preserve">
     <value>A save backup will be created before this change.</value>
   </data>
+  <data name="Text_a9ba32105248" xml:space="preserve">
+    <value>poe.ninja character profile pages do not allow direct automated export. Open the character page in your browser, click 'Copy PoB code' (or 'Open in PoB'), and paste the share code or poe.ninja/poe1/pob/&lt;id&gt; link here.</value>
+  </data>
   <data name="Text_a9c8cf61662e" xml:space="preserve">
     <value>Bigger Stacks</value>
+  </data>
+  <data name="Text_a9cbc9948312" xml:space="preserve">
+    <value>Could not download build from {0}: {1}. You can still import offline by pasting a PoB share code or loading an XML file.</value>
   </data>
   <data name="Text_a9cdee2ac3fb" xml:space="preserve">
     <value>The Eternal Labyrinth</value>
@@ -12009,6 +12078,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   </data>
   <data name="Text_ad3c7c6418d1" xml:space="preserve">
     <value>The item crafter is not available on Linux yet.</value>
+  </data>
+  <data name="Text_ad445cea2af5" xml:space="preserve">
+    <value>credentials in URLs are not allowed</value>
   </data>
   <data name="Text_ad56e3fa73f0" xml:space="preserve">
     <value>Move and start again</value>
@@ -13188,6 +13260,9 @@ Waypoint will create a save backup first, then create the character with all imp
   <data name="Text_bdd7b10165da" xml:space="preserve">
     <value>Auto / 自动检测</value>
   </data>
+  <data name="Text_bde7e116e280" xml:space="preserve">
+    <value>Unsupported PoB sharing URL.</value>
+  </data>
   <data name="Text_be330ee79b3c" xml:space="preserve">
     <value>Leagues</value>
   </data>
@@ -13406,6 +13481,9 @@ Waypoint will create a save backup first, then create the character with all imp
   </data>
   <data name="Text_c128c9f4bdea" xml:space="preserve">
     <value>Hideout Editing</value>
+  </data>
+  <data name="Text_c12b1b07caea" xml:space="preserve">
+    <value>The URL on {0} redirected to an unsupported address: {1}</value>
   </data>
   <data name="Text_c13a15b406fd" xml:space="preserve">
     <value>Breach encounters and rewards.</value>
@@ -14352,6 +14430,9 @@ Client: {2}</value>
   <data name="Text_cf97478c04ab" xml:space="preserve">
     <value>frida missing: no walk maps, no console</value>
   </data>
+  <data name="Text_cfa554995ccf" xml:space="preserve">
+    <value>Unsupported poe.ninja URL format. Use a poe.ninja/poe1/pob/&lt;id&gt; link or paste the PoB export code directly.</value>
+  </data>
   <data name="Text_cfa63e97e7e5" xml:space="preserve">
     <value>Enable mod</value>
   </data>
@@ -14390,6 +14471,9 @@ Client: {2}</value>
   </data>
   <data name="Text_d05887c0da64" xml:space="preserve">
     <value>shaper</value>
+  </data>
+  <data name="Text_d05c0b0a97dc" xml:space="preserve">
+    <value>unsupported host '{0}'</value>
   </data>
   <data name="Text_d05c2a0b11d9" xml:space="preserve">
     <value>No compatible {0} client found on this PC.</value>
@@ -15830,6 +15914,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_e5be28abcd84" xml:space="preserve">
     <value>Rarer modifiers more likely (3.25.1)</value>
+  </data>
+  <data name="Text_e5c0b78e8a2d" xml:space="preserve">
+    <value>Failed to fetch PoB code from {0} (HTTP {1}).</value>
   </data>
   <data name="Text_e5c698594bff" xml:space="preserve">
     <value>The in-place-of chance works everywhere either way.</value>

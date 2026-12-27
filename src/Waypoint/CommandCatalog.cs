@@ -3,16 +3,6 @@ using System.Text.Json;
 
 namespace Waypoint;
 
-/// <param name="Args">What the leading arguments name (area, monster, item …), for their suggestions.</param>
-sealed record ChatCommand(string Name, string Usage, IReadOnlyList<string> Args)
-{
-    public ChatCommand(string name, string usage) : this(name, usage, []) { }
-
-    /// <summary>The usage without its " (explanation)", as /commands lists it.</summary>
-    public string Short => Usage.IndexOf(" (", StringComparison.Ordinal) is int i and >= 0 ? Usage[..i] : Usage;
-    public string Explanation => Usage.IndexOf(" (", StringComparison.Ordinal) is int i and >= 0 ? Usage[(i + 2)..].TrimEnd(')') : "";
-}
-
 /// <summary>The Gateway's chat commands, from the Gateway itself (<c>GameServer.Gateway commands</c>), so the console's
 /// suggestions are the commands of the build that runs.</summary>
 sealed class CommandCatalog(IReadOnlyList<ChatCommand> commands, DateTime built = default)
@@ -31,6 +21,8 @@ sealed class CommandCatalog(IReadOnlyList<ChatCommand> commands, DateTime built 
         string dll = Repo.ServerDll("Gateway");
         if (!File.Exists(dll)) throw new FileNotFoundException(L.Text("{0} is not built yet: start the servers once (live.ps1 builds it)", dll));
         DateTime built = File.GetLastWriteTimeUtc(dll);
+        if (!GatewayMetadata.HasMethod(dll, "CommandUsages"))
+            throw new InvalidOperationException(L.Text("This Gateway cannot list its commands yet: update LocalExile, then play or start the servers once to build it."));
         return new(Parse(await AskGateway(TimeSpan.FromSeconds(30), dll, "commands")), built);
     }
 
@@ -69,11 +61,8 @@ sealed class CommandCatalog(IReadOnlyList<ChatCommand> commands, DateTime built 
         }
     }
 
-    /// <summary>One {"name", "usage", "args"} object per line ("args" may be missing).</summary>
-    internal static List<ChatCommand> Parse(string jsonLines) =>
-        [.. JsonObjects(jsonLines)
-            .Select(e => new ChatCommand(e.GetProperty("name").GetString()!, e.GetProperty("usage").GetString()!,
-                e.TryGetProperty("args", out var a) ? [.. a.EnumerateArray().Select(k => k.GetString()!)] : []))];
+    /// <summary>One {"name", "usage", "args"} object per line ("args" may be missing); parsed by the shared GatewayCommandListing.</summary>
+    internal static List<ChatCommand> Parse(string jsonLines) => [.. GatewayCommandListing.Parse(jsonLines)];
 
     /// <summary>The values of an argument kind (<c>GameServer.Gateway values &lt;kind&gt;</c>).</summary>
     public static async Task<IReadOnlyList<ArgumentValue>> ValuesAsync(string kind) =>

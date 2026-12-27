@@ -1,26 +1,33 @@
 using System.Diagnostics;
 using System.Text.Json;
+using Launcher.Core;
 
 namespace Waypoint;
 
 /// <summary>Display-only translations for the Gateway's item catalog, with optional overrides imported from the player's client.</summary>
-sealed class CrafterLanguage(CrafterCatalog catalog)
+public sealed class CrafterLanguage(CrafterCatalog catalog)
 {
     readonly Dictionary<(string Kind, string Id), string> _names = [];
     readonly Dictionary<(int List, uint Key), string> _words = [];
     readonly Dictionary<string, StatDescription> _descriptions = new(StringComparer.Ordinal);
 
     public static CrafterLanguage Load(CrafterCatalog catalog) =>
-        Load(catalog, L.Current.Language, SettingsStore.DataDirectory);
+        Load(catalog, L.Current.Language, SettingsStore.DataDirectory, out _);
+
+    /// <summary>The supported language's canonical tag (so regional forms such as <c>ru-RU</c> share one catalog file).</summary>
+    static string Canonical(string language) =>
+        L.Supported(language) ?? throw new InvalidDataException(L.Text("Unsupported language for item translations."));
 
     /// <summary>Whether Waypoint ships an embedded item catalog for <paramref name="language"/>.</summary>
-    public static bool HasBundledCatalog(string language) =>
-        !string.IsNullOrWhiteSpace(language)
-        && typeof(CrafterLanguage).Assembly.GetManifestResourceInfo($"Localization/crafter.{language}.jsonl") is not null;
+    public static bool HasBundledCatalog(string language)
+    {
+        if (L.Supported(language) is not { } tag) return false;
+        return typeof(CrafterLanguage).Assembly.GetManifestResourceInfo($"Localization/crafter.{tag}.jsonl") is not null;
+    }
 
     /// <summary>Where the player's imported item catalog for <paramref name="language"/> is stored.</summary>
     public static string LocalPath(string language, string? dataDirectory = null) =>
-        Path.Combine(dataDirectory ?? SettingsStore.DataDirectory, "localization", $"crafter.{language}.jsonl");
+        Path.Combine(dataDirectory ?? SettingsStore.DataDirectory, "localization", $"crafter.{Canonical(language)}.jsonl");
 
     const long MaxImportBytes = 64L * 1024 * 1024;
 
@@ -28,8 +35,7 @@ sealed class CrafterLanguage(CrafterCatalog catalog)
     /// local localization folder. Returns the number of entries read.</summary>
     public static int ImportFile(string sourcePath, string language, string? dataDirectory = null)
     {
-        if (string.IsNullOrWhiteSpace(language) || L.Supported(language) is null)
-            throw new InvalidDataException(L.Text("Unsupported language for item translations."));
+        language = Canonical(language);
         var info = new FileInfo(sourcePath);
         if (!info.Exists) throw new FileNotFoundException(L.Text("The selected translation file was not found."), sourcePath);
         if (info.Length > MaxImportBytes) throw new InvalidDataException(L.Text("The translation file exceeds Waypoint's 64 MB limit."));
@@ -73,19 +79,32 @@ sealed class CrafterLanguage(CrafterCatalog catalog)
         return count;
     }
 
-    internal static CrafterLanguage Load(CrafterCatalog catalog, string language, string dataDirectory)
+    internal static CrafterLanguage Load(CrafterCatalog catalog, string language, string dataDirectory) =>
+        Load(catalog, language, dataDirectory, out _);
+
+    /// <summary>Loads the display catalog, reporting a custom file that could not be read (the bundled catalog is still
+    /// used as the fallback).</summary>
+    public static CrafterLanguage Load(CrafterCatalog catalog, string language, string dataDirectory, out string? customFileError)
     {
-        string path = LocalPath(language, dataDirectory);
+        customFileError = null;
+        string? tag = L.Supported(language);
+        if (tag is null)
+        {
+            customFileError = L.Text("Unsupported language for item translations.");
+            return Parse(catalog, []);
+        }
+        string path = LocalPath(tag, dataDirectory);
         try
         {
-            if (File.Exists(path)) return Parse(catalog, File.ReadLines(path).Concat(BundledLines(language)));
+            if (File.Exists(path)) return Parse(catalog, File.ReadLines(path).Concat(BundledLines(tag)));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException
             or KeyNotFoundException or FormatException or ArgumentException)
         {
+            customFileError = e.Message;
             Trace.TraceWarning("Could not load item crafter translations from {0}: {1}", path, e.Message);
         }
-        return Parse(catalog, BundledLines(language));
+        return Parse(catalog, BundledLines(tag));
     }
 
     static IEnumerable<string> BundledLines(string language)
