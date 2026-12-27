@@ -41,5 +41,13 @@ public sealed class PerformanceMetricsTests
         Assert.Equal(50, PerformanceMetrics.Average([0, 100]));
         Assert.Equal(100, PerformanceMetrics.Peak([0, 100, 20]));
         Assert.Equal(0, PerformanceMetrics.Average([]));
+        Assert.Equal(1, PerformanceMetrics.NiceCeiling(0));
+        Assert.Equal(1, PerformanceMetrics.NiceCeiling(double.NaN));
+        Assert.Equal(0.5, PerformanceMetrics.NiceCeiling(0.5));
+        Assert.Equal(2, PerformanceMetrics.NiceCeiling(1.3));
+        Assert.Equal(20, PerformanceMetrics.NiceCeiling(12));
+        Assert.Equal(500, PerformanceMetrics.NiceCeiling(420));
+        Assert.Equal(1000, PerformanceMetrics.NiceCeiling(999));
+        Assert.Equal(10000, PerformanceMetrics.NiceCeiling(10000));
     }
 }

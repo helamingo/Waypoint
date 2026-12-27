@@ -1,0 +1,275 @@
+@page "/timings"
+@attribute [Authorize]
+@using System.Globalization
+@using System.Text
+@inject WebRuntime Runtime
+@implements IDisposable
+
+<PageTitle>Waypoint Web - @L.Text("Server timings")</PageTitle>
+
+<MonitoringTabs />
+
+<div class="row between">
+    <div>
+        <h1>@L.Text("Server timings")</h1>
+        <p class="subtitle">@L.Text("Gateway operation latency from the LocalExile.Gateway duration histogram: calls, average, p95/p99 and server time per second.")</p>
+    </div>
+    <div class="row">
+        <button class="secondary" @onclick="RefreshAsync" disabled="@_loading">@L.Text("Refresh")</button>
+    </div>
+</div>
+
+@if (_error is not null)
+{
+    <div class="alert error">@_error</div>
+}
+@if (Runtime.IsBusy)
+{
+    <div class="alert warn">@L.Text("Running: {0}", Runtime.BusyWith)</div>
+}
+
+<div class="card">
+    <div class="mod-toolbar">
+        <label for="timings-window" style="margin:0">@L.Text("Window")</label>
+        <select id="timings-window" @bind="_windowSeconds" @bind:after="SampleSafeAsync">
+            <option value="30">@L.Text("30 s")</option>
+            <option value="60">@L.Text("1 min")</option>
+            <option value="300">@L.Text("5 min")</option>
+            <option value="900">@L.Text("15 min")</option>
+            <option value="1800">@L.Text("30 min")</option>
+            <option value="3600">@L.Text("1 h")</option>
+        </select>
+        <label for="timings-kind" style="margin:0">@L.Text("Show")</label>
+        <select id="timings-kind" @bind="_kind" @bind:after="SampleSafeAsync">
+            <option value="">@L.Text("Everything")</option>
+            <option value="@OperationTimings.Messages">@L.Text("Client messages")</option>
+            <option value="@OperationTimings.Phases">@L.Text("Server phases")</option>
+            <option value="@OperationTimings.LevelGen">@L.Text("Level generation")</option>
+        </select>
+        @if (_timings is not null)
+        {
+            <span class="muted" style="margin-left:auto">@_timings.State</span>
+        }
+    </div>
+    <p class="muted" style="margin-bottom:0; font-size:12px">@L.Text("History is kept for up to 1 hour; the session attaches to the running Gateway process automatically.")</p>
+</div>
+
+@if (_timings is { } timings)
+{
+    @if (timings.Rows.Count == 0)
+    {
+        <div class="card">
+            <p class="muted" style="margin:0">@L.Text("No Gateway operations were recorded in this window yet.")</p>
+        </div>
+    }
+    else
+    {
+        var slow = WebTimingsChartBuilder.Build(timings.SlowSeries);
+        var load = WebTimingsChartBuilder.Build(timings.LoadSeries);
+        <div class="lab-grid">
+            <div class="card">
+                <div class="row between" style="margin-bottom:8px">
+                    <h2 style="margin:0">@L.Text("p95 per second, busiest operations") <span class="muted" style="font-weight:400;font-size:12px">(@L.Text("ms"))</span></h2>
+                </div>
+                <div class="perf-chart-wrap">
+                    <div class="perf-yaxis" aria-hidden="true">
+                        @foreach (string label in slow.YLabels)
+                        {
+                            <span>@label</span>
+                        }
+                    </div>
+                    <div class="perf-plot">
+                        <svg viewBox="0 0 600 160" class="perf-chart" preserveAspectRatio="none" role="img" aria-label="@L.Text("p95 per second, busiest operations")">
+                            @for (int i = 0; i <= 4; i++)
+                            {
+                                <line x1="0" y1="@(i * 40)" x2="600" y2="@(i * 40)" class="perf-grid" />
+                            }
+                            @for (int i = 1; i <= 3; i++)
+                            {
+                                <line x1="@(i * 150)" y1="0" x2="@(i * 150)" y2="160" class="perf-grid" />
+                            }
+                            @foreach (var series in slow.Series)
+                            {
+                                if (series.Path.Length > 0)
+                                {
+                                    <path d="@series.Path" fill="none" stroke="@series.Color" stroke-width="1.8" vector-effect="non-scaling-stroke" />
+                                }
+                            }
+                        </svg>
+                        <div class="perf-xaxis"><span>@AgoLabel(_windowSeconds, 1)</span><span>@AgoLabel(_windowSeconds, 0.5)</span><span>@L.Text("now")</span></div>
+                    </div>
+                </div>
+                <div class="timing-legend">
+                    @foreach (var series in slow.Series)
+                    {
+                        <span class="timing-legend-item"><span class="timing-swatch" style="background:@series.Color"></span>@series.Label <strong>@series.Latest</strong></span>
+                    }
+                </div>
+            </div>
+            <div class="card">
+                <div class="row between" style="margin-bottom:8px">
+                    <h2 style="margin:0">@L.Text("Server time") <span class="muted" style="font-weight:400;font-size:12px">(@L.Text("ms per second"))</span></h2>
+                </div>
+                <div class="perf-chart-wrap">
+                    <div class="perf-yaxis" aria-hidden="true">
+                        @foreach (string label in load.YLabels)
+                        {
+                            <span>@label</span>
+                        }
+                    </div>
+                    <div class="perf-plot">
+                        <svg viewBox="0 0 600 160" class="perf-chart" preserveAspectRatio="none" role="img" aria-label="@L.Text("Server time")">
+                            @for (int i = 0; i <= 4; i++)
+                            {
+                                <line x1="0" y1="@(i * 40)" x2="600" y2="@(i * 40)" class="perf-grid" />
+                            }
+                            @for (int i = 1; i <= 3; i++)
+                            {
+                                <line x1="@(i * 150)" y1="0" x2="@(i * 150)" y2="160" class="perf-grid" />
+                            }
+                            @foreach (var series in load.Series)
+                            {
+                                if (series.Path.Length > 0)
+                                {
+                                    <path d="@series.Path" fill="none" stroke="@series.Color" stroke-width="1.8" vector-effect="non-scaling-stroke" />
+                                }
+                            }
+                        </svg>
+                        <div class="perf-xaxis"><span>@AgoLabel(_windowSeconds, 1)</span><span>@AgoLabel(_windowSeconds, 0.5)</span><span>@L.Text("now")</span></div>
+                    </div>
+                </div>
+                <div class="timing-legend">
+                    @foreach (var series in load.Series)
+                    {
+                        <span class="timing-legend-item"><span class="timing-swatch" style="background:@series.Color"></span>@series.Label <strong>@series.Latest</strong></span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+            <div class="row between" style="margin-bottom:6px">
+                <h2 style="margin:0">@L.Text("Operations")</h2>
+                <span class="muted" style="font-size:12px">@L.Text("{0} operations in the window", timings.Rows.Count)</span>
+            </div>
+            <div style="overflow:auto; max-height:55vh">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>@L.Text("Operation")</th>
+                            <th>@L.Text("Kind")</th>
+                            <th>@L.Text("Calls/s")</th>
+                            <th>@L.Text("Avg ms")</th>
+                            <th>@L.Text("p95 ms")</th>
+                            <th>@L.Text("p99 ms")</th>
+                            <th>@L.Text("ms/s")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in timings.Rows)
+                        {
+                            <tr>
+                                <td><strong class="mono">@row.Label</strong></td>
+                                <td>@row.KindText</td>
+                                <td>@Num(row.PerSecond)</td>
+                                <td>@Num(row.Average, "0.###")</td>
+                                <td>@Num(row.P95, "0.###")</td>
+                                <td>@Num(row.P99, "0.###")</td>
+                                <td>@Num(row.MsPerSecond)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    WebServerTimings? _timings;
+    CancellationTokenSource? _pollCts;
+    bool _started;
+    bool _loading;
+    string? _error;
+    int _windowSeconds = 60;
+    string _kind = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _started) return;
+        _started = true;
+        _pollCts = new CancellationTokenSource();
+        await RefreshAsync();
+        _ = PollAsync(_pollCts.Token);
+    }
+
+    async Task RefreshAsync()
+    {
+        if (_loading) return;
+        _loading = true;
+        _error = null;
+        try
+        {
+            var result = await Runtime.RefreshAsync();
+            if (result is { Ok: false }) _error = result.Message;
+            await SampleAsync();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            _error = e.Message;
+        }
+        finally { _loading = false; }
+    }
+
+    async Task PollAsync(CancellationToken stop)
+    {
+        try
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                await Task.Delay(1000, stop);
+                try
+                {
+                    var result = await Runtime.ServerTimingsAsync(_windowSeconds, _kind);
+                    await InvokeAsync(() => { _timings = result; StateHasChanged(); });
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+                {
+                    await InvokeAsync(() => { _error = e.Message; StateHasChanged(); });
+                }
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    async Task SampleSafeAsync()
+    {
+        try { await SampleAsync(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            _error = e.Message;
+        }
+    }
+
+    async Task SampleAsync()
+    {
+        var result = await Runtime.ServerTimingsAsync(_windowSeconds, _kind);
+        await InvokeAsync(() => { _timings = result; StateHasChanged(); });
+    }
+
+    static string Num(double value, string format = "0.##") => value.ToString(format, CultureInfo.InvariantCulture);
+
+    static string AgoLabel(int windowSeconds, double remaining)
+    {
+        if (remaining <= 0) return L.Text("now");
+        int total = (int)Math.Round(windowSeconds * remaining);
+        string text = total >= 3600 ? $"{total / 3600}:{total / 60 % 60:00}:{total % 60:00}" : $"{total / 60}:{total % 60:00}";
+        return "-" + text;
+    }
+
+    public void Dispose()
+    {
+        _pollCts?.Cancel();
+        _pollCts?.Dispose();
+    }
+}

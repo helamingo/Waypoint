@@ -255,9 +255,10 @@ Interface text uses the same `L.Text` / `Strings.<language>.resx` catalogs and t
 (`docs/localization.md`); see **Language and translations** below for adding a translation.
 
 The sidebar keeps Waypoint's sections down to one entry per area: **Tools** holds the game-tool pages as sub-tabs
-instead of separate sidebar links. The top-level list is Overview & control, Performance, Install & setup, Players &
-network, Logs, Tools, Mods, Modules, Leagues, Backups and Accounts; opening any tool keeps **Tools** highlighted in the
-sidebar and shows the sub-tab bar inside the page.
+instead of separate sidebar links, and **Monitoring** holds Performance and Server timings as sub-tabs. The top-level
+list is Overview & control, Monitoring, Install & setup, Players & network, Logs, Tools, Mods, Modules, Leagues,
+Backups and Accounts; opening any tool keeps **Tools** highlighted, and opening either monitoring view keeps
+**Monitoring** highlighted, with the matching sub-tab active inside the page.
 
 - **Install & setup** – status of the managed folder, LocalExile release install/update, game client (server folder or
   Steam download with QR sign-in), first account and `LocalExile setup` for release installs, and **server-only mode**
@@ -278,6 +279,14 @@ sidebar and shows the sub-tab bar inside the page.
   under the line, average and peak stats with sample counts, start/now time labels and a selected-service detail strip
   (PID, threads, uptime, ports). Clicking a table row or using **Chart service** switches the charts; **Refresh**
   re-reads the service snapshot. History is collected while the page is open.
+- **Server timings** – Gateway operation latency from the runtime's `LocalExile.Gateway` meter
+  (`localexile.gateway.duration` histogram): per operation calls/s, average ms, worst-second p95/p99 and ms/s over a
+  30 s, 1 min, 5 min, 15 min, 30 min or 1 h window, filtered by Everything / Client messages / Server phases / Level
+  generation. The panel attaches an EventPipe diagnostics session to the running Gateway PID from the service snapshot
+  (restarting the session when the PID changes; no server or game files are modified) and shows whether the Gateway is
+  running or why timings are unavailable. Two charts plot p95 per second and server time (ms per second) for the five
+  busiest operations with grid, axis labels, legend and latest values; history is kept for up to 1 hour. An idle
+  Gateway with no client traffic records no operations yet, and the page says so until a client connects.
 - **Logs** – live tail of Gateway/Auth/Patch/Walk maps/Dev host/Client/Waypoint Web logs, clear view and download.
 - **Console commands** – the Gateway's chat commands from its `GameServer.Gateway commands` listing mode, cached until
   the Gateway build changes. Search by command name, usage or argument kind and copy a command for the game's chat
@@ -350,7 +359,7 @@ sidebar and shows the sub-tab bar inside the page.
 Not included in this version: launching the game client from the browser (the panel controls the servers; the client is
 started locally), custom third-party mod repositories/mod-zip upload, updating an installed mod in place (uninstall and
 install the new release instead), desktop-only game tools (map viewer, loot filter editor), sending console commands to
-the game, server timings, Versions/git, multi-user roles and TOTP.
+the game, Versions/git, multi-user roles and TOTP.
 
 ## Language and translations
 

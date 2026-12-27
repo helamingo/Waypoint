@@ -440,6 +440,23 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       clicking Gateway moved the selection, headings (`CPU: 0.0%`, `Память: 708 MB`) and detail strip; no browser
       exceptions. Servers were left running as they had been before the check. Build warning-free; `missing-translations.py`
       and Razor-string checks pass; 17 ru/zh-CN translations added; docs updated.
+- [x] Server timings under Monitoring: sidebar **Performance** became **Monitoring** with sub-tabs **Performance**
+      (`/performance`) and **Server timings** (`/timings`), keeping one sidebar entry. Ported the desktop operation-timing
+      model (`OperationTimings`, tags/quantiles parsing, rolling window, per-operation series) and added
+      `GatewayTimingsSession`, which attaches a `Microsoft.Diagnostics.NETCore.Client` EventPipe session to the running
+      Gateway PID from the service snapshot, reads the `System.Diagnostics.Metrics` `LocalExile.Gateway` /
+      `localexile.gateway.duration` histogram (`HistogramValuePublished`/error events) and feeds the model; the runtime
+      restarts the session when the Gateway PID changes and disposes it with the panel. `WebRuntime.ServerTimingsAsync`
+      returns the busiest-first operation rows plus normalized p95/server-time series for the five busiest operations for
+      the selected window (30 s/1 min/5 min/15 min/30 min/1 h) and kind filter; the page renders two grid/legend charts
+      and the operations table with calls/s, average, p95, p99 and ms/s, plus state/empty/error messages. Added
+      `WebTimingsChartBuilder` with pure path/label/legend building; `ServerTimingsTests` cover tag/quantile parsing,
+      window aggregation/rate/percentile ordering/series gaps and chart paths/labels (Web tests 64). Verified in Edge on
+      the Linux lab (Russian UI): sidebar shows **Мониторинг** active on `/timings`, sub-tabs **Производительность** /
+      **Тайминги сервера** with the latter active; the page attached to the running Gateway (`Gateway, PID 110521`) and
+      stated that no Gateway operations were recorded yet in this window (idle server with no client connections), no
+      browser exceptions; servers left running as they were before the check. Build warning-free;
+      `missing-translations.py` and Razor-string checks pass; 5 ru/zh-CN translations added; docs updated.
 - [x] Full web UI localization: moved all remaining page text (Accounts, Backups, Connect, Index, Install, Leagues, Logs,
       Mods, Modules, Tools, SettingsForm, `_Host`, confirmations and status labels) through `L.Text`; added 400+ Russian
       translations to `Strings.ru.resx` (English fallback for the new web-only strings in `Strings.zh-CN.resx` until
@@ -523,9 +540,9 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 ### Later / optional
 
 - [ ] Custom mod repositories and mod-zip upload, true in-place mod updates, mod README/changelog/versions pages,
-      desktop-only game tools (map viewer, loot filter editor), sending console commands to the game, server timings,
-      Versions/git, source-checkout setup guide, multi-user roles, TOTP 2FA, backup download/upload, replacing a kept
-      Steam client version from the web UI (only remove current client is exposed; kept copies are not managed).
+      desktop-only game tools (map viewer, loot filter editor), sending console commands to the game, Versions/git,
+      source-checkout setup guide, multi-user roles, TOTP 2FA, backup download/upload, replacing a kept Steam client
+      version from the web UI (only remove current client is exposed; kept copies are not managed).
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.
 

@@ -220,6 +220,10 @@ public sealed class WebRuntime : IDisposable
     readonly SemaphoreSlim _gatewayAskGate = new(1, 1);
     readonly object _perfLock = new();
     readonly Dictionary<string, (int Pid, TimeSpan Cpu, long At)> _perfSamples = new(StringComparer.OrdinalIgnoreCase);
+    readonly OperationTimings _timings = new();
+    readonly Stopwatch _timingsClock = Stopwatch.StartNew();
+    readonly object _timingsLock = new();
+    GatewayTimingsSession? _timingsSession;
     WebCommandCatalog? _commands;
     string _commandsStamp = "";
     WebLabDay? _labDay;
@@ -3787,6 +3791,73 @@ public sealed class WebRuntime : IDisposable
         }, cancellation);
     }
 
+    /// <summary>Gateway operation latency from the <c>LocalExile.Gateway</c> duration histogram, read through an EventPipe
+    /// diagnostics session on the running Gateway process. Attaches automatically to the Gateway PID in the current service
+    /// snapshot and restarts the session when that PID changes; history is kept for up to an hour. Safe to call every
+    /// second; returns rows (busiest first) and time series for the five busiest operations' p95 and server time.</summary>
+    public Task<WebServerTimings> ServerTimingsAsync(int windowSeconds = 60, string? kind = null, CancellationToken cancellation = default)
+    {
+        var gateway = Snapshot?.Services.FirstOrDefault(s => s.Name.Equals("Gateway", StringComparison.OrdinalIgnoreCase));
+        int? gatewayPid = gateway is { ProcessId: > 0 } && ProcessAlive(gateway.ProcessId) ? gateway.ProcessId : null;
+        GatewayTimingsSession? session;
+        lock (_timingsLock)
+        {
+            if (gatewayPid is int pid)
+            {
+                if (_timingsSession is null || _timingsSession.Pid != pid)
+                {
+                    _timingsSession?.Dispose();
+                    _timingsSession = new GatewayTimingsSession(pid, _timings, () => _timingsClock.Elapsed.TotalSeconds);
+                }
+                session = _timingsSession;
+            }
+            else
+            {
+                _timingsSession?.Dispose();
+                _timingsSession = null;
+                session = null;
+            }
+        }
+        double now = _timingsClock.Elapsed.TotalSeconds;
+        int window = Math.Clamp(windowSeconds, 30, 3600);
+        double from = now - window;
+        string filter = kind ?? "";
+        var rows = _timings.Window(from, now).Where(r => filter.Length == 0 || r.Kind == filter).ToList();
+        var slow = new List<WebTimingSeries>();
+        var load = new List<WebTimingSeries>();
+        foreach (var row in rows.Take(5))
+        {
+            var (p95, loadSeries) = _timings.Series(row.Key);
+            slow.Add(new WebTimingSeries(row.Label, MapTimingSeries(p95, from, window)));
+            load.Add(new WebTimingSeries(row.Label, MapTimingSeries(loadSeries, from, window)));
+        }
+        string state = session is null ? L.Text("Gateway not running")
+            : session.Error is { } error ? L.Text("no timings: {0}", error)
+            : session.TimingsError is { } timingsError ? L.Text("no timings: {0}", timingsError)
+            : L.Text("Gateway pid {0}", session.Pid);
+        return Task.FromResult(new WebServerTimings(rows, slow, load, state, window, session is not null, session?.Error ?? session?.TimingsError));
+    }
+
+    static IReadOnlyList<WebTimingPoint> MapTimingSeries(TimingSeries series, double from, double window)
+    {
+        double denominator = Math.Max(1, window);
+        return [.. series.Since(from - 1).Select(point => new WebTimingPoint(
+            Math.Clamp((point.T - from) / denominator, 0d, 1d), double.IsNaN(point.V) ? null : point.V))];
+    }
+
+    static bool ProcessAlive(int pid)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(pid);
+            return !process.HasExited;
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Whether the Path of Building importer's offline game data is present, plus the save accounts,
     /// characters and leagues available as import targets.</summary>
     public Task<WebPobStatus> PobStatusAsync(CancellationToken cancellation = default) => Task.Run(() =>
@@ -3970,6 +4041,11 @@ public sealed class WebRuntime : IDisposable
 
     public void Dispose()
     {
+        lock (_timingsLock)
+        {
+            _timingsSession?.Dispose();
+            _timingsSession = null;
+        }
         _relay.Dispose();
         Logs.Dispose();
         _gate.Dispose();

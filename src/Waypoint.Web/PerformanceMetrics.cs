@@ -52,4 +52,14 @@ public static class PerformanceMetrics
 
     public static double Average(IReadOnlyList<double> values) => values.Count == 0 ? 0 : values.Average();
     public static double Peak(IReadOnlyList<double> values) => values.Count == 0 ? 0 : values.Max();
+
+    /// <summary>1, 2, 5 or 10 times a power of ten, at least the value (1 for nothing to show).</summary>
+    public static double NiceCeiling(double value)
+    {
+        if (value <= 0 || double.IsNaN(value)) return 1;
+        double power = Math.Pow(10, Math.Floor(Math.Log10(value)));
+        foreach (double step in (double[])[1, 2, 5, 10])
+            if (value <= step * power * 1.0000001) return step * power;
+        return 10 * power;
+    }
 }

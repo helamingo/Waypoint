@@ -10,7 +10,7 @@
         </div>
         <nav>
             <NavLink href="/" Match="NavLinkMatch.All">@L.Text("Overview & control")</NavLink>
-            <NavLink href="/performance">@L.Text("Performance")</NavLink>
+            <a href="/performance" class="@(OnMonitoringPage ? "active" : "")">@L.Text("Monitoring")</a>
             <NavLink href="/install">@L.Text("Install & setup")</NavLink>
             <NavLink href="/connect">@L.Text("Players & network")</NavLink>
             <NavLink href="/logs">@L.Text("Logs")</NavLink>
@@ -50,15 +50,9 @@
 </div>
 
 @code {
-    bool OnToolsPage
-    {
-        get
-        {
-            string path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].Trim('/');
-            string first = path.Split('/')[0];
-            return first is "tools" or "commands" or "lab" or "crafter" or "pob";
-        }
-    }
+    string CurrentSection => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].Trim('/').Split('/')[0];
+    bool OnToolsPage => CurrentSection is "tools" or "commands" or "lab" or "crafter" or "pob";
+    bool OnMonitoringPage => CurrentSection is "performance" or "timings";
 
     void ChangeLanguage(ChangeEventArgs args)
     {
