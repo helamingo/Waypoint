@@ -306,8 +306,12 @@ Interface text uses the same `L.Text` / `Strings.<language>.resx` catalogs and t
   game (Ctrl+C; clipboard read via `waypointReadClipboard` with manual paste fallback), see a line-by-line preview of
   what is used, skipped or left out, and add the parsed rare/magic/normal item to the crafter. The desktop's bundled
   zh-CN item catalog (`Localization/crafter.zh-CN.jsonl`) is embedded so Chinese display names, stat labels and mod
-  lines appear; Russian/English use the Gateway's names and humanized stat IDs. Importing a custom local translation
-  file into the web panel is not exposed yet.
+  lines appear; Russian/English use the Gateway's names and humanized stat IDs. The **Item catalog translations** card
+  on `/crafter` imports a custom Waypoint item translation catalog (`.jsonl`, up to 64 MB) for the current panel
+  language: the server validates every line (`CrafterLanguage.ImportFile`), stores it under
+  `<data>/data/localization/crafter.<tag>.jsonl`, shows a *Custom translations loaded* badge, and reloads the display
+  catalog; **Remove custom translations** deletes that file and restores the bundled/fallback catalog. Import and reset
+  are audited as `crafter:translations-import` and `crafter:translations-reset`.
 - **Mods** – installed mods, enable/disable, build/build all, reload in game, mod settings editor, **Uninstall…** with a
   server-side confirmation, and both mod catalogs: official **LocalExile-Mods** and community **LocalExile/Archives**
   (the latter adds 50+ community mods). The catalog has a source selector (All mods / Official / Community), token search
@@ -334,8 +338,8 @@ Interface text uses the same `L.Text` / `Strings.<language>.resx` catalogs and t
 
 Not included in this version: launching the game client from the browser (the panel controls the servers; the client is
 started locally), custom third-party mod repositories/mod-zip upload, updating an installed mod in place (uninstall and
-install the new release instead), desktop-only game tools (map viewer, loot filter editor), custom crafter catalog
-translation file import, sending console commands to the game, server timings, Versions/git, multi-user roles and TOTP.
+install the new release instead), desktop-only game tools (map viewer, loot filter editor), sending console commands to
+the game, server timings, Versions/git, multi-user roles and TOTP.
 
 ## Language and translations
 

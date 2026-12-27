@@ -158,6 +158,36 @@ public sealed class CrafterTests
     }
 
     [Fact]
+    public void Custom_item_catalog_translation_file_is_validated_and_overrides_the_display_catalog()
+    {
+        var catalog = CrafterCatalog.Parse(Lines);
+        string folder = Directory.CreateTempSubdirectory("waypoint-web-crafter-lang-").FullName;
+        try
+        {
+            string source = Path.Combine(folder, "custom.jsonl");
+            File.WriteAllText(source, """
+                {"type":"class","id":"Ring","name":"Кольца"}
+                {"type":"base","id":"Metadata/Items/Rings/Ring1","name":"Железное кольцо"}
+                {"type":"mod","id":"IncreasedLife7","name":"Бодрый"}
+                """);
+            Assert.Equal(3, CrafterLanguage.ImportFile(source, "ru", folder));
+            Assert.True(File.Exists(CrafterLanguage.LocalPath("ru", folder)));
+            var display = CrafterLanguage.Load(catalog, "ru", folder);
+            Assert.Equal("Кольца", display.ClassName("Ring"));
+            Assert.Equal("Железное кольцо", display.BaseName(Assert.Single(catalog.Bases)));
+            Assert.Equal("Бодрый", display.ModName(catalog.Mods["IncreasedLife7"]));
+
+            string bad = Path.Combine(folder, "bad.jsonl");
+            File.WriteAllText(bad, "{\"type\":\"unknown\",\"id\":\"x\"}\n");
+            Assert.Throws<InvalidDataException>(() => CrafterLanguage.ImportFile(bad, "ru", folder));
+            File.WriteAllText(bad, "");
+            Assert.Throws<InvalidDataException>(() => CrafterLanguage.ImportFile(bad, "ru", folder));
+            Assert.Equal("Кольца", CrafterLanguage.Load(catalog, "ru", folder).ClassName("Ring"));
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
+
+    [Fact]
     public void Item_give_spec_validation_accepts_the_crafted_contract_and_rejects_bad_fields()
     {
         string valid = new CraftedItem

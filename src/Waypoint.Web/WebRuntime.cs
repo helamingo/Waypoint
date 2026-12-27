@@ -208,6 +208,7 @@ public sealed class WebRuntime : IDisposable
     readonly RuntimeClient _client;
     readonly SemaphoreSlim _gate = new(1, 1);
     readonly SemaphoreSlim _craftedStoreGate = new(1, 1);
+    readonly SemaphoreSlim _crafterLanguageGate = new(1, 1);
     static readonly JsonSerializerOptions CraftedStoreJson = new() { WriteIndented = true };
     readonly object _outputLock = new();
     readonly StringBuilder _output = new();
@@ -3653,6 +3654,83 @@ public sealed class WebRuntime : IDisposable
             return new(true, L.Text("Deleted saved item."), Snapshot);
         }
         finally { _craftedStoreGate.Release(); }
+    }
+
+    /// <summary>Whether a custom item catalog translation file was imported for this panel language.</summary>
+    public bool HasCustomCrafterTranslations(string language) =>
+        !string.IsNullOrWhiteSpace(language) && L.Supported(language) is not null
+        && File.Exists(CrafterLanguage.LocalPath(language, SettingsStore.DataDirectory));
+
+    /// <summary>Validates a Waypoint item catalog translation file (.jsonl, up to 64 MB) and stores it for the given panel
+    /// language in the panel's data folder (<c>data/localization/crafter.&lt;tag&gt;.jsonl</c>).</summary>
+    public async Task<WebOperationResult?> ImportCrafterTranslationsAsync(Stream? source, string language, string? actor = null, CancellationToken cancellation = default)
+    {
+        if (source is null) return new(false, L.Text("No file was selected."), Snapshot);
+        if (string.IsNullOrWhiteSpace(language) || L.Supported(language) is null)
+            return new(false, L.Text("Unsupported language for item translations."), Snapshot);
+        string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
+        await _crafterLanguageGate.WaitAsync(cancellation).ConfigureAwait(false);
+        string folder = Path.Combine(SettingsStore.DataDirectory, "localization");
+        string temp = Path.Combine(folder, $".import-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            Directory.CreateDirectory(folder);
+            await using (var file = File.Create(temp))
+            {
+                byte[] buffer = new byte[81920];
+                long total = 0;
+                int read;
+                while ((read = await source.ReadAsync(buffer, cancellation).ConfigureAwait(false)) > 0)
+                {
+                    total += read;
+                    if (total > 64L * 1024 * 1024)
+                        return new(false, L.Text("The translation file exceeds Waypoint's 64 MB limit."), Snapshot);
+                    await file.WriteAsync(buffer.AsMemory(0, read), cancellation).ConfigureAwait(false);
+                }
+            }
+            int count = CrafterLanguage.ImportFile(temp, language, SettingsStore.DataDirectory);
+            Audit.Write(user, null, "crafter:translations-import", "ok", $"{language}: {count} entries");
+            return new(true, L.Text("{0} item translation entries imported for {1}.", count, language), Snapshot);
+        }
+        catch (OperationCanceledException)
+        {
+            Audit.Write(user, null, "crafter:translations-import", "cancelled", language);
+            return new(false, L.Text("Importing item translations was cancelled."), Snapshot);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException
+            or FormatException or ArgumentException or KeyNotFoundException or InvalidOperationException or NotSupportedException)
+        {
+            Audit.Write(user, null, "crafter:translations-import", "failed", $"{language}: {e.Message}");
+            return new(false, e.Message, Snapshot);
+        }
+        finally
+        {
+            try { if (File.Exists(temp)) File.Delete(temp); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            _crafterLanguageGate.Release();
+        }
+    }
+
+    /// <summary>Removes the custom item catalog translation file for the language, restoring the bundled catalog.</summary>
+    public async Task<WebOperationResult?> RemoveCrafterTranslationsAsync(string language, string? actor = null, CancellationToken cancellation = default)
+    {
+        if (string.IsNullOrWhiteSpace(language) || L.Supported(language) is null)
+            return new(false, L.Text("Unsupported language for item translations."), Snapshot);
+        string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
+        await _crafterLanguageGate.WaitAsync(cancellation).ConfigureAwait(false);
+        try
+        {
+            string path = CrafterLanguage.LocalPath(language, SettingsStore.DataDirectory);
+            if (File.Exists(path)) File.Delete(path);
+            Audit.Write(user, null, "crafter:translations-reset", "ok", language);
+            return new(true, L.Text("Custom item translations removed for {0}.", language), Snapshot);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
+        {
+            Audit.Write(user, null, "crafter:translations-reset", "failed", $"{language}: {e.Message}");
+            return new(false, e.Message, Snapshot);
+        }
+        finally { _crafterLanguageGate.Release(); }
     }
 
     /// <summary>Samples CPU share, working set, threads and uptime for the processes in the last inspected snapshot.

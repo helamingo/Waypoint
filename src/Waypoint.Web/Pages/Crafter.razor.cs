@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using Launcher.Core;
 
@@ -30,6 +31,8 @@ public partial class Crafter
     bool _started;
     bool _loading;
     bool _giving;
+    bool _hasCustomTranslations;
+    bool _importingTranslations;
     string? _error;
     string? _message;
     bool _messageOk;
@@ -143,6 +146,68 @@ public partial class Crafter
         _pendingGive = null;
         _savedSelected = null;
         SetBase(_base);
+    }
+
+    void ReloadDisplay()
+    {
+        if (_catalog is not null)
+        {
+            try { _display = CrafterLanguage.Load(_catalog); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException
+                or System.Text.Json.JsonException or ArgumentException or FormatException or KeyNotFoundException)
+            {
+                _display = null;
+            }
+            _rowsKey = "";
+        }
+        _hasCustomTranslations = Runtime.HasCustomCrafterTranslations(L.Current.Language);
+    }
+
+    async Task ImportCatalogTranslationsAsync(InputFileChangeEventArgs args)
+    {
+        if (_importingTranslations) return;
+        _message = null;
+        _pendingGive = null;
+        if (args.File.Size > 64L * 1024 * 1024)
+        {
+            Fail(L.Text("The translation file exceeds Waypoint's 64 MB limit."));
+            return;
+        }
+        _importingTranslations = true;
+        try
+        {
+            await using var stream = args.File.OpenReadStream(64L * 1024 * 1024);
+            var result = await Runtime.ImportCrafterTranslationsAsync(stream, L.Current.Language, await User() ?? "");
+            _messageOk = result?.Ok == true;
+            _message = result?.Message ?? L.Text("Another operation is running.");
+            if (result?.Ok == true) ReloadDisplay();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException
+            or ArgumentException or TaskCanceledException or NotSupportedException)
+        {
+            Fail(e.Message);
+        }
+        finally { _importingTranslations = false; }
+    }
+
+    async Task ResetCatalogTranslationsAsync()
+    {
+        if (_importingTranslations) return;
+        _message = null;
+        _pendingGive = null;
+        _importingTranslations = true;
+        try
+        {
+            var result = await Runtime.RemoveCrafterTranslationsAsync(L.Current.Language, await User() ?? "");
+            _messageOk = result?.Ok == true;
+            _message = result?.Message ?? L.Text("Another operation is running.");
+            if (result?.Ok == true) ReloadDisplay();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            Fail(e.Message);
+        }
+        finally { _importingTranslations = false; }
     }
 
     async Task SaveCurrentAsync(bool unique)
@@ -336,6 +401,7 @@ public partial class Crafter
                 {
                     _display = null;
                 }
+                _hasCustomTranslations = Runtime.HasCustomCrafterTranslations(L.Current.Language);
                 await LoadSavedAsync();
             }
         }

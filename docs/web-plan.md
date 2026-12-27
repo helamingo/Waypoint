@@ -397,6 +397,20 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       labels (`重革腰带`, `腰带`, `力量 +(25-35)`), then switched back to ru. Audit contained `item:save`/`item:delete`
       ok entries; no browser exceptions; servers stopped. `missing-translations.py` and the Razor-string check pass; 20
       ru/zh-CN translations added; docs updated.
+- [x] Custom item catalog translation import on `/crafter`: `WebRuntime.ImportCrafterTranslationsAsync` streams an
+      uploaded `.jsonl` into a temporary file in `<data>/data/localization` with a 64 MB limit, validates it with
+      `CrafterLanguage.ImportFile` for the current panel language and stores `crafter.<tag>.jsonl` atomically;
+      `RemoveCrafterTranslationsAsync` deletes it, and both audit `crafter:translations-import` /
+      `crafter:translations-reset`. The page shows an **Item catalog translations** card with a file picker, current
+      language and *Custom translations loaded* badge, and reloads `_display` after import/reset; base names in the selector
+      and editor title now also go through `BaseName`. Added a unit test for translation-file validation, override and
+      bad/empty rejection (Web tests 54). Verified in Edge on the Linux lab (Russian UI): custom class/base/mod names
+      appeared (`Тест-Кольца`, `Тест-Железное кольцо`), the imported file persisted across the panel deploy and showed the
+      badge, an invalid catalog upload kept the previous file and showed the localized error, and **Удалить
+      пользовательские переводы** removed the file, cleared the badge and restored `Iron Ring` / `Rings`; audit entries
+      were `ru: 4 entries`, failed invalid file and `reset ok detail ru`; localization folder left empty; no browser
+      exceptions; servers stopped. `missing-translations.py` and the Razor-string check pass; 10 ru/zh-CN translations
+      added; docs updated.
 - [x] Full web UI localization: moved all remaining page text (Accounts, Backups, Connect, Index, Install, Leagues, Logs,
       Mods, Modules, Tools, SettingsForm, `_Host`, confirmations and status labels) through `L.Text`; added 400+ Russian
       translations to `Strings.ru.resx` (English fallback for the new web-only strings in `Strings.zh-CN.resx` until
@@ -480,10 +494,9 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 ### Later / optional
 
 - [ ] Custom mod repositories and mod-zip upload, true in-place mod updates, mod README/changelog/versions pages,
-      desktop-only game tools (map viewer, loot filter editor), custom crafter catalog translation file import, sending
-      console commands to the game, server timings, Versions/git, source-checkout setup guide, multi-user roles, TOTP
-      2FA, backup download/upload, replacing a kept Steam client version from the web UI (only remove current client is
-      exposed; kept copies are not managed).
+      desktop-only game tools (map viewer, loot filter editor), sending console commands to the game, server timings,
+      Versions/git, source-checkout setup guide, multi-user roles, TOTP 2FA, backup download/upload, replacing a kept
+      Steam client version from the web UI (only remove current client is exposed; kept copies are not managed).
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.
 

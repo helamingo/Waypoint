@@ -83,6 +83,33 @@
 
 @if (_catalog is { } catalog)
 {
+    <div class="card">
+        <div class="row between" style="align-items:flex-start; gap:12px; flex-wrap:wrap">
+            <div style="flex:1; min-width:260px">
+                <h2 style="margin-bottom:2px">@L.Text("Item catalog translations")</h2>
+                <p class="muted" style="margin:0">@L.Text("Import a Waypoint item translation catalog (.jsonl, up to 64 MB) for the current panel language. The file is validated and stored in the panel's data folder.")</p>
+                <div class="row" style="margin-top:6px; flex-wrap:wrap">
+                    <span class="muted" style="font-size:12px">@L.Text("Current language: {0}", L.Current.Language)</span>
+                    @if (_hasCustomTranslations)
+                    {
+                        <span class="badge">@L.Text("Custom translations loaded")</span>
+                    }
+                </div>
+            </div>
+            <div class="row" style="align-items:center; flex-wrap:wrap">
+                <InputFile OnChange="ImportCatalogTranslationsAsync" accept=".jsonl" disabled="@_importingTranslations" />
+                @if (_hasCustomTranslations)
+                {
+                    <button class="secondary" @onclick="ResetCatalogTranslationsAsync" disabled="@_importingTranslations">@L.Text("Remove custom translations")</button>
+                }
+            </div>
+        </div>
+        @if (_importingTranslations)
+        {
+            <div class="alert warn" style="margin:8px 0 0">@L.Text("Importing item catalog translations…")</div>
+        }
+    </div>
+
     <div class="mod-toolbar" style="margin-bottom:12px">
         <button class="@(_tab == "unique" ? "" : "secondary")" @onclick='() => SetTab("unique")' disabled="@_giving">@L.Text("Unique items")</button>
         <button class="@(_tab == "item" ? "" : "secondary")" @onclick='() => SetTab("item")' disabled="@_giving">@L.Text("Rare / magic items")</button>
@@ -376,7 +403,7 @@
                     @foreach (var baseRow in bases.Take(300))
                     {
                         <button class="crafter-row @(_base == baseRow ? "selected" : "")" @onclick="() => SetBase(baseRow)">
-                            <strong>@baseRow.Name</strong>
+                            <strong>@BaseName(baseRow)</strong>
                             <small>@BaseDetail(baseRow)</small>
                         </button>
                     }
@@ -470,7 +497,7 @@
                     <div class="card">
                         <div class="row between">
                             <div>
-                                <h2 style="margin-bottom:2px">@b.Name</h2>
+                                <h2 style="margin-bottom:2px">@BaseName(b)</h2>
                                 <p class="muted" style="margin:0">@BaseDetail(b)</p>
                             </div>
                         </div>
