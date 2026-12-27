@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -203,6 +204,13 @@ public sealed class WebRuntime : IDisposable
     const int OutputLimit = 200_000;
     const int DefaultPatchRelayPort = 12996;
     readonly List<(string Name, Process Process)> _directServers = [];
+    readonly SemaphoreSlim _gatewayAskGate = new(1, 1);
+    readonly object _perfLock = new();
+    readonly Dictionary<string, (int Pid, TimeSpan Cpu, long At)> _perfSamples = new(StringComparer.OrdinalIgnoreCase);
+    WebCommandCatalog? _commands;
+    string _commandsStamp = "";
+    WebLabDay? _labDay;
+    string _labStamp = "";
     volatile bool _stoppingDirectServers;
     Process? _installProcess;
     CancellationTokenSource? _activeCancel;
@@ -3140,10 +3148,238 @@ public sealed class WebRuntime : IDisposable
         }
     }
 
+    string GatewayBinaryPath()
+    {
+        if (IsRelease) return ReleaseToolPath("GameServer.Gateway");
+        return Path.Combine(RepoPath, "src", "GameServer.Gateway", "bin", "Debug", "net10.0", "GameServer.Gateway.dll");
+    }
+
+    bool HasGatewayLauncherHooks()
+    {
+        if (IsRelease) return true;
+        try
+        {
+            string live = Path.Combine(RepoPath, "scripts", "dev", "live.ps1");
+            return File.Exists(live) && File.ReadAllText(live).Contains("[switch]$Stop", StringComparison.Ordinal);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    static bool HasAssemblyTypeMethod(string path, string typeName, string methodName)
+    {
+        try
+        {
+            if (File.Exists(path + ".dll")) path += ".dll";
+            using var stream = File.OpenRead(path);
+            using var pe = new System.Reflection.PortableExecutable.PEReader(stream);
+            if (!pe.HasMetadata) return false;
+            var metadata = System.Reflection.Metadata.PEReaderExtensions.GetMetadataReader(pe);
+            foreach (var handle in metadata.TypeDefinitions)
+            {
+                var type = metadata.GetTypeDefinition(handle);
+                if (!metadata.StringComparer.Equals(type.Name, typeName)) continue;
+                return type.GetMethods().Any(m => metadata.StringComparer.Equals(metadata.GetMethodDefinition(m).Name, methodName));
+            }
+            return false;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or BadImageFormatException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    static bool HasAssemblyMethod(string path, string methodName)
+    {
+        try
+        {
+            if (File.Exists(path + ".dll")) path += ".dll";
+            using var stream = File.OpenRead(path);
+            using var pe = new System.Reflection.PortableExecutable.PEReader(stream);
+            if (!pe.HasMetadata) return false;
+            var metadata = System.Reflection.Metadata.PEReaderExtensions.GetMetadataReader(pe);
+            foreach (var handle in metadata.TypeDefinitions)
+            {
+                var type = metadata.GetTypeDefinition(handle);
+                if (type.GetMethods().Any(m => metadata.StringComparer.Equals(metadata.GetMethodDefinition(m).Name, methodName)))
+                    return true;
+            }
+            return false;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or BadImageFormatException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Runs the built Gateway in one of its short listing modes and returns standard output. The same temporary
+    /// folder isolation as desktop Waypoint is used on Linux, and the process is killed on timeout or cancellation.</summary>
+    async Task<string> AskGatewayAsync(string[] arguments, CancellationToken stop)
+    {
+        string path = GatewayBinaryPath();
+        if (!File.Exists(path)) throw new FileNotFoundException(L.Text("The Gateway is not built yet. Start the servers once so it is built."), path);
+        if (!HasGatewayLauncherHooks())
+            throw new InvalidOperationException(L.Text("This checkout is older than the launcher hooks, so its Gateway cannot list data for tools."));
+        await _gatewayAskGate.WaitAsync(stop).ConfigureAwait(false);
+        try
+        {
+            bool dll = path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase);
+            var info = new ProcessStartInfo(dll ? "dotnet" : path)
+            {
+                WorkingDirectory = RepoPath,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
+            if (dll) info.ArgumentList.Add(Path.GetFullPath(path));
+            foreach (string argument in arguments) info.ArgumentList.Add(argument);
+            if (!OperatingSystem.IsWindows())
+            {
+                string temp = Path.Combine(Options.DataDirectory, "gateway-questions");
+                Directory.CreateDirectory(temp);
+                info.Environment["TMPDIR"] = temp;
+            }
+            using var process = Process.Start(info) ?? throw new InvalidOperationException(L.Text("Could not start the Gateway."));
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop);
+            timeout.CancelAfter(TimeSpan.FromSeconds(150));
+            try
+            {
+                Task<string> outputTask = process.StandardOutput.ReadToEndAsync(timeout.Token);
+                Task<string> errorTask = process.StandardError.ReadToEndAsync(timeout.Token);
+                await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+                string output = await outputTask.ConfigureAwait(false);
+                string error = await errorTask.ConfigureAwait(false);
+                if (process.ExitCode != 0)
+                {
+                    string detail = error.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault() ?? "";
+                    throw new InvalidOperationException(L.Text("GameServer.Gateway {0} exited with {1}{2}", string.Join(" ", arguments), process.ExitCode,
+                        detail.Length > 0 ? ": " + detail : ""));
+                }
+                return output;
+            }
+            catch (OperationCanceledException)
+            {
+                try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+                catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+                if (stop.IsCancellationRequested) throw;
+                throw new TimeoutException(L.Text("The Gateway did not answer in time."));
+            }
+        }
+        finally { _gatewayAskGate.Release(); }
+    }
+
+    /// <summary>The Gateway's chat commands from its <c>commands</c> listing mode, cached until the Gateway build changes.</summary>
+    public async Task<WebCommandCatalog> GatewayCommandsAsync(bool refresh = false, CancellationToken cancellation = default)
+    {
+        if (!HasLocalExile) return new([], DateTime.MinValue, L.Text("LocalExile is not installed yet. Open Install & setup to download a release."));
+        string path = GatewayBinaryPath();
+        if (!File.Exists(path)) return new([], DateTime.MinValue, L.Text("The Gateway is not built yet. Start the servers once so it is built."));
+        DateTime built = File.GetLastWriteTimeUtc(path);
+        if (!HasGatewayLauncherHooks() || !HasAssemblyMethod(path, "CommandUsages"))
+            return new([], built, L.Text("This Gateway cannot list its commands yet: update LocalExile, then play or start the servers once to build it."));
+        string stamp = $"{path}|{built.Ticks}";
+        if (!refresh && _commands is { } cached && _commandsStamp == stamp) return cached;
+        try
+        {
+            string output = await AskGatewayAsync(["commands"], cancellation).ConfigureAwait(false);
+            var catalog = new WebCommandCatalog(WebGatewayCommands.Parse(output), built, null);
+            _commands = catalog;
+            _commandsStamp = stamp;
+            return catalog;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or InvalidDataException
+            or JsonException or TimeoutException or System.ComponentModel.Win32Exception or ArgumentException)
+        {
+            return new([], built, e.Message);
+        }
+    }
+
+    /// <summary>The UTC day's Labyrinth layouts from the Gateway's <c>labyrinth</c> listing mode, cached per build and day.</summary>
+    public async Task<WebLabResult> LabyrinthAsync(DateOnly day, bool refresh = false, CancellationToken cancellation = default)
+    {
+        if (!HasLocalExile) return new(null, L.Text("LocalExile is not installed yet. Open Install & setup to download a release."));
+        string path = GatewayBinaryPath();
+        if (!File.Exists(path)) return new(null, L.Text("The Gateway is not built yet. Start the servers once so it is built."));
+        DateTime built = File.GetLastWriteTimeUtc(path);
+        if (!HasGatewayLauncherHooks() || !HasAssemblyTypeMethod(path, "LabyrinthDay", "Listing"))
+            return new(null, L.Text("This Gateway cannot list the Labyrinth's layouts yet: update LocalExile, then play or start the servers once to build it."));
+        string stamp = $"{path}|{built.Ticks}|{day:yyyy-MM-dd}";
+        if (!refresh && _labDay is { } cached && _labStamp == stamp) return new(cached);
+        try
+        {
+            string output = await AskGatewayAsync(["labyrinth", day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)], cancellation).ConfigureAwait(false);
+            var parsed = WebLabyrinth.Parse(output);
+            if (parsed.Tiers.Count == 0) return new(null, L.Text("This Gateway returned no Labyrinth layouts."));
+            _labDay = parsed;
+            _labStamp = stamp;
+            return new(parsed);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or InvalidDataException
+            or JsonException or TimeoutException or System.ComponentModel.Win32Exception or ArgumentException)
+        {
+            return new(null, e.Message);
+        }
+    }
+
+    /// <summary>Samples CPU share, working set, threads and uptime for the processes in the last inspected snapshot.
+    /// CPU percent is the share since the previous call (0 on the first sample; at most 100 across all cores).</summary>
+    public Task<IReadOnlyList<WebServicePerformance>> SamplePerformanceAsync(CancellationToken cancellation = default)
+    {
+        var snapshot = Snapshot;
+        if (snapshot is null) return Task.FromResult<IReadOnlyList<WebServicePerformance>>([]);
+        return Task.Run<IReadOnlyList<WebServicePerformance>>(() =>
+        {
+            var rows = new List<WebServicePerformance>();
+            lock (_perfLock)
+            {
+                var names = snapshot.Services.Select(s => s.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                foreach (string removed in _perfSamples.Keys.Where(k => !names.Contains(k)).ToArray()) _perfSamples.Remove(removed);
+                long now = Stopwatch.GetTimestamp();
+                foreach (var service in snapshot.Services)
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    if (service.ProcessId == 0)
+                    {
+                        rows.Add(new(service.Name, 0, false, 0, 0, 0, TimeSpan.Zero, service.Ports));
+                        continue;
+                    }
+                    try
+                    {
+                        using var process = Process.GetProcessById(service.ProcessId);
+                        if (process.HasExited)
+                        {
+                            rows.Add(new(service.Name, 0, false, 0, 0, 0, TimeSpan.Zero, service.Ports));
+                            continue;
+                        }
+                        TimeSpan cpu = process.TotalProcessorTime;
+                        double percent = 0;
+                        if (_perfSamples.TryGetValue(service.Name, out var previous) && previous.Pid == service.ProcessId)
+                        {
+                            TimeSpan wall = Stopwatch.GetElapsedTime(previous.At, now);
+                            if (wall > TimeSpan.Zero)
+                                percent = Math.Clamp((cpu - previous.Cpu).TotalSeconds / wall.TotalSeconds / Math.Max(1, Environment.ProcessorCount) * 100d, 0d, 100d);
+                        }
+                        _perfSamples[service.Name] = (service.ProcessId, cpu, now);
+                        TimeSpan uptime = DateTime.Now - process.StartTime;
+                        if (uptime < TimeSpan.Zero) uptime = TimeSpan.Zero;
+                        rows.Add(new(service.Name, service.ProcessId, true, percent, process.WorkingSet64 / 1048576d,
+                            process.Threads.Count, uptime, service.Ports));
+                    }
+                    catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+                    {
+                        rows.Add(new(service.Name, 0, false, 0, 0, 0, TimeSpan.Zero, service.Ports));
+                    }
+                }
+            }
+            return rows;
+        }, cancellation);
+    }
+
     public void Dispose()
     {
         _relay.Dispose();
         Logs.Dispose();
         _gate.Dispose();
+        _gatewayAskGate.Dispose();
     }
 }

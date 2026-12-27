@@ -1,0 +1,270 @@
+@page "/lab"
+@attribute [Authorize]
+@using System.Globalization
+@inject WebRuntime Runtime
+
+<PageTitle>Waypoint Web - @L.Text("Lab layout")</PageTitle>
+
+<div class="row between">
+    <div>
+        <h1>@L.Text("Lab layout")</h1>
+        <p class="subtitle">@L.Text("The day's Labyrinths from this server's Gateway: rooms, connections, Izaro fights, gauntlets, puzzles, Darkshrines and keys.")</p>
+    </div>
+    <div class="row">
+        <button class="secondary" @onclick="() => LoadAsync(true)" disabled="@_loading">@L.Text("Refresh")</button>
+    </div>
+</div>
+
+@if (_loading)
+{
+    <div class="alert warn">@L.Text("Asking the Gateway for the Labyrinth layout…")</div>
+}
+@if (_error is not null)
+{
+    <div class="alert error">@_error</div>
+}
+
+<div class="card">
+    <div class="mod-toolbar">
+        <button class="secondary" @onclick="() => ShiftDateAsync(-1)" disabled="@_loading" aria-label="@L.Text("Previous day")">◀</button>
+        <input type="date" value="@_date" @onchange="OnDateChanged" disabled="@_loading" aria-label="@L.Text("Lab date (UTC)")" />
+        <button class="secondary" @onclick="() => ShiftDateAsync(1)" disabled="@_loading" aria-label="@L.Text("Next day")">▶</button>
+        <button class="secondary" @onclick="TodayAsync" disabled="@_loading">@L.Text("Today (UTC)")</button>
+        <button @onclick="() => LoadAsync()" disabled="@_loading">@L.Text("Load")</button>
+        @if (_day is { } loadedDay && loadedDay.Tiers.Count > 0)
+        {
+            <select @bind="_tier" aria-label="@L.Text("Labyrinth tier")">
+                @foreach (var item in loadedDay.Tiers)
+                {
+                    <option value="@item.Tier">@item.Name</option>
+                }
+            </select>
+        }
+    </div>
+    <p class="muted" style="margin-bottom:0">@L.Text("Today's layout is fixed for the UTC day; a new layout comes at UTC midnight.")</p>
+</div>
+
+@if (Tier is { } tier)
+{
+    var way = tier.ShortestWay();
+    var shortestNumbers = tier.Rooms.Where(r => way.Rooms.Contains(r.Index)).OrderBy(r => r.Number).Select(r => r.Number).ToList();
+    <div class="card">
+        <div class="row between">
+            <div>
+                <h2>@tier.Name</h2>
+                @if (_day is { } day)
+                {
+                    <p class="muted" style="margin:0">
+                        @(day.Date is { } shownDate
+                            ? L.Text("UTC date: {0}; layout seed: {1}", shownDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), day.Seed)
+                            : L.Text("Layout seed: {0}. The server's seed is fixed (Game_LAB_SEED), so the layout can be the same every day.", day.Seed))
+                    </p>
+                }
+            </div>
+            <span class="badge">@L.Text("Rooms: {0}", tier.Rooms.Count)</span>
+        </div>
+        @if (tier.Rooms.Count > 0)
+        {
+            <div style="overflow:auto; margin-top:10px">
+                <svg viewBox="0 0 1320 370" class="lab-map" role="img" aria-label="@L.Text("Labyrinth map")">
+                    @for (int slot = 0; slot < 3; slot++)
+                    {
+                        @((MarkupString)$"""<text class="lab-section" x="{70 + slot * 420 + 165}" y="22" text-anchor="middle">{System.Net.WebUtility.HtmlEncode(L.Text("Section {0}", slot + 1))}</text>""")
+                    }
+                    @foreach (var (from, to) in tier.Links())
+                    {
+                        var a = tier.Rooms[from];
+                        var b = tier.Rooms[to];
+                        <line x1="@MapX(a)" y1="@MapY(a)" x2="@MapX(b)" y2="@MapY(b)" class="lab-link @(way.Links.Contains((from, to)) ? "shortest" : "")" />
+                    }
+                    @foreach (var room in tier.Rooms)
+                    {
+                        bool onWay = way.Rooms.Contains(room.Index);
+                        <g class="lab-room @(onWay ? "shortest" : "") @(room.Izaro > 0 ? "izaro" : "")">
+                            <title>@RoomTooltip(room)</title>
+                            <circle cx="@MapX(room)" cy="@MapY(room)" r="26" />
+                            @((MarkupString)$"""<text x="{MapX(room):0.#}" y="{MapY(room):0.#}" text-anchor="middle" dominant-baseline="central">{room.Number}</text>""")
+                        </g>
+                    }
+                </svg>
+            </div>
+            <div class="lab-legend">
+                <span>@L.Text("Rooms are numbered left to right by section.")</span>
+                <span><span class="badge good">1</span> @L.Text("on the shortest way")</span>
+                <span><span class="badge bad">!</span> @L.Text("Izaro room")</span>
+            </div>
+        }
+        else
+        {
+            <p class="muted">@L.Text("This tier returned no rooms.")</p>
+        }
+    </div>
+
+    <div class="lab-grid">
+        <div class="card">
+            <h2>@L.Text("Shortest way")</h2>
+            @if (way.Length > 0)
+            {
+                <p>@L.Text("Shortest way: {0} room(s): {1}", way.Length, string.Join(", ", shortestNumbers))</p>
+            }
+            else
+            {
+                <p class="muted">@L.Text("No path from the start room to the last room was found.")</p>
+            }
+            @if (tier.IzaroFights().Count > 0)
+            {
+                <h2 style="margin-top:14px">@L.Text("Izaro fights")</h2>
+                @foreach (var fight in tier.IzaroFights())
+                {
+                    <p style="margin:6px 0"><strong>@L.Text("Fight {0}:", fight.Fight)</strong> @(fight.Mechanics.Count > 0 ? string.Join(", ", fight.Mechanics) : L.Text("no special mechanics"))</p>
+                }
+            }
+        </div>
+
+        <div class="card">
+            <h2>@L.Text("Notes")</h2>
+            @if (tier.Holding(WebLabFeature.Darkshrine).Count > 0)
+            {
+                <p class="muted" style="margin:6px 0">@L.Text("Darkshrines are in rooms holding the Hidden secret.")</p>
+            }
+            @foreach (var feature in WebLabyrinth.Features)
+            {
+                var rooms = tier.Holding(feature);
+                if (rooms.Count > 0)
+                {
+                    <p style="margin:6px 0"><strong>@WebLabyrinth.FeatureLabel(feature):</strong> @L.Text("rooms {0}", string.Join(", ", rooms))</p>
+                }
+            }
+            @if (WebLabyrinth.Features.All(feature => tier.Holding(feature).Count == 0))
+            {
+                <p class="muted">@L.Text("This tier lists no special rooms.")</p>
+            }
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>@L.Text("Rooms")</h2>
+        <div style="overflow:auto; max-height:55vh">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>@L.Text("Room")</th>
+                        <th>@L.Text("Area")</th>
+                        <th>@L.Text("Secrets")</th>
+                        <th>@L.Text("Links")</th>
+                        <th>@L.Text("Izaro")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var room in tier.Rooms.OrderBy(r => r.Number))
+                    {
+                        <tr class="@(way.Rooms.Contains(room.Index) ? "lab-shortest-row" : "")">
+                            <td><strong>@room.Number</strong></td>
+                            <td>@room.DisplayName</td>
+                            <td class="mono" style="font-size:11.5px">@room.Area</td>
+                            <td>@SecretsText(room)</td>
+                            <td>@LinkText(tier, room)</td>
+                            <td>@(room.Izaro > 0 ? L.Text("Fight {0}", room.Izaro) : "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@code {
+    WebLabDay? _day;
+    bool _loading;
+    bool _started;
+    string? _error;
+    string _date = TodayUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    int _tier = 1;
+
+    static DateOnly TodayUtc => DateOnly.FromDateTime(DateTime.UtcNow);
+
+    WebLabTier? Tier => _day?.Tiers.FirstOrDefault(t => t.Tier == _tier) ?? _day?.Tiers.FirstOrDefault();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _started) return;
+        _started = true;
+        await LoadAsync();
+        StateHasChanged();
+    }
+
+    void OnDateChanged(ChangeEventArgs args)
+    {
+        if (args.Value is string value) _date = value;
+    }
+
+    async Task LoadAsync(bool refresh = false)
+    {
+        if (_loading) return;
+        if (!DateOnly.TryParseExact(_date.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+        {
+            _error = L.Text("Enter the date as yyyy-MM-dd.");
+            return;
+        }
+        _loading = true;
+        _error = null;
+        try
+        {
+            var result = await Runtime.LabyrinthAsync(date, refresh);
+            if (result.Day is not { } day)
+            {
+                _day = null;
+                _error = result.Error ?? L.Text("Could not read the Labyrinth layout.");
+                return;
+            }
+            _day = day;
+            if (day.Tiers.All(t => t.Tier != _tier))
+                _tier = day.Tiers.FirstOrDefault()?.Tier ?? 1;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            _error = e.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    Task TodayAsync()
+    {
+        _date = TodayUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        return LoadAsync();
+    }
+
+    Task ShiftDateAsync(int days)
+    {
+        DateOnly current = DateOnly.TryParseExact(_date.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
+            ? parsed
+            : TodayUtc;
+        _date = current.AddDays(days).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        return LoadAsync();
+    }
+
+    static double MapX(WebLabRoom room) => 70 + room.Slot * 420 + room.X * 110;
+    static double MapY(WebLabRoom room) => 60 + room.Y * 120;
+
+    static string SecretText(WebLabSecret secret) =>
+        secret.Feature is { } feature ? WebLabyrinth.FeatureLabel(feature) : WebLabyrinth.Mechanic(secret.Id);
+
+    static string SecretsText(WebLabRoom room) =>
+        room.Secrets.Count == 0 ? "—" : string.Join(", ", room.Secrets.Select(SecretText).Distinct());
+
+    static string LinkText(WebLabTier tier, WebLabRoom room) =>
+        room.Links.Count == 0 ? "—" : string.Join(", ", room.Links.Select(link =>
+            link < 0 ? "↔" : link < tier.Rooms.Count ? tier.Rooms[link].Number.ToString(CultureInfo.InvariantCulture) : "?"));
+
+    static string RoomTooltip(WebLabRoom room)
+    {
+        string text = $"#{room.Number} {room.DisplayName}";
+        if (room.Izaro > 0) text += " · " + L.Text("Izaro fight {0}", room.Izaro);
+        if (room.Secrets.Count > 0) text += " · " + string.Join(", ", room.Secrets.Select(SecretText).Distinct());
+        return text;
+    }
+}

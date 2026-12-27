@@ -320,6 +320,24 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       importer (`data/client.db`), lab layout (Gateway `labyrinth`), loot filter editor (local game filter folder),
       Console commands (client control bridge / release copies commands) are desktop-only for now and need larger
       interactive pages or the local Windows client/data; see `docs/web.md` limits.
+- [x] Tools and performance parity: added three pages to the sidebar.
+      **Performance** (`/performance`) polls `WebRuntime.SamplePerformanceAsync` every second for the PIDs in the
+      inspected `RuntimeSnapshot.Services`, shows CPU %, working set MB, threads, uptime and ports in a table, and draws
+      CPU and memory SVG line charts for the selected service with 1/5/15-minute windows (CPU is the share between
+      consecutive samples). **Console commands** (`/commands`) runs the built Gateway's `commands` listing mode after
+      checking `CommandUsages` in its assembly and launcher hooks, caches the list until the Gateway build changes,
+      searches by name/usage/args and copies a command with a small `clipboard.js` helper (navigator.clipboard with a
+      textarea fallback). **Lab layout** (`/lab`) runs the `labyrinth <date>` listing mode after checking
+      `LabyrinthDay.Listing`, parses `WebLabDay`, and draws rooms/links as SVG with shortest-way and Izaro highlighting,
+      date controls (UTC today, previous/next, load), tier selector, fight mechanics, feature notes and a room table.
+      `GatewayToolsTests` cover command parsing, Labyrinth numbering/shortest path/features/mechanics. Verified in Edge
+      on the Linux lab: Console commands showed 150 commands (first load took ~34 s on the VM), search `lab` showed 5
+      matching commands; Lab showed today's 10-room layout, `2026-12-27` seed `20814` with 10 rooms, tier 4 switched to
+      16 rooms/labels, invalid date showed the localized validation message; Performance with servers started from
+      the panel showed Patch/Gateway/Auth running with PIDs, CPU %, memory (e.g. Gateway 708 MB), threads, uptime and
+      two SVG charts with 4 points, then stopping them restored the original stopped state; no browser exceptions.
+      Web tests now 47. `missing-translations.py` passes; ru/zh-CN translations added (several existing desktop
+      translations were also aligned in wording).
 - [x] Full web UI localization: moved all remaining page text (Accounts, Backups, Connect, Index, Install, Leagues, Logs,
       Mods, Modules, Tools, SettingsForm, `_Host`, confirmations and status labels) through `L.Text`; added 400+ Russian
       translations to `Strings.ru.resx` (English fallback for the new web-only strings in `Strings.zh-CN.resx` until
@@ -403,10 +421,10 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 ### Later / optional
 
 - [ ] Custom mod repositories and mod-zip upload, true in-place mod updates, mod README/changelog/versions pages,
-      desktop game tools (map viewer, item/unique crafters, Path of Building importer, lab layout, loot filter editor),
-      Console/chat commands, Performance/timings, Versions/git, Tools (crafter/map/
-      loot filter), source-checkout setup guide, multi-user roles, TOTP 2FA, backup download/upload, replacing a kept
-      Steam client version from the web UI (only remove current client is exposed; kept copies are not managed).
+      desktop-only game tools (map viewer, item/unique crafters, Path of Building importer, loot filter editor),
+      sending console commands to the game, server timings, Versions/git, source-checkout setup guide, multi-user roles,
+      TOTP 2FA, backup download/upload, replacing a kept Steam client version from the web UI (only remove current client
+      is exposed; kept copies are not managed).
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.
 

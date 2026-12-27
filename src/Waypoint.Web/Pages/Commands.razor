@@ -1,0 +1,130 @@
+@page "/commands"
+@attribute [Authorize]
+@using Microsoft.JSInterop
+@inject WebRuntime Runtime
+@inject IJSRuntime JS
+
+<PageTitle>Waypoint Web - @L.Text("Console commands")</PageTitle>
+
+<div class="row between">
+    <div>
+        <h1>@L.Text("Console commands")</h1>
+        <p class="subtitle">@L.Text("Gateway chat commands for the character in game. Copy a command and paste it into the game's chat.")</p>
+    </div>
+    <div class="row">
+        <button class="secondary" @onclick="() => LoadAsync(true)" disabled="@_loading">@L.Text("Refresh")</button>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(_message))
+{
+    <div class="alert @(_messageOk ? "ok" : "error")">@_message</div>
+}
+@if (_loading)
+{
+    <div class="alert warn">@L.Text("Reading Gateway commands (the first read can take a while)…")</div>
+}
+@if (_error is not null)
+{
+    <div class="alert error">@_error</div>
+}
+@if (_catalog is { } catalog)
+{
+    <div class="card">
+        <div class="mod-toolbar">
+            <input type="search" @bind="_search" @bind:event="oninput" placeholder="@L.Text("Search commands")" aria-label="@L.Text("Search commands")" />
+            <span class="muted" style="font-size:12px">@L.Text("Showing {0} of {1} commands", Visible.Count, catalog.Commands.Count)</span>
+        </div>
+        @if (catalog.Commands.Count == 0)
+        {
+            <p class="muted">@L.Text("No commands were returned.")</p>
+        }
+        else if (Visible.Count == 0)
+        {
+            <p class="muted">@L.Text("No commands match your search.")</p>
+        }
+        else
+        {
+            <div style="max-height:65vh; overflow:auto">
+                @foreach (var command in Visible)
+                {
+                    <div class="command-row">
+                        <div class="command-main">
+                            <div>
+                                <strong class="mono">/@command.Name</strong>
+                                @if (command.Explanation.Length > 0)
+                                {
+                                    <span class="muted"> — @command.Explanation</span>
+                                }
+                            </div>
+                            <div class="muted mono" style="font-size:12px; margin-top:2px">@command.Short</div>
+                        </div>
+                        <button class="secondary" @onclick="() => CopyAsync(command)" title="@L.Text("Copy command")">@L.Text("Copy")</button>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    WebCommandCatalog? _catalog;
+    bool _loading;
+    bool _started;
+    string? _error;
+    string? _message;
+    bool _messageOk;
+    string _search = "";
+
+    IReadOnlyList<WebChatCommand> Visible
+    {
+        get
+        {
+            if (_catalog is null) return [];
+            string[] tokens = _search.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (tokens.Length == 0) return _catalog.Commands;
+            return [.. _catalog.Commands.Where(command => tokens.All(token => command.SearchText.Contains(token, StringComparison.OrdinalIgnoreCase)))];
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _started) return;
+        _started = true;
+        await LoadAsync();
+        StateHasChanged();
+    }
+
+    async Task LoadAsync(bool refresh = false)
+    {
+        if (_loading) return;
+        _loading = true;
+        _error = null;
+        _message = null;
+        try
+        {
+            var catalog = await Runtime.GatewayCommandsAsync(refresh);
+            _catalog = catalog.Commands.Count > 0 ? catalog : null;
+            _error = catalog.Error;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            _error = e.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    async Task CopyAsync(WebChatCommand command)
+    {
+        bool copied = false;
+        try { copied = await JS.InvokeAsync<bool>("waypointCopy", command.Short); }
+        catch (Exception e) when (e is JSException or InvalidOperationException or TaskCanceledException) { }
+        _messageOk = copied;
+        _message = copied
+            ? L.Text("Copied: {0}", command.Short)
+            : L.Text("Could not copy the command. Select the command text and copy it manually.");
+    }
+}

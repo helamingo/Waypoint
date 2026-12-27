@@ -72,6 +72,25 @@ label { font-size: 13px; font-weight: 600; display: block; margin: 10px 0 4px; }
 .mod-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0 12px; }
 .mod-toolbar input[type=search] { flex: 1 1 260px; min-width: 180px; }
 .mod-toolbar select { flex: 0 0 auto; }
+.command-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 8px 4px; border-bottom: 1px solid var(--border-row); }
+.command-row:last-child { border-bottom: 0; }
+.command-main { min-width: 0; overflow-wrap: anywhere; }
+.lab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start; }
+.lab-map { width: 100%; min-width: 900px; height: auto; display: block; }
+.lab-link { stroke: var(--border-row); stroke-width: 3; }
+.lab-link.shortest { stroke: var(--accent); stroke-width: 5; }
+.lab-room circle { fill: var(--card); stroke: var(--input-border); stroke-width: 3; }
+.lab-room.shortest circle { stroke: var(--accent); stroke-width: 4; }
+.lab-room.izaro circle { stroke: var(--danger); }
+.lab-room text { fill: var(--text); font-size: 14px; font-weight: 700; }
+.lab-section { fill: var(--text-secondary); font-size: 13px; }
+.lab-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin-top: 6px; }
+.lab-shortest-row { background: var(--list-selected); }
+.perf-chart { width: 100%; height: 180px; background: var(--output-bg); border-radius: 8px; display: block; }
+.perf-axis { stroke: var(--border-row); stroke-width: 1; }
+.perf-line { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.perf-line.memory { stroke: var(--good-text); }
+tr.selected { background: var(--list-selected); }
 .two-col { display: grid; grid-template-columns: minmax(230px, 300px) 1fr; gap: 18px; align-items: start; }
 .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; }
 .alert { padding: 10px 13px; border-radius: 8px; margin-bottom: 14px; font-size: 13.5px; }

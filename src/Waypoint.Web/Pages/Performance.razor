@@ -1,0 +1,266 @@
+@page "/performance"
+@attribute [Authorize]
+@inject WebRuntime Runtime
+@implements IDisposable
+
+<PageTitle>Waypoint Web - @L.Text("Performance")</PageTitle>
+
+<div class="row between">
+    <div>
+        <h1>@L.Text("Performance")</h1>
+        <p class="subtitle">@L.Text("Live CPU, memory, threads and uptime of the LocalExile services.")</p>
+    </div>
+    <div class="row">
+        <button class="secondary" @onclick="RefreshAsync" disabled="@_loading">@L.Text("Refresh")</button>
+    </div>
+</div>
+
+@if (_error is not null)
+{
+    <div class="alert error">@_error</div>
+}
+@if (Runtime.IsBusy)
+{
+    <div class="alert warn">@L.Text("Running: {0}", Runtime.BusyWith)</div>
+}
+
+<div class="card">
+    <div class="mod-toolbar">
+        <label for="perf-window" style="margin:0">@L.Text("Window")</label>
+        <select id="perf-window" @bind="_windowSeconds">
+            <option value="60">@L.Text("1 min")</option>
+            <option value="300">@L.Text("5 min")</option>
+            <option value="900">@L.Text("15 min")</option>
+        </select>
+        @if (_samples.Any(s => s.Running))
+        {
+            <label for="perf-service" style="margin:0">@L.Text("Chart service")</label>
+            <select id="perf-service" @bind="_selected">
+                @foreach (var sample in _samples)
+                {
+                    <option value="@sample.Name">@sample.Name</option>
+                }
+            </select>
+        }
+        else
+        {
+            <span class="muted">@L.Text("No running services. Start servers on Overview & control.")</span>
+        }
+    </div>
+    @if (_samples.Count == 0)
+    {
+        <p class="muted" style="margin-bottom:0">@L.Text("No service data yet.")</p>
+    }
+    else
+    {
+        <div style="overflow:auto">
+            <table>
+                <thead>
+                    <tr>
+                        <th>@L.Text("Service")</th>
+                        <th>@L.Text("Status")</th>
+                        <th>PID</th>
+                        <th>CPU</th>
+                        <th>@L.Text("Memory")</th>
+                        <th>@L.Text("Threads")</th>
+                        <th>@L.Text("Uptime")</th>
+                        <th>@L.Text("Ports")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var sample in _samples)
+                    {
+                        <tr class="@(_selected == sample.Name ? "selected" : "")" style="cursor:pointer" @onclick="() => _selected = sample.Name">
+                            <td><strong>@sample.Name</strong></td>
+                            <td><span class="badge @(sample.Running ? "good" : "")">@(sample.Running ? L.Text("running") : L.Text("stopped"))</span></td>
+                            <td>@(sample.Running ? sample.ProcessId.ToString() : "—")</td>
+                            <td>@(sample.Running ? $"{sample.CpuPercent:0.0}%" : "—")</td>
+                            <td>@(sample.Running ? $"{sample.MemoryMb:0} MB" : "—")</td>
+                            <td>@(sample.Running ? sample.Threads.ToString() : "—")</td>
+                            <td>@(sample.Running ? FormatUptime(sample.Uptime) : "—")</td>
+                            <td class="mono">@string.Join(", ", sample.Ports)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@if (SelectedSample is { } current && current.Running)
+{
+    <div class="lab-grid">
+        <div class="card">
+            <h2>@L.Text("CPU: {0}", $"{current.CpuPercent:0.0}%")</h2>
+            <svg viewBox="0 0 600 160" class="perf-chart" preserveAspectRatio="none" role="img" aria-label="@L.Text("CPU chart")">
+                <line x1="0" y1="159" x2="600" y2="159" class="perf-axis" />
+                @if (CpuPolyline.Length > 0)
+                {
+                    <polyline points="@CpuPolyline" class="perf-line" />
+                }
+            </svg>
+            <p class="muted" style="margin-bottom:0; font-size:12px">@L.Text("Share of all processor cores used since the previous sample (0–100%).")</p>
+        </div>
+        <div class="card">
+            <h2>@L.Text("Memory: {0}", $"{current.MemoryMb:0} MB")</h2>
+            <svg viewBox="0 0 600 160" class="perf-chart" preserveAspectRatio="none" role="img" aria-label="@L.Text("Memory chart")">
+                <line x1="0" y1="159" x2="600" y2="159" class="perf-axis" />
+                @if (MemoryPolyline.Length > 0)
+                {
+                    <polyline points="@MemoryPolyline" class="perf-line memory" />
+                }
+            </svg>
+            <p class="muted" style="margin-bottom:0; font-size:12px">@L.Text("Working set; the chart's vertical scale follows the highest value in the selected window.")</p>
+        </div>
+    </div>
+}
+
+@code {
+    sealed record PerfPoint(DateTime At, double Cpu, double Memory);
+
+    readonly object _historyLock = new();
+    readonly Dictionary<string, List<PerfPoint>> _history = new(StringComparer.OrdinalIgnoreCase);
+    IReadOnlyList<WebServicePerformance> _samples = [];
+    CancellationTokenSource? _pollCts;
+    bool _started;
+    bool _loading;
+    string? _error;
+    string? _selected;
+    int _windowSeconds = 300;
+    DateTime _lastCaptured = DateTime.MinValue;
+
+    WebServicePerformance? SelectedSample => _samples.FirstOrDefault(s => s.Name == _selected);
+
+    IReadOnlyList<PerfPoint> ChartPoints
+    {
+        get
+        {
+            if (_selected is null) return [];
+            lock (_historyLock)
+            {
+                if (!_history.TryGetValue(_selected, out var points)) return [];
+                var cutoff = DateTime.Now.AddSeconds(-_windowSeconds);
+                return [.. points.Where(p => p.At >= cutoff)];
+            }
+        }
+    }
+
+    IReadOnlyList<PerfPoint> CurrentPoints => ChartPoints;
+
+    double MemoryMax
+    {
+        get
+        {
+            double max = CurrentPoints.Select(p => p.Memory).DefaultIfEmpty(0).Max();
+            return Math.Max(64, Math.Ceiling(max / 64d) * 64d);
+        }
+    }
+
+    string CpuPolyline => BuildPolyline(CurrentPoints.Select(p => p.Cpu), 100d);
+    string MemoryPolyline => BuildPolyline(CurrentPoints.Select(p => p.Memory), MemoryMax);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _started) return;
+        _started = true;
+        _pollCts = new CancellationTokenSource();
+        await RefreshAsync();
+        _ = PollAsync(_pollCts.Token);
+    }
+
+    async Task RefreshAsync()
+    {
+        if (_loading) return;
+        _loading = true;
+        _error = null;
+        try
+        {
+            var result = await Runtime.RefreshAsync();
+            if (result is { Ok: false }) _error = result.Message;
+            await SampleAsync();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            _error = e.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    async Task PollAsync(CancellationToken stop)
+    {
+        try
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                await Task.Delay(1000, stop);
+                if (Runtime.Snapshot is null) continue;
+                try { await SampleAsync(); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+                {
+                    await InvokeAsync(() =>
+                    {
+                        _error = e.Message;
+                        StateHasChanged();
+                    });
+                }
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    async Task SampleAsync()
+    {
+        var rows = await Runtime.SamplePerformanceAsync();
+        await InvokeAsync(() =>
+        {
+            _samples = rows;
+            DateTime now = DateTime.Now;
+            // RefreshAsync and the timer can race; record each tick at most once.
+            bool record = (now - _lastCaptured).TotalMilliseconds >= 500;
+            if (record)
+            {
+                _lastCaptured = now;
+                lock (_historyLock)
+                {
+                    foreach (var row in rows)
+                    {
+                        if (!row.Running) continue;
+                        if (!_history.TryGetValue(row.Name, out var points)) _history[row.Name] = points = [];
+                        points.Add(new(now, row.CpuPercent, row.MemoryMb));
+                        if (points.Count > 3600) points.RemoveRange(0, points.Count - 3600);
+                    }
+                }
+            }
+            if (_selected is null || !rows.Any(s => s.Name == _selected))
+                _selected = rows.FirstOrDefault(s => s.Running)?.Name ?? rows.FirstOrDefault()?.Name;
+            StateHasChanged();
+        });
+    }
+
+    static string BuildPolyline(IEnumerable<double> values, double max)
+    {
+        var list = values.ToList();
+        if (list.Count == 0) return "";
+        const double width = 600, height = 160;
+        double Y(double value) => height - Math.Clamp(value / max, 0d, 1d) * height;
+        if (list.Count == 1) return $"0,{Y(list[0]):0.#} {width},{Y(list[0]):0.#}";
+        return string.Join(" ", list.Select((value, index) =>
+            $"{(double)index / (list.Count - 1) * width:0.#},{Y(value):0.#}"));
+    }
+
+    static string FormatUptime(TimeSpan uptime)
+    {
+        if (uptime <= TimeSpan.Zero) return "—";
+        string clock = $"{(int)uptime.TotalHours:00}:{uptime.Minutes:00}:{uptime.Seconds:00}";
+        return uptime.TotalDays >= 1 ? $"{(int)uptime.TotalDays}d {clock}" : clock;
+    }
+
+    public void Dispose()
+    {
+        _pollCts?.Cancel();
+        _pollCts?.Dispose();
+    }
+}
