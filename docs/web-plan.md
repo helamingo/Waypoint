@@ -287,6 +287,24 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       PowerShell against a fake Steam client folder (copied exe/LECE/mods/Play cmd, removed stale packed mod files and
       `.merged-cache`, kept an unrelated mod, rejected a wrong-layout folder); Edge UI check in Russian showed the
       section/button and link without exceptions; audit recorded `players:client-pack ok`. Web tests now 39.
+- [x] Mods browser parity with desktop Waypoint: `/mods` now loads both the official `LocalExile/LocalExile-Mods`
+      catalogue and the community `LocalExile/Archives` catalogue (`CommunityCatalogue.FetchAsync`), returning each
+      source's error separately so one failed source does not hide the other. `WebModOffer` carries source/repository,
+      downloads, LECE/required-LECE flags, project flag and update-available state. UI adds a source selector
+      (All/Official/Community; All hides community rows whose ID the official catalogue lists), token search by
+      name/ID/author/description/LECE, sort by name/downloads/author, accurate counts, source/LECE/download badges and
+      update badges, plus a search box for installed mods. `WebModQuery` implements the pure filtering/sorting/installed
+      search and has unit tests. Community installs ask for a server-side one-time confirmation token, re-read the
+      community feed live, verify the release SHA-256 via `ModRepository.DownloadReleaseAsync`, and reject packages that
+      do not match their listing (`HasNativeClientManifest` and `HasDisallowedCommunityClientPayload`, including only
+      safe LECE payloads and no raw access). Audit detail records `community:<repository>` versus `official:...`.
+      Verified in Edge on the Linux lab: catalog showed `All mods (78)`, `Official (25)`, `Community (55)`; badges both
+      sources; search `backpack` found only `Extra Backpack`, `harvest` found `Classic Harvest Crafts` and
+      `Heart of the Grove`, nonsense showed the localized empty message; Community filter showed 55 rows; downloads
+      sort reordered rows and displayed `Загрузок: N`; installed search `death` narrowed six mods to `Death Recap`;
+      community confirmation warned about `amx2142/fullstackdrops`, installed `Full Stack Drops 1.2.1`, audit logged
+      `fullstackdrops 1.2.1 (community:amx2142/fullstackdrops)`, then UI uninstall restored the original six mods; no
+      browser exceptions. Web tests now 44. `missing-translations.py` passes; ru/zh-CN translations added.
 - [x] Full web UI localization: moved all remaining page text (Accounts, Backups, Connect, Index, Install, Leagues, Logs,
       Mods, Modules, Tools, SettingsForm, `_Host`, confirmations and status labels) through `L.Text`; added 400+ Russian
       translations to `Strings.ru.resx` (English fallback for the new web-only strings in `Strings.zh-CN.resx` until
@@ -369,7 +387,8 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 
 ### Later / optional
 
-- [ ] Mods browser/install/uninstall, Versions/git, Console/chat commands, Performance/timings, Tools (crafter/map/
+- [ ] Custom mod repositories and mod-zip upload, true in-place mod updates, mod README/changelog/versions pages,
+      Versions/git, Console/chat commands, Performance/timings, Tools (crafter/map/
       loot filter), source-checkout setup guide, multi-user roles, TOTP 2FA, backup download/upload, replacing a kept
       Steam client version from the web UI (only remove current client is exposed; kept copies are not managed).
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/

@@ -62,6 +62,17 @@
         </div>
     </div>
 }
+@if (_install is { } installOffer)
+{
+    <div class="alert warn">
+        <strong>@L.Text("Install community mod {0}?", installOffer.Name)</strong>
+        <p style="margin:6px 0 10px">@L.Text("This mod comes from the community catalogue (LocalExile/Archives), repository {0}. Community mods are not reviewed by LocalExile and run server-side code; install only mods you trust.", installOffer.Repository)</p>
+        <div class="row">
+            <button @onclick="ConfirmInstallCommunity" disabled="@Runtime.IsBusy">@L.Text("Install")</button>
+            <button class="secondary" @onclick="CancelInstall" disabled="@Runtime.IsBusy">@L.Text("Cancel")</button>
+        </div>
+    </div>
+}
 
 @if (_modEnvironment is { Supported: false })
 {
@@ -72,8 +83,8 @@ else
     <div class="card">
         <div class="row between">
             <div>
-                <h2>@L.Text("Mod catalog (LocalExile-Mods)")</h2>
-                <p class="muted">@L.Text("Official mods from LocalExile/LocalExile-Mods. Install a mod here, then enable it in the installed list.")</p>
+                <h2>@L.Text("Mod catalog")</h2>
+                <p class="muted">@L.Text("Official mods from LocalExile/LocalExile-Mods and community mods from LocalExile/Archives. Install a mod here, then enable it in the installed list.")</p>
                 <p class="muted">@L.Text("Catalog mods are installed ready to use. Build is only for source projects in Mods/Source.")</p>
             </div>
             <button class="secondary" @onclick="() => LoadCatalogAsync()" disabled="@(Runtime.IsBusy || _catalogLoading)">
@@ -84,23 +95,63 @@ else
         {
             <div class="alert error">@_catalogError</div>
         }
-        @if (_offers.Length == 0 && !_catalogLoading && _catalogError is null)
+        @if (_communityError is not null)
         {
-            <p class="muted">@L.Text("No mods in the official catalog.")</p>
+            <div class="alert warn">@_communityError</div>
         }
-        @if (_offers.Length > 0)
+        <div class="mod-toolbar">
+            <input type="search" @bind="_catalogSearch" @bind:event="oninput" placeholder="@L.Text("Search mods by name, ID, author or description")" aria-label="@L.Text("Search mods")" />
+            <select @bind="_catalogSource" aria-label="@L.Text("Mod source")">
+                <option value="all">@L.Text("All mods ({0})", AllCount)</option>
+                <option value="official">@L.Text("Official ({0})", OfficialCount)</option>
+                <option value="community">@L.Text("Community ({0})", CommunityCount)</option>
+            </select>
+            <select @bind="_catalogSort" aria-label="@L.Text("Sort mods")">
+                <option value="name">@L.Text("Sort: name")</option>
+                <option value="downloads">@L.Text("Sort: downloads")</option>
+                <option value="author">@L.Text("Sort: author")</option>
+            </select>
+            <button class="secondary" @onclick="ResetCatalogFilters" disabled="@(string.IsNullOrEmpty(_catalogSearch) && _catalogSource == "all" && _catalogSort == "name")">@L.Text("Reset")</button>
+            <span class="muted" style="font-size:12px">@L.Text("Showing {0} of {1} mods", VisibleOffers.Count, SelectedSourceCount)</span>
+        </div>
+        @if (_offers.Length == 0 && !_catalogLoading && _catalogError is null && _communityError is null)
         {
-            <div style="max-height:440px; overflow:auto">
-                @foreach (var offer in _offers)
+            <p class="muted">@L.Text("No mods in the catalog.")</p>
+        }
+        else if (VisibleOffers.Count == 0 && !_catalogLoading && _offers.Length > 0)
+        {
+            <p class="muted">@L.Text("No mods match your search.")</p>
+        }
+        @if (VisibleOffers.Count > 0)
+        {
+            <div style="max-height:520px; overflow:auto">
+                @foreach (var offer in VisibleOffers)
                 {
-                    <div class="list-row mod-offer">
+                    <div class="list-row mod-offer" @key="offer">
                         <div class="mod-offer-text">
-                            <strong>@offer.Name</strong>
-                            <span class="muted mono">@offer.Id</span>
-                            <span class="badge">@offer.Version</span>
+                            <div class="row" style="gap:6px">
+                                <strong>@offer.Name</strong>
+                                <span class="badge @(offer.IsCommunity ? "warn" : "good")">@(offer.IsCommunity ? L.Text("Community") : L.Text("Official"))</span>
+                                @if (offer.HasNativeClient)
+                                {
+                                    <span class="badge">@(offer.RequiresLece ? L.Text("Requires LECE") : L.Text("LECE"))</span>
+                                }
+                            </div>
+                            <div style="margin-top:2px">
+                                <span class="muted mono">@offer.Id</span>
+                                <span class="badge">@offer.Version</span>
+                            </div>
                             <div class="muted mod-offer-desc">@offer.Description</div>
                             <div class="muted" style="font-size:12px">
                                 @L.Text("Author: {0}", offer.Author)
+                                @if (offer.Downloads is { } downloads)
+                                {
+                                    <text> · @L.Text("Downloads: {0}", downloads)</text>
+                                }
+                                @if (offer.IsCommunity)
+                                {
+                                    <text> · @offer.Repository</text>
+                                }
                                 @(offer.HasRelease ? "" : " · " + L.Text("no published release"))
                             </div>
                         </div>
@@ -108,6 +159,10 @@ else
                             @if (offer.Installed)
                             {
                                 <span class="badge good">@L.Text("installed {0}", offer.InstalledVersion ?? "")</span>
+                                @if (offer.UpdateAvailable)
+                                {
+                                    <span class="badge warn">@L.Text("update {0} available", offer.Version)</span>
+                                }
                             }
                             else if (!offer.HasRelease)
                             {
@@ -119,7 +174,7 @@ else
                             }
                             else
                             {
-                                <button @onclick="() => InstallMod(offer)" disabled="@Runtime.IsBusy">@L.Text("Install")</button>
+                                <button @onclick="() => RequestInstall(offer)" disabled="@(Runtime.IsBusy || _install is not null)">@L.Text("Install")</button>
                             }
                         </div>
                     </div>
@@ -133,11 +188,19 @@ else
             <div class="list-row" style="border-bottom:1px solid var(--border); margin-bottom:6px; padding-bottom:8px">
                 <strong>@L.Text("Installed mods ({0})", _entries.Length)</strong>
             </div>
+            <div style="padding:0 2px 8px">
+                <input type="search" style="width:100%" @bind="_installedSearch" @bind:event="oninput" placeholder="@L.Text("Search installed mods")" aria-label="@L.Text("Search installed mods")" />
+            </div>
+            @{ var installed = VisibleInstalled; }
             @if (_entries.Length == 0)
             {
                 <p class="muted" style="padding:10px">@L.Text("No mods are installed in this checkout.")</p>
             }
-            @foreach (var entry in _entries)
+            else if (installed.Count == 0)
+            {
+                <p class="muted" style="padding:10px">@L.Text("No installed mods match your search.")</p>
+            }
+            @foreach (var entry in installed)
             {
                 <div class="list-row @(_selected?.Id == entry.Id ? "selected" : "")">
                     <button class="link" @onclick="() => Select(entry)">
@@ -228,10 +291,24 @@ else
     bool _messageOk;
     WebModOffer[] _offers = [];
     string? _catalogError;
+    string? _communityError;
+    string _catalogSearch = "";
+    string _catalogSource = "all";
+    string _catalogSort = "name";
+    string _installedSearch = "";
     bool _catalogLoading;
     bool _catalogStarted;
     ModEntry? _uninstall;
     string? _uninstallToken;
+    WebModOffer? _install;
+    string? _installToken;
+
+    int OfficialCount => _offers.Count(o => o.Source == WebModOffer.OfficialSource);
+    int CommunityCount => _offers.Count(o => o.Source == WebModOffer.CommunitySource);
+    int AllCount => WebModQuery.Filter(_offers, "all", null, _catalogSort).Count;
+    int SelectedSourceCount => WebModQuery.Filter(_offers, _catalogSource, null, _catalogSort).Count;
+    IReadOnlyList<WebModOffer> VisibleOffers => WebModQuery.Filter(_offers, _catalogSource, _catalogSearch, _catalogSort);
+    IReadOnlyList<ModEntry> VisibleInstalled => WebModQuery.FilterInstalled(_entries, _installedSearch);
 
     bool CanReload => Runtime.Snapshot is { } snapshot
         && snapshot.Services.Any(s => s.Name == "Gateway" && s.Status == "Ready")
@@ -256,12 +333,17 @@ else
     {
         if (_catalogLoading) return;
         _catalogLoading = true;
-        if (clearError) _catalogError = null;
+        if (clearError)
+        {
+            _catalogError = null;
+            _communityError = null;
+        }
         try
         {
             var catalog = await Runtime.ModCatalogAsync();
             _offers = catalog.Mods.ToArray();
             _catalogError = catalog.Error;
+            _communityError = catalog.CommunityError;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
@@ -273,10 +355,52 @@ else
         }
     }
 
+    void ResetCatalogFilters()
+    {
+        _catalogSearch = "";
+        _catalogSource = "all";
+        _catalogSort = "name";
+    }
+
+    async Task RequestInstall(WebModOffer offer)
+    {
+        _message = null;
+        if (!offer.IsCommunity)
+        {
+            await InstallMod(offer);
+            return;
+        }
+        _install = offer;
+        _installToken = Runtime.Confirmations.Create("mod:install-community", InstallKey(offer), await User() ?? "");
+    }
+
+    static string InstallKey(WebModOffer offer) => $"{offer.Source}:{offer.Repository}:{offer.Id}";
+
+    void CancelInstall()
+    {
+        _install = null;
+        _installToken = null;
+    }
+
+    async Task ConfirmInstallCommunity()
+    {
+        if (_install is not { } offer || _installToken is not { } token) return;
+        string user = await User() ?? "";
+        _install = null;
+        _installToken = null;
+        if (!Runtime.Confirmations.Consume(token, "mod:install-community", InstallKey(offer), user))
+        {
+            _messageOk = false;
+            _message = L.Text("The confirmation expired or belongs to another session. Request it again.");
+            return;
+        }
+        await InstallMod(offer);
+    }
+
     async Task InstallMod(WebModOffer offer)
     {
         _message = null;
-        var result = await Runtime.InstallOfficialModAsync(offer.Id, actor: await User());
+        var result = await Runtime.InstallCatalogModAsync(offer.Source, offer.Id, offer.Repository, actor: await User());
         _messageOk = result?.Ok == true;
         _message = result?.Message ?? L.Text("Another operation is already running.");
         LoadEntries();

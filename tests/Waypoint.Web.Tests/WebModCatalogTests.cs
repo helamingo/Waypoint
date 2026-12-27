@@ -1,0 +1,110 @@
+using Launcher.Core;
+using Waypoint.Web;
+
+namespace Waypoint.Web.Tests;
+
+[Collection("web-host")]
+public sealed class WebModCatalogTests
+{
+    static WebModOffer Offer(string id, string name, string source, string repository, string description, string author,
+        string version, long? downloads = null, bool native = false, bool installed = false, string? installedVersion = null) =>
+        new(id, name, description, author, version, "feature", installedVersion, installed, true, 100, true)
+        {
+            Source = source,
+            Repository = repository,
+            Downloads = downloads,
+            HasNativeClient = native,
+        };
+
+    static readonly WebModOffer[] Offers =
+    [
+        Offer("alpha", "Alpha Mod", WebModOffer.OfficialSource, "LocalExile/LocalExile-Mods",
+            "First test helper", "Alice", "1.0.0", 50),
+        Offer("beta", "Beta Mod", WebModOffer.OfficialSource, "LocalExile/LocalExile-Mods",
+            "Second server feature", "Bob", "2.0.0", 10),
+        Offer("alpha", "Alpha Community", WebModOffer.CommunitySource, "someone/community-repo",
+            "Community copy of alpha", "Cara", "1.1.0", 999),
+        Offer("backpack", "Extra Backpack", WebModOffer.CommunitySource, "zj1022/LocalExile-Community-Mods",
+            "Adds a larger backpack", "zj1022", "1.2.3", 98, native: true),
+        Offer("nodownloads", "No Count Mod", WebModOffer.CommunitySource, "someone/community-repo",
+            "Downloads are unknown", "Dana", "1.0.0"),
+    ];
+
+    [Fact]
+    public void All_mods_hides_a_community_row_whose_id_the_official_repository_lists()
+    {
+        var all = WebModQuery.Filter(Offers, "all", null, "name");
+        Assert.Equal(4, all.Count);
+        Assert.DoesNotContain(all, o => o.Source == WebModOffer.CommunitySource && o.Id == "alpha");
+        Assert.Contains(all, o => o.Source == WebModOffer.OfficialSource && o.Id == "alpha");
+        Assert.Contains(all, o => o.Id == "backpack");
+
+        // The Community tab still shows the community copy, so the administrator can choose that publisher explicitly.
+        var community = WebModQuery.Filter(Offers, "community", null, "name");
+        Assert.Equal(3, community.Count);
+        Assert.Contains(community, o => o.Source == WebModOffer.CommunitySource && o.Id == "alpha");
+
+        var official = WebModQuery.Filter(Offers, "official", null, "name");
+        Assert.Equal(["alpha", "beta"], official.Select(o => o.Id));
+    }
+
+    [Fact]
+    public void Search_matches_name_id_author_description_and_lce_with_all_tokens()
+    {
+        Assert.Equal(["backpack"], WebModQuery.Filter(Offers, "all", "backpack", "name").Select(o => o.Id));
+        Assert.Equal(["backpack"], WebModQuery.Filter(Offers, "all", "  ZJ1022   larger  ", "name").Select(o => o.Id));
+        Assert.Equal(["backpack"], WebModQuery.Filter(Offers, "all", "lece", "name").Select(o => o.Id));
+        Assert.Equal(["alpha", "beta"], WebModQuery.Filter(Offers, "official", "mod", "name").Select(o => o.Id));
+        Assert.Equal(["beta"], WebModQuery.Filter(Offers, "all", "second bob", "name").Select(o => o.Id));
+        Assert.Empty(WebModQuery.Filter(Offers, "all", "second alice", "name"));
+        Assert.Empty(WebModQuery.Filter(Offers, "all", "no-such-mod", "name"));
+        Assert.Equal(["alpha"], WebModQuery.Filter(Offers, "community", "community copy", "name").Select(o => o.Id));
+    }
+
+    [Fact]
+    public void Sorting_orders_by_name_downloads_and_author()
+    {
+        Assert.Equal(["alpha", "beta", "backpack", "nodownloads"],
+            WebModQuery.Filter(Offers, "all", null, "name").Select(o => o.Id));
+        Assert.Equal(["backpack", "alpha", "beta", "nodownloads"],
+            WebModQuery.Filter(Offers, "all", null, "downloads").Select(o => o.Id));
+        Assert.Equal(["alpha", "beta", "nodownloads", "backpack"],
+            WebModQuery.Filter(Offers, "all", null, "author").Select(o => o.Id));
+        // Unrecognised source/sort values fall back safely.
+        Assert.Equal(4, WebModQuery.Filter(Offers, "bogus", null, "bogus").Count);
+    }
+
+    [Fact]
+    public void Installed_search_uses_the_same_tokens_and_keeps_original_order()
+    {
+        var entries = new[]
+        {
+            new ModEntry("deathrecap", "1.2.3", "feature", [], true, "Loaded", "3 hooks", @"C:\mods\deathrecap", "", "abc",
+                Name: "Death Recap", Description: "Shows recent damage", Author: "shefskii"),
+            new ModEntry("zoom", "1.0.0", "feature", [], false, "Disabled", "", @"C:\mods\zoom", "", "def",
+                Name: "Zoom", Description: "Camera distance", Author: "someone"),
+        };
+        Assert.Equal(["deathrecap"], WebModQuery.FilterInstalled(entries, "damage shefskii").Select(e => e.Id));
+        Assert.Equal(["zoom"], WebModQuery.FilterInstalled(entries, "zoom").Select(e => e.Id));
+        Assert.Empty(WebModQuery.FilterInstalled(entries, "absent"));
+        Assert.Same(entries, WebModQuery.FilterInstalled(entries, "  "));
+    }
+
+    [Fact]
+    public async Task Install_catalog_rejects_an_unknown_source_before_any_work()
+    {
+        using var repo = new TempDirectory();
+        using var data = new TempDirectory();
+        var options = WebOptions.Parse(["--repo", repo.Path, "--data", data.Path, "--listen", "http://127.0.0.1:0"]);
+        string previous = Directory.GetCurrentDirectory();
+        try
+        {
+            using var runtime = new WebRuntime(options, new AuditLog(data.Path));
+            var result = await runtime.InstallCatalogModAsync("custom", "example");
+            Assert.NotNull(result);
+            Assert.False(result.Ok);
+            Assert.Contains("Unsupported mod source", result.Message);
+        }
+        finally { Directory.SetCurrentDirectory(previous); }
+    }
+}

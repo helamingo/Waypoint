@@ -111,12 +111,76 @@ public sealed record ToolStatus(string Id, string Name, bool Ready, string? Path
 
 public sealed record ToolsStatus(string ToolsDirectory, bool CanInstall, ToolStatus[] Tools);
 
-/// <summary>One offer in the official LocalExile-Mods release catalogue.</summary>
+/// <summary>One offer in the official LocalExile-Mods or community LocalExile/Archives catalogue.</summary>
 public sealed record WebModOffer(
     string Id, string Name, string Description, string Author, string Version, string Kind,
-    string? InstalledVersion, bool Installed, bool Compatible, long ZipBytes, bool HasRelease);
+    string? InstalledVersion, bool Installed, bool Compatible, long ZipBytes, bool HasRelease)
+{
+    public const string OfficialSource = "official";
+    public const string CommunitySource = "community";
+    public string Source { get; init; } = OfficialSource;
+    public string Repository { get; init; } = "LocalExile/LocalExile-Mods";
+    public long? Downloads { get; init; }
+    public bool HasNativeClient { get; init; }
+    public bool RequiresLece { get; init; }
+    public bool UpdateAvailable { get; init; }
+    public bool IsProject { get; init; }
+    public bool IsCommunity => Source == CommunitySource;
+}
 
-public sealed record WebModCatalog(IReadOnlyList<WebModOffer> Mods, string? Error);
+public sealed record WebModCatalog(IReadOnlyList<WebModOffer> Mods, string? Error, string? CommunityError = null);
+
+/// <summary>Pure filtering and sorting for the mods page: source tabs, token search, downloads/author/name sorting.</summary>
+public static class WebModQuery
+{
+    static string[] Tokens(string? search) =>
+        (search ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    static bool Matches(string haystack, string[] tokens) =>
+        tokens.All(token => haystack.Contains(token, StringComparison.OrdinalIgnoreCase));
+
+    static string OfferText(WebModOffer offer) =>
+        $"{offer.Id} {offer.Name} {offer.Description} {offer.Author} {offer.Version} {offer.Kind} {offer.Source} {offer.Repository}"
+        + (offer.HasNativeClient ? " lece" : "");
+
+    /// <summary>Filters by source and search tokens. "All" hides community rows whose ID the official repository already lists.</summary>
+    public static IReadOnlyList<WebModOffer> Filter(IReadOnlyList<WebModOffer> offers, string? source, string? search, string? sort)
+    {
+        string selected = (source ?? "all").Trim().ToLowerInvariant();
+        if (selected is not ("all" or WebModOffer.OfficialSource or WebModOffer.CommunitySource)) selected = "all";
+        var officialIds = offers.Where(o => o.Source == WebModOffer.OfficialSource)
+            .Select(o => o.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        IEnumerable<WebModOffer> rows = offers.Where(o => selected switch
+        {
+            WebModOffer.OfficialSource => o.Source == WebModOffer.OfficialSource,
+            WebModOffer.CommunitySource => o.Source == WebModOffer.CommunitySource,
+            _ => o.Source == WebModOffer.OfficialSource
+                || (o.Source == WebModOffer.CommunitySource && !officialIds.Contains(o.Id)),
+        });
+        string[] tokens = Tokens(search);
+        if (tokens.Length > 0) rows = rows.Where(o => Matches(OfferText(o), tokens));
+        string sortKey = (sort ?? "name").Trim().ToLowerInvariant();
+        rows = sortKey switch
+        {
+            "downloads" => rows.OrderByDescending(o => o.Downloads ?? -1)
+                .ThenBy(o => o.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(o => o.Id, StringComparer.Ordinal),
+            "author" => rows.OrderBy(o => o.Author, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(o => o.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(o => o.Id, StringComparer.Ordinal),
+            _ => rows.OrderBy(o => o.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(o => o.Id, StringComparer.Ordinal),
+        };
+        return rows.ToList();
+    }
+
+    /// <summary>Filters installed mods by the same whitespace-separated, case-insensitive tokens.</summary>
+    public static IReadOnlyList<ModEntry> FilterInstalled(IReadOnlyList<ModEntry> entries, string? search)
+    {
+        string[] tokens = Tokens(search);
+        if (tokens.Length == 0) return entries;
+        return entries.Where(entry => Matches(
+            $"{entry.Id} {entry.Title} {entry.Description} {entry.Author} {entry.Version} {entry.Kind} {entry.Status} {entry.Detail}"
+            + (entry.HasNativeClient ? " lece" : ""), tokens)).ToList();
+    }
+}
 
 /// <summary>The web host's single owner of one LocalExile checkout. It uses only the same hooks the desktop Waypoint uses:
 /// the adapter (RuntimeBridge.ps1) and the checkout's live.ps1 / release launcher.</summary>
@@ -386,8 +450,9 @@ public sealed class WebRuntime : IDisposable
     public Task<WebOperationResult?> ReloadModAsync(string id, CancellationToken cancellation = default, string? actor = null) =>
         OperateAsync("ReloadMod", "Reload mod", new ModRequest(Id: id), cancellation: cancellation, actor: actor);
 
-    /// <summary>The official LocalExile-Mods catalogue with the installed state for this checkout. Read-only and safe
-    /// while servers run; asks GitHub's raw release index first, then the releases API.</summary>
+    /// <summary>The official LocalExile-Mods and community LocalExile/Archives catalogues with the installed state for
+    /// this checkout. Read-only and safe while servers run; each source's error is returned separately so one failed
+    /// source does not hide the other's mods.</summary>
     public async Task<WebModCatalog> ModCatalogAsync(CancellationToken cancellation = default)
     {
         if (!HasLocalExile) return new([], L.Text("LocalExile is not installed yet. Open Install & setup to download a release."));
@@ -395,39 +460,106 @@ public sealed class WebRuntime : IDisposable
         {
             if (Snapshot is null && !IsBusy) await RefreshAsync(cancellation).ConfigureAwait(false);
             ModEntry[] installed = Snapshot is { } snapshot ? ModCatalog.Read(snapshot) : [];
-            using var http = CreateToolHttpClient();
-            var view = await ModRepository.ReadAsync(http, ModSource.Official, tryStaticReleaseIndex: true, cancellation).ConfigureAwait(false);
-            if (view.Publisher is not { Official: true })
-                return new([], L.Text("The official mod catalog could not be verified."));
             var serverVersion = LocalExileReleases.Installed(RepoPath);
             var installedById = installed.GroupBy(e => e.Id, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
             var offers = new List<WebModOffer>();
-            foreach (var listing in view.Mods.OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ThenBy(m => m.Id, StringComparer.Ordinal))
+            string? officialError = null;
+            string? communityError = null;
+            using var http = CreateToolHttpClient();
+            try
             {
-                var history = view.History.GetValueOrDefault(listing.Id);
-                var release = history is { Count: > 0 } ? history[0] : null;
-                installedById.TryGetValue(listing.Id, out var entry);
-                offers.Add(new(listing.Id, listing.Name, listing.Description, listing.Author, listing.Version, listing.Kind,
-                    entry?.Version, entry is not null, ClientCompatibility.Fits(listing.ClientVersions, serverVersion),
-                    release?.ZipBytes ?? 0, release is not null));
+                var view = await ModRepository.ReadAsync(http, ModSource.Official, tryStaticReleaseIndex: true, cancellation).ConfigureAwait(false);
+                if (view.Publisher is not { Official: true })
+                    officialError = L.Text("The official mod catalog could not be verified.");
+                else
+                {
+                    foreach (var listing in view.Mods.OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ThenBy(m => m.Id, StringComparer.Ordinal))
+                    {
+                        var history = view.History.GetValueOrDefault(listing.Id);
+                        var release = history is { Count: > 0 } ? history[0] : null;
+                        installedById.TryGetValue(listing.Id, out var entry);
+                        offers.Add(CreateModOffer(listing, release, entry, serverVersion, WebModOffer.OfficialSource,
+                            ModSource.Official.Key, view.TotalDownloads(listing.Id) ?? release?.DownloadCount));
+                    }
+                    if (view.ReleasesError is { Length: > 0 } warning)
+                        officialError = L.Text("Some mod releases could not be read: {0}", warning);
+                }
             }
-            string? note = view.ReleasesError is { Length: > 0 } warning
-                ? L.Text("Some mod releases could not be read: {0}", warning) : null;
-            return new(offers, note);
+            catch (Exception e) when (CatalogReadError(e))
+            {
+                officialError = L.Text("Could not read the official mod catalog: {0}", e.Message);
+            }
+            try
+            {
+                var fetched = await CommunityCatalogue.FetchAsync(http, stop: cancellation).ConfigureAwait(false);
+                if (fetched is null)
+                    communityError = L.Text("The community catalogue has not been published yet.");
+                else
+                {
+                    foreach (var mod in fetched.Value.Catalogue.Mods
+                        .OrderBy(m => m.Listing.Name, StringComparer.OrdinalIgnoreCase)
+                        .ThenBy(m => m.Listing.Id, StringComparer.Ordinal)
+                        .ThenBy(m => m.Source.Key, StringComparer.OrdinalIgnoreCase))
+                    {
+                        installedById.TryGetValue(mod.Listing.Id, out var entry);
+                        offers.Add(CreateModOffer(mod.Listing, mod.ToRelease(), entry, serverVersion,
+                            WebModOffer.CommunitySource, mod.Source.Key, mod.DownloadCount));
+                    }
+                }
+            }
+            catch (Exception e) when (CatalogReadError(e))
+            {
+                communityError = L.Text("Could not read the community mod catalog: {0}", e.Message);
+            }
+            return new(offers, officialError, communityError);
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException or JsonException
-            or InvalidDataException or InvalidOperationException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception e) when (CatalogReadError(e))
         {
             return new([], L.Text("Could not read the official mod catalog: {0}", e.Message));
         }
     }
 
-    /// <summary>Downloads the newest release of an official LocalExile-Mods mod into the panel's staging folder (SHA-256
-    /// checked by <see cref="ModRepository.DownloadReleaseAsync"/>) and hands it to the adapter's InstallMod. Fresh
-    /// installs only; an installed mod is uninstalled first by the administrator.</summary>
-    public async Task<WebOperationResult?> InstallOfficialModAsync(string id, string? actor = null, CancellationToken cancellation = default)
+    static bool CatalogReadError(Exception e) =>
+        e is HttpRequestException or TaskCanceledException or IOException or JsonException or InvalidDataException
+            or InvalidOperationException or UnauthorizedAccessException or ArgumentException;
+
+    static WebModOffer CreateModOffer(ModListing listing, ModRelease? release, ModEntry? installed, ReleaseVersion? serverVersion,
+        string source, string repository, long? downloads)
     {
+        bool update = installed is not null && ReleaseVersion.Parse(installed.Version) is { } current
+            && OfferVersion(listing.Version, release) is { } offered && offered.IsNewerThan(current);
+        return new(listing.Id, listing.Name, listing.Description, listing.Author, listing.Version, listing.Kind,
+            installed?.Version, installed is not null, ClientCompatibility.Fits(listing.ClientVersions, serverVersion),
+            release?.ZipBytes ?? 0, release is not null)
+        {
+            Source = source,
+            Repository = repository,
+            Downloads = downloads,
+            HasNativeClient = listing.HasNativeClient,
+            RequiresLece = listing.NativeClient?.Required == true,
+            UpdateAvailable = update,
+            IsProject = listing.IsProject,
+        };
+    }
+
+    static ReleaseVersion? OfferVersion(string listingVersion, ModRelease? release) =>
+        release?.Version ?? ReleaseVersion.Parse(listingVersion);
+
+    public Task<WebOperationResult?> InstallOfficialModAsync(string id, string? actor = null, CancellationToken cancellation = default) =>
+        InstallCatalogModAsync(WebModOffer.OfficialSource, id, ModSource.Official.Key, actor, cancellation);
+
+    /// <summary>Downloads the newest release of an official LocalExile-Mods or community LocalExile/Archives mod into
+    /// the panel's staging folder (SHA-256 checked by <see cref="ModRepository.DownloadReleaseAsync"/>) and hands it to
+    /// the adapter's InstallMod. Fresh installs only; an installed mod is uninstalled first by the administrator.
+    /// Community packages are fetched from a fresh catalogue snapshot and checked against their catalogue entry (including
+    /// the restricted LECE client payload rules) before the adapter sees them.</summary>
+    public async Task<WebOperationResult?> InstallCatalogModAsync(string source, string id, string? repository = null,
+        string? actor = null, CancellationToken cancellation = default)
+    {
+        bool community = string.Equals(source, WebModOffer.CommunitySource, StringComparison.OrdinalIgnoreCase);
+        if (!community && !string.Equals(source, WebModOffer.OfficialSource, StringComparison.OrdinalIgnoreCase))
+            return new(false, L.Text("Unsupported mod source."), Snapshot);
         if (!ModCatalog.ValidId(id)) return new(false, L.Text("Unsupported mod ID."), Snapshot);
         if (!HasLocalExile) return new(false, L.Text("LocalExile is not installed yet. Open Install & setup to download a release."), Snapshot);
         if (!PowerShellAvailable) return new(false, PowerShellMissingMessage, Snapshot);
@@ -439,26 +571,57 @@ public sealed class WebRuntime : IDisposable
         using var abort = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         Volatile.Write(ref _activeCancel, abort);
         Changed?.Invoke();
+        string sourceName = community ? WebModOffer.CommunitySource : WebModOffer.OfficialSource;
+        string repositoryName = "";
         StagedMod? staged = null;
         try
         {
-            AppendOutput($"> Install mod {id}");
+            AppendOutput($"> Install mod {id} ({sourceName})");
             if (Snapshot is null) await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
             if (Snapshot?.ModEnvironment is not { Supported: true })
                 return new(false, L.Text("This LocalExile revision does not support mods."), Snapshot);
             if (ModCatalog.Read(Snapshot).Any(m => m.Id.Equals(id, StringComparison.OrdinalIgnoreCase)))
                 return new(false, L.Text("Mod {0} is already installed. Uninstall it first to install another version.", id), Snapshot);
-            SetProgress(L.Text("Reading the official mod catalog…"), null, force: true);
-            using var http = CreateToolHttpClient();
-            var view = await ModRepository.ReadAsync(http, ModSource.Official, tryStaticReleaseIndex: true, abort.Token).ConfigureAwait(false);
-            if (view.Publisher is not { Official: true })
-                return new(false, L.Text("The official mod catalog could not be verified."), Snapshot);
-            var listing = view.Mods.FirstOrDefault(m => m.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
-            if (listing is null) return new(false, L.Text("Mod {0} was not found in the official mod catalog.", id), Snapshot);
-            var releases = view.History.GetValueOrDefault(listing.Id);
-            var release = releases is { Count: > 0 } ? releases[0] : null;
-            if (release is null) return new(false, L.Text("Mod {0} has no published release to install.", listing.Name), Snapshot);
             var serverVersion = LocalExileReleases.Installed(RepoPath);
+            using var http = CreateToolHttpClient();
+            ModListing listing;
+            ModRelease release;
+            if (community)
+            {
+                SetProgress(L.Text("Reading the community mod catalog…"), null, force: true);
+                var fetched = await CommunityCatalogue.FetchAsync(http, stop: abort.Token).ConfigureAwait(false);
+                if (fetched is null)
+                    return new(false, L.Text("The community catalogue has not been published yet."), Snapshot);
+                string wantedRepository = (repository ?? "").Trim();
+                var candidates = fetched.Value.Catalogue.Mods.Where(m =>
+                    m.Listing.Id.Equals(id, StringComparison.OrdinalIgnoreCase)
+                    && (wantedRepository.Length == 0 || m.Source.Key.Equals(wantedRepository, StringComparison.OrdinalIgnoreCase))).ToList();
+                if (candidates.Count == 0)
+                    return new(false, L.Text("Mod {0} was not found in the community catalog.", id), Snapshot);
+                if (candidates.Count > 1)
+                    return new(false, L.Text("More than one community mod matches {0}. Refresh the catalog and try again.", id), Snapshot);
+                var candidate = candidates[0];
+                listing = candidate.Listing;
+                release = candidate.ToRelease();
+                repositoryName = candidate.Source.Key;
+            }
+            else
+            {
+                SetProgress(L.Text("Reading the official mod catalog…"), null, force: true);
+                var view = await ModRepository.ReadAsync(http, ModSource.Official, tryStaticReleaseIndex: true, abort.Token).ConfigureAwait(false);
+                if (view.Publisher is not { Official: true })
+                    return new(false, L.Text("The official mod catalog could not be verified."), Snapshot);
+                var officialListing = view.Mods.FirstOrDefault(m => m.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+                if (officialListing is null)
+                    return new(false, L.Text("Mod {0} was not found in the official mod catalog.", id), Snapshot);
+                var releases = view.History.GetValueOrDefault(officialListing.Id);
+                var newest = releases is { Count: > 0 } ? releases[0] : null;
+                if (newest is null)
+                    return new(false, L.Text("Mod {0} has no published release to install.", officialListing.Name), Snapshot);
+                listing = officialListing;
+                release = newest;
+                repositoryName = ModSource.Official.Key;
+            }
             if (!ClientCompatibility.Fits(listing.ClientVersions, serverVersion))
                 return new(false, L.Text("Mod {0} ({1}) is not compatible with this server version ({2}).", listing.Name, listing.Version, serverVersion?.ToString() ?? "?"), Snapshot);
             if (release.Sha256 is null && release.HashAssetId == 0)
@@ -482,13 +645,16 @@ public sealed class WebRuntime : IDisposable
                 }
             }, abort.Token).ConfigureAwait(false);
             AppendOutput($"Downloaded mod {staged.Id} {staged.Version}.");
+            if (community && (NativeModsClientStore.HasNativeClientManifest(staged.Folder) != listing.HasNativeClient
+                || ModRepository.HasDisallowedCommunityClientPayload(staged.Folder, listing.NativeClient)))
+                throw new InvalidDataException(L.Text("The community package does not match its catalog entry; nothing was installed."));
             SetProgress(L.Text("Installing mod {0}…", listing.Name), null, force: true);
             var result = await _client.RunAsync(Settings, "InstallMod", log: AppendOutput, cancellation: abort.Token,
                 progress: p => { if (!string.IsNullOrWhiteSpace(p.Detail)) AppendOutput($"[{p.Stage}] {p.Detail}"); },
                 mod: new ModRequest(Id: staged.Id, Staged: staged.Folder, Target: staged.Target)).ConfigureAwait(false);
             if (result.Snapshot is not null) Snapshot = result.Snapshot;
             LastFailure = result.Ok ? null : result.Message;
-            Audit.Write(user, null, "mod:install", result.Ok ? "ok" : "failed", $"{staged.Id} {staged.Version}");
+            Audit.Write(user, null, "mod:install", result.Ok ? "ok" : "failed", $"{staged.Id} {staged.Version} ({sourceName}:{repositoryName})");
             AppendOutput(result.Ok ? L.Text("Mod {0} installed.", listing.Name) : $"Install mod {listing.Id}: {result.Message}");
             string message = result.Ok
                 ? L.Text("Mod {0} installed. Restart the servers to apply it.", listing.Name)
@@ -498,7 +664,7 @@ public sealed class WebRuntime : IDisposable
         catch (OperationCanceledException) when (abort.IsCancellationRequested || cancellation.IsCancellationRequested)
         {
             AppendOutput($"Install mod {id}: cancelled");
-            Audit.Write(user, null, "mod:install", "cancelled", id);
+            Audit.Write(user, null, "mod:install", "cancelled", $"{id} ({sourceName})");
             return new(false, L.Text("Installing the mod was cancelled."), Snapshot, Cancelled: true);
         }
         catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException or InvalidDataException
@@ -506,7 +672,7 @@ public sealed class WebRuntime : IDisposable
         {
             LastFailure = e.Message;
             AppendOutput($"Install mod {id}: failed: {e.Message}");
-            Audit.Write(user, null, "mod:install", "failed", $"{id}: {e.Message}");
+            Audit.Write(user, null, "mod:install", "failed", $"{id} ({sourceName}:{repositoryName}): {e.Message}");
             return new(false, e.Message, Snapshot);
         }
         finally
