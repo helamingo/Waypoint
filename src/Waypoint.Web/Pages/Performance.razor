@@ -274,8 +274,9 @@
         if (!firstRender || _started) return;
         _started = true;
         _pollCts = new CancellationTokenSource();
+        var stop = _pollCts.Token;
         await RefreshAsync();
-        _ = PollAsync(_pollCts.Token);
+        if (!stop.IsCancellationRequested) _ = PollAsync(stop);
     }
 
     async Task RefreshAsync()
@@ -326,6 +327,7 @@
         var rows = await Runtime.SamplePerformanceAsync();
         await InvokeAsync(() =>
         {
+            if (_disposed) return;
             _samples = rows;
             DateTime now = DateTime.Now;
             _lastSampleAt = now;
@@ -351,8 +353,11 @@
         });
     }
 
+    bool _disposed;
+
     public void Dispose()
     {
+        _disposed = true;
         _pollCts?.Cancel();
         _pollCts?.Dispose();
     }

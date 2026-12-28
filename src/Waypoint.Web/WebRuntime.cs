@@ -1341,33 +1341,17 @@ public sealed class WebRuntime : IDisposable
     {
         string exe = ReleaseToolPath("GameServer." + name);
         if (!File.Exists(exe)) throw new FileNotFoundException($"{name} server not found in the release app folder.", exe);
-        string relativeExe = Path.GetRelativePath(RepoPath, exe);
-        string relativeLog = Path.Combine("logs", $"live-{logName}.log");
-        string relativeErr = Path.Combine("logs", $"live-{logName}.err");
-        ProcessStartInfo info;
-        if (OperatingSystem.IsWindows())
+        string logPath = Path.Combine(RepoPath, "logs", $"live-{logName}.log");
+        string errPath = Path.Combine(RepoPath, "logs", $"live-{logName}.err");
+        // Start the server executable directly as the tracked process, not through cmd.exe or sh: the Gateway's
+        // same-user stop pipe is addressed by this process id, and the panel must own the real server process on every
+        // platform. Output is streamed into the same live-<name>.log/.err files the Logs page tails.
+        var info = new ProcessStartInfo(exe)
         {
-            string line = $"{QuoteCmd(relativeExe)} {string.Join(" ", arguments.Select(QuoteCmd))} > {QuoteCmd(relativeLog)} 2> {QuoteCmd(relativeErr)}";
-            info = new ProcessStartInfo("cmd.exe")
-            {
-                UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = RepoPath, RedirectStandardInput = true,
-                Arguments = $"/d /s /c \"{line}\"",
-            };
-        }
-        else
-        {
-            info = new ProcessStartInfo("/bin/sh")
-            {
-                UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = RepoPath, RedirectStandardInput = true,
-            };
-            info.ArgumentList.Add("-c");
-            info.ArgumentList.Add("log=\"$1\"; err=\"$2\"; shift 2; exec \"$@\" > \"$log\" 2> \"$err\"");
-            info.ArgumentList.Add("sh");
-            info.ArgumentList.Add(relativeLog);
-            info.ArgumentList.Add(relativeErr);
-            info.ArgumentList.Add(relativeExe);
-            foreach (string argument in arguments) info.ArgumentList.Add(argument);
-        }
+            UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = RepoPath,
+            RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
+        };
+        foreach (string argument in arguments) info.ArgumentList.Add(argument);
         info.Environment["PATH"] = Path.Combine(RepoPath, "Tools", "node") + Path.PathSeparator
             + (info.Environment.TryGetValue("PATH", out string? path) ? path : Environment.GetEnvironmentVariable("PATH") ?? "");
         info.Environment.Remove(GitHubTokenStore.EnvironmentVariableName);
@@ -1375,13 +1359,43 @@ public sealed class WebRuntime : IDisposable
             info.Environment.Remove(key);
         info.Environment["Game_GATEWAY_ENTER"] = "1";
         info.Environment["Game_PACKET_DUMPS"] = Path.Combine("logs", "packets");
+        var log = new StreamWriter(new FileStream(logPath, FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete, 4096, false)) { AutoFlush = true };
+        var err = new StreamWriter(new FileStream(errPath, FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete, 4096, false)) { AutoFlush = true };
         var process = new Process { StartInfo = info, EnableRaisingEvents = true };
-        if (!process.Start()) throw new InvalidOperationException($"Could not start the {name} server.");
+        try
+        {
+            if (!process.Start()) throw new InvalidOperationException($"Could not start the {name} server.");
+        }
+        catch
+        {
+            log.Dispose();
+            err.Dispose();
+            process.Dispose();
+            throw;
+        }
         try { process.StandardInput.Close(); } catch (IOException) { }
+        void Write(StreamWriter writer, string? line)
+        {
+            if (line is null) return;
+            lock (writer)
+            {
+                try { writer.WriteLine(line); }
+                catch (ObjectDisposedException) { }
+            }
+        }
+        process.OutputDataReceived += (_, e) => Write(log, e.Data);
+        process.ErrorDataReceived += (_, e) => Write(err, e.Data);
+        process.Exited += (_, _) => _ = Task.Run(() =>
+        {
+            try { process.WaitForExit(); }
+            catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or ObjectDisposedException) { }
+            lock (log) log.Dispose();
+            lock (err) err.Dispose();
+        });
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
         return process;
     }
-
-    static string QuoteCmd(string value) => value.Any(char.IsWhiteSpace) ? $"\"{value}\"" : value;
 
     static string TailOfFile(string relative)
     {

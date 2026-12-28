@@ -199,8 +199,9 @@
         if (!firstRender || _started) return;
         _started = true;
         _pollCts = new CancellationTokenSource();
+        var stop = _pollCts.Token;
         await RefreshAsync();
-        _ = PollAsync(_pollCts.Token);
+        if (!stop.IsCancellationRequested) _ = PollAsync(stop);
     }
 
     async Task RefreshAsync()
@@ -254,8 +255,10 @@
     async Task SampleAsync()
     {
         var result = await Runtime.ServerTimingsAsync(_windowSeconds, _kind);
-        await InvokeAsync(() => { _timings = result; StateHasChanged(); });
+        await InvokeAsync(() => { if (_disposed) return; _timings = result; StateHasChanged(); });
     }
+
+    bool _disposed;
 
     static string Num(double value, string format = "0.##") => value.ToString(format, CultureInfo.InvariantCulture);
 
@@ -269,6 +272,7 @@
 
     public void Dispose()
     {
+        _disposed = true;
         _pollCts?.Cancel();
         _pollCts?.Dispose();
     }

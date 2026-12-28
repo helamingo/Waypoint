@@ -721,6 +721,19 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   Web tests, `check-razor-translations.py` and the merged catalog entries (Web account page mirrors the upstream
   reserved-name validation and delete warning).
 
+## Web verification after the upstream merge
+
+- Browser E2E (local published host against a disposable release fixture) opened every sidebar page, refreshed the
+  overview, loaded 43 Gateway console commands and the full item crafter catalog (1475 uniques / 1692 bases), showed the
+  merged account validation for reserved names, and checked PoB URL refusal without browser exceptions or server circuit
+  errors.
+- Fixed `/performance` and `/timings` disposing their poll cancellation token while the first refresh was still
+  running; navigating away could otherwise throw `ObjectDisposedException` and kill the Blazor circuit.
+- Fixed Windows server-only startup: servers are now launched directly as the tracked processes (logs still streamed to
+  `logs/live-*.log`/`.err`) instead of through `cmd.exe`, so the Gateway stop pipe is sent to the real Gateway PID and
+  graceful stop now works on Windows too. Verified live through the web UI: Start servers → Gateway/Auth/Patch up, Stop
+  all with confirmation → `asked to stop gracefully` → `stopped gracefully`, no browser exceptions.
+
 ## Useful commands
 
 ```powershell
