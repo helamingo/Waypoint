@@ -176,9 +176,11 @@ release's `app/GameServer.*` programs directly. Nothing under `Client/` is neede
 
 Prepared files must come from the same LocalExile release version and an allowed client build; the panel does not
 distribute game data. Login keys are stored owner-only on Linux and never shown or logged. The upload page requires the
-signed-in administrator, has a 600 MB request limit and removes temporary uploads after the import attempt. This mode
-starts the release's own server executables directly instead of `LocalExile.exe run --no-client` (which would require
-`Client/`); the rest of Waypoint's rules stay as they are.
+signed-in administrator and a one-time confirmation token issued with the form (with the replacement warning shown
+before submitting), has a 600 MB request limit, stores temporary upload folders/files owner-only on Linux and removes
+them after the import attempt. On Install & setup, importing prepared files and turning server-only mode on or off also
+require one-time confirmation tokens. This mode starts the release's own server executables directly instead of
+`LocalExile.exe run --no-client` (which would require `Client/`); the rest of Waypoint's rules stay as they are.
 
 > Server-only mode was verified on Windows and Linux. On Linux (Ubuntu 22.04, .NET 10, release v0.10.0-beta installed by
 > the panel from GitHub into an empty folder) the browser first-run `/Setup`, release install, server-only import of
@@ -211,9 +213,10 @@ LocalExile normally binds its Login and Gateway servers to `127.0.0.1`. To let p
    `--patching-server` already set. Client mod files ship under `client-mods\<id>\`; the installer replaces
    `Mods\<id>\` in the player's client copy for every included mod, so extracting the zip directly into an existing
    client folder cannot leave stale files from an older mod version. LECE is fetched from the official GitHub release
-   with SHA-256 verification and cached under `<data>/data/lece-cache` with its version and a 24-hour check stamp; later
-   downloads revalidate the latest release and refresh the cache when a newer LECE version is published (if GitHub is
-   unreachable a valid cache is still used). The full pack is built when downloaded and
+   with SHA-256 verification and cached under `<data>/data/lece-cache`; its version and 24-hour check stamp live beside
+   the bundle as `<data>/data/lece-cache.version` and `<data>/data/lece-cache.checked` and never enter client packs.
+   Later downloads revalidate the latest release and refresh the cache when a newer LECE version is published (if
+   GitHub is unreachable a valid cache is still used). The full pack is built when downloaded and
    removed afterwards. It contains client DLLs/payloads of enabled mods (including raw-access mods such as
    Mercenaries 3.26), so share it only with your players; it still contains no game data or `login-keys.json`. The
    installer also works when the player extracts the zip directly into their client copy: it detects the client folder,
@@ -353,7 +356,12 @@ Backups and Accounts; opening any tool keeps **Tools** highlighted, and opening 
   server-side confirmation, and both mod catalogs: official **LocalExile-Mods** and community **LocalExile/Archives**
   (the latter adds 50+ community mods). The catalog has a source selector (All mods / Official / Community), token search
   by name, ID, author or description, sorting by name/downloads/author, source and LECE badges, download counts and an
-  update-available badge; the installed list has its own search. **Install** downloads the newest release
+  update-available badge; the installed list has its own search. Required dependencies are listed with their version
+  constraints and state. **Install** resolves them with the shared `ModCompatibilityResolver`: missing available
+  dependencies (including a required version) are installed first, disabled dependencies are enabled first, and
+  unavailable, outdated or unbuilt required dependencies block the install. Enabling a mod also enables its disabled
+  required dependencies; disabling a mod with enabled dependents requires a one-time confirmation and disables those
+  dependents first. **Install** downloads the newest release
   (SHA-256 checked), verifies the official repository publisher for official mods, installs fresh mods through the
   adapter and refreshes the list. Community installs first show a server-side one-time confirmation warning that the
   mod runs third-party server code; the package is downloaded from a fresh community snapshot and must match its
@@ -563,17 +571,21 @@ a service wrapper such as NSSM if a Windows service is required.
   panel's console, stored only in memory, accepts the code once, and throttles wrong codes per IP. Once an administrator
   exists, `/Setup` redirects to `/Login`.
 - Destructive or untrusted actions (Stop all, restore/delete backup, account changes, update/replace release, remove game
-  client, mod uninstall, community or incompatible mod install, Path of Building import, item give and saved-item delete)
-  use one-time server-side confirmation tokens bound to the Blazor circuit/session, user, action and target with a
-  two-minute lifetime. `PendingConfirmations` is a scoped service (one store per circuit), so a token created in one
-  browser session cannot be consumed in another even for the same administrator account.
+  client, server-only import/enable/disable and browser upload, mod uninstall, community or incompatible mod install,
+  disabling a mod with enabled dependents, Path of Building import, item give and saved-item delete) use one-time
+  server-side confirmation tokens bound to the user, action and target with a two-minute lifetime.
+  `PendingConfirmations` is a scoped service (one store per circuit) for Blazor pages, so a token created in one browser
+  session cannot be consumed in another even for the same administrator account; the standalone `/install/upload`
+  Razor page keeps its own one-time token in a hidden field, bound to the user and action, consumed on POST and
+  reissued when the form is shown again.
 - **Players & network** is admin-only. Saving it writes only the documented address/port keys and starts the Patch relay
   only when remote players are enabled; the relay listens on one chosen port, forwards only to `127.0.0.1:<Patch.Port>`,
   caps concurrent connections and stops with the panel or when remote players are turned off. The player pack and full
   client pack downloads require sign-in and never include `login-keys.json` or game data. Player addresses/hostnames
   and ports are validated. The full client pack also contains LECE (verified against the official GitHub release
-  SHA-256 and cached in `<data>/data/lece-cache`) and client DLLs/payloads of the enabled installed mods, including
-  raw-access mods; it is built per download and removed after the response.
+  SHA-256 and cached in `<data>/data/lece-cache`; cache version/check metadata stays outside the bundle and out of
+  packs) and client DLLs/payloads of the enabled installed mods, including raw-access mods; it is built per download
+  and removed after the response.
 - The Content-Security-Policy restricts scripts, styles, images and connections to the panel origin (`connect-src 'self'`;
   Blazor's same-origin WebSocket is covered); every download and log endpoint requires authorization explicitly.
 - **Mods catalog**: official mods come from `LocalExile/LocalExile-Mods` (publisher verified as official); community
@@ -582,7 +594,9 @@ a service wrapper such as NSSM if a Windows service is required.
   match its listing (`ModRepository.HasDisallowedCommunityClientPayload`: no raw access, no unexpected client DLL or
   `Client/` folder, no executables, declared LECE payload only). Mods whose catalogue entry is incompatible with the
   installed LocalExile version are refused by default; **Install anyway** requires a separate server-side confirmation
-  and records the override in the audit detail. Update checks do not replace files; updates still use uninstall then
+  and records the override in the audit detail. Required dependencies use the same shared resolver, version and status
+  checks as desktop Waypoint; disabling a mod with enabled dependents requires a one-time confirmation and disables the
+  dependents first. Update checks do not replace files; updates still use uninstall then
   install. No custom repository URL or mod-zip upload is accepted by the web host.
 - **Gateway tool listings**: Console commands and Lab layout only run the built Gateway in its short `commands` /
       `labyrinth` listing modes, after checking the assembly has that mode (`CommandUsages` / `LabyrinthDay.Listing`) and
@@ -592,9 +606,10 @@ a service wrapper such as NSSM if a Windows service is required.
       properties for PIDs already in the inspected snapshot.
 - **Server-only mode** files are validated (zip readable and non-empty, login keys shape checked, `Game.exe` checked by
   the release's `Auth build`, patched executable checked or generated by `Auth patch`/`verify-patch`); uploaded files go
-  to a temporary folder that is removed after the import, the upload page requires sign-in and has a 600 MB request
-  limit, and `login-keys.json` is stored owner-only on Linux and never logged. Turning server-only mode on or off and
-  importing files is refused while servers or the game run. `Game.patched.exe` generated in server-only mode is the
+  to a temporary folder that is removed after the import (owner-only on Linux), the upload page requires sign-in plus
+  its one-time form confirmation token and has a 600 MB request limit, and `login-keys.json` is stored owner-only on
+  Linux and never logged. Turning server-only mode on or off and importing files requires one-time confirmations and
+  is refused while servers or the game run. `Game.patched.exe` generated in server-only mode is the
   Steam-layout variant (`LooseFilesPatch`); remote standalone clients are not supported by that pack.
 - Release downloads come from the official LocalExile GitHub releases and are checked against the published SHA-256
   before extraction; a zip that would overwrite `Client/` or saves is refused. Steam sign-in is DepotDownloader's own QR
@@ -636,7 +651,8 @@ The tests cover admin/login/throttle/confirmations/audit (including bounded thro
 local certificates, host auth/CSRF/headers/CSP, cross-process checkout lock, the web settings store, first-run setup
 code/administrator creation and claim rollback, empty-folder status, release extraction Unix permissions, LocalExile
 config editing, gateway-list encoding, the Patch relay, player-pack and full-client-pack contents (including the
-`client-mods` layout and verified LECE cache), server-only mode import/enable/disable and its player pack, catalog
+`client-mods` layout, verified LECE cache and exclusion of its metadata), server-only mode import/enable/disable
+(including transactional rollback) and its player pack, mod dependency planning and dependent-disable handling, catalog
 source/search/sort filtering, shared Gateway command/Labyrinth listing parsers, shared crafter/translation
 canonicalization, PoB URL redirect/default-port/import-URL refusal, Gateway stop-pipe signalling, scoped confirmation
 services, and the official tool-release checksum/release parsers. Shared pure logic is also covered
