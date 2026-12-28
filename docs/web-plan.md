@@ -669,8 +669,9 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   timestamp race), shared `LogSource.Lines` untouched.
 - **Client pack/LECE**: client mods are stored under `client-mods/<id>/` in the zip and the installer replaces
   `Mods/<id>/` in the target (works in-place too, no stale mod files) before removing the staging folder. LECE cache
-  stores `version.txt` + `checked.txt`: once per 24 h it checks the latest release, refreshes on version change (atomic
-  directory swap), and falls back to a valid cache when GitHub is unreachable; tests seed `checked.txt`.
+  metadata lives beside the cached bundle (`lece-cache.version` + `lece-cache.checked`): once per 24 h it checks the
+  latest release, refreshes on version change (atomic directory swap), and falls back to a valid cache when GitHub is
+  unreachable; tests seed `lece-cache.checked`, and client packs exclude metadata entries.
 - **Setup/admin store**: `AdminUserStore.Add/Remove` roll back in-memory changes if saving throws; `FirstRunSetup`
   releases a claim when saving the first admin fails so setup can be retried (`ReleaseClaim`).
 - **Tests**: Web tests 74 pass (throttle eviction, PoB redirect/default-port/import-URL refusal, canonical
