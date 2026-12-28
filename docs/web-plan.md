@@ -716,8 +716,10 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 - **Parity before splitting**: desktop and web now both send the Gateway graceful stop pipe (including regular release
   `LocalExile stop`, not only server-only mode), use the same Gateway metadata checks for `commands`/`crafter`/
   `labyrinth`, and use the same dated `/lab_layout` fallback when an older Gateway has no assembly listing mode.
-  Shared/desktop checks: `Waypoint.slnx` 923 passed + 2 skipped, `Waypoint.Linux.slnx` built, `Launcher.Checks` 346
-  checks, `missing-translations.py` clean; Web checks are run on the stacked branch.
+  Shared/desktop checks after merging `origin/main`: `Waypoint.slnx` 1026 passed + 2 skipped, `Waypoint.Linux.slnx`
+  113 passed + 2 skipped, `Launcher.Checks` 346 checks, `missing-translations.py` clean; `feat/web-panel` adds its 67
+  Web tests, `check-razor-translations.py` and the merged catalog entries (Web account page mirrors the upstream
+  reserved-name validation and delete warning).
 
 ## Useful commands
 

@@ -241,6 +241,7 @@
     {
         string name = _rename.Trim();
         if (!AccountTools.ValidName(name)) { Fail(L.Text("Enter a valid account name: 3-32 letters, digits, underscores or hyphens.")); return; }
+        if (AccountTools.IsReservedName(name)) { Fail(L.Text("This account name is reserved for shared server storage.")); return; }
         var request = new AccountDataRequest("Rename", account.Id, account.Revision, name, ExpectedDatabase: SaveDatabase ?? "");
         await CreatePending("account:Rename", name, null, request, L.Text("Rename account?"),
             L.Text("Account \"{0}\" will be renamed to \"{1}\". Characters and stashes are kept. A save backup is made first.", account.Name, name), L.Text("Rename"));
@@ -260,13 +261,14 @@
         if (_deleteConfirm != account.Name) { Fail(L.Text("Type the exact account name to delete it. Nothing has been deleted.")); return; }
         var request = new AccountDataRequest("Delete", account.Id, account.Revision, account.Name, ExpectedDatabase: SaveDatabase ?? "");
         await CreatePending("account:Delete", account.Name, null, request, L.Text("Delete account?"),
-            L.Text("Account \"{0}\", all its characters and progress will be deleted. Other accounts are unchanged. This cannot be undone.", account.Name), L.Text("Delete account"));
+            L.Text("This removes this account, all of its characters and progress, and its personal, account-specific guild, and merchant stashes (including listings, earnings and sale history) in every league. Shared guild storage and other accounts are unchanged."), L.Text("Delete account"));
     }
 
     async Task RequestCreate()
     {
         string name = _createName.Trim();
         if (!AccountTools.ValidName(name)) { Fail(L.Text("Enter a valid account name: 3-32 letters, digits, underscores or hyphens.")); return; }
+        if (AccountTools.IsReservedName(name)) { Fail(L.Text("This account name is reserved for shared server storage.")); return; }
         if (_createPassword.Length < 4) { Fail(L.Text("The password must have at least 4 characters.")); return; }
         if (_createPassword != _createRepeat) { Fail(L.Text("The passwords do not match.")); return; }
         var request = new AccountRequest(name, _createPassword, SaveDatabase ?? "");
