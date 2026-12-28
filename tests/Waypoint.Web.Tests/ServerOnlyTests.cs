@@ -107,7 +107,28 @@ public sealed class ServerOnlyTests
             var disabled = await runtime.DisableServerOnlyAsync("admin");
             Assert.True(disabled!.Ok, disabled.Message);
             Assert.False(runtime.IsServerOnly);
-            Assert.True(File.Exists(Path.Combine(repo.Path, "data", "server-only", "Game.patched.steam.exe")));
+            string patchedPath = Path.Combine(repo.Path, "data", "server-only", "Game.patched.steam.exe");
+            string keysPath = Path.Combine(repo.Path, "data", "login-keys.json");
+            string modePath = Path.Combine(repo.Path, "data", "server-only", "mode.json");
+            Assert.True(File.Exists(patchedPath));
+
+            // A failed import after replacing keys must roll back the keys, patched executable and mode marker.
+            string oldKeys = File.ReadAllText(keysPath);
+            File.WriteAllText(patchedPath, "OLD-PATCHED");
+            File.WriteAllText(modePath, "old-mode");
+            var newKeys = new Dictionary<string, string>();
+            foreach (string name in new[] { "dsaP", "dsaQ", "dsaG", "dsaY", "dsaX", "serverStaticPrivate", "clientStaticPublic" })
+                newKeys[name] = new string('2', 128);
+            string newKeysPath = Path.Combine(sources.Path, "new-keys.json");
+            File.WriteAllText(newKeysPath, JsonSerializer.Serialize(newKeys));
+            string badPatched = Path.Combine(sources.Path, "bad-patched.exe");
+            File.WriteAllText(badPatched, "BAD-PATCHED");
+            var failed = await runtime.ImportServerOnlyAsync(new ServerOnlyImportRequest(PatchedExePath: badPatched, LoginKeysPath: newKeysPath), "admin");
+            Assert.NotNull(failed);
+            Assert.False(failed.Ok);
+            Assert.Equal(oldKeys, File.ReadAllText(keysPath));
+            Assert.Equal("OLD-PATCHED", File.ReadAllText(patchedPath));
+            Assert.Equal("old-mode", File.ReadAllText(modePath));
         }
         finally { Directory.SetCurrentDirectory(previous); }
     }

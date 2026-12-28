@@ -174,15 +174,6 @@
   <data name="Text_01fdd6e6262a" xml:space="preserve">
     <value>Только лучшие тиры</value>
   </data>
-  <data name="Text_dcee6bcc22dc" xml:space="preserve">
-    <value>Будут удалены этот аккаунт, все его персонажи и прогресс, а также его личные, привязанные к аккаунту гильдейские и торговые тайники (включая лоты, выручку и историю продаж) во всех лигах. Общее хранилище гильдии и другие аккаунты не изменятся.</value>
-  </data>
-  <data name="Text_eba54e89baf5" xml:space="preserve">
-    <value>Это имя аккаунта зарезервировано для общего хранилища сервера.</value>
-  </data>
-  <data name="Text_370298071629" xml:space="preserve">
-    <value>Аккаунты с пустым именем нельзя удалить. Сначала переименуйте аккаунт.</value>
-  </data>
   <data name="Text_020375d0e5c4" xml:space="preserve">
     <value>Сохранить в игру</value>
   </data>
@@ -373,6 +364,9 @@
   </data>
   <data name="Text_04656dd3d483" xml:space="preserve">
     <value>Количество предметов, которое /fill_stash помещает в ячейку специальной секции для валюты, фрагментов, сущностей и подобных предметов, в пределах её вместимости.</value>
+  </data>
+  <data name="Text_046859061305" xml:space="preserve">
+    <value>Мод {0} не установлен.</value>
   </data>
   <data name="Text_0470943bd6a4" xml:space="preserve">
     <value>Модулей: {0} из {1}</value>
@@ -1343,6 +1337,9 @@
   <data name="Text_10adc7d75e67" xml:space="preserve">
     <value>Не менее 4 символов. Waypoint не сохраняет учётные данные.</value>
   </data>
+  <data name="Text_10b341b26ef3" xml:space="preserve">
+    <value>Не удалось запустить службу аккаунтов.</value>
+  </data>
   <data name="Text_10b3d5771460" xml:space="preserve">
     <value>Доля редких идолов (%)</value>
   </data>
@@ -1729,6 +1726,9 @@
   </data>
   <data name="Text_1546cf3ce768" xml:space="preserve">
     <value>Чертёж подделки — вид искажённой копии</value>
+  </data>
+  <data name="Text_154defbe0fde" xml:space="preserve">
+    <value>Выбранные файлы заменят подготовленные игровые данные, ключи входа или пропатченный исполняемый файл на этом сервере и могут включить режим server-only. Если файлы не совпадают, игроки не смогут войти.</value>
   </data>
   <data name="Text_154e12470486" xml:space="preserve">
     <value>Чистая загрузка через Steam. Path of Exile должна быть в библиотеке Steam (бесплатно).</value>
@@ -2453,6 +2453,9 @@
   </data>
   <data name="Text_1e39a6c63b70" xml:space="preserve">
     <value>Заменять префикс суффиксом и наоборот при наличии места</value>
+  </data>
+  <data name="Text_1e46b6280705" xml:space="preserve">
+    <value>Серверам снова потребуется обычная настройка игрового клиента. Подготовленные файлы server-only сохранятся.</value>
   </data>
   <data name="Text_1e5180dbe88d" xml:space="preserve">
     <value>Выбрана папка клиента: {0}</value>
@@ -4553,6 +4556,9 @@
   <data name="Text_36ff2cadeff0" xml:space="preserve">
     <value>Флаг лиги</value>
   </data>
+  <data name="Text_370298071629" xml:space="preserve">
+    <value>Аккаунты с пустым именем нельзя удалить. Сначала переименуйте аккаунт.</value>
+  </data>
   <data name="Text_370b11c3c3fd" xml:space="preserve">
     <value>Звук при уведомлении</value>
   </data>
@@ -5823,6 +5829,9 @@
   <data name="Text_4768215022b1" xml:space="preserve">
     <value>Файлы импортированы, но режим «только сервер» не готов. Не хватает: {0}</value>
   </data>
+  <data name="Text_47701f905229" xml:space="preserve">
+    <value>Включить режим server-only?</value>
+  </data>
   <data name="Text_47712109b90c" xml:space="preserve">
     <value>Текущие исходники и сборки</value>
   </data>
@@ -5939,9 +5948,6 @@
   </data>
   <data name="Text_48bdb0aef4f8" xml:space="preserve">
     <value>Это собственные сохранения этого LocalExile.</value>
-  </data>
-  <data name="Text_e32580c1ae57" xml:space="preserve">
-    <value>Полная копия включает персонажей, прогресс и все секции личных, привязанных к аккаунту гильдейских и торговых тайников (включая лоты, выручку и историю продаж). Общее хранилище гильдии не копируется. Пустой аккаунт содержит только новые данные входа.</value>
   </data>
   <data name="Text_48db6ba05959" xml:space="preserve">
     <value>Показывает эту копию в расширенном режиме: все разделы, ветки и запросы на слияние в разделе «Версии». Релиз сохраняет режим, выбранный для него.</value>
@@ -9994,6 +10000,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_7c2aa8eb78db" xml:space="preserve">
     <value>Не удалось преобразовать билд.</value>
   </data>
+  <data name="Text_7c5476e607b0" xml:space="preserve">
+    <value>Загруженные файлы заменят подготовленные данные server-only, ключи входа и пропатченный исполняемый файл и могут включить режим server-only. Если файлы не совпадают, игроки не смогут войти.</value>
+  </data>
   <data name="Text_7c5cd03233bd" xml:space="preserve">
     <value>{0}: выберите от {1} до {2}</value>
   </data>
@@ -10113,6 +10122,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_7def4e5a805e" xml:space="preserve">
     <value>Кнопка «Играть» получает новейший LocalExile не чаще раза в день, сначала создав резервную копию сохранений. Копия с вашими изменениями остаётся нетронутой.</value>
+  </data>
+  <data name="Text_7df315816030" xml:space="preserve">
+    <value>Порт {0} уже занят; сервер {1} не запущен.</value>
   </data>
   <data name="Text_7df65a8c0745" xml:space="preserve">
     <value>Команды /scon для тестов и тренировки. Именованные сохранения персонажа, всех персонажей аккаунта и тайника (/scon save_character, load_character, saveall_characters, loadall_characters, save_stash, load_stash, undo_stash, list, delete), уровень (/scon level), Пантеон (/scon pantheon), переименование (/scon rename_character), вкладки тайника (/scon clear_stash, fill_stash, add_tab, remove_tab, organise_stash), создание персонажей 100-го уровня всех классов Восхождения (/scon make_characters). Работает с официальной веткой main LocalExile (0.8.0-beta+).</value>
@@ -11996,6 +12008,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_95582a588b34" xml:space="preserve">
     <value>PR #{0} (будет получен при активации)</value>
   </data>
+  <data name="Text_95596619a62d" xml:space="preserve">
+    <value>Импортировать файлы server-only?</value>
+  </data>
   <data name="Text_957064d14820" xml:space="preserve">
     <value>Название фильтра</value>
   </data>
@@ -12218,6 +12233,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_97948dfafa91" xml:space="preserve">
     <value>Приспешники</value>
+  </data>
+  <data name="Text_97b26e458694" xml:space="preserve">
+    <value>Установка зависимости {0}…</value>
   </data>
   <data name="Text_97b6e4b65018" xml:space="preserve">
     <value>Относительная вероятность выпадения выбранной валюты, гадальной карты или скарабея среди предметов того же вида. При 0 выбранный предмет не выпадает. Другие категории не учитываются.</value>
@@ -15540,6 +15558,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_c04a64764afe" xml:space="preserve">
     <value>В выбранном локальном профиле указана несуществующая база данных. Восстановите нужную базу или исправьте config/runtime.local.ps1. Не заменяйте базу существующей установки пустой. При необходимости выберите другой репозиторий или профиль в настройках.</value>
   </data>
+  <data name="Text_c04d9a10c849" xml:space="preserve">
+    <value>Не удалось восстановить {0}: {1}</value>
+  </data>
   <data name="Text_c057cbc9d604" xml:space="preserve">
     <value>Старая версия исходного кода LocalExile, которая не обновляется. Персонажи у неё свои.</value>
   </data>
@@ -16995,6 +17016,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_d37e8c2c790f" xml:space="preserve">
     <value>Как часто сервер отправляет подключённым клиентам оверлея эталонные координаты и данные синхронизации персонажа.</value>
   </data>
+  <data name="Text_d39b6c4cf7cb" xml:space="preserve">
+    <value>Отключить мод {0}?</value>
+  </data>
   <data name="Text_d3ac46664ab8" xml:space="preserve">
     <value>Если выключено, все другие ранги равновероятны. Если включено, чаще встречаются обычные низкие ранги, как в игре.</value>
   </data>
@@ -17565,6 +17589,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_db03e3055c5a" xml:space="preserve">
     <value>Страницы рабочей папки</value>
   </data>
+  <data name="Text_db0ce7879fc4" xml:space="preserve">
+    <value>Мод {0} не найден в каталоге модов.</value>
+  </data>
   <data name="Text_db122dc40c94" xml:space="preserve">
     <value>Для чтения таблиц этого клиента нужен Node.js, но он не найден. Установите Node.js или укажите его в настройках.</value>
   </data>
@@ -17593,6 +17620,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_db35092907d3" xml:space="preserve">
     <value>Импорт билда PoB</value>
+  </data>
+  <data name="Text_db3622aee3cc" xml:space="preserve">
+    <value>Служба аккаунтов не запустилась: {0}</value>
   </data>
   <data name="Text_db426350da40" xml:space="preserve">
     <value>Маятник картографа — итоговая сила свойств карты (%)</value>
@@ -17734,6 +17764,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_dcedba2939b9" xml:space="preserve">
     <value>Исходный клиент</value>
+  </data>
+  <data name="Text_dcee6bcc22dc" xml:space="preserve">
+    <value>Будут удалены этот аккаунт, все его персонажи и прогресс, а также его личные, привязанные к аккаунту гильдейские и торговые тайники (включая лоты, выручку и историю продаж) во всех лигах. Общее хранилище гильдии и другие аккаунты не изменятся.</value>
   </data>
   <data name="Text_dcf6607f29a2" xml:space="preserve">
     <value>{0} мин назад</value>
@@ -18198,6 +18231,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_e29d502cb454" xml:space="preserve">
     <value>Подготовка DepotDownloader: {0:0.#} из {1:0.#} МБ</value>
   </data>
+  <data name="Text_e2aebb524458" xml:space="preserve">
+    <value>Выключить режим server-only?</value>
+  </data>
   <data name="Text_e2b8e86461a3" xml:space="preserve">
     <value>Новая копия использует файлы игры из {0}, поэтому не удаляйте эту папку самостоятельно.</value>
   </data>
@@ -18239,6 +18275,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_e30e20262584" xml:space="preserve">
     <value>Уровень созданного предмета должен быть от 1 до 100.</value>
+  </data>
+  <data name="Text_e32580c1ae57" xml:space="preserve">
+    <value>Полная копия включает персонажей, прогресс и все секции личных, привязанных к аккаунту гильдейских и торговых тайников (включая лоты, выручку и историю продаж). Общее хранилище гильдии не копируется. Пустой аккаунт содержит только новые данные входа.</value>
   </data>
   <data name="Text_e32a04fa4e76" xml:space="preserve">
     <value>В помещениях и пещерах нет дождя, снега и смены неба, но возможны туман, угли, споры и мрачные оттенки.</value>
@@ -18996,6 +19035,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_eb9a7331b71c" xml:space="preserve">
     <value>Игроки-боты</value>
   </data>
+  <data name="Text_eba54e89baf5" xml:space="preserve">
+    <value>Это имя аккаунта зарезервировано для общего хранилища сервера.</value>
+  </data>
   <data name="Text_ebc2f3bca03e" xml:space="preserve">
     <value>Включить {0}?</value>
   </data>
@@ -19442,6 +19484,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_f1bc0e918f2d" xml:space="preserve">
     <value>LECE включён ({0}).</value>
+  </data>
+  <data name="Text_f1dadb0dd3e0" xml:space="preserve">
+    <value>Серверы LocalExile будут запускаться напрямую из app/ без игрового клиента. Подготовленные файлы и существующая настройка клиента сохранятся.</value>
   </data>
   <data name="Text_f1eaf765cc3a" xml:space="preserve">
     <value>Что нужно каждому игроку</value>

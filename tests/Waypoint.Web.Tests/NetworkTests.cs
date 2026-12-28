@@ -212,8 +212,8 @@ public sealed class NetworkTests
         File.WriteAllText(Path.Combine(lece, "version.dll"), "PROXY");
         File.WriteAllText(Path.Combine(lece, "nativemods-host", "LocalExile.Client.Host.dll"), "HOST");
         File.WriteAllText(Path.Combine(lece, "nativemods-host", "addresses", "3.29.3d.json"), "{}");
-        File.WriteAllText(Path.Combine(lece, "version.txt"), "1.9.0");
-        File.WriteAllText(Path.Combine(lece, "checked.txt"), DateTime.UtcNow.ToString("O"));
+        File.WriteAllText(Path.Combine(data.Path, "data", "lece-cache.version"), "1.9.0");
+        File.WriteAllText(Path.Combine(data.Path, "data", "lece-cache.checked"), DateTime.UtcNow.ToString("O"));
 
         string binaries = Path.Combine(repo.Path, "Mods", "Binaries");
         string addon = Directory.CreateDirectory(Path.Combine(binaries, "addon")).FullName;
@@ -260,6 +260,8 @@ public sealed class NetworkTests
                 Assert.NotNull(zip.GetEntry("lece/version.dll"));
                 Assert.NotNull(zip.GetEntry("lece/nativemods-host/LocalExile.Client.Host.dll"));
                 Assert.NotNull(zip.GetEntry("lece/nativemods-host/addresses/3.29.3d.json"));
+                Assert.Null(zip.GetEntry("lece/version.txt"));
+                Assert.Null(zip.GetEntry("lece/checked.txt"));
                 Assert.NotNull(zip.GetEntry("client-mods/addon/mod.json"));
                 Assert.NotNull(zip.GetEntry("client-mods/addon/addon.Client.dll"));
                 Assert.NotNull(zip.GetEntry("client-mods/addon/files/metadata/ui/mods/addon/badge.dds"));

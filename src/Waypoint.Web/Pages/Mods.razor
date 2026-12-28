@@ -63,10 +63,25 @@
         </div>
     </div>
 }
+@if (_disable is { } disableMod)
+{
+    <div class="alert warn">
+        <strong>@L.Text("Disable mod {0}?", disableMod.Mod.Title)</strong>
+        <p style="margin:6px 0 10px">@L.Text("{0} mod(s) depend on {1} ({2} currently enabled). Removing it will leave them dependency blocked unless they are disabled.", disableMod.Dependents.Length, disableMod.Mod.Title, disableMod.Dependents.Length)</p>
+        <div class="row">
+            <button class="danger" @onclick="ConfirmDisable" disabled="@Runtime.IsBusy">@L.Text("Disable")</button>
+            <button class="secondary" @onclick="CancelDisable" disabled="@Runtime.IsBusy">@L.Text("Cancel")</button>
+        </div>
+    </div>
+}
 @if (_install is { } installOffer)
 {
     <div class="alert warn">
         <strong>@L.Text("Install mod {0}?", installOffer.Name)</strong>
+        @if (installOffer.Dependencies.Count > 0)
+        {
+            <p style="margin:6px 0 10px">@L.Text("Review dependencies and compatibility before installing {0}.", installOffer.Name) @DependencySummary(installOffer.Dependencies)</p>
+        }
         @if (!installOffer.Compatible)
         {
             <p style="margin:6px 0 10px">@L.Text("Mod {0} ({1}) declares support for LocalExile {2}, but this server runs {3}. It may fail to load or cause server errors. Install it anyway only if you accept the risk.", installOffer.Name, installOffer.Version, string.Join(", ", installOffer.ClientVersions), Runtime.ServerVersion)</p>
@@ -150,6 +165,10 @@ else
                                 <span class="badge">@offer.Version</span>
                             </div>
                             <div class="muted mod-offer-desc">@offer.Description</div>
+                            @if (offer.Dependencies.Count > 0)
+                            {
+                                <div class="muted" style="font-size:12px">@L.Text("Dependencies: {0}", DependencySummary(offer.Dependencies))</div>
+                            }
                             <div class="muted" style="font-size:12px">
                                 @L.Text("Author: {0}", offer.Author)
                                 @if (offer.Downloads is { } downloads)
@@ -175,6 +194,11 @@ else
                             else if (!offer.HasRelease)
                             {
                                 <span class="badge warn">@L.Text("no release")</span>
+                            }
+                            else if (offer.HasBlockedDependencies)
+                            {
+                                <span class="badge warn">@L.Text("Missing or incompatible dependency: {0}", DependencySummary(offer.Dependencies.Where(d => d.Blocked)))</span>
+                                <button disabled>@L.Text("Install")</button>
                             }
                             else if (!offer.Compatible)
                             {
@@ -241,7 +265,7 @@ else
                         <dt>@L.Text("Detail")</dt><dd>@mod.DisplayDetail</dd>
                         <dt>@L.Text("Folder")</dt><dd class="mono">@mod.Folder</dd>
                         <dt>@L.Text("Project")</dt><dd class="mono">@(mod.Project.Length > 0 ? mod.Project : L.Text("—"))</dd>
-                        <dt>@L.Text("Depends on")</dt><dd>@(mod.Depends.Length > 0 ? string.Join(", ", mod.Depends) : L.Text("—"))</dd>
+                        <dt>@L.Text("Depends on")</dt><dd>@(mod.Depends.Length > 0 ? string.Join(", ", mod.Depends.Select(d => mod.DependencyVersions.TryGetValue(d, out string? version) ? $"{d} ({version})" : d)) : L.Text("—"))</dd>
                     </dl>
                     <div class="row" style="margin-top:14px">
                         <button class="@(mod.Enabled ? "secondary" : "")" @onclick="ToggleMod" disabled="@Runtime.IsBusy">
@@ -311,6 +335,8 @@ else
     string? _uninstallToken;
     WebModOffer? _install;
     string? _installToken;
+    PendingDisable? _disable;
+    sealed record PendingDisable(ModEntry Mod, ModEntry[] Dependents, string Token);
 
     int OfficialCount => _offers.Count(o => o.Source == WebModOffer.OfficialSource);
     int CommunityCount => _offers.Count(o => o.Source == WebModOffer.CommunitySource);
@@ -371,10 +397,21 @@ else
         _catalogSort = "name";
     }
 
+    static string DependencySummary(IEnumerable<WebModDependency> dependencies) =>
+        string.Join(", ", dependencies.Select(d => d.RequiredVersion.Length > 0
+            ? $"{d.Title} ({d.RequiredVersion})"
+            : d.Title));
+
     async Task RequestInstall(WebModOffer offer)
     {
         _message = null;
-        if (offer.Compatible && !offer.IsCommunity)
+        if (offer.HasBlockedDependencies)
+        {
+            _messageOk = false;
+            _message = L.Text("Missing or incompatible dependency: {0}", DependencySummary(offer.Dependencies.Where(d => d.Blocked)));
+            return;
+        }
+        if (offer.Compatible && !offer.IsCommunity && !offer.NeedsDependencyActions)
         {
             await InstallMod(offer);
             return;
@@ -512,8 +549,40 @@ else
     async Task ToggleMod()
     {
         if (_selected is null) return;
+        if (_selected.Enabled)
+        {
+            var dependents = WebModQuery.EnabledDependents(_entries, _selected.Id);
+            if (dependents.Count > 0)
+            {
+                _disable = new(_selected, [.. dependents], Confirmations.Create("mod:disable-dependents", _selected.Id, await User() ?? ""));
+                return;
+            }
+        }
+        await ToggleModCore();
+    }
+
+    async Task ToggleModCore()
+    {
+        if (_selected is null) return;
         var result = await Runtime.ToggleModAsync(_selected.Id, !_selected.Enabled, actor: await User());
         ApplyOperation(result, _selected.Enabled ? L.Text("Mod disabled.") : L.Text("Mod enabled."));
+    }
+
+    void CancelDisable() => _disable = null;
+
+    async Task ConfirmDisable()
+    {
+        if (_disable is not { } pending) return;
+        string user = await User() ?? "";
+        _disable = null;
+        if (!Confirmations.Consume(pending.Token, "mod:disable-dependents", pending.Mod.Id, user))
+        {
+            _messageOk = false;
+            _message = L.Text("The confirmation expired or belongs to another session. Request it again.");
+            return;
+        }
+        var result = await Runtime.ToggleModAsync(pending.Mod.Id, false, actor: user);
+        ApplyOperation(result, L.Text("Mod disabled."));
     }
 
     async Task BuildMod()

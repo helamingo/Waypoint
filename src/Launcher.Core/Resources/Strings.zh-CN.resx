@@ -174,15 +174,6 @@
   <data name="Text_01fdd6e6262a" xml:space="preserve">
     <value>仅最佳阶</value>
   </data>
-  <data name="Text_dcee6bcc22dc" xml:space="preserve">
-    <value>此操作会删除此账号、其所有角色和进度，以及其在所有联盟中的个人、账号专属公会和商人仓库（包括上架物品、收益和销售记录）。共享公会仓库和其他账号不受影响。</value>
-  </data>
-  <data name="Text_eba54e89baf5" xml:space="preserve">
-    <value>此账号名已保留给服务器共享存储。</value>
-  </data>
-  <data name="Text_370298071629" xml:space="preserve">
-    <value>无法删除空账号名。请先重命名该账号。</value>
-  </data>
   <data name="Text_020375d0e5c4" xml:space="preserve">
     <value>保存到游戏</value>
   </data>
@@ -373,6 +364,9 @@
   </data>
   <data name="Text_04656dd3d483" xml:space="preserve">
     <value>/fill_stash 在专用仓库页的每格（通货、碎片、精华等）填入的物品数量，不超过该格原有上限。</value>
+  </data>
+  <data name="Text_046859061305" xml:space="preserve">
+    <value>模组 {0} 未安装。</value>
   </data>
   <data name="Text_0470943bd6a4" xml:space="preserve">
     <value>{0} / {1} 个模块</value>
@@ -1343,6 +1337,9 @@
   <data name="Text_10adc7d75e67" xml:space="preserve">
     <value>至少 4 个字符。Waypoint 不会保存凭据。</value>
   </data>
+  <data name="Text_10b341b26ef3" xml:space="preserve">
+    <value>无法启动账户服务。</value>
+  </data>
   <data name="Text_10b3d5771460" xml:space="preserve">
     <value>稀有神像占比（%）</value>
   </data>
@@ -1729,6 +1726,9 @@
   </data>
   <data name="Text_1546cf3ce768" xml:space="preserve">
     <value>伪造蓝图：扭曲仿品外观</value>
+  </data>
+  <data name="Text_154defbe0fde" xml:space="preserve">
+    <value>所选文件将替换此服务器上已准备的游戏数据、登录密钥或已修补的可执行文件，并可能启用仅服务器模式。如果文件不匹配，玩家可能无法登录。</value>
   </data>
   <data name="Text_154e12470486" xml:space="preserve">
     <value>通过 Steam 全新下载。需先将免费的 Path of Exile 添加到你的 Steam 库中。</value>
@@ -2453,6 +2453,9 @@
   </data>
   <data name="Text_1e39a6c63b70" xml:space="preserve">
     <value>容量允许时可跨类型替换词缀</value>
+  </data>
+  <data name="Text_1e46b6280705" xml:space="preserve">
+    <value>服务器将再次需要常规游戏客户端设置。已准备的仅服务器文件将保留。</value>
   </data>
   <data name="Text_1e5180dbe88d" xml:space="preserve">
     <value>Selected client folder: {0}</value>
@@ -4553,6 +4556,9 @@
   <data name="Text_36ff2cadeff0" xml:space="preserve">
     <value>联盟旗帜</value>
   </data>
+  <data name="Text_370298071629" xml:space="preserve">
+    <value>无法删除空账号名。请先重命名该账号。</value>
+  </data>
   <data name="Text_370b11c3c3fd" xml:space="preserve">
     <value>弹出提示时播放提示音</value>
   </data>
@@ -5823,6 +5829,9 @@
   <data name="Text_4768215022b1" xml:space="preserve">
     <value>文件已导入，但仅服务器模式尚未就绪。缺少：{0}</value>
   </data>
+  <data name="Text_47701f905229" xml:space="preserve">
+    <value>启用仅服务器模式？</value>
+  </data>
   <data name="Text_47712109b90c" xml:space="preserve">
     <value>了解当前运行的内容</value>
   </data>
@@ -5939,9 +5948,6 @@
   </data>
   <data name="Text_48bdb0aef4f8" xml:space="preserve">
     <value>这些是此 LocalExile 自己的存档。</value>
-  </data>
-  <data name="Text_e32580c1ae57" xml:space="preserve">
-    <value>“完整复制”包括角色、进度以及所有个人、账号专属公会和商人仓库页（包括上架物品、收益和销售记录）。不会复制共享公会仓库。“从空白开始”仅创建新的登录账号。</value>
   </data>
   <data name="Text_48db6ba05959" xml:space="preserve">
     <value>以高级模式显示此副本：显示所有部分，分支和拉取请求在“版本”部分。发布版保留你在那里选择的模式。</value>
@@ -9994,6 +10000,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_7c2aa8eb78db" xml:space="preserve">
     <value>无法转换构筑。</value>
   </data>
+  <data name="Text_7c5476e607b0" xml:space="preserve">
+    <value>上传的文件将替换已准备的仅服务器数据、登录密钥和已修补的可执行文件，并可能启用仅服务器模式。如果文件不匹配，玩家可能无法登录。</value>
+  </data>
   <data name="Text_7c5cd03233bd" xml:space="preserve">
     <value>{0}：请选择 {1} 到 {2} 项</value>
   </data>
@@ -10113,6 +10122,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_7def4e5a805e" xml:space="preserve">
     <value>“开始游戏”每天最多获取一次最新的 LocalExile，获取前会先备份你的存档。包含你自己更改的副本不会被改动。</value>
+  </data>
+  <data name="Text_7df315816030" xml:space="preserve">
+    <value>端口 {0} 已被占用；{1} 服务器未启动。</value>
   </data>
   <data name="Text_7df65a8c0745" xml:space="preserve">
     <value>用 /scon 命令测试和练习。管理角色、账号角色组和仓库存档（/scon save_character、load_character、saveall_characters、loadall_characters、save_stash、load_stash、undo_stash、list、delete），设置等级（/scon level），解锁万神殿（/scon pantheon），重命名角色（/scon rename_character），管理仓库页（/scon clear_stash、fill_stash、add_tab、remove_tab、organise_stash），为每种升华创建 100 级角色（/scon make_characters）。支持官方 LocalExile 主分支（0.8.0-beta+）。</value>
@@ -11996,6 +12008,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_95582a588b34" xml:space="preserve">
     <value>PR #{0}（激活时获取）</value>
   </data>
+  <data name="Text_95596619a62d" xml:space="preserve">
+    <value>导入仅服务器文件？</value>
+  </data>
   <data name="Text_957064d14820" xml:space="preserve">
     <value>过滤器名称</value>
   </data>
@@ -12218,6 +12233,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_97948dfafa91" xml:space="preserve">
     <value>召唤物</value>
+  </data>
+  <data name="Text_97b26e458694" xml:space="preserve">
+    <value>正在安装依赖 {0}…</value>
   </data>
   <data name="Text_97b6e4b65018" xml:space="preserve">
     <value>调整某个通货、命运卡或圣甲虫在同类物品中的相对权重。设为 0 时不再掉落该物品。其他类别的物品不受影响。</value>
@@ -15540,6 +15558,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   <data name="Text_c04a64764afe" xml:space="preserve">
     <value>所选的本地运行配置指定了一个不存在的数据库。请恢复原本要使用的数据库，或修正 config/runtime.local.ps1。不要为现有安装创建空的替代数据库。如有需要，请打开“设置”选择其他源码副本/配置。</value>
   </data>
+  <data name="Text_c04d9a10c849" xml:space="preserve">
+    <value>无法恢复 {0}：{1}</value>
+  </data>
   <data name="Text_c057cbc9d604" xml:space="preserve">
     <value>LocalExile 源码的旧版本，不会更新。它有自己的角色。</value>
   </data>
@@ -16995,6 +17016,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_d37e8c2c790f" xml:space="preserve">
     <value>服务器向已连接的叠加层客户端发送权威位置和角色同步信息的频率。</value>
   </data>
+  <data name="Text_d39b6c4cf7cb" xml:space="preserve">
+    <value>禁用模组 {0}？</value>
+  </data>
   <data name="Text_d3ac46664ab8" xml:space="preserve">
     <value>关闭后其他阶级等概率。开启后与游戏生成词缀时一样，常见的低阶更容易出现。</value>
   </data>
@@ -17565,6 +17589,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_db03e3055c5a" xml:space="preserve">
     <value>工作区页面</value>
   </data>
+  <data name="Text_db0ce7879fc4" xml:space="preserve">
+    <value>在模组目录中未找到模组 {0}。</value>
+  </data>
   <data name="Text_db122dc40c94" xml:space="preserve">
     <value>读取此客户端的数据表需要 Node.js，但未找到。请安装 Node.js 或在设置中选择它。</value>
   </data>
@@ -17593,6 +17620,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_db35092907d3" xml:space="preserve">
     <value>导入 PoB 构筑</value>
+  </data>
+  <data name="Text_db3622aee3cc" xml:space="preserve">
+    <value>账户服务未启动：{0}</value>
   </data>
   <data name="Text_db426350da40" xml:space="preserve">
     <value>制图师摆锤：地图词缀调整后的强度（%）</value>
@@ -17734,6 +17764,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_dcedba2939b9" xml:space="preserve">
     <value>原始客户端</value>
+  </data>
+  <data name="Text_dcee6bcc22dc" xml:space="preserve">
+    <value>此操作会删除此账号、其所有角色和进度，以及其在所有联盟中的个人、账号专属公会和商人仓库（包括上架物品、收益和销售记录）。共享公会仓库和其他账号不受影响。</value>
   </data>
   <data name="Text_dcf6607f29a2" xml:space="preserve">
     <value>{0} 分钟前</value>
@@ -18198,6 +18231,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_e29d502cb454" xml:space="preserve">
     <value>正在准备 DepotDownloader：{0:0.#}/{1:0.#} MB</value>
   </data>
+  <data name="Text_e2aebb524458" xml:space="preserve">
+    <value>关闭仅服务器模式？</value>
+  </data>
   <data name="Text_e2b8e86461a3" xml:space="preserve">
     <value>新副本使用 {0} 中的游戏文件，因此请不要自行删除该文件夹。</value>
   </data>
@@ -18239,6 +18275,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_e30e20262584" xml:space="preserve">
     <value>制作的物品等级必须在 1 到 100 之间。</value>
+  </data>
+  <data name="Text_e32580c1ae57" xml:space="preserve">
+    <value>“完整复制”包括角色、进度以及所有个人、账号专属公会和商人仓库页（包括上架物品、收益和销售记录）。不会复制共享公会仓库。“从空白开始”仅创建新的登录账号。</value>
   </data>
   <data name="Text_e32a04fa4e76" xml:space="preserve">
     <value>室内和洞穴不出现雨雪或天空变化，仍允许雾气、余烬、孢子和诡异色调。</value>
@@ -18996,6 +19035,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_eb9a7331b71c" xml:space="preserve">
     <value>机器人玩家</value>
   </data>
+  <data name="Text_eba54e89baf5" xml:space="preserve">
+    <value>此账号名已保留给服务器共享存储。</value>
+  </data>
   <data name="Text_ebc2f3bca03e" xml:space="preserve">
     <value>启用 {0}？</value>
   </data>
@@ -19442,6 +19484,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_f1bc0e918f2d" xml:space="preserve">
     <value>LECE 已启用（{0}）。</value>
+  </data>
+  <data name="Text_f1dadb0dd3e0" xml:space="preserve">
+    <value>LocalExile 服务器将直接从 app/ 启动，无需游戏客户端。已准备的文件和现有客户端设置将保留。</value>
   </data>
   <data name="Text_f1eaf765cc3a" xml:space="preserve">
     <value>What each player needs</value>

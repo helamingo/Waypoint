@@ -91,6 +91,37 @@ public sealed class WebModCatalogTests
     }
 
     [Fact]
+    public void Enabled_dependents_finds_disabled_and_transitive_mods()
+    {
+        var installed = new[]
+        {
+            new ModEntry("base", "1.0.0", "feature", [], true, "Loaded", "", @"C:\mods\base", "", "a"),
+            new ModEntry("mid", "1.0.0", "feature", ["base"], true, "Loaded", "", @"C:\mods\mid", "", "b"),
+            new ModEntry("leaf", "1.0.0", "feature", ["mid"], true, "Loaded", "", @"C:\mods\leaf", "", "c"),
+            new ModEntry("off", "1.0.0", "feature", ["base"], false, "Disabled", "", @"C:\mods\off", "", "d"),
+        };
+        Assert.Equal(["leaf", "mid"], WebModQuery.EnabledDependents(installed, "base").Select(e => e.Id));
+        Assert.Empty(WebModQuery.EnabledDependents(installed, "leaf"));
+    }
+
+    [Fact]
+    public void Dependency_state_blocks_updates_and_requests_missing_or_disabled_dependencies()
+    {
+        var missing = new WebModDependency("base", "Base", "1.0.0", "", false, false, true, false, false);
+        Assert.True(missing.NeedsAction);
+        Assert.False(missing.Blocked);
+        var disabled = missing with { Installed = true, InstalledVersion = "1.0.0", UpdateAvailable = false };
+        Assert.True(disabled.NeedsAction);
+        var update = missing with { Installed = true, InstalledVersion = "0.9.0", UpdateAvailable = true };
+        Assert.True(update.Blocked);
+        var unavailable = missing with { Unavailable = true };
+        Assert.True(unavailable.Blocked);
+        var satisfied = disabled with { Enabled = true };
+        Assert.True(satisfied.Satisfied);
+        Assert.False(satisfied.NeedsAction);
+    }
+
+    [Fact]
     public async Task Install_catalog_rejects_an_unknown_source_before_any_work()
     {
         using var repo = new TempDirectory();

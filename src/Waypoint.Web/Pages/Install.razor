@@ -23,6 +23,21 @@
 {
     <div class="alert @(_messageOk ? "ok" : "error")">@_message</div>
 }
+@if (_soPending is { } soPending)
+{
+    <div class="alert warn">
+        <strong>@(soPending == "import" ? L.Text("Import server-only files?") : soPending == "enable" ? L.Text("Enable server-only mode?") : L.Text("Turn off server-only mode?"))</strong>
+        <p style="margin:6px 0 10px">@(soPending == "import"
+            ? L.Text("The selected files will replace the prepared game data, login keys or patched executable on this server and may enable server-only mode. This can break player logins if the files do not match.")
+            : soPending == "enable"
+                ? L.Text("LocalExile servers will start directly from app/ without a game client. The prepared files and existing client setup are kept.")
+                : L.Text("The servers will need the normal game client setup again. Prepared server-only files are kept."))</p>
+        <div class="row">
+            <button class="danger" @onclick="ConfirmServerOnly" disabled="@Runtime.IsBusy">@(soPending == "import" ? L.Text("Import prepared files") : soPending == "enable" ? L.Text("Enable server-only mode") : L.Text("Turn off server-only mode"))</button>
+            <button class="secondary" @onclick="CancelServerOnly" disabled="@Runtime.IsBusy">@L.Text("Cancel")</button>
+        </div>
+    </div>
+}
 
 @if (Runtime.IsBusy)
 {
@@ -470,10 +485,10 @@ else
             </div>
         </div>
         <div class="row" style="margin-top:12px">
-            <button @onclick="ImportServerOnly" disabled="@Runtime.IsBusy">@L.Text("Import files and enable server-only mode")</button>
+            <button @onclick='() => RequestServerOnly("import")' disabled="@Runtime.IsBusy">@L.Text("Import files and enable server-only mode")</button>
             @if (release.ServerOnly.Ready && !release.ServerOnly.Enabled)
             {
-                <button class="secondary" @onclick="EnableServerOnly" disabled="@Runtime.IsBusy">@L.Text("Enable server-only mode")</button>
+                <button class="secondary" @onclick='() => RequestServerOnly("enable")' disabled="@Runtime.IsBusy">@L.Text("Enable server-only mode")</button>
             }
         </div>
         <p class="muted" style="margin-bottom:0">@L.Text("The prepared install must have the same release/version. From it upload data/game-files.zip, data/login-keys.json (or upload Client/Game.exe renamed as Game.exe — the panel runs the release's Auth tool to generate the keys and a Steam-layout Game.patched.exe), and optionally a Steam-layout Client/Game.patched.exe. Login keys are stored with owner-only permissions on Linux and are never shown or logged. Player packs on Players & network use the generated Steam-layout executable; standalone remote clients still need their GGPK gateway list patched and a matching data root hash, so Steam-layout clients are the supported handoff here.")</p>
@@ -502,7 +517,7 @@ else
             <div class="alert warn">@L.Text("Missing: {0}. Servers cannot start until these files are present.", string.Join(", ", release.ServerOnly.Missing))</div>
         }
         <div class="row">
-            <button class="secondary" @onclick="DisableServerOnly" disabled="@(Runtime.IsBusy || ServersRunning)">@L.Text("Turn off server-only mode")</button>
+            <button class="secondary" @onclick='() => RequestServerOnly("disable")' disabled="@(Runtime.IsBusy || ServersRunning)">@L.Text("Turn off server-only mode")</button>
         </div>
         <p class="muted" style="margin-bottom:0">@L.Text("Turning off keeps the prepared files; the normal client setup can then be used.")</p>
     </div>
@@ -529,7 +544,7 @@ else
             </div>
         </div>
         <div class="row" style="margin-top:12px">
-            <button @onclick="ImportServerOnly" disabled="@Runtime.IsBusy">@L.Text("Import prepared files")</button>
+            <button @onclick='() => RequestServerOnly("import")' disabled="@Runtime.IsBusy">@L.Text("Import prepared files")</button>
         </div>
     </div>
     }
@@ -563,6 +578,8 @@ else
     bool _messageOk;
     string? _updateToken;
     string? _updateTag;
+    string? _soPending;
+    string? _soToken;
     string? _removeToken;
 
     bool ServersRunning => Runtime.Snapshot is { } snapshot && (snapshot.HasServers || snapshot.GameRunning);
@@ -752,6 +769,39 @@ else
         ApplyResult(result, L.Text("LocalExile is set up. Go to Overview & control and start the servers."));
         await ReloadStatusAsync();
         await LoadReleasesAsync();
+    }
+
+    void RequestServerOnly(string action) => _ = RequestServerOnlyAsync(action);
+
+    async Task RequestServerOnlyAsync(string action)
+    {
+        _message = null;
+        string user = await UserName() ?? "";
+        _soPending = action;
+        _soToken = Confirmations.Create("serveronly:" + action, null, user);
+        await Task.CompletedTask;
+    }
+
+    void CancelServerOnly()
+    {
+        _soPending = null;
+        _soToken = null;
+    }
+
+    async Task ConfirmServerOnly()
+    {
+        if (_soPending is not { } pending || _soToken is not { } token) return;
+        string user = await UserName() ?? "";
+        _soPending = null;
+        _soToken = null;
+        if (!Confirmations.Consume(token, "serveronly:" + pending, null, user))
+        {
+            Fail(L.Text("The confirmation expired or belongs to another session. Request it again."));
+            return;
+        }
+        if (pending == "import") await ImportServerOnly();
+        else if (pending == "enable") await EnableServerOnly();
+        else await DisableServerOnly();
     }
 
     async Task ImportServerOnly()

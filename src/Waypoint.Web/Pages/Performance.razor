@@ -311,8 +311,10 @@
                 try { await SampleAsync(); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
                 {
+                    if (_disposed) break;
                     await InvokeAsync(() =>
                     {
+                        if (_disposed) return;
                         _error = e.Message;
                         StateHasChanged();
                     });

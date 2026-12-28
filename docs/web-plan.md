@@ -734,6 +734,38 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   graceful stop now works on Windows too. Verified live through the web UI: Start servers → Gateway/Auth/Patch up, Stop
   all with confirmation → `asked to stop gracefully` → `stopped gracefully`, no browser exceptions.
 
+## Web UI review fixes (all Web-scope findings)
+
+- **Fail-closed inspection**: `InspectWithinGateAsync` now returns an explicit `Ok/Snapshot/Error` result, propagates
+  requested cancellation and never returns a stale snapshot as a successful check. Every stop-gated operation
+  (release update, setup, remove/client download, server-only import/enable/disable, PoB import and mod installs) rejects
+  when inspection fails or is cancelled, and also checks `_directServers`.
+- **Transactional server-only import**: file replacements keep same-folder rollback backups and restore the previous
+  game data, keys, executables, client constants and mode marker on any failure/cancellation; partial successful imports
+  still commit as before. Regression test covers failed replacement after new keys are staged.
+- **Account dev host**: registration now starts its own host on a free loopback port (`Game_DEV_PORT`), waits for its
+  exact `[host] listening on 127.0.0.1:<port>` line, verifies the process and never reuses an unknown listener on port
+  7000; build stdout/stderr are read in parallel. Live source-checkout account creation verified through the panel.
+- **Mods dependency parity**: Web catalog offers expose required dependencies/status; installs reject unavailable,
+  outdated or unbuilt required dependencies and install missing available dependencies (at the required version) and
+  enable disabled ones first; enabling a mod enables disabled required dependencies; disabling a mod with enabled
+  dependents asks for one-time confirmation and disables dependents first. Mod details show version constraints.
+- **Server-only stop/start safety**: graceful server-only fallback finds Gateway processes via
+  `GatewayStopSignal.RunningIn` even after a panel restart/stale snapshot; server start checks ports are free and waits
+  for process/listener stability after the port opens.
+- **LECE cache metadata** moved outside the cached bundle (`lece-cache.version` / `.checked`) so client packs contain
+  only actual LECE files; test asserts no metadata entries in the zip. Tool HTTP client uses the shared
+  `GitHubHttp.CreateClient` (token/rate-limit/cache); tar output is drained concurrently.
+- **Give item** acquires the shared checkout lock; **pack builds** are cancellable through the panel Stop button.
+- **Server-only confirmations**: Install page requires one-time `PendingConfirmations` tokens for import, enable and
+  disable; the Razor upload page issues/consumes a one-time confirmation token, shows the replacement warning, and
+  stores temporary upload files/folders owner-only on Linux.
+- **Polling guards**: Performance/Timings poll loops check disposal before every UI update/catch.
+- **Tests**: Web tests now 69 pass (dependency-state/dependent tests and LECE metadata assertions added); Waypoint
+  `.slnx` 1026 passed + 2 skipped, Linux 113 + 2 skipped, Launcher.Checks 346, missing/razor translation checks clean.
+  Live browser E2E on Windows verified server-only confirmations, mod catalog loading (80 offers), start/stop with
+  graceful Gateway stop, and source-checkout account registration through the new dev host.
+
 ## Useful commands
 
 ```powershell

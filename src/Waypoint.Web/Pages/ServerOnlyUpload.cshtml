@@ -37,6 +37,7 @@
     {
         <div class="@(Model.Ok ? "ok" : "error")">@Model.Message</div>
     }
+    <p class="hint">@L.Text("Uploaded files replace the prepared server-only data, login keys and patched executable and may enable server-only mode. This can break player logins if the files do not match.")</p>
     @if (!Model.ReleaseInstalled)
     {
         <p><strong>@L.Text("LocalExile is not installed in this folder yet.")</strong> <a href="/install">@L.Text("Install & setup")</a></p>
@@ -45,6 +46,7 @@
     else
     {
         <form method="post" enctype="multipart/form-data">
+            <input type="hidden" name="ConfirmationToken" value="@Model.ConfirmationToken" />
             <label for="game-files">@L.Text("game-files.zip (required, ~121 MB, from data/game-files.zip)")</label>
             <input id="game-files" name="GameFilesZip" type="file" accept=".zip,application/zip" />
             <label for="login-keys">@L.Text("login-keys.json (needed unless Game.exe is uploaded)")</label>

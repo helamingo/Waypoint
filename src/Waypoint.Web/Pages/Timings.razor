@@ -229,14 +229,17 @@
             while (!stop.IsCancellationRequested)
             {
                 await Task.Delay(1000, stop);
+                if (_disposed) break;
                 try
                 {
                     var result = await Runtime.ServerTimingsAsync(_windowSeconds, _kind);
-                    await InvokeAsync(() => { _timings = result; StateHasChanged(); });
+                    if (_disposed) break;
+                    await InvokeAsync(() => { if (_disposed) return; _timings = result; StateHasChanged(); });
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
                 {
-                    await InvokeAsync(() => { _error = e.Message; StateHasChanged(); });
+                    if (_disposed) break;
+                    await InvokeAsync(() => { if (_disposed) return; _error = e.Message; StateHasChanged(); });
                 }
             }
         }

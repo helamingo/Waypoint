@@ -25,6 +25,9 @@ public sealed record WebOperationResult(bool Ok, string Message, RuntimeSnapshot
 /// and whether the administrator stopped the operation with Cancel.</summary>
 public sealed record WebLiveResult(int? Code, bool Cancelled = false);
 
+sealed record WebInspection(bool Ok, RuntimeSnapshot? Snapshot, string? Error);
+sealed record DevHostLease(Process Host, int Port);
+
 public sealed record WebRelease(LocalExileRelease Release, bool Installed, bool Newer, bool Latest);
 
 /// <summary>What the Install &amp; setup page shows about the managed folder. Read-only and safe for an empty folder.</summary>
@@ -119,6 +122,16 @@ public sealed record ToolStatus(string Id, string Name, bool Ready, string? Path
 public sealed record ToolsStatus(string ToolsDirectory, bool CanInstall, ToolStatus[] Tools);
 
 /// <summary>One offer in the official LocalExile-Mods or community LocalExile/Archives catalogue.</summary>
+public sealed record WebModDependency(
+    string Id, string Title, string RequiredVersion, string InstalledVersion,
+    bool Installed, bool Enabled, bool Built, bool UpdateAvailable, bool Unavailable)
+{
+    public bool VersionSatisfied => RequiredVersion.Length == 0 || ModVersionConstraint.Satisfies(InstalledVersion, RequiredVersion);
+    public bool Blocked => Unavailable || UpdateAvailable || (Installed && !Built) || (Installed && !VersionSatisfied);
+    public bool NeedsAction => !Blocked && (!Installed || !Enabled);
+    public bool Satisfied => Installed && Enabled && Built && VersionSatisfied;
+}
+
 public sealed record WebModOffer(
     string Id, string Name, string Description, string Author, string Version, string Kind,
     string? InstalledVersion, bool Installed, bool Compatible, long ZipBytes, bool HasRelease)
@@ -133,10 +146,16 @@ public sealed record WebModOffer(
     public bool UpdateAvailable { get; init; }
     public bool IsProject { get; init; }
     public string[] ClientVersions { get; init; } = [];
+    public IReadOnlyList<WebModDependency> Dependencies { get; init; } = [];
     public bool IsCommunity => Source == CommunitySource;
+    public bool HasBlockedDependencies => Dependencies.Any(d => d.Blocked);
+    public bool NeedsDependencyActions => Dependencies.Any(d => d.NeedsAction);
 }
 
 public sealed record WebModCatalog(IReadOnlyList<WebModOffer> Mods, string? Error, string? CommunityError = null);
+
+sealed record WebInstallModSource(string Source, string Repository, ModListing Listing, ModRelease Release,
+    IReadOnlyList<ModRelease> History, bool Community);
 
 /// <summary>Pure filtering and sorting for the mods page: source tabs, token search, downloads/author/name sorting.</summary>
 public static class WebModQuery
@@ -178,6 +197,10 @@ public static class WebModQuery
         };
         return rows.ToList();
     }
+
+    /// <summary>Enabled installed mods that depend on <paramref name="id"/> (directly or transitively).</summary>
+    public static IReadOnlyList<ModEntry> EnabledDependents(IReadOnlyList<ModEntry> entries, string id) =>
+        ModCompatibilityResolver.FindInstalledDependents(id, entries, enabledOnly: true);
 
     /// <summary>Filters installed mods by the same whitespace-separated, case-insensitive tokens.</summary>
     public static IReadOnlyList<ModEntry> FilterInstalled(IReadOnlyList<ModEntry> entries, string? search)
@@ -481,9 +504,102 @@ public sealed class WebRuntime : IDisposable
         StageAndRun("SetLeagueVisibility", "Save league visibility", request, cancellation: cancellation, actor: actor,
             displayTitle: L.Text("Save league visibility"));
 
-    public Task<WebOperationResult?> ToggleModAsync(string id, bool enabled, CancellationToken cancellation = default, string? actor = null) =>
-        OperateAsync(enabled ? "EnableMod" : "DisableMod", enabled ? "Enable mod" : "Disable mod", new ModRequest(Id: id), cancellation: cancellation, actor: actor,
-            displayTitle: enabled ? L.Text("Enable mod") : L.Text("Disable mod"));
+    public async Task<WebOperationResult?> ToggleModAsync(string id, bool enabled, CancellationToken cancellation = default, string? actor = null)
+    {
+        if (!ModCatalog.ValidId(id)) return new(false, L.Text("Unsupported mod ID."), Snapshot);
+        if (!HasLocalExile) return new(false, L.Text("LocalExile is not installed yet. Open Install & setup to download a release."), Snapshot);
+        if (!PowerShellAvailable) return new(false, PowerShellMissingMessage, Snapshot);
+        using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
+        if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."), Snapshot, Busy: true);
+        string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
+        string action = enabled ? "EnableMod" : "DisableMod";
+        string title = enabled ? "Enable mod" : "Disable mod";
+        if (!await EnterAsync(L.Text(title)).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
+        try
+        {
+            if (Snapshot is null)
+            {
+                var inspection = await InspectWithinGateAsync(cancellation).ConfigureAwait(false);
+                if (!inspection.Ok || inspection.Snapshot is null)
+                    return new(false, L.Text("Could not read the folder status: {0}", inspection.Error ?? ""), Snapshot);
+            }
+            var installed = ModCatalog.Read(Snapshot!);
+            var byId = installed.GroupBy(e => e.Id, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            var ids = new List<string>();
+            if (!enabled)
+            {
+                if (!byId.ContainsKey(id)) return new(false, L.Text("Mod {0} is not installed.", id), Snapshot);
+                ids.AddRange(ModCompatibilityResolver.FindInstalledDependents(id, installed, enabledOnly: true).Select(e => e.Id));
+                ids.Add(id);
+            }
+            else
+            {
+                if (!byId.TryGetValue(id, out var target)) return new(false, L.Text("Mod {0} is not installed.", id), Snapshot);
+                IReadOnlySet<string> modules = ModCatalog.ModuleIds(RepoPath) is { Count: > 0 } found
+                    ? found
+                    : new HashSet<string>(StringComparer.Ordinal) { "Game" };
+                var missing = new List<string>();
+                var toEnable = new List<string>();
+                var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { id };
+                void Collect(ModEntry entry)
+                {
+                    foreach (string depId in entry.Depends ?? [])
+                    {
+                        if (modules.Contains(depId) || visited.Contains(depId)) continue;
+                        if (!byId.TryGetValue(depId, out var dep))
+                        {
+                            missing.Add(depId);
+                            continue;
+                        }
+                        if (entry.DependencyVersions.TryGetValue(depId, out string? required)
+                            && !ModVersionConstraint.Satisfies(dep.Version, required))
+                            missing.Add($"{dep.DisplayTitle} ({required})");
+                        else if (dep.Fingerprint.Length == 0)
+                            missing.Add(dep.DisplayTitle);
+                        else
+                        {
+                            visited.Add(depId);
+                            Collect(dep);
+                            if (!dep.Enabled && !toEnable.Contains(depId, StringComparer.OrdinalIgnoreCase)) toEnable.Add(depId);
+                        }
+                    }
+                }
+                Collect(target);
+                if (missing.Count > 0)
+                    return new(false, L.Text("Missing or inactive required dependencies: {0}", string.Join(", ", missing)), Snapshot);
+                ids.AddRange(toEnable);
+                ids.Add(id);
+            }
+            WebOperationResult? last = null;
+            foreach (string itemId in ids)
+            {
+                var result = await _client.RunAsync(Settings, action, log: AppendOutput, cancellation: cancellation,
+                    mod: new ModRequest(Id: itemId)).ConfigureAwait(false);
+                if (result.Snapshot is not null) Snapshot = result.Snapshot;
+                LastFailure = result.Ok ? null : result.Message;
+                string detail = itemId == id ? itemId
+                    : enabled ? $"{itemId} (required by {id})" : $"{itemId} (dependent of {id})";
+                Audit.Write(user, null, action, result.Ok ? "ok" : "failed", detail);
+                AppendOutput(result.Ok
+                    ? (enabled ? $"Mod {itemId} enabled." : $"Mod {itemId} disabled.")
+                    : $"Mod {itemId} {(enabled ? "enable" : "disable")} failed: {result.Message}");
+                last = new(result.Ok, result.Message, result.Snapshot, Cancelled: result.Cancelled);
+                if (!result.Ok) break;
+            }
+            if (last is null) return new(false, L.Text("Another operation is running."), Snapshot);
+            return new(last.Ok, last.Ok ? (enabled ? L.Text("Mod enabled.") : L.Text("Mod disabled.")) : last.Message, Snapshot);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException
+            or InvalidOperationException or System.ComponentModel.Win32Exception or ArgumentException)
+        {
+            LastFailure = e.Message;
+            Audit.Write(user, null, action, "failed", id);
+            AppendOutput($"{title} failed: {e.Message}");
+            return new(false, e.Message, Snapshot);
+        }
+        finally { Leave(); }
+    }
 
     public Task<WebOperationResult?> BuildModAsync(string id, string project, CancellationToken cancellation = default, string? actor = null) =>
         OperateAsync("BuildMod", "Build mod", new ModRequest(Id: id, Project: project), cancellation: cancellation, actor: actor, displayTitle: L.Text("Build mod"));
@@ -508,6 +624,7 @@ public sealed class WebRuntime : IDisposable
             var installedById = installed.GroupBy(e => e.Id, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
             var offers = new List<WebModOffer>();
+            var catalogOffers = new Dictionary<string, ModCatalogOffer>(StringComparer.OrdinalIgnoreCase);
             string? officialError = null;
             string? communityError = null;
             using var http = CreateToolHttpClient();
@@ -525,6 +642,11 @@ public sealed class WebRuntime : IDisposable
                         installedById.TryGetValue(listing.Id, out var entry);
                         offers.Add(CreateModOffer(listing, release, entry, serverVersion, WebModOffer.OfficialSource,
                             ModSource.Official.Key, view.TotalDownloads(listing.Id) ?? release?.DownloadCount));
+                        string[] versions = [.. (history ?? []).Select(r => r.Version.ToString())
+                            .Prepend(release?.Version.ToString() ?? listing.Version)
+                            .Where(v => !string.IsNullOrWhiteSpace(v)).Distinct(StringComparer.OrdinalIgnoreCase)];
+                        catalogOffers.TryAdd(listing.Id, new ModCatalogOffer(listing, versions.FirstOrDefault() ?? listing.Version,
+                            CanInstall: true, CanUpdate: true, AvailableVersions: versions.Length > 0 ? versions : [listing.Version]));
                     }
                     if (view.ReleasesError is { Length: > 0 } warning)
                         officialError = L.Text("Some mod releases could not be read: {0}", warning);
@@ -549,12 +671,32 @@ public sealed class WebRuntime : IDisposable
                         installedById.TryGetValue(mod.Listing.Id, out var entry);
                         offers.Add(CreateModOffer(mod.Listing, mod.ToRelease(), entry, serverVersion,
                             WebModOffer.CommunitySource, mod.Source.Key, mod.DownloadCount));
+                        string[] versions = string.IsNullOrWhiteSpace(mod.Listing.Version) ? [] : [mod.Listing.Version];
+                        catalogOffers.TryAdd(mod.Listing.Id, new ModCatalogOffer(mod.Listing, mod.Listing.Version,
+                            CanInstall: true, CanUpdate: true, AvailableVersions: versions));
                     }
                 }
             }
             catch (Exception e) when (CatalogReadError(e))
             {
                 communityError = L.Text("Could not read the community mod catalog: {0}", e.Message);
+            }
+            IReadOnlySet<string> modules = ModCatalog.ModuleIds(RepoPath) is { Count: > 0 } found
+                ? found
+                : new HashSet<string>(StringComparer.Ordinal) { "Game" };
+            for (int i = 0; i < offers.Count; i++)
+            {
+                var plan = ModCompatibilityResolver.BuildInstallPlan(offers[i].Id, installed, catalogOffers, modules);
+                offers[i] = offers[i] with
+                {
+                    Dependencies = [.. plan.Report.Required.Select(r => new WebModDependency(
+                        r.Id, r.Title, r.RequiredVersion, r.InstalledVersion,
+                        Installed: r.Status is ModRelationStatus.Installed or ModRelationStatus.UpdateAvailable or ModRelationStatus.VersionUnavailable,
+                        Enabled: r.IsEnabled,
+                        Built: r.IsBuilt,
+                        UpdateAvailable: r.Status == ModRelationStatus.UpdateAvailable,
+                        Unavailable: r.Status is ModRelationStatus.Unavailable or ModRelationStatus.VersionUnavailable))],
+                };
             }
             return new(offers, officialError, communityError);
         }
@@ -596,9 +738,9 @@ public sealed class WebRuntime : IDisposable
 
     /// <summary>Downloads the newest release of an official LocalExile-Mods or community LocalExile/Archives mod into
     /// the panel's staging folder (SHA-256 checked by <see cref="ModRepository.DownloadReleaseAsync"/>) and hands it to
-    /// the adapter's InstallMod. Fresh installs only; an installed mod is uninstalled first by the administrator.
-    /// Community packages are fetched from a fresh catalogue snapshot and checked against their catalogue entry (including
-    /// the restricted LECE client payload rules) before the adapter sees them.</summary>
+    /// the adapter's InstallMod. Installed required dependencies are enabled first and missing available dependencies are
+    /// installed first; the same compatibility, dependency and community-payload checks as desktop Waypoint apply.
+    /// Updates are still done by uninstalling and installing the new release.</summary>
     public async Task<WebOperationResult?> InstallCatalogModAsync(string source, string id, string? repository = null,
         string? actor = null, CancellationToken cancellation = default, bool allowIncompatible = false)
     {
@@ -617,26 +759,99 @@ public sealed class WebRuntime : IDisposable
         Volatile.Write(ref _activeCancel, abort);
         Changed?.Invoke();
         string sourceName = community ? WebModOffer.CommunitySource : WebModOffer.OfficialSource;
-        string repositoryName = "";
-        StagedMod? staged = null;
+        string repositoryName = repository ?? (community ? "" : ModSource.Official.Key);
         try
         {
             AppendOutput($"> Install mod {id} ({sourceName})");
-            if (Snapshot is null) await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
+            if (Snapshot is null)
+            {
+                var inspection = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
+                if (!inspection.Ok)
+                    return new(false, L.Text("Could not read the folder status: {0}", inspection.Error ?? ""), Snapshot);
+            }
             if (Snapshot?.ModEnvironment is not { Supported: true })
                 return new(false, L.Text("This LocalExile revision does not support mods."), Snapshot);
-            if (ModCatalog.Read(Snapshot).Any(m => m.Id.Equals(id, StringComparison.OrdinalIgnoreCase)))
+            var installed = ModCatalog.Read(Snapshot);
+            if (installed.Any(m => m.Id.Equals(id, StringComparison.OrdinalIgnoreCase)))
                 return new(false, L.Text("Mod {0} is already installed. Uninstall it first to install another version.", id), Snapshot);
             var serverVersion = LocalExileReleases.Installed(RepoPath);
+            IReadOnlySet<string> modules = ModCatalog.ModuleIds(RepoPath) is { Count: > 0 } found
+                ? found
+                : new HashSet<string>(StringComparer.Ordinal) { "Game" };
             using var http = CreateToolHttpClient();
-            ModListing listing;
-            ModRelease release;
+            var officialSources = new Dictionary<string, WebInstallModSource>(StringComparer.OrdinalIgnoreCase);
+            var communitySources = new Dictionary<string, WebInstallModSource>(StringComparer.OrdinalIgnoreCase);
+            WebInstallModSource? target = null;
+            string? officialLoadError = null, communityLoadError = null;
+            bool officialLoaded = false, communityLoaded = false;
+
+            void AddOfficial(ModRepositoryView view, string? wantedId)
+            {
+                foreach (var listing in view.Mods)
+                {
+                    var history = view.History.GetValueOrDefault(listing.Id) ?? [];
+                    if (history.Count == 0) continue;
+                    officialSources.TryAdd(listing.Id, new(WebModOffer.OfficialSource, ModSource.Official.Key,
+                        listing, history[0], history, false));
+                }
+            }
+            void AddCommunity(CommunityCatalogue catalogue)
+            {
+                foreach (var mod in catalogue.Mods)
+                {
+                    var release = mod.ToRelease();
+                    communitySources.TryAdd(mod.Listing.Id, new(WebModOffer.CommunitySource, mod.Source.Key,
+                        mod.Listing, release, [release], true));
+                }
+            }
+            async Task LoadOfficialAsync()
+            {
+                if (officialLoaded) return;
+                officialLoaded = true;
+                SetProgress(L.Text("Reading the official mod catalog…"), null, force: true);
+                try
+                {
+                    var view = await ModRepository.ReadAsync(http, ModSource.Official, tryStaticReleaseIndex: true, abort.Token).ConfigureAwait(false);
+                    if (view.Publisher is not { Official: true })
+                    {
+                        officialLoadError = L.Text("The official mod catalog could not be verified.");
+                        return;
+                    }
+                    AddOfficial(view, id);
+                }
+                catch (Exception e) when (CatalogReadError(e))
+                {
+                    officialLoadError = L.Text("Could not read the official mod catalog: {0}", e.Message);
+                }
+            }
+            async Task LoadCommunityAsync()
+            {
+                if (communityLoaded) return;
+                communityLoaded = true;
+                SetProgress(L.Text("Reading the community mod catalog…"), null, force: true);
+                try
+                {
+                    var fetched = await CommunityCatalogue.FetchAsync(http, stop: abort.Token).ConfigureAwait(false);
+                    if (fetched is null)
+                    {
+                        communityLoadError = L.Text("The community catalogue has not been published yet.");
+                        return;
+                    }
+                    AddCommunity(fetched.Value.Catalogue);
+                }
+                catch (Exception e) when (CatalogReadError(e))
+                {
+                    communityLoadError = L.Text("Could not read the community mod catalog: {0}", e.Message);
+                }
+            }
             if (community)
             {
                 SetProgress(L.Text("Reading the community mod catalog…"), null, force: true);
                 var fetched = await CommunityCatalogue.FetchAsync(http, stop: abort.Token).ConfigureAwait(false);
                 if (fetched is null)
                     return new(false, L.Text("The community catalogue has not been published yet."), Snapshot);
+                communityLoaded = true;
+                AddCommunity(fetched.Value.Catalogue);
                 string wantedRepository = (repository ?? "").Trim();
                 var candidates = fetched.Value.Catalogue.Mods.Where(m =>
                     m.Listing.Id.Equals(id, StringComparison.OrdinalIgnoreCase)
@@ -646,9 +861,10 @@ public sealed class WebRuntime : IDisposable
                 if (candidates.Count > 1)
                     return new(false, L.Text("More than one community mod matches {0}. Refresh the catalog and try again.", id), Snapshot);
                 var candidate = candidates[0];
-                listing = candidate.Listing;
-                release = candidate.ToRelease();
                 repositoryName = candidate.Source.Key;
+                var candidateRelease = candidate.ToRelease();
+                target = new WebInstallModSource(WebModOffer.CommunitySource, candidate.Source.Key,
+                    candidate.Listing, candidateRelease, [candidateRelease], true);
             }
             else
             {
@@ -656,60 +872,163 @@ public sealed class WebRuntime : IDisposable
                 var view = await ModRepository.ReadAsync(http, ModSource.Official, tryStaticReleaseIndex: true, abort.Token).ConfigureAwait(false);
                 if (view.Publisher is not { Official: true })
                     return new(false, L.Text("The official mod catalog could not be verified."), Snapshot);
+                officialLoaded = true;
+                AddOfficial(view, id);
                 var officialListing = view.Mods.FirstOrDefault(m => m.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
                 if (officialListing is null)
                     return new(false, L.Text("Mod {0} was not found in the official mod catalog.", id), Snapshot);
-                var releases = view.History.GetValueOrDefault(officialListing.Id);
-                var newest = releases is { Count: > 0 } ? releases[0] : null;
-                if (newest is null)
-                    return new(false, L.Text("Mod {0} has no published release to install.", officialListing.Name), Snapshot);
-                listing = officialListing;
-                release = newest;
+                if (!officialSources.TryGetValue(id, out target))
+                    return new(false, L.Text("Mod {0} has no published release to install.", id), Snapshot);
                 repositoryName = ModSource.Official.Key;
             }
-            bool incompatible = !ClientCompatibility.Fits(listing.ClientVersions, serverVersion);
-            if (incompatible && !allowIncompatible)
-                return new(false, L.Text("Mod {0} ({1}) is not compatible with this server version ({2}).", listing.Name, listing.Version, serverVersion?.ToString() ?? "?"), Snapshot);
-            if (incompatible)
-                AppendOutput($"Warning: installing {listing.Id} {listing.Version} despite declared compatibility "
-                    + $"{(listing.ClientVersions is { Count: > 0 } declared ? string.Join(", ", declared) : "unknown")} (server {serverVersion?.ToString() ?? "?"}).");
-            if (release.Sha256 is null && release.HashAssetId == 0)
-                return new(false, L.Text("The release for {0} has no published SHA-256; it was not installed.", listing.Name), Snapshot);
-            SetProgress(L.Text("Downloading mod {0}…", listing.Name), 0, force: true);
-            long lastLog = 0;
-            int lastPercent = -1;
-            staged = await ModRepository.DownloadReleaseAsync(http, release, (done, total) =>
+            if (target is null)
+                return new(false, L.Text("Mod {0} was not found in the mod catalog.", id), Snapshot);
+
+            Dictionary<string, ModCatalogOffer> CatalogOffers()
             {
-                double? fraction = total > 0 ? Math.Clamp((double)done / total, 0d, 1d) : null;
-                SetProgress(total > 0
-                    ? L.Text("Downloading mod {0}: {1:0.#} of {2:0.#} MB", listing.Name, done / 1e6, total / 1e6)
-                    : L.Text("Downloading mod {0}…", listing.Name), fraction);
-                int percent = fraction is { } value ? (int)Math.Round(value * 100) : 0;
-                long now = Environment.TickCount64;
-                if (percent != lastPercent && now - lastLog >= 1500)
+                var offers = new Dictionary<string, ModCatalogOffer>(StringComparer.OrdinalIgnoreCase);
+                static ModCatalogOffer Offer(WebInstallModSource item)
                 {
-                    lastLog = now;
-                    lastPercent = percent;
-                    AppendOutput($"Downloading mod {listing.Id}: {done / 1e6:0.#} / {total / 1e6:0.#} MB");
+                    string[] versions = [.. item.History.Select(r => r.Version.ToString())
+                        .Where(v => !string.IsNullOrWhiteSpace(v)).Distinct(StringComparer.OrdinalIgnoreCase)];
+                    if (versions.Length == 0 && !string.IsNullOrWhiteSpace(item.Listing.Version)) versions = [item.Listing.Version];
+                    return new ModCatalogOffer(item.Listing, item.Release.Version.ToString(), CanInstall: true, CanUpdate: true, AvailableVersions: versions);
                 }
-            }, abort.Token).ConfigureAwait(false);
-            AppendOutput($"Downloaded mod {staged.Id} {staged.Version}.");
-            if (community && (NativeModsClientStore.HasNativeClientManifest(staged.Folder) != listing.HasNativeClient
-                || ModRepository.HasDisallowedCommunityClientPayload(staged.Folder, listing.NativeClient)))
-                throw new InvalidDataException(L.Text("The community package does not match its catalog entry; nothing was installed."));
-            SetProgress(L.Text("Installing mod {0}…", listing.Name), null, force: true);
-            var result = await _client.RunAsync(Settings, "InstallMod", log: AppendOutput, cancellation: abort.Token,
-                progress: p => { if (!string.IsNullOrWhiteSpace(p.Detail)) AppendOutput($"[{p.Stage}] {p.Detail}"); },
-                mod: new ModRequest(Id: staged.Id, Staged: staged.Folder, Target: staged.Target)).ConfigureAwait(false);
-            if (result.Snapshot is not null) Snapshot = result.Snapshot;
-            LastFailure = result.Ok ? null : result.Message;
-            string auditSource = $"{sourceName}:{repositoryName}{(incompatible ? ", incompatible override" : "")}";
-            Audit.Write(user, null, "mod:install", result.Ok ? "ok" : "failed", $"{staged.Id} {staged.Version} ({auditSource})");
-            AppendOutput(result.Ok ? L.Text("Mod {0} installed.", listing.Name) : $"Install mod {listing.Id}: {result.Message}");
-            string message = result.Ok
-                ? L.Text("Mod {0} installed. Restart the servers to apply it.", listing.Name)
-                : result.Message;
-            return new(result.Ok, message, Snapshot);
+                foreach (var item in officialSources.Values) offers.TryAdd(item.Listing.Id, Offer(item));
+                foreach (var item in communitySources.Values) offers.TryAdd(item.Listing.Id, Offer(item));
+                offers[target.Listing.Id] = Offer(target);
+                return offers;
+            }
+            async Task<ModInstallPlan> ResolvePlanAsync()
+            {
+                var plan = ModCompatibilityResolver.BuildInstallPlan(target.Listing.Id, installed, CatalogOffers(), modules);
+                bool missing = plan.Report.Required.Any(r => r.Status is ModRelationStatus.Unavailable or ModRelationStatus.VersionUnavailable);
+                if (missing && (!officialLoaded || !communityLoaded))
+                {
+                    if (!officialLoaded) await LoadOfficialAsync().ConfigureAwait(false);
+                    if (!communityLoaded) await LoadCommunityAsync().ConfigureAwait(false);
+                    plan = ModCompatibilityResolver.BuildInstallPlan(target.Listing.Id, installed, CatalogOffers(), modules);
+                }
+                return plan;
+            }
+            string DescribeDependency(ResolvedModDependency r) =>
+                r.RequiredVersion.Length > 0 ? $"{r.Title} ({r.RequiredVersion})" : r.Title;
+            async Task<WebOperationResult> InstallOneAsync(WebInstallModSource item, bool isDependency)
+            {
+                bool incompatible = !ClientCompatibility.Fits(item.Listing.ClientVersions, serverVersion);
+                if (incompatible && !allowIncompatible)
+                    return new(false, L.Text("Mod {0} ({1}) is not compatible with this server version ({2}).", item.Listing.Name, item.Listing.Version, serverVersion?.ToString() ?? "?"), Snapshot);
+                if (incompatible)
+                    AppendOutput($"Warning: installing {item.Listing.Id} {item.Listing.Version} despite declared compatibility "
+                        + $"{(item.Listing.ClientVersions is { Count: > 0 } declared ? string.Join(", ", declared) : "unknown")} (server {serverVersion?.ToString() ?? "?"}).");
+                if (item.Release.Sha256 is null && item.Release.HashAssetId == 0)
+                    return new(false, L.Text("The release for {0} has no published SHA-256; it was not installed.", item.Listing.Name), Snapshot);
+                SetProgress(L.Text("Downloading mod {0}…", item.Listing.Name), 0, force: true);
+                long lastLog = 0;
+                int lastPercent = -1;
+                StagedMod? staged = null;
+                try
+                {
+                    staged = await ModRepository.DownloadReleaseAsync(http, item.Release, (done, total) =>
+                    {
+                        double? fraction = total > 0 ? Math.Clamp((double)done / total, 0d, 1d) : null;
+                        SetProgress(total > 0
+                            ? L.Text("Downloading mod {0}: {1:0.#} of {2:0.#} MB", item.Listing.Name, done / 1e6, total / 1e6)
+                            : L.Text("Downloading mod {0}…", item.Listing.Name), fraction);
+                        int percent = fraction is { } value ? (int)Math.Round(value * 100) : 0;
+                        long now = Environment.TickCount64;
+                        if (percent != lastPercent && now - lastLog >= 1500)
+                        {
+                            lastLog = now;
+                            lastPercent = percent;
+                            AppendOutput($"Downloading mod {item.Listing.Id}: {done / 1e6:0.#} / {total / 1e6:0.#} MB");
+                        }
+                    }, abort.Token).ConfigureAwait(false);
+                    AppendOutput($"Downloaded mod {staged.Id} {staged.Version}.");
+                    if (item.Community && (NativeModsClientStore.HasNativeClientManifest(staged.Folder) != item.Listing.HasNativeClient
+                        || ModRepository.HasDisallowedCommunityClientPayload(staged.Folder, item.Listing.NativeClient)))
+                        throw new InvalidDataException(L.Text("The community package does not match its catalog entry; nothing was installed."));
+                    SetProgress(L.Text("Installing mod {0}…", item.Listing.Name), null, force: true);
+                    var result = await _client.RunAsync(Settings, "InstallMod", log: AppendOutput, cancellation: abort.Token,
+                        progress: p => { if (!string.IsNullOrWhiteSpace(p.Detail)) AppendOutput($"[{p.Stage}] {p.Detail}"); },
+                        mod: new ModRequest(Id: staged.Id, Staged: staged.Folder, Target: staged.Target)).ConfigureAwait(false);
+                    if (result.Snapshot is not null) Snapshot = result.Snapshot;
+                    LastFailure = result.Ok ? null : result.Message;
+                    string auditSource = $"{item.Source}:{item.Repository}{(incompatible ? ", incompatible override" : "")}";
+                    Audit.Write(user, null, "mod:install", result.Ok ? "ok" : "failed",
+                        $"{staged.Id} {staged.Version} ({auditSource})" + (isDependency ? $" as dependency of {id}" : ""));
+                    AppendOutput(result.Ok ? L.Text("Mod {0} installed.", item.Listing.Name) : $"Install mod {item.Listing.Id}: {result.Message}");
+                    return new(result.Ok, result.Ok
+                        ? L.Text("Mod {0} installed. Restart the servers to apply it.", item.Listing.Name)
+                        : result.Message, Snapshot);
+                }
+                finally
+                {
+                    if (staged is not null) ModRepository.Discard(staged);
+                }
+            }
+
+            var plan = await ResolvePlanAsync().ConfigureAwait(false);
+            if (plan.HasBlockingRequired || plan.Report.Required.Any(r => r.Status == ModRelationStatus.UpdateAvailable))
+            {
+                var blockers = plan.Report.Required
+                    .Where(r => r.Status is ModRelationStatus.Unavailable or ModRelationStatus.VersionUnavailable or ModRelationStatus.UpdateAvailable)
+                    .Select(DescribeDependency).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                return new(false, L.Text("Missing or incompatible dependency: {0}", string.Join(", ", blockers)), Snapshot);
+            }
+            if (plan.HasUnbuiltRequired)
+            {
+                var unbuilt = plan.UnbuiltRequired.Select(DescribeDependency).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                return new(false, L.Text("Missing or incompatible dependency: {0}", string.Join(", ", unbuilt)), Snapshot);
+            }
+            foreach (var dep in plan.Report.Required)
+            {
+                if (dep.Status == ModRelationStatus.Available)
+                {
+                    if (!officialSources.TryGetValue(dep.Id, out var depSource) && !communitySources.TryGetValue(dep.Id, out depSource))
+                        return new(false, L.Text("Missing or incompatible dependency: {0}", DescribeDependency(dep)), Snapshot);
+                    if (!string.IsNullOrWhiteSpace(dep.TargetVersion))
+                    {
+                        string wanted = dep.TargetVersion.Trim();
+                        var matching = depSource.History.FirstOrDefault(r => r.Version.ToString().Equals(wanted, StringComparison.OrdinalIgnoreCase));
+                        if (matching is not null) depSource = depSource with { Release = matching };
+                        else if (!depSource.Release.Version.ToString().Equals(wanted, StringComparison.OrdinalIgnoreCase))
+                            return new(false, L.Text("Missing or incompatible dependency: {0}", DescribeDependency(dep)), Snapshot);
+                    }
+                    SetProgress(L.Text("Installing dependency {0}…", dep.Title), null, force: true);
+                    var installedDep = await InstallOneAsync(depSource, isDependency: true).ConfigureAwait(false);
+                    if (!installedDep.Ok) return installedDep;
+                    installed = ModCatalog.Read(Snapshot!);
+                    var entry = installed.FirstOrDefault(e => e.Id.Equals(dep.Id, StringComparison.OrdinalIgnoreCase));
+                    if (entry is null)
+                        return new(false, L.Text("Missing or incompatible dependency: {0}", DescribeDependency(dep)), Snapshot);
+                    if (!entry.Enabled)
+                    {
+                        var enabled = await _client.RunAsync(Settings, "EnableMod", log: AppendOutput, cancellation: abort.Token,
+                            mod: new ModRequest(Id: dep.Id)).ConfigureAwait(false);
+                        if (enabled.Snapshot is not null) Snapshot = enabled.Snapshot;
+                        if (!enabled.Ok) return new(false, enabled.Message, Snapshot);
+                        Audit.Write(user, null, "EnableMod", "ok", $"{dep.Id} (required by {id})");
+                        installed = ModCatalog.Read(Snapshot!);
+                    }
+                }
+                else if (dep.Status == ModRelationStatus.Installed && !dep.IsEnabled)
+                {
+                    var enabled = await _client.RunAsync(Settings, "EnableMod", log: AppendOutput, cancellation: abort.Token,
+                        mod: new ModRequest(Id: dep.Id)).ConfigureAwait(false);
+                    if (enabled.Snapshot is not null) Snapshot = enabled.Snapshot;
+                    if (!enabled.Ok) return new(false, enabled.Message, Snapshot);
+                    Audit.Write(user, null, "EnableMod", "ok", $"{dep.Id} (required by {id})");
+                    installed = ModCatalog.Read(Snapshot!);
+                }
+            }
+            var afterPlan = await ResolvePlanAsync().ConfigureAwait(false);
+            if (afterPlan.HasMissingRequired || afterPlan.HasBlockingRequired)
+            {
+                var blockers = afterPlan.MissingRequired.Select(DescribeDependency).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                return new(false, L.Text("Missing or incompatible dependency: {0}", string.Join(", ", blockers)), Snapshot);
+            }
+            return await InstallOneAsync(target, isDependency: false).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (abort.IsCancellationRequested || cancellation.IsCancellationRequested)
         {
@@ -727,7 +1046,6 @@ public sealed class WebRuntime : IDisposable
         }
         finally
         {
-            if (staged is not null) ModRepository.Discard(staged);
             Volatile.Write(ref _activeCancel, null);
             Changed?.Invoke();
             Leave();
@@ -787,13 +1105,13 @@ public sealed class WebRuntime : IDisposable
         if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."), Snapshot, Busy: true);
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
         if (!await EnterAsync(L.Text("Create account")).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
-        Process? startedHost = null;
+        DevHostLease? startedHost = null;
         try
         {
             AppendOutput("> Create account");
             startedHost = await EnsureDevHostAsync(cancellation).ConfigureAwait(false);
             using var client = new TcpClient();
-            await client.ConnectAsync("127.0.0.1", 7000, cancellation).AsTask().WaitAsync(TimeSpan.FromSeconds(5), cancellation).ConfigureAwait(false);
+            await client.ConnectAsync(IPAddress.Loopback, startedHost.Port, cancellation).AsTask().WaitAsync(TimeSpan.FromSeconds(5), cancellation).ConfigureAwait(false);
             await using var stream = client.GetStream();
             using var writer = new StreamWriter(stream, new UTF8Encoding(false), 4096, leaveOpen: true) { AutoFlush = true, NewLine = "\n" };
             using var reader = new StreamReader(stream, Encoding.UTF8, false, 4096, leaveOpen: true);
@@ -819,22 +1137,29 @@ public sealed class WebRuntime : IDisposable
         {
             if (startedHost is not null)
             {
-                try
-                {
-                    if (!startedHost.HasExited) startedHost.Kill(entireProcessTree: true);
-                    await startedHost.WaitForExitAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
-                }
-                catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or OperationCanceledException or TimeoutException) { }
+                var host = startedHost.Host;
+                try { if (!host.HasExited) host.Kill(entireProcessTree: true); }
+                catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or ObjectDisposedException) { }
+                try { await host.WaitForExitAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false); }
+                catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or OperationCanceledException or TimeoutException or ObjectDisposedException) { }
+                host.Dispose();
             }
             Leave();
         }
     }
 
-    async Task<Process?> EnsureDevHostAsync(CancellationToken cancellation)
+    static int FreeLoopbackPort()
     {
-        static bool Listening() => IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(e => e.Port == 7000);
-        if (Listening()) return null;
-        AppendOutput("Building the account service…");
+        using var probe = new TcpListener(IPAddress.Loopback, 0);
+        probe.Start();
+        int port = ((IPEndPoint)probe.LocalEndpoint).Port;
+        probe.Stop();
+        return port;
+    }
+
+    async Task<DevHostLease> EnsureDevHostAsync(CancellationToken cancellation)
+    {
+        AppendOutput("Building the account service...");
         var build = new ProcessStartInfo("dotnet")
         {
             UseShellExecute = false,
@@ -846,12 +1171,21 @@ public sealed class WebRuntime : IDisposable
         foreach (string argument in new[] { "build", Path.Combine("src", "GameServer.Host"), "-v", "q", "-nologo" }) build.ArgumentList.Add(argument);
         build.Environment["MSBUILDDISABLENODEREUSE"] = "1";
         build.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0";
-        using (var process = Process.Start(build) ?? throw new InvalidOperationException(L.Text("Could not start dotnet.")))
+        build.Environment.Remove(GitHubTokenStore.EnvironmentVariableName);
+        using (var buildProcess = Process.Start(build) ?? throw new InvalidOperationException(L.Text("Could not start dotnet.")))
         {
-            string stdout = await process.StandardOutput.ReadToEndAsync(cancellation).ConfigureAwait(false);
-            string stderr = await process.StandardError.ReadToEndAsync(cancellation).ConfigureAwait(false);
-            await process.WaitForExitAsync(cancellation).ConfigureAwait(false);
-            if (process.ExitCode != 0)
+            using var registration = cancellation.Register(() =>
+            {
+                try { if (!buildProcess.HasExited) buildProcess.Kill(entireProcessTree: true); }
+                catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or ObjectDisposedException) { }
+            });
+            Task<string> stdoutTask = buildProcess.StandardOutput.ReadToEndAsync(cancellation);
+            Task<string> stderrTask = buildProcess.StandardError.ReadToEndAsync(cancellation);
+            await Task.WhenAll(stdoutTask, stderrTask).ConfigureAwait(false);
+            await buildProcess.WaitForExitAsync(cancellation).ConfigureAwait(false);
+            string stdout = await stdoutTask.ConfigureAwait(false);
+            string stderr = await stderrTask.ConfigureAwait(false);
+            if (buildProcess.ExitCode != 0)
                 throw new InvalidOperationException(L.Text("Building the account service failed: {0}", (stdout + stderr).Trim()));
         }
         string logs = Path.Combine(RepoPath, "logs");
@@ -859,40 +1193,94 @@ public sealed class WebRuntime : IDisposable
         string log = Path.Combine(logs, "launcher-host.log");
         string err = Path.Combine(logs, "launcher-host.err");
         string hostDll = Path.Combine("src", "GameServer.Host", "bin", "Debug", "net10.0", "GameServer.Host.dll");
-        Process? host;
-        if (OperatingSystem.IsWindows())
+        int port = FreeLoopbackPort();
+        var info = new ProcessStartInfo("dotnet")
         {
-            host = Process.Start(new ProcessStartInfo("cmd.exe", $"/c dotnet \"{hostDll}\" 1>\"{log}\" 2>\"{err}\"")
-            {
-                UseShellExecute = true,
-                WindowStyle = ProcessWindowStyle.Hidden,
-                WorkingDirectory = RepoPath,
-            });
-        }
-        else
-        {
-            host = Process.Start(new ProcessStartInfo("setsid", ["sh", "-c", "log=$1; err=$2; shift 2; exec \"$@\" </dev/null >\"$log\" 2>\"$err\"", "sh", log, err, "dotnet", hostDll])
-            {
-                UseShellExecute = false,
-                WorkingDirectory = RepoPath,
-            });
-        }
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            WorkingDirectory = RepoPath,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        info.ArgumentList.Add(hostDll);
+        info.Environment["Game_DEV_BIND"] = "127.0.0.1";
+        info.Environment["Game_DEV_PORT"] = port.ToString(CultureInfo.InvariantCulture);
+        info.Environment.Remove(GitHubTokenStore.EnvironmentVariableName);
+        var logWriter = new StreamWriter(new FileStream(log, FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete, 4096, false)) { AutoFlush = true };
+        var errWriter = new StreamWriter(new FileStream(err, FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete, 4096, false)) { AutoFlush = true };
+        var process = new Process { StartInfo = info, EnableRaisingEvents = true };
         try
         {
-            var deadline = DateTime.UtcNow.AddSeconds(20);
-            while (!Listening())
-            {
-                if (DateTime.UtcNow > deadline)
-                    throw new InvalidOperationException($"The account service did not start: {(File.Exists(err) ? File.ReadAllText(err).Trim() : "")}");
-                await Task.Delay(250, cancellation).ConfigureAwait(false);
-            }
-            AppendOutput("Account service is listening on 127.0.0.1:7000");
-            return host;
+            if (!process.Start()) throw new InvalidOperationException(L.Text("Could not start the account service."));
         }
         catch
         {
-            try { if (host is { HasExited: false }) host.Kill(entireProcessTree: true); } catch { }
-            host?.Dispose();
+            logWriter.Dispose();
+            errWriter.Dispose();
+            process.Dispose();
+            throw;
+        }
+        try { process.StandardInput.Close(); } catch (IOException) { }
+        void WriteLine(StreamWriter writer, string? line)
+        {
+            if (line is null) return;
+            lock (writer)
+            {
+                try { writer.WriteLine(line); }
+                catch (ObjectDisposedException) { }
+            }
+        }
+        var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        string listeningMarker = $"listening on 127.0.0.1:{port}";
+        process.OutputDataReceived += (_, e) =>
+        {
+            if (e.Data is not null && e.Data.Contains(listeningMarker, StringComparison.Ordinal)) ready.TrySetResult();
+            WriteLine(logWriter, e.Data);
+        };
+        process.ErrorDataReceived += (_, e) => WriteLine(errWriter, e.Data);
+        process.Exited += (_, _) => _ = Task.Run(() =>
+        {
+            try { process.WaitForExit(); }
+            catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or ObjectDisposedException) { }
+            lock (logWriter) logWriter.Dispose();
+            lock (errWriter) errWriter.Dispose();
+        });
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+            timeout.CancelAfter(TimeSpan.FromSeconds(30));
+            while (!ready.Task.IsCompleted)
+            {
+                if (process.HasExited)
+                {
+                    string detail = TailOfFile(Path.Combine("logs", "launcher-host.err"));
+                    if (detail.Length == 0) detail = TailOfFile(Path.Combine("logs", "launcher-host.log"));
+                    throw new InvalidOperationException(L.Text("The account service did not start: {0}", detail));
+                }
+                try { await Task.Delay(100, timeout.Token).ConfigureAwait(false); }
+                catch (OperationCanceledException)
+                {
+                    if (cancellation.IsCancellationRequested) throw;
+                    break;
+                }
+            }
+            if (!ready.Task.IsCompleted)
+            {
+                string detail = TailOfFile(Path.Combine("logs", "launcher-host.err"));
+                if (detail.Length == 0) detail = TailOfFile(Path.Combine("logs", "launcher-host.log"));
+                throw new InvalidOperationException(L.Text("The account service did not start: {0}", detail));
+            }
+            AppendOutput($"Account service is listening on 127.0.0.1:{port}");
+            return new DevHostLease(process, port);
+        }
+        catch
+        {
+            try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+            catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or ObjectDisposedException) { }
+            process.Dispose();
             throw;
         }
     }
@@ -1201,6 +1589,9 @@ public sealed class WebRuntime : IDisposable
             if (gatewayPids.Count == 0 && IsServerOnly && Snapshot?.Services.FirstOrDefault(s => s.Name.Equals("Gateway", StringComparison.OrdinalIgnoreCase)) is { ProcessId: > 0 } service
                 && ProcessAlive(service.ProcessId))
                 gatewayPids.Add(service.ProcessId);
+            if (gatewayPids.Count == 0 && IsServerOnly)
+                foreach (int pid in GatewayStopSignal.RunningIn(RepoPath))
+                    if (ProcessAlive(pid)) gatewayPids.Add(pid);
             foreach (int pid in gatewayPids)
             {
                 var outcome = await GatewayStopSignal.StopAsync(pid, TimeSpan.FromSeconds(20), AppendOutput, cancellation).ConfigureAwait(false);
@@ -1286,6 +1677,13 @@ public sealed class WebRuntime : IDisposable
         Directory.CreateDirectory(Path.Combine(RepoPath, "logs"));
         var config = LocalExileConfig.Read(RepoPath);
         var started = new List<(string Name, Process Process)>();
+        static bool PortListening(int port) =>
+            IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(e => e.Port == port);
+        void EnsurePortFree(int port, string name)
+        {
+            if (PortListening(port))
+                throw new InvalidOperationException(L.Text("Port {0} is already in use; the {1} server was not started.", port, name));
+        }
         async Task StopStartedAsync()
         {
             foreach (var (name, process) in started)
@@ -1303,10 +1701,13 @@ public sealed class WebRuntime : IDisposable
         }
         try
         {
+            EnsurePortFree(config.PatchPort, "Patch");
             started.Add(("Patch", StartServerOnlyProcess("Patch", [], "patch")));
             await WaitForServerPortAsync("Patch", started[^1].Process, config.PatchPort, 60, "logs/live-patch.log", "logs/live-patch.err", cancellation).ConfigureAwait(false);
+            EnsurePortFree(config.GatewayPort, "Gateway");
             started.Add(("Gateway", StartServerOnlyProcess("Gateway", [], "gateway")));
             await WaitForServerPortAsync("Gateway", started[^1].Process, config.GatewayPort, 600, "logs/live-gateway.log", "logs/live-gateway.err", cancellation).ConfigureAwait(false);
+            EnsurePortFree(config.LoginPort, "Auth");
             started.Add(("Auth", StartServerOnlyProcess("Auth", ["serve"], "auth")));
             await WaitForServerPortAsync("Auth", started[^1].Process, config.LoginPort, 60, "logs/live-auth.log", "logs/live-auth.err", cancellation).ConfigureAwait(false);
             foreach (var (name, process) in started)
@@ -1433,6 +1834,13 @@ public sealed class WebRuntime : IDisposable
             SetProgress(L.Text("Starting the {0} server on port {1}… ({2} s)", name, port, (int)clock.Elapsed.TotalSeconds));
             await Task.Delay(250, cancellation).ConfigureAwait(false);
         }
+        // A listener that appeared while the process was starting could belong to another program that grabbed the
+        // port first; require our process to stay alive briefly before reporting it up.
+        await Task.Delay(500, cancellation).ConfigureAwait(false);
+        if (process.HasExited)
+            throw new InvalidOperationException($"{name} server stopped right after starting (exit {process.ExitCode}). " + TailOfFile(log).Trim());
+        if (!IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(e => e.Port == port))
+            throw new InvalidOperationException($"{name} server is not listening on port {port}.");
         AppendOutput($"{name} is up on port {port} after {(int)clock.Elapsed.TotalSeconds} s.");
     }
 
@@ -1542,8 +1950,14 @@ public sealed class WebRuntime : IDisposable
             if (IsRelease)
             {
                 SetProgress(L.Text("Checking running services…"));
-                var before = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
-                if (before is { HasServers: true } or { GameRunning: true } || _installProcess is { HasExited: false })
+                var inspection = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
+                if (!inspection.Ok || inspection.Snapshot is null)
+                {
+                    AppendOutput("Inspect failed: " + (inspection.Error ?? ""));
+                    return new(false, InspectFailedMessage, Snapshot);
+                }
+                var before = inspection.Snapshot;
+                if (before is { HasServers: true } or { GameRunning: true } || DirectServersRunning || _installProcess is { HasExited: false })
                     return new(false, L.Text("Stop the game and all LocalExile servers before updating LocalExile."), before);
             }
             AppendOutput($"> {title}");
@@ -1598,7 +2012,7 @@ public sealed class WebRuntime : IDisposable
             AppendOutput($"LocalExile {release.Version} installed.");
             Audit.Write(user, null, "release:install", "ok", title);
             var after = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
-            return new(true, L.Text("LocalExile {0} installed.", release.Version), after);
+            return new(true, L.Text("LocalExile {0} installed.", release.Version), after.Snapshot ?? Snapshot);
         }
         catch (OperationCanceledException) when (abort.IsCancellationRequested || cancellation.IsCancellationRequested)
         {
@@ -1642,8 +2056,14 @@ public sealed class WebRuntime : IDisposable
             if (!IsRelease)
                 return new(false, L.Text("Setup here is for a LocalExile release install. Install a release first."), Snapshot);
             SetProgress(L.Text("Checking running services…"));
-            var before = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
-            if (before is { HasServers: true } or { GameRunning: true } || _installProcess is { HasExited: false })
+            var inspection = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
+            if (!inspection.Ok || inspection.Snapshot is null)
+            {
+                AppendOutput("Inspect failed: " + (inspection.Error ?? ""));
+                return new(false, InspectFailedMessage, Snapshot);
+            }
+            var before = inspection.Snapshot;
+            if (before is { HasServers: true } or { GameRunning: true } || DirectServersRunning || _installProcess is { HasExited: false })
                 return new(false, L.Text("Stop the game and all LocalExile servers before running setup."), before);
             var args = new List<string> { "setup", "--no-update-check" };
             string clientDir = Path.Combine(RepoPath, "Client");
@@ -1734,7 +2154,7 @@ public sealed class WebRuntime : IDisposable
             AppendOutput("LocalExile setup finished.");
             Audit.Write(user, null, "release:setup", "ok", title);
             var after = await InspectWithinGateAsync(CancellationToken.None).ConfigureAwait(false);
-            return new(true, L.Text("LocalExile is set up. Start the servers from Overview & control."), after);
+            return new(true, L.Text("LocalExile is set up. Start the servers from Overview & control."), after.Snapshot ?? Snapshot);
         }
         catch (OperationCanceledException) when (abort.IsCancellationRequested || cancellation.IsCancellationRequested)
         {
@@ -1778,8 +2198,14 @@ public sealed class WebRuntime : IDisposable
             if (!IsRelease)
                 return new(false, L.Text("Removing the game client here is for a LocalExile release install."), Snapshot);
             SetProgress(L.Text("Checking running services…"));
-            var before = await InspectWithinGateAsync(cancellation).ConfigureAwait(false);
-            if (before is { HasServers: true } or { GameRunning: true } || _installProcess is { HasExited: false })
+            var inspection = await InspectWithinGateAsync(cancellation).ConfigureAwait(false);
+            if (!inspection.Ok || inspection.Snapshot is null)
+            {
+                AppendOutput("Inspect failed: " + (inspection.Error ?? ""));
+                return new(false, InspectFailedMessage, Snapshot);
+            }
+            var before = inspection.Snapshot;
+            if (before is { HasServers: true } or { GameRunning: true } || DirectServersRunning || _installProcess is { HasExited: false })
                 return new(false, L.Text("Stop the game and all LocalExile servers before removing the game client."), before);
             AppendOutput($"> {title}");
             SetProgress(L.Text("Removing the game client folder…"));
@@ -1787,7 +2213,7 @@ public sealed class WebRuntime : IDisposable
             AppendOutput("Game client removed; its saved settings are kept for the next client.");
             Audit.Write(user, null, "client:remove", "ok", title);
             var after = await InspectWithinGateAsync(CancellationToken.None).ConfigureAwait(false);
-            return new(true, L.Text("Game client removed. Choose a client and run Prepare LocalExile again."), after);
+            return new(true, L.Text("Game client removed. Choose a client and run Prepare LocalExile again."), after.Snapshot ?? Snapshot);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
@@ -1826,8 +2252,14 @@ public sealed class WebRuntime : IDisposable
             if (!IsRelease)
                 return new(false, L.Text("The Steam client download is available for a LocalExile release install."), Snapshot);
             SetProgress(L.Text("Checking running services…"));
-            var before = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
-            if (before is { HasServers: true } or { GameRunning: true } || _installProcess is { HasExited: false })
+            var inspection = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
+            if (!inspection.Ok || inspection.Snapshot is null)
+            {
+                AppendOutput("Inspect failed: " + (inspection.Error ?? ""));
+                return new(false, InspectFailedMessage, Snapshot);
+            }
+            var before = inspection.Snapshot;
+            if (before is { HasServers: true } or { GameRunning: true } || DirectServersRunning || _installProcess is { HasExited: false })
                 return new(false, L.Text("Stop the game and all LocalExile servers before downloading a game client."), before);
             if (ClientVersions.Layout(RepoPath) != ClientLayout.None)
                 return new(false, L.Text("This folder already has a game client."), Snapshot);
@@ -2080,6 +2512,9 @@ public sealed class WebRuntime : IDisposable
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
         if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."));
         if (!await EnterAsync(L.Text(title)).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."));
+        using var abort = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        Volatile.Write(ref _activeCancel, abort);
+        Changed?.Invoke();
         string? temporary = null;
         bool completed = false;
         try
@@ -2106,7 +2541,7 @@ public sealed class WebRuntime : IDisposable
             await using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
             using (var archive = new ZipArchive(file, ZipArchiveMode.Create, leaveOpen: false))
             {
-                await AddFileAsync(archive, "Game.patched.exe", patchedSource, cancellation).ConfigureAwait(false);
+                await AddFileAsync(archive, "Game.patched.exe", patchedSource, abort.Token).ConfigureAwait(false);
                 AddBytes(archive, "gateway_list.txt", gateway);
                 if (state.ClientLayout == "Steam") AddBytes(archive, "Bundles2/gateway_list.txt", gateway);
                 AddBytes(archive, "README.txt", Encoding.UTF8.GetBytes(readme));
@@ -2135,6 +2570,8 @@ public sealed class WebRuntime : IDisposable
             {
                 try { File.Delete(temporary); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             }
+            Volatile.Write(ref _activeCancel, null);
+            Changed?.Invoke();
             Leave();
         }
     }
@@ -2183,12 +2620,14 @@ public sealed class WebRuntime : IDisposable
         }
     }
 
-    const string LeceVersionFile = "version.txt", LeceCheckedFile = "checked.txt";
+    const string LeceVersionSuffix = ".version", LeceCheckedSuffix = ".checked";
     static readonly TimeSpan LeceCheckInterval = TimeSpan.FromHours(24);
+    string LeceVersionFile => LeceCacheDirectory + LeceVersionSuffix;
+    string LeceCheckedFile => LeceCacheDirectory + LeceCheckedSuffix;
 
-    static void TouchLeceChecked(string cache)
+    void TouchLeceChecked()
     {
-        try { File.WriteAllText(Path.Combine(cache, LeceCheckedFile), DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)); }
+        try { File.WriteAllText(LeceCheckedFile, DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
@@ -2200,7 +2639,7 @@ public sealed class WebRuntime : IDisposable
         {
             try
             {
-                string checkedFile = Path.Combine(cache, LeceCheckedFile);
+                string checkedFile = LeceCheckedFile;
                 if (File.Exists(checkedFile) && DateTime.UtcNow - File.GetLastWriteTimeUtc(checkedFile) < LeceCheckInterval) return cache;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
@@ -2223,12 +2662,12 @@ public sealed class WebRuntime : IDisposable
         string cachedVersion = "";
         if (cached)
         {
-            try { cachedVersion = (await File.ReadAllTextAsync(Path.Combine(cache, LeceVersionFile), stop).ConfigureAwait(false)).Trim(); }
+            try { cachedVersion = (await File.ReadAllTextAsync(LeceVersionFile, stop).ConfigureAwait(false)).Trim(); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
         if (cached && cachedVersion == release.Version)
         {
-            TouchLeceChecked(cache);
+            TouchLeceChecked();
             return cache;
         }
         progress(L.Text("Downloading LECE (LocalExile Client Extender)…"), null);
@@ -2247,8 +2686,6 @@ public sealed class WebRuntime : IDisposable
             CopyDirectory(root, temp);
             if (!HasLeceBundle(temp))
                 throw new InvalidDataException(L.Text("The LECE bundle does not contain the expected client files."));
-            File.WriteAllText(Path.Combine(temp, LeceVersionFile), release.Version);
-            File.WriteAllText(Path.Combine(temp, LeceCheckedFile), DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
             Directory.CreateDirectory(Path.GetDirectoryName(cache)!);
             bool movedOld = false;
             if (Directory.Exists(cache))
@@ -2263,6 +2700,8 @@ public sealed class WebRuntime : IDisposable
                 throw;
             }
             TryDeleteDirectory(old);
+            File.WriteAllText(LeceVersionFile, release.Version);
+            TouchLeceChecked();
             return cache;
         }
         finally
@@ -2394,6 +2833,9 @@ public sealed class WebRuntime : IDisposable
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
         if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."));
         if (!await EnterAsync(L.Text(title)).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."));
+        using var abort = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        Volatile.Write(ref _activeCancel, abort);
+        Changed?.Invoke();
         string id = Guid.NewGuid().ToString("N");
         string folder = Path.Combine(Options.DataDirectory, "packs");
         string? temporary = null;
@@ -2427,7 +2869,7 @@ public sealed class WebRuntime : IDisposable
             byte[] gateway = LocalExileConfig.GatewayListBytes(state.PlayerHost, state.LoginPort);
             string patchedSource = state.ServerOnly ? ServerOnlyPatchedExe : Path.Combine(RepoPath, "Client", "Game.patched.exe");
             using var http = CreateToolHttpClient();
-            string leceDir = await EnsureLeceBundleAsync(http, (text, fraction) => SetProgress(text, fraction, force: true), cancellation).ConfigureAwait(false);
+            string leceDir = await EnsureLeceBundleAsync(http, (text, fraction) => SetProgress(text, fraction, force: true), abort.Token).ConfigureAwait(false);
             string modsRoot = Snapshot?.ModEnvironment is { Supported: true } modEnvironment && !string.IsNullOrWhiteSpace(modEnvironment.Folder)
                 ? modEnvironment.Folder
                 : Path.Combine(RepoPath, "Mods", "Binaries");
@@ -2440,13 +2882,13 @@ public sealed class WebRuntime : IDisposable
             await using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
             using (var archive = new ZipArchive(file, ZipArchiveMode.Create, leaveOpen: false))
             {
-                await AddFileAsync(archive, "Game.patched.exe", patchedSource, cancellation).ConfigureAwait(false);
+                await AddFileAsync(archive, "Game.patched.exe", patchedSource, abort.Token).ConfigureAwait(false);
                 AddBytes(archive, "gateway_list.txt", gateway);
                 if (state.ClientLayout == "Steam") AddBytes(archive, "Bundles2/gateway_list.txt", gateway);
                 foreach (string path in Directory.EnumerateFiles(leceDir, "*", SearchOption.AllDirectories))
                 {
                     string relative = Path.GetRelativePath(leceDir, path).Replace('\\', '/');
-                    await AddFileAsync(archive, "lece/" + relative, path, cancellation).ConfigureAwait(false);
+                    await AddFileAsync(archive, "lece/" + relative, path, abort.Token).ConfigureAwait(false);
                 }
                 foreach (var mod in installed.Where(m => m.Enabled && m.NativeClient is not null).OrderBy(m => m.Id, StringComparer.OrdinalIgnoreCase))
                 {
@@ -2509,7 +2951,7 @@ public sealed class WebRuntime : IDisposable
                         if (!ModCatalog.Physical(source)
                             || relative.Split('/').Any(part => part.Length == 0 || part is "." or ".." || part.Contains(':')))
                             throw new InvalidDataException($"Unsafe client file path for mod {mod.Id}.");
-                        await AddFileAsync(archive, $"client-mods/{mod.Id}/{relative}", source, cancellation).ConfigureAwait(false);
+                        await AddFileAsync(archive, $"client-mods/{mod.Id}/{relative}", source, abort.Token).ConfigureAwait(false);
                     }
                     addonMods++;
                     clientModLines.Add($"- {mod.Title} ({mod.Id} {mod.Version})" + (mod.NativeClient?.RawAccess == true ? " [raw memory access]" : ""));
@@ -2545,6 +2987,8 @@ public sealed class WebRuntime : IDisposable
                 try { File.Delete(temporary); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             }
             if (workDir is not null) TryDeleteDirectory(workDir);
+            Volatile.Write(ref _activeCancel, null);
+            Changed?.Invoke();
             Leave();
         }
     }
@@ -2900,12 +3344,74 @@ public sealed class WebRuntime : IDisposable
         Changed?.Invoke();
         var temporaryFiles = new List<string>();
         var temporaryDirs = new List<string>();
+        var backups = new List<(string Target, string? Backup, bool Existed)>();
+        bool keepChanges = false;
+        void BeforeChange(string target)
+        {
+            if (backups.Any(b => b.Target.Equals(target, StringComparison.OrdinalIgnoreCase))) return;
+            if (File.Exists(target))
+            {
+                string backup = target + ".rollback-" + Guid.NewGuid().ToString("N");
+                File.Move(target, backup);
+                backups.Add((target, backup, true));
+            }
+            else
+            {
+                backups.Add((target, null, false));
+            }
+        }
+        void BackupChange(string target)
+        {
+            if (backups.Any(b => b.Target.Equals(target, StringComparison.OrdinalIgnoreCase))) return;
+            if (File.Exists(target))
+            {
+                string backup = target + ".rollback-" + Guid.NewGuid().ToString("N");
+                File.Copy(target, backup);
+                backups.Add((target, backup, true));
+            }
+            else
+            {
+                backups.Add((target, null, false));
+            }
+        }
+        void CommitChanges()
+        {
+            foreach (var (_, backup, _) in backups)
+            {
+                if (backup is null) continue;
+                try { if (File.Exists(backup)) File.Delete(backup); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
+        }
+        void RollbackChanges()
+        {
+            for (int i = backups.Count - 1; i >= 0; i--)
+            {
+                var (target, backup, existed) = backups[i];
+                try
+                {
+                    if (File.Exists(target)) File.Delete(target);
+                    if (existed && backup is not null && File.Exists(backup)) File.Move(backup, target);
+                    else if (backup is not null && File.Exists(backup)) File.Delete(backup);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    AppendOutput(L.Text("Could not restore {0}: {1}", target, e.Message));
+                }
+            }
+        }
         try
         {
-            if (_directServers.Any(s => !s.Process.HasExited))
+            if (DirectServersRunning)
                 return new(false, L.Text("Stop the LocalExile servers before importing server-only files."), Snapshot);
-            var before = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
-            if (before is { HasServers: true } || before is { GameRunning: true } || _installProcess is { HasExited: false })
+            var inspection = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
+            if (!inspection.Ok || inspection.Snapshot is null)
+            {
+                AppendOutput("Inspect failed: " + (inspection.Error ?? ""));
+                return new(false, InspectFailedMessage, Snapshot);
+            }
+            var before = inspection.Snapshot;
+            if (before is { HasServers: true } || before is { GameRunning: true } || DirectServersRunning || _installProcess is { HasExited: false })
                 return new(false, L.Text("Stop the game and all LocalExile servers before importing server-only files."), before);
             Directory.CreateDirectory(ServerOnlyDir);
             Directory.CreateDirectory(Path.Combine(RepoPath, "data"));
@@ -2928,6 +3434,7 @@ public sealed class WebRuntime : IDisposable
                 {
                     throw new InvalidDataException(L.Text("That file is not a valid game-files.zip: {0}", e.Message));
                 }
+                BeforeChange(GameFilesPath);
                 File.Move(temp, GameFilesPath, true);
                 imported.Add("data/game-files.zip");
             }
@@ -2939,6 +3446,7 @@ public sealed class WebRuntime : IDisposable
                 await CopyWithProgressAsync(keysSrc, temp, "login-keys.json", abort.Token).ConfigureAwait(false);
                 ValidateLoginKeysFile(temp);
                 RestrictSecretFile(temp);
+                BeforeChange(LoginKeysPath);
                 File.Move(temp, LoginKeysPath, true);
                 keysChanged = true;
                 imported.Add("data/login-keys.json");
@@ -2953,12 +3461,14 @@ public sealed class WebRuntime : IDisposable
                 if (build.Code != 0)
                     throw new InvalidDataException(L.Text("Game.exe is not a Path of Exile client executable LocalExile runs: {0}", build.Output));
                 AppendOutput("Game.exe: " + (build.Output.Length > 0 ? build.Output.Split('\n')[0] : "allowed client build"));
+                BeforeChange(ServerOnlyGameExe);
                 File.Move(temp, ServerOnlyGameExe, true);
                 gameExeChanged = true;
                 imported.Add("data/server-only/Game.exe");
             }
             if (!File.Exists(LoginKeysPath) && File.Exists(ServerOnlyGameExe))
             {
+                BeforeChange(LoginKeysPath);
                 SetProgress(L.Text("Generating login keys with GameServer.Auth…"));
                 var gen = await RunReleaseToolAsync("GameServer.Auth", ["keygen", ServerOnlyGameExe], abort.Token).ConfigureAwait(false);
                 if (gen.Code != 0 || !File.Exists(LoginKeysPath))
@@ -2979,6 +3489,7 @@ public sealed class WebRuntime : IDisposable
                 var verify = await RunReleaseToolAsync("GameServer.Auth", ["verify-patch", temp], abort.Token).ConfigureAwait(false);
                 if (verify.Code != 0)
                     throw new InvalidDataException(L.Text("That Game.patched.exe does not match this folder's login keys. {0}", verify.Output));
+                BeforeChange(ServerOnlyPatchedExe);
                 File.Move(temp, ServerOnlyPatchedExe, true);
                 imported.Add("data/server-only/Game.patched.steam.exe");
             }
@@ -2998,6 +3509,7 @@ public sealed class WebRuntime : IDisposable
                     throw new InvalidDataException(L.Text("The patched executable has a different size from Game.exe."));
                 var verify = await RunReleaseToolAsync("GameServer.Auth", ["verify-patch", tmpOut], abort.Token).ConfigureAwait(false);
                 if (verify.Code != 0) throw new InvalidOperationException(L.Text("The generated patched executable failed verification: {0}", verify.Output));
+                BeforeChange(ServerOnlyPatchedExe);
                 File.Move(tmpOut, ServerOnlyPatchedExe, true);
                 imported.Add("data/server-only/Game.patched.steam.exe (generated)");
                 AppendOutput("Generated a Steam-layout Game.patched.exe from Game.exe and the login keys.");
@@ -3007,21 +3519,26 @@ public sealed class WebRuntime : IDisposable
                 var verify = await RunReleaseToolAsync("GameServer.Auth", ["verify-patch", ServerOnlyPatchedExe], abort.Token).ConfigureAwait(false);
                 if (verify.Code != 0)
                 {
+                    BeforeChange(ServerOnlyPatchedExe);
                     File.Delete(ServerOnlyPatchedExe);
                     AppendOutput("The existing Game.patched.exe was made for other keys and was removed; import Game.exe or a matching patched executable.");
                 }
             }
+            BackupChange(ClientConstantsPath);
             EnsureSteamClientConstants();
             var status = GetServerOnlyStatus();
             if (status.Ready)
             {
+                BeforeChange(ServerOnlyModePath);
                 WriteServerOnlyMarker();
                 imported.Add("server-only mode enabled");
             }
             else if (File.Exists(ServerOnlyModePath))
             {
+                BeforeChange(ServerOnlyModePath);
                 File.Delete(ServerOnlyModePath);
             }
+            keepChanges = true;
             AppendOutput($"> {title}: " + (imported.Count > 0 ? "imported " + string.Join(", ", imported) : "nothing changed"));
             string detail = string.Join(", ", imported);
             if (status.Ready)
@@ -3047,6 +3564,8 @@ public sealed class WebRuntime : IDisposable
         }
         finally
         {
+            if (keepChanges) CommitChanges();
+            else RollbackChanges();
             foreach (string file in temporaryFiles)
                 try { if (File.Exists(file)) File.Delete(file); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             foreach (string dir in temporaryDirs)
@@ -3066,8 +3585,14 @@ public sealed class WebRuntime : IDisposable
         if (!await EnterAsync(L.Text("Enable server-only mode")).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
         try
         {
-            var before = await InspectWithinGateAsync(cancellation).ConfigureAwait(false);
-            if (before is { HasServers: true } || before is { GameRunning: true } || _directServers.Any(s => !s.Process.HasExited))
+            var inspection = await InspectWithinGateAsync(cancellation).ConfigureAwait(false);
+            if (!inspection.Ok || inspection.Snapshot is null)
+            {
+                AppendOutput("Inspect failed: " + (inspection.Error ?? ""));
+                return new(false, InspectFailedMessage, Snapshot);
+            }
+            var before = inspection.Snapshot;
+            if (before is { HasServers: true } || before is { GameRunning: true } || DirectServersRunning)
                 return new(false, L.Text("Stop the game and all LocalExile servers before enabling server-only mode."), before);
             EnsureSteamClientConstants();
             var status = GetServerOnlyStatus();
@@ -3095,8 +3620,14 @@ public sealed class WebRuntime : IDisposable
         if (!await EnterAsync(L.Text("Turn off server-only mode")).ConfigureAwait(false)) return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
         try
         {
-            var before = await InspectWithinGateAsync(cancellation).ConfigureAwait(false);
-            if (before is { HasServers: true } || before is { GameRunning: true } || _directServers.Any(s => !s.Process.HasExited))
+            var inspection = await InspectWithinGateAsync(cancellation).ConfigureAwait(false);
+            if (!inspection.Ok || inspection.Snapshot is null)
+            {
+                AppendOutput("Inspect failed: " + (inspection.Error ?? ""));
+                return new(false, InspectFailedMessage, Snapshot);
+            }
+            var before = inspection.Snapshot;
+            if (before is { HasServers: true } || before is { GameRunning: true } || DirectServersRunning)
                 return new(false, L.Text("Stop the game and all LocalExile servers before turning off server-only mode."), before);
             bool existed = File.Exists(ServerOnlyModePath);
             if (existed) File.Delete(ServerOnlyModePath);
@@ -3278,12 +3809,8 @@ public sealed class WebRuntime : IDisposable
 
     /// <summary>HttpClient for the panel's own tool downloads: a 15-minute overall timeout, since the official archives are
     /// tens of megabytes, and the same user agent the rest of the panel sends to GitHub and nodejs.org.</summary>
-    static HttpClient CreateToolHttpClient()
-    {
-        var client = new HttpClient { Timeout = TimeSpan.FromMinutes(15) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("Waypoint-Web");
-        return client;
-    }
+    static HttpClient CreateToolHttpClient() =>
+        GitHubHttp.CreateClient("Waypoint-Web", TimeSpan.FromMinutes(15));
 
     async Task ExtractTarGzAsync(string archive, string target, CancellationToken stop, int stripComponents = 0)
     {
@@ -3296,9 +3823,11 @@ public sealed class WebRuntime : IDisposable
         {
             try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
         });
-        string output = await process.StandardOutput.ReadToEndAsync(stop).ConfigureAwait(false);
-        string error = await process.StandardError.ReadToEndAsync(stop).ConfigureAwait(false);
+        Task<string> outputTask = process.StandardOutput.ReadToEndAsync(stop);
+        Task<string> errorTask = process.StandardError.ReadToEndAsync(stop);
         await process.WaitForExitAsync(stop).ConfigureAwait(false);
+        string output = await outputTask.ConfigureAwait(false);
+        string error = await errorTask.ConfigureAwait(false);
         stop.ThrowIfCancellationRequested();
         if (process.ExitCode != 0)
             throw new InvalidOperationException(L.Text("Extracting the archive failed (tar exit {0}): {1}", process.ExitCode, (error.Length > 0 ? error : output).Trim()));
@@ -3332,24 +3861,42 @@ public sealed class WebRuntime : IDisposable
         }
     }
 
-    async Task<RuntimeSnapshot?> InspectWithinGateAsync(CancellationToken cancel)
+    async Task<WebInspection> InspectWithinGateAsync(CancellationToken cancel)
     {
-        if (!HasLocalExile) { Snapshot = null; return null; }
-        if (!PowerShellAvailable) { InspectError = PowerShellMissingMessage; return Snapshot; }
+        if (!HasLocalExile)
+        {
+            Snapshot = null;
+            return new(false, null, L.Text("LocalExile is not installed in this folder yet. Open Install & setup to download a release."));
+        }
+        if (!PowerShellAvailable)
+        {
+            InspectError = PowerShellMissingMessage;
+            return new(false, null, InspectError);
+        }
         try
         {
             var result = await _client.RunAsync(Settings, "Inspect", cancellation: cancel).ConfigureAwait(false);
             if (result.Snapshot is not null) Snapshot = result.Snapshot;
             InspectError = result.Ok ? null : result.Message;
-            return result.Snapshot;
+            if (!result.Ok || result.Snapshot is null)
+                return new(false, result.Snapshot, InspectError ?? L.Text("Could not check whether the game and servers are stopped."));
+            return new(true, result.Snapshot, null);
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException
-            or System.ComponentModel.Win32Exception or OperationCanceledException or InvalidOperationException)
+            or System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             InspectError = e.Message;
-            return Snapshot;
+            return new(false, null, e.Message);
         }
     }
+
+    bool DirectServersRunning => _directServers.Any(s => !SafeHasExited(s.Process));
+
+    static string InspectFailedMessage => L.Text("Could not check whether the game and servers are stopped.");
 
     string GatewayBinaryPath()
     {
@@ -3639,6 +4186,8 @@ public sealed class WebRuntime : IDisposable
             Audit.Write(user, null, "item:give", "failed", $"{cleanSummary} (Waypoint Tools not loaded)");
             return new(false, notLoaded);
         }
+        using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
+        if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."));
         if (!await EnterAsync(L.Text("Give item")).ConfigureAwait(false))
             return new(false, L.Text("Another operation is running."));
         try
@@ -4110,10 +4659,14 @@ public sealed class WebRuntime : IDisposable
                 league = existing.League;
             }
 
-            var before = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
-            if (before is null)
-                return new(false, L.Text("Could not check whether the game and servers are stopped."));
-            if (before.HasServers || before.GameRunning || before.EditConflicts.Length > 0 || before.AccountWriteBlockedReason.Length > 0)
+            var inspection = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
+            if (!inspection.Ok || inspection.Snapshot is null)
+            {
+                AppendOutput($"{title}: " + (inspection.Error ?? ""));
+                return new(false, InspectFailedMessage);
+            }
+            var before = inspection.Snapshot;
+            if (before.HasServers || before.GameRunning || DirectServersRunning || before.EditConflicts.Length > 0 || before.AccountWriteBlockedReason.Length > 0)
                 return new(false, L.Text("Stop the game and all LocalExile servers before importing a build into a character."));
 
             bool backupOk = false;
@@ -4138,14 +4691,17 @@ public sealed class WebRuntime : IDisposable
                 AppendOutput($"Backup adapter unavailable ({(backupMessage ?? "unknown error")}); wrote a direct SQLite backup to {fallbackDir}.");
             }
 
-            var recent = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
-            if (recent is null || recent.HasServers || recent.GameRunning || recent.EditConflicts.Length > 0 || recent.AccountWriteBlockedReason.Length > 0)
+            var recentInspection = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
+            if (!recentInspection.Ok || recentInspection.Snapshot is null)
+                return new(false, InspectFailedMessage);
+            var recent = recentInspection.Snapshot;
+            if (recent.HasServers || recent.GameRunning || DirectServersRunning || recent.EditConflicts.Length > 0 || recent.AccountWriteBlockedReason.Length > 0)
                 return new(false, L.Text("The game or a LocalExile server started before the import could run. Stop them and try again."));
 
             var applied = await Task.Run(() => request.CreateCharacter
                 ? PobSaveApplier.CreateAndApply(RepoPath, account.Name, characterName, league, prepared)
                 : PobSaveApplier.Apply(RepoPath, account.Name, characterName, prepared), abort.Token).ConfigureAwait(false);
-            await InspectWithinGateAsync(CancellationToken.None).ConfigureAwait(false);
+            _ = await InspectWithinGateAsync(CancellationToken.None).ConfigureAwait(false);
 
             string outcome = request.CreateCharacter
                 ? L.Text("Imported as new character '{0}'", characterName)

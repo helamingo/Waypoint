@@ -13,23 +13,45 @@ namespace Waypoint.Web.Pages;
 [RequestFormLimits(MultipartBodyLengthLimit = 600_000_000)]
 public sealed class ServerOnlyUploadModel(WebRuntime runtime) : PageModel
 {
+    static readonly PendingConfirmations Confirmations = new();
     [BindProperty] public IFormFile? GameFilesZip { get; set; }
     [BindProperty] public IFormFile? LoginKeys { get; set; }
     [BindProperty] public IFormFile? GameExe { get; set; }
     [BindProperty] public IFormFile? PatchedExe { get; set; }
+    [BindProperty] public string? ConfirmationToken { get; set; }
 
     public string? Message { get; private set; }
     public bool Ok { get; private set; }
     public bool ReleaseInstalled { get; private set; }
 
+    void NewConfirmation() =>
+        ConfirmationToken = Confirmations.Create("serveronly:upload", null, User.Identity?.Name ?? "web");
+
+    static void RestrictDirectory(string path)
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        try { System.IO.File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    static void RestrictFile(string path)
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        try { System.IO.File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
     public void OnGet()
     {
         ReleaseInstalled = runtime.IsRelease;
+        if (ReleaseInstalled) NewConfirmation();
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellation)
     {
         ReleaseInstalled = runtime.IsRelease;
+        string? suppliedToken = ConfirmationToken;
+        NewConfirmation();
         if (!ReleaseInstalled)
         {
             Message = L.Text("Server-only mode needs a LocalExile release install first.");
@@ -40,8 +62,15 @@ public sealed class ServerOnlyUploadModel(WebRuntime runtime) : PageModel
             Message = L.Text("Choose at least one prepared file to upload.");
             return Page();
         }
+        string user = User.Identity?.Name ?? "web";
+        if (!Confirmations.Consume(suppliedToken, "serveronly:upload", null, user))
+        {
+            Message = L.Text("The confirmation expired or belongs to another session. Request it again.");
+            return Page();
+        }
         string folder = Path.Combine(runtime.Options.DataDirectory, "uploads", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
+        RestrictDirectory(folder);
         try
         {
             async Task<string?> SaveAsync(IFormFile? file, string name)
@@ -50,13 +79,14 @@ public sealed class ServerOnlyUploadModel(WebRuntime runtime) : PageModel
                 string path = Path.Combine(folder, name);
                 await using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 20, FileOptions.Asynchronous);
                 await file.CopyToAsync(output, cancellation);
+                await output.FlushAsync(cancellation);
+                RestrictFile(path);
                 return path;
             }
             string? gameFiles = await SaveAsync(GameFilesZip, "game-files.zip");
             string? keys = await SaveAsync(LoginKeys, "login-keys.json");
             string? gameExe = await SaveAsync(GameExe, "Game.exe");
             string? patched = await SaveAsync(PatchedExe, "Game.patched.exe");
-            string user = User.Identity?.Name ?? "web";
             var result = await runtime.ImportServerOnlyAsync(new ServerOnlyImportRequest(gameFiles, keys, gameExe, patched), user, cancellation);
             Ok = result?.Ok == true;
             Message = result?.Message ?? L.Text("Another operation is running.");

@@ -174,15 +174,6 @@
   <data name="Text_01fdd6e6262a" xml:space="preserve">
     <value>Best tiers only</value>
   </data>
-  <data name="Text_dcee6bcc22dc" xml:space="preserve">
-    <value>This removes this account, all of its characters and progress, and its personal, account-specific guild, and merchant stashes (including listings, earnings and sale history) in every league. Shared guild storage and other accounts are unchanged.</value>
-  </data>
-  <data name="Text_eba54e89baf5" xml:space="preserve">
-    <value>This account name is reserved for shared server storage.</value>
-  </data>
-  <data name="Text_370298071629" xml:space="preserve">
-    <value>Empty account names cannot be deleted. Rename the account first.</value>
-  </data>
   <data name="Text_020375d0e5c4" xml:space="preserve">
     <value>Save to game</value>
   </data>
@@ -373,6 +364,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   </data>
   <data name="Text_04656dd3d483" xml:space="preserve">
     <value>How many of each item /fill_stash puts in a slot of a special tab (currency, fragments, essences and the like), up to the slot's own limit.</value>
+  </data>
+  <data name="Text_046859061305" xml:space="preserve">
+    <value>Mod {0} is not installed.</value>
   </data>
   <data name="Text_0470943bd6a4" xml:space="preserve">
     <value>{0} of {1} modules</value>
@@ -1343,6 +1337,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   <data name="Text_10adc7d75e67" xml:space="preserve">
     <value>At least 4 characters. Credentials are not saved by Waypoint.</value>
   </data>
+  <data name="Text_10b341b26ef3" xml:space="preserve">
+    <value>Could not start the account service.</value>
+  </data>
   <data name="Text_10b3d5771460" xml:space="preserve">
     <value>Rare Idols (%)</value>
   </data>
@@ -1729,6 +1726,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   </data>
   <data name="Text_1546cf3ce768" xml:space="preserve">
     <value>Blueprint of the Forged: a Twisted Replica's look</value>
+  </data>
+  <data name="Text_154defbe0fde" xml:space="preserve">
+    <value>The selected files will replace the prepared game data, login keys or patched executable on this server and may enable server-only mode. This can break player logins if the files do not match.</value>
   </data>
   <data name="Text_154e12470486" xml:space="preserve">
     <value>Fresh download via Steam. Requires Path of Exile in your Steam library (free).</value>
@@ -2453,6 +2453,9 @@ Close the game and anything else using that folder, then try again.</value>
   </data>
   <data name="Text_1e39a6c63b70" xml:space="preserve">
     <value>Allow Cross-Slot Replacement When Capacity Permits</value>
+  </data>
+  <data name="Text_1e46b6280705" xml:space="preserve">
+    <value>The servers will need the normal game client setup again. Prepared server-only files are kept.</value>
   </data>
   <data name="Text_1e5180dbe88d" xml:space="preserve">
     <value>Selected client folder: {0}</value>
@@ -4553,6 +4556,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_36ff2cadeff0" xml:space="preserve">
     <value>League flag</value>
   </data>
+  <data name="Text_370298071629" xml:space="preserve">
+    <value>Empty account names cannot be deleted. Rename the account first.</value>
+  </data>
   <data name="Text_370b11c3c3fd" xml:space="preserve">
     <value>A chime with the pop-up</value>
   </data>
@@ -5823,6 +5829,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_4768215022b1" xml:space="preserve">
     <value>Files imported, but server-only mode is not ready. Missing: {0}</value>
   </data>
+  <data name="Text_47701f905229" xml:space="preserve">
+    <value>Enable server-only mode?</value>
+  </data>
   <data name="Text_47712109b90c" xml:space="preserve">
     <value>Know what you’re running</value>
   </data>
@@ -5939,9 +5948,6 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_48bdb0aef4f8" xml:space="preserve">
     <value>Those are this LocalExile's own saves.</value>
-  </data>
-  <data name="Text_e32580c1ae57" xml:space="preserve">
-    <value>Full copy includes characters, progress and all personal, account-specific guild, and merchant stash tabs (including listings, earnings and sale history). Shared guild storage is not copied. Start empty creates only a new login.</value>
   </data>
   <data name="Text_48db6ba05959" xml:space="preserve">
     <value>Shows this copy in Advanced mode: every section, with branches and pull requests under Versions. A release keeps the mode you chose there.</value>
@@ -9994,6 +10000,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_7c2aa8eb78db" xml:space="preserve">
     <value>Build could not be converted.</value>
   </data>
+  <data name="Text_7c5476e607b0" xml:space="preserve">
+    <value>Uploaded files replace the prepared server-only data, login keys and patched executable and may enable server-only mode. This can break player logins if the files do not match.</value>
+  </data>
   <data name="Text_7c5cd03233bd" xml:space="preserve">
     <value>{0}: choose from {1} to {2}</value>
   </data>
@@ -10113,6 +10122,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_7def4e5a805e" xml:space="preserve">
     <value>Play gets the newest LocalExile at most once a day, after backing up your saves. A copy with your own changes is left alone.</value>
+  </data>
+  <data name="Text_7df315816030" xml:space="preserve">
+    <value>Port {0} is already in use; the {1} server was not started.</value>
   </data>
   <data name="Text_7df65a8c0745" xml:space="preserve">
     <value>Chat commands under /scon for testing and practice: named character, account-set, and stash saves (/scon save_character, load_character, saveall_characters, loadall_characters, save_stash, load_stash, undo_stash, list, delete), set level (/scon level), unlock Pantheon (/scon pantheon), rename characters (/scon rename_character), manage stash tabs (/scon clear_stash, fill_stash, add_tab, remove_tab, organise_stash), and create level 100 characters of every ascendancy (/scon make_characters). Works on official LocalExile main (0.8.0-beta+).</value>
@@ -11996,6 +12008,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_95582a588b34" xml:space="preserve">
     <value>PR #{0} (fetched when activated)</value>
   </data>
+  <data name="Text_95596619a62d" xml:space="preserve">
+    <value>Import server-only files?</value>
+  </data>
   <data name="Text_957064d14820" xml:space="preserve">
     <value>Filter name</value>
   </data>
@@ -12218,6 +12233,9 @@ Dependencies: {3}
   </data>
   <data name="Text_97948dfafa91" xml:space="preserve">
     <value>Minions</value>
+  </data>
+  <data name="Text_97b26e458694" xml:space="preserve">
+    <value>Installing dependency {0}…</value>
   </data>
   <data name="Text_97b6e4b65018" xml:space="preserve">
     <value>How many times as likely one currency, divination card or scarab is against the others of its kind. 0 stops it dropping. Other items are ignored.</value>
@@ -15540,6 +15558,9 @@ Waypoint will create a save backup first, then create the character with all imp
   <data name="Text_c04a64764afe" xml:space="preserve">
     <value>The selected local runtime profile names a database which does not exist. Restore the intended database or correct config/runtime.local.ps1. Do not create an empty replacement for an existing installation. Open Settings to select a different checkout/profile if needed.</value>
   </data>
+  <data name="Text_c04d9a10c849" xml:space="preserve">
+    <value>Could not restore {0}: {1}</value>
+  </data>
   <data name="Text_c057cbc9d604" xml:space="preserve">
     <value>An older version of LocalExile's source, which doesn't update. Its characters are its own.</value>
   </data>
@@ -16995,6 +17016,9 @@ Client: {2}</value>
   <data name="Text_d37e8c2c790f" xml:space="preserve">
     <value>How often the server sends authoritative position and character sync ticks to connected overlay clients.</value>
   </data>
+  <data name="Text_d39b6c4cf7cb" xml:space="preserve">
+    <value>Disable mod {0}?</value>
+  </data>
   <data name="Text_d3ac46664ab8" xml:space="preserve">
     <value>Off: every other tier is as likely as the next. On: common (low) tiers are more likely, as when the game rolls a modifier.</value>
   </data>
@@ -17565,6 +17589,9 @@ Dependencies: {2}
   <data name="Text_db03e3055c5a" xml:space="preserve">
     <value>Workspace pages</value>
   </data>
+  <data name="Text_db0ce7879fc4" xml:space="preserve">
+    <value>Mod {0} was not found in the mod catalog.</value>
+  </data>
   <data name="Text_db122dc40c94" xml:space="preserve">
     <value>Node.js is needed to read this client's tables and was not found. Install Node.js or choose it in Settings.</value>
   </data>
@@ -17593,6 +17620,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_db35092907d3" xml:space="preserve">
     <value>Import PoB build</value>
+  </data>
+  <data name="Text_db3622aee3cc" xml:space="preserve">
+    <value>The account service did not start: {0}</value>
   </data>
   <data name="Text_db426350da40" xml:space="preserve">
     <value>Cartographer's Pendulum: the map's modifiers become this much (%)</value>
@@ -17734,6 +17764,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_dcedba2939b9" xml:space="preserve">
     <value>Original client</value>
+  </data>
+  <data name="Text_dcee6bcc22dc" xml:space="preserve">
+    <value>This removes this account, all of its characters and progress, and its personal, account-specific guild, and merchant stashes (including listings, earnings and sale history) in every league. Shared guild storage and other accounts are unchanged.</value>
   </data>
   <data name="Text_dcf6607f29a2" xml:space="preserve">
     <value>{0} min ago</value>
@@ -18198,6 +18231,9 @@ Your previous character state was backed up before applying. Start the servers a
   <data name="Text_e29d502cb454" xml:space="preserve">
     <value>Preparing DepotDownloader: {0:0.#} of {1:0.#} MB</value>
   </data>
+  <data name="Text_e2aebb524458" xml:space="preserve">
+    <value>Turn off server-only mode?</value>
+  </data>
   <data name="Text_e2b8e86461a3" xml:space="preserve">
     <value>The new copy uses the game files in {0}, so do not delete that folder yourself.</value>
   </data>
@@ -18239,6 +18275,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_e30e20262584" xml:space="preserve">
     <value>The crafted item's item level must be between 1 and 100.</value>
+  </data>
+  <data name="Text_e32580c1ae57" xml:space="preserve">
+    <value>Full copy includes characters, progress and all personal, account-specific guild, and merchant stash tabs (including listings, earnings and sale history). Shared guild storage is not copied. Start empty creates only a new login.</value>
   </data>
   <data name="Text_e32a04fa4e76" xml:space="preserve">
     <value>Indoors/caves skip rain, snow, and sky changes while still allowing fog, embers, spores, or spooky hues.</value>
@@ -18996,6 +19035,9 @@ Your previous character state was backed up before applying. Start the servers a
   <data name="Text_eb9a7331b71c" xml:space="preserve">
     <value>Player bots</value>
   </data>
+  <data name="Text_eba54e89baf5" xml:space="preserve">
+    <value>This account name is reserved for shared server storage.</value>
+  </data>
   <data name="Text_ebc2f3bca03e" xml:space="preserve">
     <value>Enable {0}?</value>
   </data>
@@ -19442,6 +19484,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_f1bc0e918f2d" xml:space="preserve">
     <value>LECE enabled ({0}).</value>
+  </data>
+  <data name="Text_f1dadb0dd3e0" xml:space="preserve">
+    <value>LocalExile servers will start directly from app/ without a game client. The prepared files and existing client setup are kept.</value>
   </data>
   <data name="Text_f1eaf765cc3a" xml:space="preserve">
     <value>What each player needs</value>
