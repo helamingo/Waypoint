@@ -62,9 +62,13 @@ else
                 <div class="muted" style="font-size:12px">@L.Text("What players use for the login list. A name (for example localexile.lan) can be mapped to the server's IP in each player's hosts file; an IPv4 address needs no hosts edit.")</div>
             </div>
             <div>
-                <label for="gateway-host">@L.Text("Gateway public address (hostname or IPv4)")</label>
+                <label for="gateway-host">@L.Text("Gateway public address (IPv4)")</label>
                 <input id="gateway-host" type="text" @bind="_gatewayHost" spellcheck="false" disabled="@(Runtime.IsBusy || !_remote)" />
-                <div class="muted" style="font-size:12px">@L.Text("The address Auth and the Gateway send players to for zones. Use the server's LAN/VPN/public IP or a name that resolves for players.")</div>
+                <div class="muted" style="font-size:12px">@L.Text("The IPv4 address Auth and the Gateway send players to for zones. Use the server's LAN/VPN/public IPv4 address that players can reach; LocalExile does not accept a hostname here.")</div>
+                @if (!string.IsNullOrWhiteSpace(_gatewayHost) && !LocalExileConfig.IsValidGatewayAddress(_gatewayHost))
+                {
+                    <div class="alert warn" style="margin-top:6px">@L.Text("The saved Gateway public address is not an IPv4 address. Enter the server's IPv4 address before saving; a hostname disconnects players after character selection.")</div>
+                }
             </div>
         </div>
 

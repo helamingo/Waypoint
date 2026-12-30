@@ -72,6 +72,11 @@ public sealed class NetworkTests
         Assert.False(LocalExileConfig.IsValidHost("-bad.example"));
         Assert.False(LocalExileConfig.IsValidHost("host/evil"));
         Assert.False(LocalExileConfig.IsValidHost("::1"));
+        Assert.True(LocalExileConfig.IsValidGatewayAddress("10.223.140.16"));
+        Assert.False(LocalExileConfig.IsValidGatewayAddress("localexile.zt"));
+        Assert.False(LocalExileConfig.IsValidGatewayAddress("10.0.0.1:6112"));
+        Assert.False(LocalExileConfig.IsValidGatewayAddress("::1"));
+        Assert.False(LocalExileConfig.IsValidGatewayAddress(""));
         Assert.True(LocalExileConfig.IsValidPort(1));
         Assert.True(LocalExileConfig.IsValidPort(65535));
         Assert.False(LocalExileConfig.IsValidPort(0));
@@ -197,6 +202,33 @@ public sealed class NetworkTests
             finally { File.Delete(pack.FilePath!); }
         }
         finally { Directory.SetCurrentDirectory(previous); }
+    }
+
+    [Fact]
+    public async Task Save_network_requires_ipv4_gateway_public_address()
+    {
+        using var repo = new TempDirectory();
+        using var data = new TempDirectory();
+        var options = WebOptions.Parse(["--repo", repo.Path, "--data", data.Path, "--listen", "http://127.0.0.1:0"]);
+        using var runtime = new WebRuntime(options, new AuditLog(data.Path));
+        int relayPort = FreePort();
+        var rejected = await runtime.SaveNetworkAsync(
+            new NetworkRequest(true, "localexile.zt", "localexile.zt", 21493, 16112, 13995, relayPort), "admin");
+        Assert.NotNull(rejected);
+        Assert.False(rejected!.Ok);
+        Assert.Contains("IPv4", rejected.Message);
+        Assert.Equal("127.0.0.1", LocalExileConfig.Read(repo.Path).GatewayPublicAddress);
+        Assert.False((await runtime.NetworkStateAsync()).RelayRunning);
+
+        var saved = await runtime.SaveNetworkAsync(
+            new NetworkRequest(true, "localexile.zt", "10.223.140.16", 21493, 16112, 13995, relayPort), "admin");
+        Assert.NotNull(saved);
+        Assert.True(saved!.Ok, saved.Message);
+        Assert.Equal("10.223.140.16", LocalExileConfig.Read(repo.Path).GatewayPublicAddress);
+        var state = await runtime.NetworkStateAsync();
+        Assert.Equal("localexile.zt", state.PlayerHost);
+        Assert.Equal("10.223.140.16", state.GatewayHost);
+        Assert.True(state.RelayRunning);
     }
 
     [Fact]

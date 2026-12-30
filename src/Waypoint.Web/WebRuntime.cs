@@ -2454,8 +2454,8 @@ public sealed class WebRuntime : IDisposable
         string gatewayHost = (request.GatewayHost ?? "").Trim();
         if (!LocalExileConfig.IsValidHost(playerHost))
             return new(false, L.Text("Player address must be an IPv4 address or a hostname (letters, digits, dots and hyphens, no port)."), Snapshot);
-        if (!LocalExileConfig.IsValidHost(gatewayHost))
-            return new(false, L.Text("Gateway public address must be an IPv4 address or a hostname (no port)."), Snapshot);
+        if (!LocalExileConfig.IsValidGatewayAddress(gatewayHost))
+            return new(false, L.Text("Gateway public address must be an IPv4 address (no hostname or port): LocalExile parses it as an IP when sending players into the game."), Snapshot);
         if (!LocalExileConfig.IsValidPort(request.LoginPort) || !LocalExileConfig.IsValidPort(request.GatewayPort)
             || !LocalExileConfig.IsValidPort(request.PatchPort) || !LocalExileConfig.IsValidPort(request.PatchRelayPort))
             return new(false, L.Text("All ports must be between 1 and 65535."), Snapshot);

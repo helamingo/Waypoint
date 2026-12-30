@@ -383,6 +383,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   <data name="Text_04a0a0c35f4e" xml:space="preserve">
     <value>Reload in game</value>
   </data>
+  <data name="Text_04b6436c21cc" xml:space="preserve">
+    <value>The saved Gateway public address is not an IPv4 address. Enter the server's IPv4 address before saving; a hostname disconnects players after character selection.</value>
+  </data>
   <data name="Text_04b6a9199214" xml:space="preserve">
     <value>Uniques the server has no working source for yet (295 when this was made: their league content, boss or card isn't built, such as Heist's Replicas, Sanctum, the Incursion temple, Abyssal Depths, Breach lords, Delve, Ancestor and race rewards) drop from the normal drops, bosses, Rogue Exiles and strongboxes instead. One the server starts dropping normally leaves the list by itself. Each chance is 1 in X; 0: never.</value>
   </data>
@@ -3645,6 +3648,9 @@ Change location above to choose somewhere else.</value>
   </data>
   <data name="Text_2c2da2a749f0" xml:space="preserve">
     <value>the dev host did not start (logs\launcher-host.err): {0}</value>
+  </data>
+  <data name="Text_2c2f68514a63" xml:space="preserve">
+    <value>The IPv4 address Auth and the Gateway send players to for zones. Use the server's LAN/VPN/public IPv4 address that players can reach; LocalExile does not accept a hostname here.</value>
   </data>
   <data name="Text_2c360ac2abb6" xml:space="preserve">
     <value>Crafting currencies that move, empower and add modifiers, among them unique items' modifiers, Necropolis, runesmithing, Labyrinth enchantments and Scourge modifiers, and a Forbidden Orb of Siphoning beside Siphon Orb.</value>
@@ -9855,6 +9861,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_7ad1c71cb9ac" xml:space="preserve">
     <value>exarch</value>
+  </data>
+  <data name="Text_7ad2aaca96d6" xml:space="preserve">
+    <value>Gateway public address (IPv4)</value>
   </data>
   <data name="Text_7ad35008821d" xml:space="preserve">
     <value>Add a folder you already have…</value>
@@ -19121,6 +19130,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_ed1a5a81b812" xml:space="preserve">
     <value>Magic</value>
+  </data>
+  <data name="Text_ed3da742ff28" xml:space="preserve">
+    <value>Gateway public address must be an IPv4 address (no hostname or port): LocalExile parses it as an IP when sending players into the game.</value>
   </data>
   <data name="Text_ed3ef38eda05" xml:space="preserve">
     <value>Drops and works: empowers a random explicit modifier of a magic, rare or unique item, as Exciting Items does.</value>

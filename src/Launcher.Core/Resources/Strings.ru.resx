@@ -383,6 +383,9 @@
   <data name="Text_04a0a0c35f4e" xml:space="preserve">
     <value>Перезагрузить в игре</value>
   </data>
+  <data name="Text_04b6436c21cc" xml:space="preserve">
+    <value>Сохранённый публичный адрес Gateway не является IPv4-адресом. Укажите IPv4-адрес сервера перед сохранением; имя хоста приводит к разрыву соединения у игроков после выбора персонажа.</value>
+  </data>
   <data name="Text_04b6a9199214" xml:space="preserve">
     <value>Добавляет в обычную добычу, к боссам, бродячим изгнанникам и в ларцы уникальные предметы без работающего источника (изначально 295). Среди них копии Кражи, награды Святилища, храма Вмешательства, глубин Бездны, владык Разлома, Спуска, Предков и гонок. С появлением обычного источника в лиге, у босса или на гадальной карте предмет исчезает из списка. Шансы 1 из X, 0 — никогда.</value>
   </data>
@@ -3645,6 +3648,9 @@
   </data>
   <data name="Text_2c2da2a749f0" xml:space="preserve">
     <value>dev host не запустился (logs\launcher-host.err): {0}</value>
+  </data>
+  <data name="Text_2c2f68514a63" xml:space="preserve">
+    <value>IPv4-адрес, на который Auth и Gateway отправляют игроков в зоны. Используйте доступный игрокам LAN/VPN/публичный IPv4-адрес сервера; LocalExile не принимает здесь имя хоста.</value>
   </data>
   <data name="Text_2c360ac2abb6" xml:space="preserve">
     <value>Добавляет валюту для переноса, усиления и добавления свойств, включая свойства уникальных предметов, Некрополя, рунной ковки и Нашествия, а также зачарования Лабиринта. Запретная сфера поглощения работает наряду с обычной сферой поглощения.</value>
@@ -9855,6 +9861,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_7ad1c71cb9ac" xml:space="preserve">
     <value>Пламенный экзарх</value>
+  </data>
+  <data name="Text_7ad2aaca96d6" xml:space="preserve">
+    <value>Публичный адрес Gateway (IPv4)</value>
   </data>
   <data name="Text_7ad35008821d" xml:space="preserve">
     <value>Добавить имеющуюся папку…</value>
@@ -19121,6 +19130,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_ed1a5a81b812" xml:space="preserve">
     <value>Волшебный</value>
+  </data>
+  <data name="Text_ed3da742ff28" xml:space="preserve">
+    <value>Публичный адрес Gateway должен быть IPv4-адресом (без имени хоста и порта): LocalExile разбирает его как IP при отправке игроков в игру.</value>
   </data>
   <data name="Text_ed3ef38eda05" xml:space="preserve">
     <value>Разрешает выпадение и применение. Как и мод «Необычные предметы», усиливает случайное явное свойство волшебного, редкого или уникального предмета.</value>

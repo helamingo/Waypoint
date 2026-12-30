@@ -196,7 +196,9 @@ require one-time confirmation tokens. This mode starts the release's own server 
 LocalExile normally binds its Login and Gateway servers to `127.0.0.1`. To let players connect from other PCs:
 
 1. On **Players & network** tick **Accept players from other machines**, enter the player address (an IPv4 address, or a
-   name for which players add a hosts entry), the Gateway public address, and the ports. Saving writes only these keys in
+   name for which players add a hosts entry), the Gateway public address (the server's **IPv4 address** that players can
+   reach; LocalExile parses `Gateway.PublicAddress` with `IPAddress.Parse` when sending a character into the game, so a
+   hostname there disconnects players after character selection), and the ports. Saving writes only these keys in
    `Config/localexile.conf`: `Login.BindAddress = 0.0.0.0`, `Gateway.BindAddress = 0.0.0.0`, `Gateway.PublicAddress`,
    `Login.Port`, `Gateway.Port`, `Patch.Port`. Restart the game and LocalExile servers to apply address/port changes.
 2. Open the listed TCP ports on the server firewall (and forward them on the router/VPN when needed): Login, Gateway and

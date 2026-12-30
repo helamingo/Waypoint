@@ -383,6 +383,9 @@
   <data name="Text_04a0a0c35f4e" xml:space="preserve">
     <value>Reload in game</value>
   </data>
+  <data name="Text_04b6436c21cc" xml:space="preserve">
+    <value>已保存的网关公网地址不是 IPv4 地址。保存前请输入服务器的 IPv4 地址；使用主机名会导致玩家在选择角色后断开连接。</value>
+  </data>
   <data name="Text_04b6a9199214" xml:space="preserve">
     <value>将服务端暂无有效来源的传奇物品（制作时共 295 件，如夺宝仿品、圣所、穿越神庙、深渊深处、裂隙领主、矿坑、先祖和竞赛奖励）加入普通掉落、首领、流放盗贼及保险箱。对应联盟、首领或命运卡实装并能正常掉落后自动移出。各项几率 1/X，0 表示从不。</value>
   </data>
@@ -3645,6 +3648,9 @@
   </data>
   <data name="Text_2c2da2a749f0" xml:space="preserve">
     <value>dev host 未能启动（logs\launcher-host.err）：{0}</value>
+  </data>
+  <data name="Text_2c2f68514a63" xml:space="preserve">
+    <value>Auth 和 Gateway 将玩家发送到区域时使用的 IPv4 地址。请填写玩家可访问的服务器 LAN/VPN/公网 IPv4 地址；LocalExile 此处不接受主机名。</value>
   </data>
   <data name="Text_2c360ac2abb6" xml:space="preserve">
     <value>新增可转移、强化和添加词缀的工艺通货，支持传奇物品词缀、死寂亡城、符文锻造、迷宫附魔和灾魇词缀。还加入了可与虹吸石共存的禁忌虹吸石。</value>
@@ -9855,6 +9861,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_7ad1c71cb9ac" xml:space="preserve">
     <value>灼烙总督</value>
+  </data>
+  <data name="Text_7ad2aaca96d6" xml:space="preserve">
+    <value>Gateway 公网地址 (IPv4)</value>
   </data>
   <data name="Text_7ad35008821d" xml:space="preserve">
     <value>添加已有的文件夹…</value>
@@ -19121,6 +19130,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_ed1a5a81b812" xml:space="preserve">
     <value>魔法</value>
+  </data>
+  <data name="Text_ed3da742ff28" xml:space="preserve">
+    <value>网关公网地址必须是 IPv4 地址（不能是主机名或端口）：LocalExile 在将玩家送入游戏时会将其解析为 IP。</value>
   </data>
   <data name="Text_ed3ef38eda05" xml:space="preserve">
     <value>允许掉落和使用。与惊喜装备一样，随机强化魔法、稀有或传奇物品上的一条非固定词缀。</value>

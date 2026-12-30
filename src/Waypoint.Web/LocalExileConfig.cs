@@ -111,6 +111,11 @@ public static class LocalExileConfig
     public static bool IsIp(string value) =>
         System.Net.IPAddress.TryParse(value, out var address) && address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork;
 
+    /// <summary>LocalExile parses Gateway.PublicAddress with IPAddress.Parse when sending a character into the game, so
+    /// that value must be an IPv4 address rather than a hostname.</summary>
+    public static bool IsValidGatewayAddress(string? value) =>
+        !string.IsNullOrWhiteSpace(value) && IsIp(value.Trim());
+
     public static bool IsValidPort(int port) => port is >= 1 and <= 65535;
 
     /// <summary>The UTF-16LE gateway list, with a BOM and CRLF, as the client reads it. Both entries point at the one login server.</summary>
