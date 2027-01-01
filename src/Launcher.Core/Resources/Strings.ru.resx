@@ -11910,6 +11910,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_8d968910c8ff" xml:space="preserve">
     <value>Загрузка из Steam. {0}</value>
   </data>
+  <data name="Text_8d976cca75b7" xml:space="preserve">
+    <value>Отключение конфликтующего мода {0}…</value>
+  </data>
   <data name="Text_8d99a834e478" xml:space="preserve">
     <value>До завершения изменений игра и все службы LocalExile должны оставаться остановленными.</value>
   </data>
@@ -16579,6 +16582,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_c35e8a1f64e3" xml:space="preserve">
     <value>Частицы убежища и окружения (.ao)</value>
+  </data>
+  <data name="Text_c36103bada3f" xml:space="preserve">
+    <value>Установка необязательного мода {0}…</value>
   </data>
   <data name="Text_c367ad7c037c" xml:space="preserve">
     <value>Максимум выборов здоровья</value>

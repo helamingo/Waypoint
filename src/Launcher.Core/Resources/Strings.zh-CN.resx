@@ -11910,6 +11910,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_8d968910c8ff" xml:space="preserve">
     <value>正在从 Steam 下载。{0}</value>
   </data>
+  <data name="Text_8d976cca75b7" xml:space="preserve">
+    <value>正在禁用冲突模组 {0}…</value>
+  </data>
   <data name="Text_8d99a834e478" xml:space="preserve">
     <value>进行更改时，游戏和所有 LocalExile 服务必须保持停止，直到操作完成。</value>
   </data>
@@ -16579,6 +16582,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   </data>
   <data name="Text_c35e8a1f64e3" xml:space="preserve">
     <value>藏身处与环境粒子层（.ao）</value>
+  </data>
+  <data name="Text_c36103bada3f" xml:space="preserve">
+    <value>正在安装可选模组 {0}…</value>
   </data>
   <data name="Text_c367ad7c037c" xml:space="preserve">
     <value>生命最大选择次数</value>

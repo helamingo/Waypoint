@@ -126,11 +126,14 @@ public sealed record WebModDependency(
     string Id, string Title, string RequiredVersion, string InstalledVersion,
     bool Installed, bool Enabled, bool Built, bool UpdateAvailable, bool Unavailable)
 {
+    public string Reason { get; init; } = "";
     public bool VersionSatisfied => RequiredVersion.Length == 0 || ModVersionConstraint.Satisfies(InstalledVersion, RequiredVersion);
     public bool Blocked => Unavailable || (Installed && !Built) || (Installed && !VersionSatisfied && !UpdateAvailable);
     public bool NeedsAction => !Blocked && (!Installed || !Enabled || UpdateAvailable);
     public bool Satisfied => Installed && Enabled && Built && VersionSatisfied;
 }
+
+public sealed record WebModRelationInfo(string Id, string Title, string Reason);
 
 public sealed record WebModOffer(
     string Id, string Name, string Description, string Author, string Version, string Kind,
@@ -148,6 +151,9 @@ public sealed record WebModOffer(
     public bool IsProject { get; init; }
     public string[] ClientVersions { get; init; } = [];
     public IReadOnlyList<WebModDependency> Dependencies { get; init; } = [];
+    public IReadOnlyList<WebModDependency> Recommended { get; init; } = [];
+    public IReadOnlyList<WebModRelationInfo> Conflicts { get; init; } = [];
+    public IReadOnlyList<WebModRelationInfo> Overlaps { get; init; } = [];
     public bool IsCommunity => Source == CommunitySource;
     public bool IsCustom => Source == CustomSource;
     public bool IsThirdParty => IsCommunity || IsCustom;
@@ -807,7 +813,18 @@ public sealed class WebRuntime : IDisposable
                         Enabled: r.IsEnabled,
                         Built: r.IsBuilt,
                         UpdateAvailable: r.Status == ModRelationStatus.UpdateAvailable,
-                        Unavailable: r.Status is ModRelationStatus.Unavailable or ModRelationStatus.VersionUnavailable))],
+                        Unavailable: r.Status is ModRelationStatus.Unavailable or ModRelationStatus.VersionUnavailable)
+                        { Reason = r.Reason })],
+                    Recommended = [.. plan.Report.Recommended.Select(r => new WebModDependency(
+                        r.Id, r.Title, r.RequiredVersion, r.InstalledVersion,
+                        Installed: r.Status is ModRelationStatus.Installed or ModRelationStatus.UpdateAvailable or ModRelationStatus.VersionUnavailable,
+                        Enabled: r.IsEnabled,
+                        Built: r.IsBuilt,
+                        UpdateAvailable: r.Status == ModRelationStatus.UpdateAvailable,
+                        Unavailable: r.Status is ModRelationStatus.Unavailable or ModRelationStatus.VersionUnavailable)
+                        { Reason = r.Reason })],
+                    Conflicts = [.. plan.ActiveConflicts.Select(r => new WebModRelationInfo(r.Id, r.Title, r.Reason))],
+                    Overlaps = [.. plan.ActiveOverlaps.Select(r => new WebModRelationInfo(r.Id, r.Title, r.Reason))],
                 };
             }
             return new(offers, officialError, communityError, customRepositories);
@@ -903,7 +920,8 @@ public sealed class WebRuntime : IDisposable
     /// update source first when the installed copy has no verified origin). Required dependencies are installed, updated
     /// and enabled first; the same compatibility, dependency and community-payload checks as desktop Waypoint apply.</summary>
     public async Task<WebOperationResult?> InstallCatalogModAsync(string source, string id, string? repository = null,
-        string? actor = null, CancellationToken cancellation = default, bool allowIncompatible = false)
+        string? actor = null, CancellationToken cancellation = default, bool allowIncompatible = false,
+        IReadOnlyList<string>? optionalIds = null, bool disableConflicts = false)
     {
         bool community = string.Equals(source, WebModOffer.CommunitySource, StringComparison.OrdinalIgnoreCase);
         bool custom = string.Equals(source, WebModOffer.CustomSource, StringComparison.OrdinalIgnoreCase);
@@ -1134,19 +1152,34 @@ public sealed class WebRuntime : IDisposable
                 offers[target.Listing.Id] = Offer(target);
                 return offers;
             }
-            async Task<ModInstallPlan> ResolvePlanAsync()
+            async Task EnsureAllSourcesAsync()
             {
-                var plan = ModCompatibilityResolver.BuildInstallPlan(target.Listing.Id, installed, CatalogOffers(), modules, targetIsDisabledUpdate);
+                if (!officialLoaded) await LoadOfficialAsync().ConfigureAwait(false);
+                if (!communityLoaded) await LoadCommunityAsync().ConfigureAwait(false);
+                if (!customLoaded) await LoadCustomAsync().ConfigureAwait(false);
+            }
+            async Task<ModInstallPlan> ResolvePlanAsync(string modId)
+            {
+                bool targetDisabled = string.Equals(modId, target.Listing.Id, StringComparison.OrdinalIgnoreCase)
+                    && targetIsDisabledUpdate;
+                var plan = ModCompatibilityResolver.BuildInstallPlan(modId, installed, CatalogOffers(), modules, targetDisabled);
                 bool needsSources = plan.Report.Required.Any(r => r.Status is ModRelationStatus.Unavailable
                     or ModRelationStatus.VersionUnavailable or ModRelationStatus.UpdateAvailable);
                 if (needsSources && (!officialLoaded || !communityLoaded || !customLoaded))
                 {
-                    if (!officialLoaded) await LoadOfficialAsync().ConfigureAwait(false);
-                    if (!communityLoaded) await LoadCommunityAsync().ConfigureAwait(false);
-                    if (!customLoaded) await LoadCustomAsync().ConfigureAwait(false);
-                    plan = ModCompatibilityResolver.BuildInstallPlan(target.Listing.Id, installed, CatalogOffers(), modules, targetIsDisabledUpdate);
+                    await EnsureAllSourcesAsync().ConfigureAwait(false);
+                    plan = ModCompatibilityResolver.BuildInstallPlan(modId, installed, CatalogOffers(), modules, targetDisabled);
                 }
                 return plan;
+            }
+            bool ApplyTargetVersion(WebInstallModSource source, string targetVersion, out WebInstallModSource resolved)
+            {
+                resolved = source;
+                if (string.IsNullOrWhiteSpace(targetVersion)) return true;
+                string wanted = targetVersion.Trim();
+                var matching = source.History.FirstOrDefault(r => r.Version.ToString().Equals(wanted, StringComparison.OrdinalIgnoreCase));
+                if (matching is not null) { resolved = source with { Release = matching }; return true; }
+                return source.Release.Version.ToString().Equals(wanted, StringComparison.OrdinalIgnoreCase);
             }
             string DescribeDependency(ResolvedModDependency r) =>
                 r.RequiredVersion.Length > 0 ? $"{r.Title} ({r.RequiredVersion})" : r.Title;
@@ -1278,62 +1311,125 @@ public sealed class WebRuntime : IDisposable
                 Audit.Write(user, null, "EnableMod", "ok", $"{depId} (required by {id})");
                 return null;
             }
-            var plan = await ResolvePlanAsync().ConfigureAwait(false);
-            if (plan.HasBlockingRequired)
+            async Task<WebOperationResult?> InstallRequiredDependenciesAsync(ModInstallPlan dependencyPlan)
             {
-                var blockers = plan.Report.Required
-                    .Where(r => r.Status is ModRelationStatus.Unavailable or ModRelationStatus.VersionUnavailable)
-                    .Select(DescribeDependency).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-                return new(false, L.Text("Missing or incompatible dependency: {0}", string.Join(", ", blockers)), Snapshot);
-            }
-            if (plan.HasUnbuiltRequired)
-            {
-                var unbuilt = plan.UnbuiltRequired.Select(DescribeDependency).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-                return new(false, L.Text("Missing or incompatible dependency: {0}", string.Join(", ", unbuilt)), Snapshot);
-            }
-            foreach (var dep in plan.Report.Required)
-            {
-                if (dep.Status is ModRelationStatus.Available or ModRelationStatus.UpdateAvailable)
+                if (dependencyPlan.HasBlockingRequired)
                 {
-                    bool depUpdate = dep.Status == ModRelationStatus.UpdateAvailable;
-                    var depEntry = installed.FirstOrDefault(e => e.Id.Equals(dep.Id, StringComparison.OrdinalIgnoreCase));
-                    var depSource = FindSource(dep.Id, depEntry);
-                    if (depSource is null)
-                        return new(false, L.Text("Missing or incompatible dependency: {0}", DescribeDependency(dep)), Snapshot);
-                    if (!string.IsNullOrWhiteSpace(dep.TargetVersion))
+                    var blockers = dependencyPlan.Report.Required
+                        .Where(r => r.Status is ModRelationStatus.Unavailable or ModRelationStatus.VersionUnavailable)
+                        .Select(DescribeDependency).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                    return new(false, L.Text("Missing or incompatible dependency: {0}", string.Join(", ", blockers)), Snapshot);
+                }
+                if (dependencyPlan.HasUnbuiltRequired)
+                {
+                    var unbuilt = dependencyPlan.UnbuiltRequired.Select(DescribeDependency).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                    return new(false, L.Text("Missing or incompatible dependency: {0}", string.Join(", ", unbuilt)), Snapshot);
+                }
+                foreach (var dep in dependencyPlan.Report.Required)
+                {
+                    if (dep.Status is ModRelationStatus.Available or ModRelationStatus.UpdateAvailable)
                     {
-                        string wanted = dep.TargetVersion.Trim();
-                        var matching = depSource.History.FirstOrDefault(r => r.Version.ToString().Equals(wanted, StringComparison.OrdinalIgnoreCase));
-                        if (matching is not null) depSource = depSource with { Release = matching };
-                        else if (!depSource.Release.Version.ToString().Equals(wanted, StringComparison.OrdinalIgnoreCase))
+                        bool depUpdate = dep.Status == ModRelationStatus.UpdateAvailable;
+                        var depEntry = installed.FirstOrDefault(e => e.Id.Equals(dep.Id, StringComparison.OrdinalIgnoreCase));
+                        var depSource = FindSource(dep.Id, depEntry);
+                        if (depSource is null)
                             return new(false, L.Text("Missing or incompatible dependency: {0}", DescribeDependency(dep)), Snapshot);
+                        if (!ApplyTargetVersion(depSource, dep.TargetVersion, out depSource))
+                            return new(false, L.Text("Missing or incompatible dependency: {0}", DescribeDependency(dep)), Snapshot);
+                        SetProgress(depUpdate ? L.Text("Updating dependency {0}…", dep.Title) : L.Text("Installing dependency {0}…", dep.Title), null, force: true);
+                        var installedDep = await InstallOneAsync(depSource, isDependency: true).ConfigureAwait(false);
+                        if (!installedDep.Ok) return installedDep;
+                        installed = ModCatalog.Read(Snapshot!);
+                        var entry = installed.FirstOrDefault(e => e.Id.Equals(dep.Id, StringComparison.OrdinalIgnoreCase));
+                        if (entry is null)
+                            return new(false, L.Text("Missing or incompatible dependency: {0}", DescribeDependency(dep)), Snapshot);
+                        if (!targetIsDisabledUpdate && !entry.Enabled)
+                        {
+                            if (await EnableRequiredDependencyAsync(dep.Id).ConfigureAwait(false) is { } failure) return failure;
+                            installed = ModCatalog.Read(Snapshot!);
+                        }
                     }
-                    SetProgress(depUpdate ? L.Text("Updating dependency {0}…", dep.Title) : L.Text("Installing dependency {0}…", dep.Title), null, force: true);
-                    var installedDep = await InstallOneAsync(depSource, isDependency: true).ConfigureAwait(false);
-                    if (!installedDep.Ok) return installedDep;
-                    installed = ModCatalog.Read(Snapshot!);
-                    var entry = installed.FirstOrDefault(e => e.Id.Equals(dep.Id, StringComparison.OrdinalIgnoreCase));
-                    if (entry is null)
-                        return new(false, L.Text("Missing or incompatible dependency: {0}", DescribeDependency(dep)), Snapshot);
-                    if (!targetIsDisabledUpdate && !entry.Enabled)
+                    else if (!targetIsDisabledUpdate && dep.Status == ModRelationStatus.Installed && !dep.IsEnabled)
                     {
                         if (await EnableRequiredDependencyAsync(dep.Id).ConfigureAwait(false) is { } failure) return failure;
                         installed = ModCatalog.Read(Snapshot!);
                     }
                 }
-                else if (!targetIsDisabledUpdate && dep.Status == ModRelationStatus.Installed && !dep.IsEnabled)
+                var afterPlan = await ResolvePlanAsync(dependencyPlan.ModId).ConfigureAwait(false);
+                if (afterPlan.HasMissingRequired || afterPlan.HasBlockingRequired)
                 {
-                    if (await EnableRequiredDependencyAsync(dep.Id).ConfigureAwait(false) is { } failure) return failure;
+                    var blockers = afterPlan.MissingRequired.Select(DescribeDependency).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                    return new(false, L.Text("Missing or incompatible dependency: {0}", string.Join(", ", blockers)), Snapshot);
+                }
+                return null;
+            }
+
+            var plan = await ResolvePlanAsync(target.Listing.Id).ConfigureAwait(false);
+            var conflictsToDisable = disableConflicts ? plan.ActiveConflicts.Select(conflict => conflict.Id).ToArray() : [];
+            if (await InstallRequiredDependenciesAsync(plan).ConfigureAwait(false) is { } dependencyFailure)
+                return dependencyFailure;
+            var targetResult = await InstallOneAsync(target, isDependency: false).ConfigureAwait(false);
+            if (!targetResult.Ok) return targetResult;
+
+            var selectedOptional = optionalIds?.Where(ModCatalog.ValidId).Distinct(StringComparer.OrdinalIgnoreCase).ToArray() ?? [];
+            if (selectedOptional.Length > 0)
+            {
+                await EnsureAllSourcesAsync().ConfigureAwait(false);
+                var currentPlan = await ResolvePlanAsync(target.Listing.Id).ConfigureAwait(false);
+                foreach (string optId in selectedOptional)
+                {
+                    var rec = currentPlan.Report.Recommended.FirstOrDefault(r => r.Id.Equals(optId, StringComparison.OrdinalIgnoreCase));
+                    if (rec is null) continue;
+                    if (rec.Status == ModRelationStatus.Installed && rec.IsBuilt && rec.IsEnabled) continue;
+                    if (rec.Status is ModRelationStatus.Unavailable or ModRelationStatus.VersionUnavailable
+                        || (rec.Status == ModRelationStatus.Installed && !rec.IsBuilt))
+                        return new(false, L.Text("Missing or incompatible dependency: {0}", DescribeDependency(rec)), Snapshot);
+                    var optPlan = await ResolvePlanAsync(optId).ConfigureAwait(false);
+                    if (await InstallRequiredDependenciesAsync(optPlan).ConfigureAwait(false) is { } optionalDepsFailure)
+                        return optionalDepsFailure;
+                    installed = ModCatalog.Read(Snapshot!);
+                    var optEntry = installed.FirstOrDefault(e => e.Id.Equals(optId, StringComparison.OrdinalIgnoreCase));
+                    if (rec.Status is ModRelationStatus.Available or ModRelationStatus.UpdateAvailable)
+                    {
+                        var optSource = FindSource(optId, optEntry);
+                        if (optSource is null)
+                            return new(false, L.Text("Missing or incompatible dependency: {0}", DescribeDependency(rec)), Snapshot);
+                        if (!ApplyTargetVersion(optSource, rec.TargetVersion, out optSource))
+                            return new(false, L.Text("Missing or incompatible dependency: {0}", DescribeDependency(rec)), Snapshot);
+                        SetProgress(L.Text("Installing optional mod {0}…", rec.Title), null, force: true);
+                        var optResult = await InstallOneAsync(optSource, isDependency: true).ConfigureAwait(false);
+                        if (!optResult.Ok) return optResult;
+                        installed = ModCatalog.Read(Snapshot!);
+                        optEntry = installed.FirstOrDefault(e => e.Id.Equals(optId, StringComparison.OrdinalIgnoreCase));
+                    }
+                    if (optEntry is null)
+                        return new(false, L.Text("Missing or incompatible dependency: {0}", DescribeDependency(rec)), Snapshot);
+                    if (!targetIsDisabledUpdate && !optEntry.Enabled)
+                    {
+                        if (await EnableRequiredDependencyAsync(optId).ConfigureAwait(false) is { } optEnableFailure)
+                            return optEnableFailure;
+                        installed = ModCatalog.Read(Snapshot!);
+                    }
+                }
+            }
+            if (conflictsToDisable.Length > 0)
+            {
+                installed = ModCatalog.Read(Snapshot!);
+                foreach (string conflictId in conflictsToDisable)
+                {
+                    var conflict = installed.FirstOrDefault(e => e.Id.Equals(conflictId, StringComparison.OrdinalIgnoreCase));
+                    if (conflict is null || !conflict.Enabled) continue;
+                    SetProgress(L.Text("Disabling conflicting mod {0}…", conflict.Title), null, force: true);
+                    var disabled = await _client.RunAsync(Settings, "DisableMod", log: AppendOutput, cancellation: abort.Token,
+                        mod: new ModRequest(Id: conflictId)).ConfigureAwait(false);
+                    if (disabled.Snapshot is not null) Snapshot = disabled.Snapshot;
+                    Audit.Write(user, null, "DisableMod", disabled.Ok ? "ok" : "failed", $"{conflictId} (conflict with {id})");
+                    AppendOutput(disabled.Ok ? $"Mod {conflictId} disabled (conflict with {id})." : $"Disable mod {conflictId}: {disabled.Message}");
+                    if (!disabled.Ok) return new(false, disabled.Message, Snapshot);
                     installed = ModCatalog.Read(Snapshot!);
                 }
             }
-            var afterPlan = await ResolvePlanAsync().ConfigureAwait(false);
-            if (afterPlan.HasMissingRequired || afterPlan.HasBlockingRequired)
-            {
-                var blockers = afterPlan.MissingRequired.Select(DescribeDependency).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-                return new(false, L.Text("Missing or incompatible dependency: {0}", string.Join(", ", blockers)), Snapshot);
-            }
-            return await InstallOneAsync(target, isDependency: false).ConfigureAwait(false);
+            return targetResult;
         }
         catch (OperationCanceledException) when (abort.IsCancellationRequested || cancellation.IsCancellationRequested)
         {

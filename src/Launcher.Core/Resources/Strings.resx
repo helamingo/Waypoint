@@ -11910,6 +11910,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_8d968910c8ff" xml:space="preserve">
     <value>Downloading from Steam. {0}</value>
   </data>
+  <data name="Text_8d976cca75b7" xml:space="preserve">
+    <value>Disabling conflicting mod {0}…</value>
+  </data>
   <data name="Text_8d99a834e478" xml:space="preserve">
     <value>Changes require the game and all LocalExile services to stay stopped until the operation finishes.</value>
   </data>
@@ -16579,6 +16582,9 @@ Only the summary, category, description, environment/area info, PoB code, and re
   </data>
   <data name="Text_c35e8a1f64e3" xml:space="preserve">
     <value>Hideout / Ambient Particle Layer (.ao)</value>
+  </data>
+  <data name="Text_c36103bada3f" xml:space="preserve">
+    <value>Installing optional mod {0}…</value>
   </data>
   <data name="Text_c367ad7c037c" xml:space="preserve">
     <value>Maximum life choices</value>

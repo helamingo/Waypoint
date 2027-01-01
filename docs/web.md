@@ -374,7 +374,12 @@ Backups and Accounts; opening any tool keeps **Tools** highlighted, and opening 
   repository/publisher receipt and `.waypoint-origin` marker, and an installed mod without a verified origin (such as
   one installed before origin recording existed) has its update source recorded automatically before updating.
   Updates never downgrade or reinstall the same version; **Update all** lists updates skipped because of unavailable
-  or incompatible required dependencies. The **Compatibility** bar above the installed list runs the shared
+  or incompatible required dependencies. The install/update confirmation also lists declared **Optional & Recommended**
+  mods with checkboxes (available/updateable ones checked by default, disabled ones unchecked, blocked ones disabled),
+  shows active **Known Incompatibilities** and **Feature Overlap** warnings, and offers **Disable conflicting mod(s)
+  after install** (checked by default). The library installs/updates/enables the chosen optional mods after the target
+  (including their required dependencies) and disables the selected conflict mods afterwards, matching desktop's
+  dependency-aware install steps. The **Compatibility** bar above the installed list runs the shared
   `ModLoadoutChecker`/`ModCompatibilityCoordinator` in the background (static server/client ABI, cross-mod conflicts,
   client/LECE version ranges, and the optional Gateway script dry-run when supported), shows error/warning counts,
   expandable finding details and **Re-check**, and puts per-mod finding badges/summaries on installed rows and the

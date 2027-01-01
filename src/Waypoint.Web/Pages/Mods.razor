@@ -162,6 +162,62 @@
         {
             <p style="margin:6px 0 10px">@L.Text("This mod comes from the custom repository {0}. Mods from repositories you add are not reviewed by LocalExile and run server-side code; install only mods you trust.", installOffer.Repository)</p>
         }
+        @if (installOffer.Conflicts.Count > 0)
+        {
+            <div class="alert error" style="margin:8px 0">
+                <strong>@L.Text("Known Incompatibilities")</strong>
+                <ul style="margin:4px 0">
+                    @foreach (var conflict in installOffer.Conflicts)
+                    {
+                        <li><strong>@conflict.Title</strong>@(conflict.Reason.Length > 0 ? " — " + conflict.Reason : "")</li>
+                    }
+                </ul>
+                <label style="display:flex; align-items:center; gap:6px">
+                    <input type="checkbox" checked="@_disableConflicts" @onchange="e => _disableConflicts = e.Value is true" />
+                    @L.Text("Disable conflicting mod(s) after install")
+                </label>
+            </div>
+        }
+        @if (installOffer.Overlaps.Count > 0)
+        {
+            <div class="alert error" style="margin:8px 0">
+                <strong>@L.Text("Feature Overlap")</strong>
+                <ul style="margin:4px 0">
+                    @foreach (var overlap in installOffer.Overlaps)
+                    {
+                        <li><strong>@overlap.Title</strong>@(overlap.Reason.Length > 0 ? " — " + overlap.Reason : "")</li>
+                    }
+                </ul>
+            </div>
+        }
+        @if (installOffer.Recommended.Count > 0)
+        {
+            <div style="margin:8px 0">
+                <strong>@L.Text("Optional & Recommended")</strong>
+                <ul class="relationship-list">
+                    @foreach (var rec in installOffer.Recommended)
+                    {
+                        <li>
+                            @if (!rec.Blocked && rec.NeedsAction)
+                            {
+                                <input type="checkbox" checked="@_installOptional.Contains(rec.Id)"
+                                       @onchange="e => SetInstallOptional(rec.Id, e.Value is true)" />
+                            }
+                            <strong>@rec.Title</strong>
+                            <span class="badge @(rec.Satisfied ? "good" : rec.Blocked ? "bad" : "warn")">
+                                @(rec.UpdateAvailable ? L.Text("Update available")
+                                    : rec.Installed ? (rec.Enabled ? L.Text("Installed") : L.Text("Installed (disabled)"))
+                                    : rec.Unavailable ? L.Text("Unavailable") : L.Text("Missing"))
+                            </span>
+                            @if (rec.Reason.Length > 0)
+                            {
+                                <span class="muted" style="font-size:12px">@rec.Reason</span>
+                            }
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
         <div class="row">
             <button class="@(!installOffer.Compatible ? "danger" : "")" @onclick="ConfirmInstall" disabled="@Runtime.IsBusy">@(updating ? (installOffer.Compatible ? L.Text("Update") : L.Text("Update anyway")) : (installOffer.Compatible ? L.Text("Install") : L.Text("Install anyway")))</button>
             <button class="secondary" @onclick="CancelInstall" disabled="@Runtime.IsBusy">@L.Text("Cancel")</button>
@@ -616,6 +672,8 @@ else
     string? _installToken;
     PendingUpdateAll? _updateAll;
     bool _updatingAll;
+    HashSet<string> _installOptional = new(StringComparer.OrdinalIgnoreCase);
+    bool _disableConflicts = true;
     WebModRepositoryInfo[] _catalogRepositories = [];
     string _repoInput = "";
     PendingAddRepository? _addRepository;
@@ -863,13 +921,24 @@ else
             _message = L.Text("Missing or incompatible dependency: {0}", DependencySummary(offer.Dependencies.Where(d => d.Blocked)));
             return;
         }
-        if (offer.Compatible && !offer.IsThirdParty && !offer.NeedsDependencyActions)
+        if (offer.Compatible && !offer.IsThirdParty && !offer.NeedsDependencyActions
+            && offer.Conflicts.Count == 0 && offer.Overlaps.Count == 0 && !offer.Recommended.Any(rec => rec.NeedsAction))
         {
             await InstallMod(offer);
             return;
         }
         _install = offer;
+        _installOptional = new(offer.Recommended
+            .Where(rec => !rec.Blocked && rec.NeedsAction && (!rec.Installed || rec.UpdateAvailable))
+            .Select(rec => rec.Id), StringComparer.OrdinalIgnoreCase);
+        _disableConflicts = true;
         _installToken = Confirmations.Create("mod:install-confirm", InstallKey(offer), await User() ?? "");
+    }
+
+    void SetInstallOptional(string id, bool selected)
+    {
+        if (selected) _installOptional.Add(id);
+        else _installOptional.Remove(id);
     }
 
     static string InstallKey(WebModOffer offer) => $"{offer.Source}:{offer.Repository}:{offer.Id}";
@@ -947,28 +1016,35 @@ else
     {
         _install = null;
         _installToken = null;
+        _installOptional.Clear();
+        _disableConflicts = true;
     }
 
     async Task ConfirmInstall()
     {
         if (_install is not { } offer || _installToken is not { } token) return;
         string user = await User() ?? "";
+        string[] optional = [.. _installOptional];
+        bool disableConflicts = _disableConflicts;
         _install = null;
         _installToken = null;
+        _installOptional.Clear();
+        _disableConflicts = true;
         if (!Confirmations.Consume(token, "mod:install-confirm", InstallKey(offer), user))
         {
             _messageOk = false;
             _message = L.Text("The confirmation expired or belongs to another session. Request it again.");
             return;
         }
-        await InstallMod(offer);
+        await InstallMod(offer, optional, disableConflicts);
     }
 
-    async Task InstallMod(WebModOffer offer)
+    async Task InstallMod(WebModOffer offer, IReadOnlyList<string>? optionalIds = null, bool disableConflicts = false)
     {
         _message = null;
         var result = await Runtime.InstallCatalogModAsync(offer.Source, offer.Id, offer.Repository,
-            actor: await User(), allowIncompatible: !offer.Compatible);
+            actor: await User(), allowIncompatible: !offer.Compatible, optionalIds: optionalIds,
+            disableConflicts: disableConflicts);
         _messageOk = result?.Ok == true;
         _message = result?.Message ?? L.Text("Another operation is already running.");
         LoadEntries();

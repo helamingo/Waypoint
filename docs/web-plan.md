@@ -813,9 +813,14 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   folder handling in `WebModArchive`, temporary folder cleanup) or a server folder path; fresh install only with a
   one-time confirmation/trust warning, local-folder origin staging and `mod:install` audit. Unit tests cover archive
   extraction/unsafe paths and the lab E2E uploaded `/namesmith-2.0.0.zip`, verified it in `/mods`, and uninstalled it.
-- Still-open parity items to pick up next: optional recommended dependency selection and install-time conflict
-  disabling, advanced mod commands/changelog UI, gem crafter + enchanting UI, Bug reports page, Logs clear-all,
-  GitHub token / other settings, source-checkout Versions management.
+- Optional/recommended dependency selection and install-time conflict disabling were added to `/mods`:
+  `WebModOffer` carries recommended entries plus active conflicts/overlaps from `ModCompatibilityResolver`; the install
+  confirmation renders selectable optional checkboxes and a disable-conflicts checkbox; `InstallCatalogModAsync` takes
+  `optionalIds`/`disableConflicts`, installs/enables selected optionals with their required dependencies after the
+  target, and disables chosen active conflicts after install (`DisableMod`, audited). Live lab smoke shows the new
+  compatibility findings and UI renders without browser errors.
+- Still-open parity items to pick up next: advanced mod commands/changelog UI, gem crafter + enchanting UI, Bug reports
+  page, Logs clear-all, GitHub token / other settings, source-checkout Versions management.
   Desktop-only by design for the remote panel: launching the local game client, local LECE proxy/import-patch/depot-
   asset client tooling, local client folder linking/Steam region-lock dialogs, and local map viewer/loot-filter file
   editing.
