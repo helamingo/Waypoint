@@ -22,6 +22,9 @@ public partial class LootFilter
     string? _itemProblem;
     IReadOnlyList<EditorDrop> _preview = [];
     int _previewLevel = 83;
+    string _itemText = "";
+    int _itemLevel = 83;
+    EditorItem? _itemResult;
     string? _writtenFile;
     string? _deleteToken;
     string? _deleteTarget;
@@ -350,6 +353,38 @@ public partial class LootFilter
     {
         _preview = await Runtime.PreviewLootFilterAsync(preset, 20, Math.Clamp(_previewLevel, 1, 100), Environment.TickCount);
     });
+
+    Task AddOwnRuleAsync() => EditAsync(() =>
+    {
+        if (_editor is null) return;
+        _editor.Custom.OwnRules.Insert(0, new OwnRule { Text = "Show\n\tBaseType == \"Divine Orb\"\n\tSetFontSize 45" });
+        _editor.Edited();
+    });
+
+    Task OwnRuleTextChangedAsync(OwnRule ownRule, ChangeEventArgs e) => EditAsync(() =>
+    {
+        ownRule.Text = e.Value?.ToString() ?? "";
+        _editor?.Edited();
+    });
+
+    Task RemoveOwnRuleAsync(OwnRule ownRule) => EditAsync(() =>
+    {
+        if (_editor is null) return;
+        _editor.Custom.OwnRules.Remove(ownRule);
+        _editor.Edited();
+    });
+
+    Task CheckItemAsync() => RunAsync(async () =>
+    {
+        _itemResult = null;
+        _itemResult = await Runtime.IdentifyLootFilterItemAsync(_itemText, Math.Clamp(_itemLevel, 1, 100));
+    });
+
+    void SelectItemRule(EditorRule rule)
+    {
+        _ruleId = rule.Id;
+        _search = "";
+    }
 
     static bool TryParseHex(string? text, out byte r, out byte g, out byte b)
     {

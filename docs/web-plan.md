@@ -671,13 +671,16 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   panel-data library `<data>/loot-filter/filters`, export folder `<data>/loot-filter/export` and pinned source cache
   `<data>/loot-filter/`, serialized by a semaphore; the page supports filter new/copy/rename/delete (one-time
   confirmation), strictness, temporary beams, section selection and rule search, rule actions/reset, font size, colors,
-  sound/volume, minimap icon, beam/temporary beam, numeric conditions, tier item add/remove with validation, drop
-  preview presets/area level, **Save to file** and Admin-only `/lootfilter/download` (plain `.filter` in export folder,
-  audited `lootfilter:download`). Unit tests cover download path validation and editor serialization; browser E2E on
-  fresh data downloads the pinned sources, renames/switches strictness, edits and resets a rule action, edits font size,
-  previews drops, writes and downloads the generated filter, then copies and deletes a filter with confirmation.
-- [ ] Remaining optional/future features: desktop-only map viewer; optional loot-filter extras (import, own rules,
-  copied-item check, sound playback).
+  sound/volume, minimap icon, beam/temporary beam, numeric conditions, tier item add/remove with validation, **Own
+  rules** (add/edit/remove custom text above the edited filter, validated on write), drop preview presets/area level,
+  **Check item** (pasted copied item shows drop/facts/notes/rule chain/uncertain rules with links into the editor),
+  **Save to file** and Admin-only `/lootfilter/download` (plain `.filter` in export folder, audited
+  `lootfilter:download`). Unit tests cover download path validation and editor serialization; browser E2E on fresh data
+  downloads the pinned sources, renames/switches strictness, edits and resets a rule action, edits font size, previews
+  drops, writes and downloads the generated filter, adds/removes an own rule with re-write, checks a copied Divine Orb
+  item and verifies its S Tier rule chain, then copies and deletes a filter with confirmation.
+- [ ] Remaining optional/future features: desktop-only map viewer; optional loot-filter extras (import, sound
+  playback).
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.
 

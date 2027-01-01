@@ -1973,6 +1973,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   <data name="Text_15cf2239e4e8" xml:space="preserve">
     <value>Set up LocalExile</value>
   </data>
+  <data name="Text_15cfe7c08692" xml:space="preserve">
+    <value>Add own rule</value>
+  </data>
   <data name="Text_15d99b7ac4b9" xml:space="preserve">
     <value>An optional native 20-slot extra backpack for every character class.</value>
   </data>
@@ -2158,6 +2161,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   </data>
   <data name="Text_1817b12a16d5" xml:space="preserve">
     <value>A way the drive has no room for is asked about instead.</value>
+  </data>
+  <data name="Text_18234ef57876" xml:space="preserve">
+    <value>Your own filter rules in the game's syntax. They are placed above the edited filter; Save to file checks them first.</value>
   </data>
   <data name="Text_1826368b30f4" xml:space="preserve">
     <value>Selected log output</value>
@@ -3606,6 +3612,9 @@ Change location above to choose somewhere else.</value>
   <data name="Text_2820a4305e74" xml:space="preserve">
     <value>Flag default</value>
   </data>
+  <data name="Text_28215cff19a2" xml:space="preserve">
+    <value>Own rule {0}</value>
+  </data>
   <data name="Text_282208fd982e" xml:space="preserve">
     <value>Items that stay in the inventory</value>
   </data>
@@ -4708,6 +4717,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_3495e757855a" xml:space="preserve">
     <value>White</value>
   </data>
+  <data name="Text_34962145a2f9" xml:space="preserve">
+    <value>Rule chain</value>
+  </data>
   <data name="Text_3497b141b3fe" xml:space="preserve">
     <value>New gem</value>
   </data>
@@ -4914,6 +4926,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_36829fce26a2" xml:space="preserve">
     <value>Advanced modding UI</value>
+  </data>
+  <data name="Text_3683709dabc0" xml:space="preserve">
+    <value>Facts</value>
   </data>
   <data name="Text_36880d15c890" xml:space="preserve">
     <value>Recovery codes</value>
@@ -5527,6 +5542,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_3db65f8c2a7d" xml:space="preserve">
     <value>Navigation</value>
+  </data>
+  <data name="Text_3db908e28215" xml:space="preserve">
+    <value>Item text</value>
   </data>
   <data name="Text_3dbe26764706" xml:space="preserve">
     <value>network mode not set yet: set Predictive in game</value>
@@ -9512,6 +9530,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_6c6210786cb2" xml:space="preserve">
     <value>Only skill gems can be imbued: choose a skill gem on the left to add a support.</value>
+  </data>
+  <data name="Text_6c63d71a4e92" xml:space="preserve">
+    <value>Check item</value>
   </data>
   <data name="Text_6c6a74a46bee" xml:space="preserve">
     <value>Orb of Unique Siphoning: left out</value>
@@ -13737,6 +13758,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   <data name="Text_9c85eeb9d03a" xml:space="preserve">
     <value>Administrator role required.</value>
   </data>
+  <data name="Text_9c8e9ee782a2" xml:space="preserve">
+    <value>Own rules</value>
+  </data>
   <data name="Text_9c8fdf7ac695" xml:space="preserve">
     <value>The folder was not changed</value>
   </data>
@@ -13808,6 +13832,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   </data>
   <data name="Text_9d4fdb63fa4f" xml:space="preserve">
     <value>Look for a newer Waypoint release whenever it starts (release builds)</value>
+  </data>
+  <data name="Text_9d60841e0a78" xml:space="preserve">
+    <value>Check</value>
   </data>
   <data name="Text_9d64ce84e2c3" xml:space="preserve">
     <value>Remove {0}?</value>
@@ -15018,6 +15045,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   </data>
   <data name="Text_aa6d350a0497" xml:space="preserve">
     <value>Firework consumables drop</value>
+  </data>
+  <data name="Text_aa9ab8d99632" xml:space="preserve">
+    <value>Uncertain rules</value>
   </data>
   <data name="Text_aaa372fe3f2b" xml:space="preserve">
     <value>The copy goes on from the {0:0.#} GB made earlier.</value>
@@ -17535,6 +17565,9 @@ Last reported Gateway event. Open Gateway output for details.</value>
   <data name="Text_c7a882f64135" xml:space="preserve">
     <value>Could not load source choices: </value>
   </data>
+  <data name="Text_c7b5562737e0" xml:space="preserve">
+    <value>Paste an item copied in the game (Ctrl+C) to see what the filter does with it.</value>
+  </data>
   <data name="Text_c7b87205e1f0" xml:space="preserve">
     <value>The unique is no longer in this Gateway catalog.</value>
   </data>
@@ -18628,6 +18661,9 @@ Client: {2}</value>
   </data>
   <data name="Text_d560cfcd35da" xml:space="preserve">
     <value>Simplified Chinese</value>
+  </data>
+  <data name="Text_d579ed9babd7" xml:space="preserve">
+    <value>No own rules yet.</value>
   </data>
   <data name="Text_d57d0f96165b" xml:space="preserve">
     <value>Currency Aura</value>

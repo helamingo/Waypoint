@@ -390,10 +390,12 @@ the Admin role server-side and show an access-denied page otherwise.
   rename, delete with a one-time confirmation), strictness (Soft … Uber+ strict), temporary beams, section browsing and
   rule search, rule editing (Show/Hide/Off action, reset, font size, text/border/background colors, sound and volume,
   minimap icon color/shape/size, beam and temporary beam, numeric conditions, tier items add/remove with item
-  validation), drop preview presets with area level, and **Save to file** into `<data>/loot-filter/export` plus
-  **Download filter** (`/lootfilter/download?name=...`, Admin only, limited to a plain `.filter` file in that folder,
-  audited `lootfilter:download`). Filters live in the panel data folder; put the downloaded `.filter` in the game's
-  filter folder yourself. Sound playback, own rules, importing an outside filter and checking a copied item are not
+  validation), **Own rules** (add/edit/remove custom filter text placed above the edited filter; validated by **Save to
+  file**), **Preview drops** presets with area level, **Check item** (paste an item copied in the game to see the
+  matched drop, facts, notes, rule chain and uncertain rules; chain/uncertain rules link to the editor), and **Save to
+  file** into `<data>/loot-filter/export` plus **Download filter** (`/lootfilter/download?name=...`, Admin only, limited
+  to a plain `.filter` file in that folder, audited `lootfilter:download`). Filters live in the panel data folder; put
+  the downloaded `.filter` in the game's filter folder yourself. Sound playback and importing an outside filter are not
   offered on this page yet.
 - **Item, unique & gem crafter** – composes items from the Gateway's `GameServer.Gateway crafter` catalog (cached per
   build; the first read takes tens of seconds while the Gateway loads its data and mods). The **Unique items** tab
@@ -557,8 +559,8 @@ the Admin role server-side and show an access-denied page otherwise.
 Not included in this version: launching the game client from the browser (the panel controls the servers; the client is
 started locally) and the desktop-only map viewer. Sending console commands needs the panel
 and the running client on the same machine (Python with Frida), because the client control bridge attaches to the local
-game process. The loot filter page covers editing and exporting filters; sound playback, own rules, filter import and
-copied-item checking stay desktop-only for now.
+game process. The loot filter page covers editing, own rules, item checking and exporting filters; sound playback and
+importing an outside filter stay desktop-only for now.
 
 ## Language and translations
 

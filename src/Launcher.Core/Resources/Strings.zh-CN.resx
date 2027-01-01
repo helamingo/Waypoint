@@ -1973,6 +1973,9 @@
   <data name="Text_15cf2239e4e8" xml:space="preserve">
     <value>安装 LocalExile</value>
   </data>
+  <data name="Text_15cfe7c08692" xml:space="preserve">
+    <value>添加自定义规则</value>
+  </data>
   <data name="Text_15d99b7ac4b9" xml:space="preserve">
     <value>所有职业均可启用的原生 20 格扩展背包。</value>
   </data>
@@ -2158,6 +2161,9 @@
   </data>
   <data name="Text_1817b12a16d5" xml:space="preserve">
     <value>如果驱动器空间不够使用所选方式，则会改为询问。</value>
+  </data>
+  <data name="Text_18234ef57876" xml:space="preserve">
+    <value>使用游戏语法的自定义过滤器规则。它们会放在已编辑过滤器的上方；“保存到文件”会先检查它们。</value>
   </data>
   <data name="Text_1826368b30f4" xml:space="preserve">
     <value>所选日志输出</value>
@@ -3606,6 +3612,9 @@
   <data name="Text_2820a4305e74" xml:space="preserve">
     <value>旗帜默认模式</value>
   </data>
+  <data name="Text_28215cff19a2" xml:space="preserve">
+    <value>自定义规则 {0}</value>
+  </data>
   <data name="Text_282208fd982e" xml:space="preserve">
     <value>留在背包中的物品</value>
   </data>
@@ -4708,6 +4717,9 @@
   <data name="Text_3495e757855a" xml:space="preserve">
     <value>白色</value>
   </data>
+  <data name="Text_34962145a2f9" xml:space="preserve">
+    <value>规则链</value>
+  </data>
   <data name="Text_3497b141b3fe" xml:space="preserve">
     <value>新宝石</value>
   </data>
@@ -4914,6 +4926,9 @@
   </data>
   <data name="Text_36829fce26a2" xml:space="preserve">
     <value>高级模组界面</value>
+  </data>
+  <data name="Text_3683709dabc0" xml:space="preserve">
+    <value>属性</value>
   </data>
   <data name="Text_36880d15c890" xml:space="preserve">
     <value>恢复代码</value>
@@ -5527,6 +5542,9 @@
   </data>
   <data name="Text_3db65f8c2a7d" xml:space="preserve">
     <value>导航</value>
+  </data>
+  <data name="Text_3db908e28215" xml:space="preserve">
+    <value>物品文本</value>
   </data>
   <data name="Text_3dbe26764706" xml:space="preserve">
     <value>连线模式尚未设置：请在游戏中设为预测模式</value>
@@ -9512,6 +9530,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_6c6210786cb2" xml:space="preserve">
     <value>只有技能宝石可以镶嵌辅助：请在左侧选择技能宝石以添加辅助。</value>
+  </data>
+  <data name="Text_6c63d71a4e92" xml:space="preserve">
+    <value>检查物品</value>
   </data>
   <data name="Text_6c6a74a46bee" xml:space="preserve">
     <value>传奇虹吸石排除的词缀</value>
@@ -13737,6 +13758,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_9c85eeb9d03a" xml:space="preserve">
     <value>需要管理员角色。</value>
   </data>
+  <data name="Text_9c8e9ee782a2" xml:space="preserve">
+    <value>自定义规则</value>
+  </data>
   <data name="Text_9c8fdf7ac695" xml:space="preserve">
     <value>文件夹未更改</value>
   </data>
@@ -13808,6 +13832,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_9d4fdb63fa4f" xml:space="preserve">
     <value>每次启动时查找较新的 Waypoint 发行版（适用于发行版构建）</value>
+  </data>
+  <data name="Text_9d60841e0a78" xml:space="preserve">
+    <value>检查</value>
   </data>
   <data name="Text_9d64ce84e2c3" xml:space="preserve">
     <value>移除 {0}？</value>
@@ -15018,6 +15045,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_aa6d350a0497" xml:space="preserve">
     <value>烟花消耗品可掉落</value>
+  </data>
+  <data name="Text_aa9ab8d99632" xml:space="preserve">
+    <value>不确定的规则</value>
   </data>
   <data name="Text_aaa372fe3f2b" xml:space="preserve">
     <value>复制会从之前已完成的 {0:0.#} GB 继续。</value>
@@ -17535,6 +17565,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_c7a882f64135" xml:space="preserve">
     <value>无法加载源码选项：</value>
   </data>
+  <data name="Text_c7b5562737e0" xml:space="preserve">
+    <value>粘贴游戏内复制的物品（Ctrl+C），查看过滤器会如何处理它。</value>
+  </data>
   <data name="Text_c7b87205e1f0" xml:space="preserve">
     <value>此 Gateway 目录中已没有该传奇物品。</value>
   </data>
@@ -18628,6 +18661,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_d560cfcd35da" xml:space="preserve">
     <value>简体中文</value>
+  </data>
+  <data name="Text_d579ed9babd7" xml:space="preserve">
+    <value>暂无自定义规则。</value>
   </data>
   <data name="Text_d57d0f96165b" xml:space="preserve">
     <value>通货拾取光环</value>

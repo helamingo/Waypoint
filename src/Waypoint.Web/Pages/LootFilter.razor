@@ -298,6 +298,34 @@
         </div>
     </div>
 
+    <div class="card" id="lf-own-rules">
+        <div class="row between">
+            <div>
+                <h2>@L.Text("Own rules")</h2>
+                <p class="muted" style="margin:0">@L.Text("Your own filter rules in the game's syntax. They are placed above the edited filter; Save to file checks them first.")</p>
+            </div>
+            <button id="lf-add-own-rule" class="secondary" @onclick="AddOwnRuleAsync" disabled="@_busy">@L.Text("Add own rule")</button>
+        </div>
+        @if (editor.Custom.OwnRules.Count == 0)
+        {
+            <p class="muted" style="margin:10px 0 0">@L.Text("No own rules yet.")</p>
+        }
+        else
+        {
+            @for (int i = 0; i < editor.Custom.OwnRules.Count; i++)
+            {
+                var ownRule = editor.Custom.OwnRules[i];
+                <div class="lf-own-rule">
+                    <div class="row between">
+                        <strong>@L.Text("Own rule {0}", i + 1)</strong>
+                        <button class="danger" @onclick="() => RemoveOwnRuleAsync(ownRule)" disabled="@_busy">@L.Text("Remove")</button>
+                    </div>
+                    <textarea rows="5" value="@ownRule.Text" @onchange="e => OwnRuleTextChangedAsync(ownRule, e)" disabled="@_busy" spellcheck="false"></textarea>
+                </div>
+            }
+        }
+    </div>
+
     <div class="card" id="lf-preview">
         <h2>@L.Text("Preview drops")</h2>
         <div class="row" style="flex-wrap:wrap; align-items:flex-end">
@@ -321,6 +349,67 @@
                     <div class="lf-drop @(drop.Hidden ? "hidden" : "")">
                         <span class="lf-drop-label" style="@($"color:{Rgba(drop.Text)}")">@drop.Label</span>
                         <span class="muted" style="font-size:12px">@drop.Why</span>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="card" id="lf-item-check">
+        <h2>@L.Text("Check item")</h2>
+        <p class="muted" style="margin-top:0">@L.Text("Paste an item copied in the game (Ctrl+C) to see what the filter does with it.")</p>
+        <label for="lf-item-text">@L.Text("Item text")</label>
+        <textarea id="lf-item-text" rows="8" @bind="_itemText" disabled="@_busy" spellcheck="false"></textarea>
+        <div class="row" style="flex-wrap:wrap; align-items:flex-end; margin-top:8px">
+            <label for="lf-item-level" style="margin:0">@L.Text("Area level")</label>
+            <input id="lf-item-level" type="number" min="1" max="100" @bind="_itemLevel" disabled="@_busy" style="width:90px" />
+            <button id="lf-check-item" @onclick="CheckItemAsync" disabled="@(_busy || string.IsNullOrWhiteSpace(_itemText))">@L.Text("Check")</button>
+        </div>
+        @if (_itemResult is { } result)
+        {
+            <div id="lf-item-result" style="margin-top:12px">
+                <div class="row" style="margin-bottom:6px">
+                    <span class="lf-drop-label" style="@($"color:{Rgba(result.Drop.Text)}")">@result.Drop.Label</span>
+                    <span class="badge @(result.Drop.Hidden ? "" : "good")">@(result.Drop.Hidden ? L.Text("Hide") : L.Text("Show"))</span>
+                    <span class="muted" style="font-size:12px">@result.Drop.Why</span>
+                </div>
+                <p style="margin:4px 0"><strong>@L.Text("Facts")</strong>: @result.Facts</p>
+                @if (result.Notes.Count > 0)
+                {
+                    <ul style="margin:4px 0 8px 18px; padding:0">
+                        @foreach (string note in result.Notes)
+                        {
+                            <li>@note</li>
+                        }
+                    </ul>
+                }
+                <p style="margin:4px 0"><strong>@L.Text("Rule chain")</strong></p>
+                <ul style="margin:4px 0 8px 18px; padding:0">
+                    @foreach (var step in result.Chain)
+                    {
+                        <li>
+                            @if (step.Rule is { } chainRule && editor.Rule(chainRule.Id) is { } linkRule)
+                            {
+                                <button type="button" class="link" @onclick="() => SelectItemRule(linkRule)">@step.Text</button>
+                            }
+                            else
+                            {
+                                <span>@step.Text</span>
+                            }
+                        </li>
+                    }
+                </ul>
+                @if (result.Unsure.Count > 0)
+                {
+                    <p style="margin:4px 0"><strong>@L.Text("Uncertain rules")</strong></p>
+                    <div class="row" style="flex-wrap:wrap">
+                        @foreach (var unsure in result.Unsure)
+                        {
+                            if (editor.Rule(unsure.Id) is { } linkRule)
+                            {
+                                <button type="button" class="secondary" @onclick="() => SelectItemRule(linkRule)">@unsure.Title</button>
+                            }
+                        }
                     </div>
                 }
             </div>

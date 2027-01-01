@@ -1973,6 +1973,9 @@
   <data name="Text_15cf2239e4e8" xml:space="preserve">
     <value>Настройка LocalExile</value>
   </data>
+  <data name="Text_15cfe7c08692" xml:space="preserve">
+    <value>Добавить своё правило</value>
+  </data>
   <data name="Text_15d99b7ac4b9" xml:space="preserve">
     <value>Дополнительный встроенный рюкзак на 20 ячеек для любого класса персонажа.</value>
   </data>
@@ -2158,6 +2161,9 @@
   </data>
   <data name="Text_1817b12a16d5" xml:space="preserve">
     <value>Если для выбранного способа на диске нет места, будет задан вопрос.</value>
+  </data>
+  <data name="Text_18234ef57876" xml:space="preserve">
+    <value>Ваши собственные правила фильтра в синтаксисе игры. Они размещаются выше редактируемого фильтра; «Сохранить в файл» сначала проверяет их.</value>
   </data>
   <data name="Text_1826368b30f4" xml:space="preserve">
     <value>Вывод выбранного журнала</value>
@@ -3606,6 +3612,9 @@
   <data name="Text_2820a4305e74" xml:space="preserve">
     <value>Режим флага по умолчанию</value>
   </data>
+  <data name="Text_28215cff19a2" xml:space="preserve">
+    <value>Своё правило {0}</value>
+  </data>
   <data name="Text_282208fd982e" xml:space="preserve">
     <value>Предметы, остающиеся в инвентаре</value>
   </data>
@@ -4708,6 +4717,9 @@
   <data name="Text_3495e757855a" xml:space="preserve">
     <value>Белый</value>
   </data>
+  <data name="Text_34962145a2f9" xml:space="preserve">
+    <value>Цепочка правил</value>
+  </data>
   <data name="Text_3497b141b3fe" xml:space="preserve">
     <value>Новый камень</value>
   </data>
@@ -4914,6 +4926,9 @@
   </data>
   <data name="Text_36829fce26a2" xml:space="preserve">
     <value>Расширенный интерфейс модов</value>
+  </data>
+  <data name="Text_3683709dabc0" xml:space="preserve">
+    <value>Характеристики</value>
   </data>
   <data name="Text_36880d15c890" xml:space="preserve">
     <value>Коды восстановления</value>
@@ -5527,6 +5542,9 @@
   </data>
   <data name="Text_3db65f8c2a7d" xml:space="preserve">
     <value>Навигация</value>
+  </data>
+  <data name="Text_3db908e28215" xml:space="preserve">
+    <value>Текст предмета</value>
   </data>
   <data name="Text_3dbe26764706" xml:space="preserve">
     <value>режим работы сети ещё не задан: выберите в игре «Рассинхронизация»</value>
@@ -9512,6 +9530,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_6c6210786cb2" xml:space="preserve">
     <value>Закрепить можно только на камнях умений: выберите слева камень умения, чтобы добавить поддержку.</value>
+  </data>
+  <data name="Text_6c63d71a4e92" xml:space="preserve">
+    <value>Проверить предмет</value>
   </data>
   <data name="Text_6c6a74a46bee" xml:space="preserve">
     <value>Исключения для сферы поглощения уникальных свойств</value>
@@ -13737,6 +13758,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_9c85eeb9d03a" xml:space="preserve">
     <value>Требуется роль администратора.</value>
   </data>
+  <data name="Text_9c8e9ee782a2" xml:space="preserve">
+    <value>Собственные правила</value>
+  </data>
   <data name="Text_9c8fdf7ac695" xml:space="preserve">
     <value>Папка не изменена</value>
   </data>
@@ -13808,6 +13832,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_9d4fdb63fa4f" xml:space="preserve">
     <value>Искать новый выпуск Waypoint при каждом запуске (только в релизных сборках)</value>
+  </data>
+  <data name="Text_9d60841e0a78" xml:space="preserve">
+    <value>Проверить</value>
   </data>
   <data name="Text_9d64ce84e2c3" xml:space="preserve">
     <value>Убрать {0}?</value>
@@ -15018,6 +15045,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_aa6d350a0497" xml:space="preserve">
     <value>Разрешить выпадение фейерверков</value>
+  </data>
+  <data name="Text_aa9ab8d99632" xml:space="preserve">
+    <value>Неопределённые правила</value>
   </data>
   <data name="Text_aaa372fe3f2b" xml:space="preserve">
     <value>Копирование продолжится с уже скопированных {0:0.#} ГБ.</value>
@@ -17535,6 +17565,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_c7a882f64135" xml:space="preserve">
     <value>Не удалось загрузить варианты исходников: </value>
   </data>
+  <data name="Text_c7b5562737e0" xml:space="preserve">
+    <value>Вставьте скопированный в игре предмет (Ctrl+C), чтобы увидеть, что с ним сделает фильтр.</value>
+  </data>
   <data name="Text_c7b87205e1f0" xml:space="preserve">
     <value>Этого уникального предмета больше нет в каталоге Gateway.</value>
   </data>
@@ -18628,6 +18661,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_d560cfcd35da" xml:space="preserve">
     <value>Упрощённый китайский</value>
+  </data>
+  <data name="Text_d579ed9babd7" xml:space="preserve">
+    <value>Собственных правил пока нет.</value>
   </data>
   <data name="Text_d57d0f96165b" xml:space="preserve">
     <value>Аура подбора валюты</value>
