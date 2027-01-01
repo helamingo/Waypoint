@@ -1,0 +1,62 @@
+@page "/settings"
+@attribute [Authorize]
+@using Launcher.Core
+@inject WebRuntime Runtime
+@inject AuthenticationStateProvider Auth
+@implements IDisposable
+
+<PageTitle>Waypoint Web - @L.Text("Settings")</PageTitle>
+
+<div class="row between">
+    <div>
+        <h1>@L.Text("Settings")</h1>
+        <p class="subtitle">@L.Text("GitHub access, bug-report relay and panel information")</p>
+    </div>
+</div>
+
+@if (_message is not null)
+{
+    <div class="alert @(_messageOk ? "ok" : "error")">@_message</div>
+}
+
+<div class="card">
+    <h2>@L.Text("GitHub")</h2>
+    <p class="muted">@L.Text("Optional personal access token (public read-only, no repository scopes needed) to raise GitHub's API limit from 60 to 5,000 requests per hour. Stored privately on the panel machine, never in any server folder.")</p>
+    <div class="row" style="margin-bottom:8px">
+        <span class="badge @ToneClass(_github?.Tone)">@(_github?.Summary ?? "")</span>
+    </div>
+    <label for="github-token">@L.Text("GitHub personal access token")</label>
+    <div class="row" style="align-items:flex-start">
+        <input id="github-token" type="password" autocomplete="off" spellcheck="false" @bind="_githubToken"
+               placeholder="@L.Text("Paste GitHub token (ghp_… or github_pat_…)")" style="flex:1; min-width:260px" disabled="@_githubBusy" />
+        <button @onclick="SaveGitHubTokenAsync" disabled="@_githubBusy">@L.Text("Save")</button>
+        <button class="secondary" @onclick="TestGitHubTokenAsync" disabled="@_githubBusy">@L.Text("Test")</button>
+        <button class="secondary" @onclick="ClearGitHubTokenAsync" disabled="@(_githubBusy || _github?.HasTokenFile != true)">@L.Text("Clear")</button>
+    </div>
+    @if (_githubBusy && _githubAction is not null)
+    {
+        <p class="muted" style="font-size:12px; margin:8px 0 0">@_githubAction</p>
+    }
+</div>
+
+<div class="card">
+    <h2>@L.Text("Bug reports")</h2>
+    <p class="muted">@BugRelayStatus</p>
+    <label for="settings-bug-relay">@L.Text("Bug relay URL")</label>
+    <div class="row">
+        <input id="settings-bug-relay" type="text" @bind="_bugRelayInput" spellcheck="false" style="flex:1; min-width:260px" disabled="@_savingRelay" />
+        <button class="secondary" @onclick="SaveBugRelayAsync" disabled="@_savingRelay">@L.Text("Save")</button>
+    </div>
+    <p class="muted" style="font-size:12px; margin:6px 0 0">@L.Text("Leave empty for the default relay, or enter 'off' for local-only mode.")</p>
+    <p class="muted" style="font-size:12px; margin:6px 0 0"><a href="/bugs">@L.Text("Bug reports")</a></p>
+</div>
+
+<div class="card">
+    <h2>@L.Text("Web panel")</h2>
+    <dl class="kv">
+        <dt>@L.Text("Managed LocalExile folder")</dt>
+        <dd class="mono">@Runtime.RepoPath</dd>
+        <dt>@L.Text("Panel data folder")</dt>
+        <dd class="mono">@Runtime.Options.DataDirectory</dd>
+    </dl>
+</div>

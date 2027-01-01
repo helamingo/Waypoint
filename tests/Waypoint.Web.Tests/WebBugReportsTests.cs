@@ -4,6 +4,7 @@ using Waypoint.Web;
 
 namespace Waypoint.Web.Tests;
 
+[Collection("web-host")]
 public sealed class WebBugReportsTests
 {
     [Fact]

@@ -2498,6 +2498,9 @@ Close the game and anything else using that folder, then try again.</value>
   <data name="Text_1cceb5ebd12e" xml:space="preserve">
     <value>Shortest way</value>
   </data>
+  <data name="Text_1cd64912514b" xml:space="preserve">
+    <value>GitHub token saved.</value>
+  </data>
   <data name="Text_1ce2913deb7b" xml:space="preserve">
     <value>Maximum AoE Pickup Radius (Cells)</value>
   </data>
@@ -4070,6 +4073,9 @@ Change location above to choose somewhere else.</value>
   </data>
   <data name="Text_2e9b5a0c4e6a" xml:space="preserve">
     <value>Victory</value>
+  </data>
+  <data name="Text_2ea3e134a82e" xml:space="preserve">
+    <value>GitHub token cleared.</value>
   </data>
   <data name="Text_2ea732e39fc0" xml:space="preserve">
     <value>Golden Oil</value>
@@ -6818,6 +6824,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_4f78a27b6b18" xml:space="preserve">
     <value>Tainted Mythic Orb</value>
   </data>
+  <data name="Text_4f7c0b024be4" xml:space="preserve">
+    <value>Optional personal access token (public read-only, no repository scopes needed) to raise GitHub's API limit from 60 to 5,000 requests per hour. Stored privately on the panel machine, never in any server folder.</value>
+  </data>
   <data name="Text_4f8713154e28" xml:space="preserve">
     <value>Download running…</value>
   </data>
@@ -8557,6 +8566,9 @@ Setup can identify PathOfExile.exe while extraction reads Game.exe in this Local
   <data name="Text_64f9d210df74" xml:space="preserve">
     <value>Legacy mark</value>
   </data>
+  <data name="Text_64fafc907832" xml:space="preserve">
+    <value>Managed LocalExile folder</value>
+  </data>
   <data name="Text_64fe832d62f6" xml:space="preserve">
     <value>CPU is the share of this machine’s total logical processors between refreshes. A dash means no running process or no second sample yet.</value>
   </data>
@@ -9461,6 +9473,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_6fe985eeb7f7" xml:space="preserve">
     <value>No internet connection (could not reach {0}). You can still import offline by pasting a PoB share code or loading an XML file.</value>
+  </data>
+  <data name="Text_7002fa8298f9" xml:space="preserve">
+    <value>Web panel</value>
   </data>
   <data name="Text_7006fe9be9c1" xml:space="preserve">
     <value>(deleted fork)</value>
@@ -10862,6 +10877,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_80d16534322e" xml:space="preserve">
     <value>BuildMod completed.</value>
+  </data>
+  <data name="Text_80d5b8ff7255" xml:space="preserve">
+    <value>GitHub access, bug-report relay and panel information</value>
   </data>
   <data name="Text_80e7d82fc16f" xml:space="preserve">
     <value>Orb of Enshrinement drop chance: 1 in</value>
@@ -15374,6 +15392,9 @@ Waypoint will create a save backup first, then create the character with all imp
   </data>
   <data name="Text_b5587718da5a" xml:space="preserve">
     <value>Show a minimap and overlay map icon on unowned unique drops until picked up. / 在小地图与大地图上为未拥有传奇显示专属图标，拾取后自动消失。</value>
+  </data>
+  <data name="Text_b55c77a03760" xml:space="preserve">
+    <value>Panel data folder</value>
   </data>
   <data name="Text_b56248bed490" xml:space="preserve">
     <value>{0} requires LECE (LocalExile Client Extender), which is currently off in Settings. Enable LECE now?</value>

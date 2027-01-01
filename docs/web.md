@@ -105,7 +105,8 @@ The default data folder contains:
 - `data/` and `backups/` – adapter operation logs, staged operations and save backups;
 - `dataprotection/` – ASP.NET Core DataProtection keys for panel session cookies, kept in the panel data folder;
 - `web-settings.json` — panel preferences (remembered Steam account name, network overrides, language, custom mod
-  repositories, bug relay URL; no tokens or passwords);
+  repositories, bug relay URL; no tokens or passwords; an optional GitHub token is stored separately by the shared
+  `GitHubTokenStore` outside the checkout);
 - `tools/DepotDownloader/` – the official Steam download tool, fetched and checked by SHA-256 when a build does not
   carry it.
 
@@ -272,8 +273,8 @@ Interface text uses the same `L.Text` / `Strings.<language>.resx` catalogs and t
 The sidebar keeps Waypoint's sections down to one entry per area: **Tools** holds the game-tool pages as sub-tabs
 instead of separate sidebar links, and **Monitoring** holds Performance and Server timings as sub-tabs. The top-level
 list is Overview & control, Monitoring, Install & setup, Players & network, Logs, Bug reports, Tools, Mods, Modules,
-Leagues, Backups and Accounts; opening any tool keeps **Tools** highlighted, and opening either monitoring view keeps
-**Monitoring** highlighted, with the matching sub-tab active inside the page.
+Leagues, Backups, Accounts and Settings; opening any tool keeps **Tools** highlighted, and opening either monitoring
+view keeps **Monitoring** highlighted, with the matching sub-tab active inside the page.
 
 - **Install & setup** – status of the managed folder, LocalExile release install/update, game client (server folder or
   Steam download with QR sign-in), first account and `LocalExile setup` for release installs, and **server-only mode**
@@ -437,10 +438,17 @@ Leagues, Backups and Accounts; opening any tool keeps **Tools** highlighted, and
   one-time confirmation token.
 - **Accounts** – accounts/characters from the save database, create, rename, set password, delete; changes are
   read-only while the game or LocalExile services run.
+- **Settings** – panel preferences concentrated in one place: **GitHub** personal access token (status and observed API
+  quota, password field with **Save**/ **Test**/ **Clear**; saving validates the token against `api.github.com` before
+  replacing a working saved credential, testing can use the typed token or the saved token, clearing removes the saved
+  token file), **Bug reports** relay URL (same `web-settings.json` `BugRelayUrl` setting as on `/bugs`), and panel
+  information (managed LocalExile folder, panel data folder). The token is stored by the shared `GitHubTokenStore`
+  outside the LocalExile folder (DPAPI on Windows, a user-only 0600 file on Linux), never returned to the browser,
+  logged or audited; saved/clear actions audit `settings:github-token` with only saved/cleared/failure status.
 
 Not included in this version: launching the game client from the browser (the panel controls the servers; the client is
-started locally), custom third-party mod repositories/mod-zip upload, desktop-only game tools (map viewer, loot filter
-editor), sending console commands to the game, Versions/git, multi-user roles and TOTP.
+started locally), desktop-only game tools (map viewer, loot filter editor), sending console commands to the game,
+Versions/git, multi-user roles and TOTP.
 
 ## Language and translations
 
@@ -454,7 +462,7 @@ The **Language** selector in the sidebar changes the panel language immediately 
 the same catalogs, and the selected language is applied before the first page renders.
 
 All web pages (Overview, Install & setup, Players & network, Tools & dependencies, Logs, Bug reports, Mods, Modules,
-Leagues, Backups, Accounts, Settings forms, error/confirmation blocks), runtime result messages, progress/Busy labels and the standalone
+Leagues, Backups, Accounts, Settings, Settings forms, error/confirmation blocks), runtime result messages, progress/Busy labels and the standalone
 pages use `L.Text`, with English, Russian and Simplified Chinese catalog entries checked by
 `python tools/missing-translations.py`; raw diagnostic/error output coming from the adapter, tools or logs stays in its
 original language. Run `python tools/check-razor-translations.py` for `.razor` / `.cshtml` sources, since
@@ -681,8 +689,12 @@ a service wrapper such as NSSM if a Windows service is required.
 - The web host executes only the same adapter and `live.ps1` hooks as desktop Waypoint, plus the official release
   launcher, its extracted tools and the pinned DepotDownloader. It has no generic "read/write arbitrary file" or "run
   arbitrary command" endpoint; log downloads are limited to known log sources and a client folder path only feeds
-  LocalExile's own client check/copy. Optionally set `WAYPOINT_GITHUB_TOKEN` in the service environment for a higher
-  GitHub API rate limit (the panel captures it at startup and removes it from child process environments).
+  LocalExile's own client check/copy. The GitHub personal access token can be saved/tested/cleared on **Settings**
+  (shared `GitHubTokenStore`, stored outside the LocalExile folder: DPAPI on Windows, user-only 0600 file on Linux,
+  never logged, audited or returned to the browser) or optionally supplied through `WAYPOINT_GITHUB_TOKEN` in the
+  service environment (the panel captures it at startup and removes it from child process environments); a saved token
+  is verified with `api.github.com/rate_limit` before replacing an existing one, and changes reset the shared
+  rate-limit tracker for later GitHub requests.
 - Existing Waypoint rules remain: automatic backups before risky adapter operations, no in-place save overwrites,
   one operation at a time per checkout. In server-only mode **Stop all / restart** first sends the Gateway its same-user
   `LocalExile.Gateway.Stop.<pid>` pipe signal and waits up to 20 seconds for a graceful exit (so unsaved progress can be

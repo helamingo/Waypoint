@@ -849,7 +849,16 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   source. Both leave log files on disk untouched, raise `WebLogHub.Cleared` so every open panel session refreshes, and
   replace the earlier browser-local Clear view. `WebLogHub` gained `HasAnyLines`/`ClearAll`/`Cleared`; unit test covers
   clear, clear all and files staying intact, and browser E2E on the lab verifies Clear/Clear all and confirmation.
-- Still-open parity items to pick up next: GitHub token / other settings, source-checkout Versions management.
+- **Settings and GitHub token parity** was added at `/settings` (`Settings.razor`/`.razor.cs`, `WebSettings.cs`):
+  shared `GitHubTokenStore` status with observed `GitHubRateLimit` quota and tone, password token field with
+  Save/Test/Clear, validation against `api.github.com/rate_limit` before saving, typed-token vs saved-token testing,
+  clear of saved token file, `settings:github-token` audit without secret material, bug-report relay URL setting (also
+  available on `/bugs`), and managed LocalExile/panel data folder info. `WebRuntime` gained
+  `GetGitHubStatus`/`SaveGitHubTokenAsync`/`TestGitHubTokenAsync`/`ClearGitHubTokenAsync` with an internal tester hook
+  for tests; `WebSettingsPresentation` mirrors desktop quota/status wording. Unit tests cover status/tones, validation,
+  save/test/clear lifecycle, audit redaction and rate-limit reset; lab E2E verified Settings page load, panel paths,
+  empty/invalid token validation on Save/Test (no network/token write), and relay URL off/default save.
+- Still-open parity item to pick up next: source-checkout Versions management.
   Desktop-only by design for the remote panel: launching the local game client, local LECE proxy/import-patch/depot-
   asset client tooling, local client folder linking/Steam region-lock dialogs, and local map viewer/loot-filter file
   editing.
