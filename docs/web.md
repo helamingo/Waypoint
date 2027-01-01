@@ -494,7 +494,11 @@ the Admin role server-side and show an access-denied page otherwise.
   page previews the older backups and bytes that would be removed, then after a one-time confirmation deletes exactly
   that previewed list through the adapter's validated `DeleteBackup` under one busy/locked operation, audited as
   `backups:prune`. If a backup was added or removed since the preview, nothing is deleted and the page asks to preview
-  again; the newest backup is never removed by retention.
+  again; the newest backup is never removed by retention. **Scheduled backups** persist an on/off switch and an interval
+  of 1–720 hours in `web-settings.json` (audited `settings:auto-backup`); while the panel runs, the hosted
+  `AutoBackupService` checks every few seconds and, when no backup exists yet or the newest backup is older than the
+  interval, runs the same adapter backup as **Back up now** (`backups:auto`, user `auto-backup`). It skips checks while
+  another operation is busy and does not retry a failed attempt before the interval.
 - **Accounts** – accounts/characters from the save database, create, rename, set password, delete; changes are
   read-only while the game or LocalExile services run.
 - **Settings** – panel preferences concentrated in one place: **GitHub** personal access token (status and observed API

@@ -92,6 +92,20 @@ else
     }
 
     <div class="card">
+        <h2>@L.Text("Scheduled backups")</h2>
+        <p class="muted" style="margin-top:0">@L.Text("Runs a backup automatically at the chosen interval while the panel is running. It uses the same save backup as Back up now and records backups:auto in the audit log.")</p>
+        <label class="check-row">
+            <input id="auto-backup-enabled" type="checkbox" @bind="_autoBackupEnabled" disabled="@Runtime.IsBusy" />
+            @L.Text("Enable scheduled backups")
+        </label>
+        <div class="row" style="margin-top:8px">
+            <label for="auto-backup-interval" style="margin:0">@L.Text("Interval (hours)")</label>
+            <input id="auto-backup-interval" type="number" min="1" max="720" @bind="_autoBackupHours" style="width:110px" disabled="@Runtime.IsBusy" />
+            <button id="save-auto-backup" class="secondary" @onclick="SaveAutoBackup" disabled="@Runtime.IsBusy">@L.Text("Save schedule")</button>
+        </div>
+    </div>
+
+    <div class="card">
         <h2>@L.Text("Backup retention")</h2>
         <p class="muted" style="margin-top:0">@L.Text("Keep the newest backups and remove older ones from this server. Preview first; removal needs a second confirmation and cannot be undone.")</p>
         <div class="row">
@@ -133,12 +147,17 @@ else
     PendingBackup? _pending;
     PendingRetention? _retentionPending;
     int _keep = 5;
+    bool _autoBackupEnabled;
+    int _autoBackupHours = 24;
     string? _message;
     bool _messageOk;
 
     protected override async Task OnInitializedAsync()
     {
         Runtime.Changed += OnChanged;
+        var schedule = Runtime.AutoBackupSettings;
+        _autoBackupEnabled = schedule.Enabled;
+        _autoBackupHours = schedule.IntervalHours;
         await LoadAsync();
         var query = QueryHelpers.ParseQuery(Navigation.ToAbsoluteUri(Navigation.Uri).Query);
         if (query.TryGetValue("uploaded", out var uploaded) && uploaded.ToString() is { Length: > 0 } uploadedId)
@@ -149,7 +168,11 @@ else
         }
     }
 
-    void OnChanged() => _ = InvokeAsync(StateHasChanged);
+    void OnChanged() => _ = InvokeAsync(async () =>
+    {
+        if (!Runtime.IsBusy && Runtime.Snapshot is not null) await LoadAsync();
+        StateHasChanged();
+    });
 
     async Task LoadAsync()
     {
@@ -179,6 +202,22 @@ else
         _retentionPending = null;
         var result = await Runtime.BackupAsync(actor: await UserName());
         ApplyResult(result, L.Text("Backup created."));
+    }
+
+    async Task SaveAutoBackup()
+    {
+        _message = null;
+        try
+        {
+            var result = Runtime.SaveAutoBackupSettings(new WebAutoBackupSettings(_autoBackupEnabled, _autoBackupHours), await UserName());
+            _messageOk = result.Ok;
+            _message = result.Message;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            _messageOk = false;
+            _message = e.Message;
+        }
     }
 
     async Task PreviewRetention()

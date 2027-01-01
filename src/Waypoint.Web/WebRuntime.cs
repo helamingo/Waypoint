@@ -5387,5 +5387,6 @@ public sealed partial class WebRuntime : IDisposable
         Logs.Dispose();
         _gate.Dispose();
         _gatewayAskGate.Dispose();
+        _autoBackupGate.Dispose();
     }
 }

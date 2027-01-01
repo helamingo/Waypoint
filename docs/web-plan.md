@@ -659,6 +659,14 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   retention** with keep count, preview alert (IDs/sizes) and one-time confirmation. Unit tests cover planning/order/
   validation, expected-ID mismatch, success/failure/cancel orchestration and audit; browser E2E on a fixture with four
   backups verifies preview, file removal keeping newest two, audit entry and the nothing-to-remove message.
+- [x] Scheduled backups: `WebSettingsStore` persists `AutoBackupEnabled`/`AutoBackupIntervalHours` (default off/24h,
+  1-720 validated and audited `settings:auto-backup`); `WebRuntime.CheckDueAutoBackupAsync` runs the adapter `Backup`
+  when enabled, the newest catalog backup is older than the interval (or none exists), and the panel is not busy,
+  skipping while busy and recording `backups:auto` with user `auto-backup`; failed attempts wait a full interval before
+  retrying. A hosted `AutoBackupService` checks every five seconds; `/backups` adds **Scheduled backups** with the
+  enable checkbox, interval and **Save schedule**. Unit tests cover persistence/validation, due/not-due intervals,
+  disabled/busy/failure paths and audit; browser E2E on a live panel with `LocalExile-copy` enables the schedule,
+  waits for the real adapter backup, checks `backup.json`, audit and that no second backup runs before the interval.
 - [ ] Remaining optional/future features: desktop-only game tools (map viewer, loot filter editor).
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.

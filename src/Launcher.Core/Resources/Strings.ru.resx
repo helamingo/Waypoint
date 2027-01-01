@@ -1748,6 +1748,9 @@
   <data name="Text_13aa2f3dfce2" xml:space="preserve">
     <value>Возвращает лигу Горнило с деревьями пассивных умений оружия и щитов, добычей лиги, жеодами, останками, верстаком объединения и печами в Кузне титанов. Для штатного интерфейса кузни доступен плагин LECE.</value>
   </data>
+  <data name="Text_13b10e07a526" xml:space="preserve">
+    <value>Настройки резервного копирования по расписанию сохранены.</value>
+  </data>
   <data name="Text_13bc631537e0" xml:space="preserve">
     <value>Журнал отладки</value>
   </data>
@@ -2177,6 +2180,9 @@
   <data name="Text_186b1de88eec" xml:space="preserve">
     <value>В символах.</value>
   </data>
+  <data name="Text_187c71a1dbfa" xml:space="preserve">
+    <value>Интервал автоматического резервного копирования должен быть от 1 до 720 часов.</value>
+  </data>
   <data name="Text_188ef2092dc9" xml:space="preserve">
     <value>Вставьте токен GitHub (ghp_… или github_pat_…)</value>
   </data>
@@ -2197,6 +2203,9 @@
   </data>
   <data name="Text_18faec606d73" xml:space="preserve">
     <value>Все предметы, включая уникальные</value>
+  </data>
+  <data name="Text_18fceed1a4e6" xml:space="preserve">
+    <value>Следующее плановое резервное копирование ещё не требуется.</value>
   </data>
   <data name="Text_18fdd549b2ed" xml:space="preserve">
     <value>Новый</value>
@@ -3251,6 +3260,9 @@
   <data name="Text_24ac031c6124" xml:space="preserve">
     <value>Максимальный радиус притяжения (клетки)</value>
   </data>
+  <data name="Text_24c5b43093d4" xml:space="preserve">
+    <value>Автоматически создаёт резервную копию через выбранный интервал, пока панель запущена. Используется то же резервное копирование сохранений, что и «Back up now», а в журнал аудита пишется backups:auto.</value>
+  </data>
   <data name="Text_24d7f03d8dc3" xml:space="preserve">
     <value>Золото</value>
   </data>
@@ -3939,6 +3951,9 @@
   <data name="Text_2c087ec40685" xml:space="preserve">
     <value>Выберите архив резервной копии.</value>
   </data>
+  <data name="Text_2c1320018844" xml:space="preserve">
+    <value>Резервное копирование по расписанию</value>
+  </data>
   <data name="Text_2c14157e57d9" xml:space="preserve">
     <value>Радиус притягивания добычи</value>
   </data>
@@ -4624,6 +4639,9 @@
   <data name="Text_33b938b93ca9" xml:space="preserve">
     <value>Открыть PR по номеру</value>
   </data>
+  <data name="Text_33bb675d6379" xml:space="preserve">
+    <value>Создана плановая резервная копия.</value>
+  </data>
   <data name="Text_33d96f705a69" xml:space="preserve">
     <value>Сюжетные и побочные области</value>
   </data>
@@ -5034,6 +5052,9 @@
   </data>
   <data name="Text_387daf04d6be" xml:space="preserve">
     <value>Неподдерживаемый идентификатор настроек.</value>
+  </data>
+  <data name="Text_387f355f83e2" xml:space="preserve">
+    <value>Сохранить расписание</value>
   </data>
   <data name="Text_388192a83182" xml:space="preserve">
     <value>Найдено на этом ПК: {0}. Выберите нужный.</value>
@@ -10110,6 +10131,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_74ccd4330384" xml:space="preserve">
     <value>Папка</value>
   </data>
+  <data name="Text_74d6c8b7548a" xml:space="preserve">
+    <value>Включить резервное копирование по расписанию</value>
+  </data>
   <data name="Text_74d7e0d9f460" xml:space="preserve">
     <value>Загрузка фильтра предметов…</value>
   </data>
@@ -10211,6 +10235,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_76087b2f89df" xml:space="preserve">
     <value>Получать последние изменения?</value>
+  </data>
+  <data name="Text_7613e7c45161" xml:space="preserve">
+    <value>Интервал (часы)</value>
   </data>
   <data name="Text_76248e287650" xml:space="preserve">
     <value>Возможно, {0}?</value>
@@ -11868,6 +11895,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_89128d68f031" xml:space="preserve">
     <value>Минимальный уровень области</value>
   </data>
+  <data name="Text_89142127d165" xml:space="preserve">
+    <value>Плановое резервное копирование</value>
+  </data>
   <data name="Text_89288e82a389" xml:space="preserve">
     <value>Недостаточно свободного места: Path of Exile {0} требуется {1:0.#} ГБ, а свободно {2:0.#} ГБ.</value>
   </data>
@@ -12668,6 +12698,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_923f66176454" xml:space="preserve">
     <value>Загрузка {0} … {1:N0} КБ</value>
+  </data>
+  <data name="Text_9240273561ef" xml:space="preserve">
+    <value>Резервное копирование по расписанию выключено.</value>
   </data>
   <data name="Text_92465fc2d5cf" xml:space="preserve">
     <value>Исключает карты из правил высшего ранга и максимальных значений (/tto_maps).</value>

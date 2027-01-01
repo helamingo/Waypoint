@@ -11,6 +11,9 @@ public sealed record WebLaunchSettings(
     bool NoExtract,
     bool CaptureAreaLayouts);
 
+/// <summary>Periodic backup schedule persisted by the panel; while enabled the host checks it every few seconds.</summary>
+public sealed record WebAutoBackupSettings(bool Enabled, int IntervalHours);
+
 /// <summary>Small panel-level preferences kept beside the admin store and audit log. Never holds passwords or tokens:
 /// the Steam account name is only used to reuse DepotDownloader's own remembered sign-in; the sign-in itself stays in
 /// DepotDownloader's isolated storage. Player-facing addresses and the patch relay port are preferences; the server's
@@ -32,7 +35,9 @@ public sealed class WebSettingsStore
         bool? HotReload = null,
         bool? NoBuild = null,
         bool? NoExtract = null,
-        bool? CaptureAreaLayouts = null);
+        bool? CaptureAreaLayouts = null,
+        bool? AutoBackupEnabled = null,
+        int? AutoBackupIntervalHours = null);
 
     static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true, WriteIndented = true };
     readonly object _gate = new();
@@ -144,6 +149,20 @@ public sealed class WebSettingsStore
             NoBuild = settings.NoBuild,
             NoExtract = settings.NoExtract,
             CaptureAreaLayouts = settings.CaptureAreaLayouts,
+        });
+    }
+
+    public WebAutoBackupSettings AutoBackupSettings
+    {
+        get { lock (_gate) return new(_data.AutoBackupEnabled ?? false, _data.AutoBackupIntervalHours ?? 24); }
+    }
+
+    public void SaveAutoBackupSettings(WebAutoBackupSettings settings)
+    {
+        lock (_gate) Save(_data with
+        {
+            AutoBackupEnabled = settings.Enabled,
+            AutoBackupIntervalHours = settings.IntervalHours,
         });
     }
 

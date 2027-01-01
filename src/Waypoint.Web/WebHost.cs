@@ -44,6 +44,7 @@ public static class WebHost
         // One per Blazor circuit: confirmation tokens are only valid in the session that requested them.
         builder.Services.AddScoped<PendingConfirmations>();
         builder.Services.AddSingleton<WebRuntime>();
+        builder.Services.AddHostedService<AutoBackupService>();
         builder.Services.AddDataProtection()
             .SetApplicationName("Waypoint.Web")
             .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(options.DataDirectory, "dataprotection")));
