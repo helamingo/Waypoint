@@ -4,7 +4,7 @@ namespace Waypoint;
 /// The rules of the gem crafter, shared by the Windows and the Linux window: a gem's level and quality limits, when it must
 /// be corrupted, what an imbued support may be, and the list filters. Pure: nothing here reads the catalog or the screen.
 /// </summary>
-static class GemCrafting
+public static class GemCrafting
 {
     public const int Quality = 20;
     public const int CorruptedQuality = 23;
