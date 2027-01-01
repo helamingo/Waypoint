@@ -53,14 +53,32 @@ else
             <strong>@_current.Name</strong>
             <span class="muted">@_current.File</span>
         </div>
-        <div class="log-pre">
-            @foreach (var line in Lines())
-            {
-                <div class="log-line @Css(line.Severity)">
-                    <span class="muted">@line.At.ToString("HH:mm:ss")</span> @line.Text
-                </div>
-            }
+        <div class="mod-toolbar" style="margin-bottom:10px">
+            <input id="log-search" type="search" value="@_search" @oninput="SearchChanged"
+                   placeholder="@L.Text("Search logs")" aria-label="@L.Text("Search logs")" style="min-width:240px" />
+            <select id="log-level" @onchange="LevelChanged" aria-label="@L.Text("Level")">
+                <option value="all" selected="@(_level == "all")">@L.Text("All levels")</option>
+                <option value="warn" selected="@(_level == "warn")">@L.Text("Warnings and errors")</option>
+                <option value="error" selected="@(_level == "error")">@L.Text("Errors only")</option>
+            </select>
+            <span id="log-count" class="muted" style="font-size:12px">@L.Text("Showing {0} of {1} lines", _visible.Count, _total)</span>
+            <button id="log-reset" class="secondary" @onclick="ResetFilters" disabled="@(string.IsNullOrEmpty(_search) && _level == "all")">@L.Text("Reset")</button>
         </div>
+        @if (_visible.Count == 0)
+        {
+            <p class="muted" id="log-empty">@(_total == 0 ? L.Text("No log lines yet.") : L.Text("No log lines match the filter."))</p>
+        }
+        else
+        {
+            <div class="log-pre" id="log-output">
+                @foreach (var line in _visible)
+                {
+                    <div class="log-line @Css(line.Severity)">
+                        <span class="muted">@line.At.ToString("HH:mm:ss")</span> @line.Text
+                    </div>
+                }
+            </div>
+        }
     </div>
 }
 
@@ -69,26 +87,74 @@ else
     LogSource? _current;
     string? _pendingClearAll;
     string? _message;
+    string _search = "";
+    string _level = "all";
+    IReadOnlyList<LogLine> _visible = [];
+    int _total;
 
     protected override void OnInitialized()
     {
         _current = Runtime.Logs.Sources.FirstOrDefault(s => s.Name == _selectedName) ?? Runtime.Logs.Sources.FirstOrDefault();
         _selectedName = _current?.Name ?? "";
+        RefreshVisible();
         Runtime.Logs.Appended += OnAppended;
         Runtime.Logs.Cleared += OnCleared;
     }
 
-    void OnAppended(LogSource source, IReadOnlyList<LogLine> lines, bool restarted)
+    void RefreshVisible()
     {
-        if (source == _current) _ = InvokeAsync(StateHasChanged);
+        if (_current is null)
+        {
+            _visible = [];
+            _total = 0;
+            return;
+        }
+        var all = Runtime.Logs.Snapshot(_current);
+        _total = all.Count;
+        var matched = WebLogQuery.Filter(all, _search, _level);
+        _visible = matched.Count > 1000 ? matched.Skip(matched.Count - 1000).ToList() : matched;
     }
 
-    void OnCleared() => _ = InvokeAsync(StateHasChanged);
+    void OnAppended(LogSource source, IReadOnlyList<LogLine> lines, bool restarted)
+    {
+        if (source != _current) return;
+        _ = InvokeAsync(() =>
+        {
+            RefreshVisible();
+            StateHasChanged();
+        });
+    }
+
+    void OnCleared() => _ = InvokeAsync(() =>
+    {
+        RefreshVisible();
+        StateHasChanged();
+    });
 
     void SourceChanged(ChangeEventArgs e)
     {
         _selectedName = e.Value?.ToString() ?? "";
         _current = Runtime.Logs.Sources.FirstOrDefault(s => s.Name == _selectedName);
+        RefreshVisible();
+    }
+
+    void SearchChanged(ChangeEventArgs e)
+    {
+        _search = e.Value?.ToString() ?? "";
+        RefreshVisible();
+    }
+
+    void LevelChanged(ChangeEventArgs e)
+    {
+        _level = e.Value?.ToString() ?? "all";
+        RefreshVisible();
+    }
+
+    void ResetFilters()
+    {
+        _search = "";
+        _level = "all";
+        RefreshVisible();
     }
 
     void Clear()
@@ -97,6 +163,7 @@ else
         _message = null;
         _pendingClearAll = null;
         Runtime.Logs.Clear(_current);
+        RefreshVisible();
         StateHasChanged();
     }
 
@@ -125,13 +192,8 @@ else
             return;
         }
         Runtime.Logs.ClearAll();
+        RefreshVisible();
         StateHasChanged();
-    }
-
-    IEnumerable<LogLine> Lines()
-    {
-        if (_current is null) return [];
-        return Runtime.Logs.Snapshot(_current).TakeLast(1000);
     }
 
     static string Css(Severity severity) => severity switch { Severity.Error => "error", Severity.Warning => "warning", _ => "" };

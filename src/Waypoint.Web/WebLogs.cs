@@ -92,6 +92,32 @@ static partial class LogSeverity
     private static partial Regex WarningWords();
 }
 
+/// <summary>Pure text and severity filtering for the Logs page.</summary>
+public static class WebLogQuery
+{
+    public static List<LogLine> Filter(IEnumerable<LogLine> lines, string? search, string? level)
+    {
+        string[] tokens = (search ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        string mode = (level ?? "all").Trim().ToLowerInvariant();
+        var result = new List<LogLine>();
+        foreach (var line in lines)
+        {
+            if (!SeverityMatches(line.Severity, mode)) continue;
+            if (tokens.Length > 0 && !tokens.All(token => line.Text.Contains(token, StringComparison.OrdinalIgnoreCase))) continue;
+            result.Add(line);
+        }
+        return result;
+    }
+
+    public static bool SeverityMatches(Severity severity, string? level) =>
+        (level ?? "all").Trim().ToLowerInvariant() switch
+        {
+            "error" => severity == Severity.Error,
+            "warn" or "warning" => severity is Severity.Error or Severity.Warning,
+            _ => true,
+        };
+}
+
 public sealed class LogSource(string name, string? log, string? err = null) : INotifyPropertyChanged
 {
     public const int MaxLines = 5000;

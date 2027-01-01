@@ -1589,6 +1589,9 @@
   <data name="Text_11d4bf8985f6" xml:space="preserve">
     <value>Призванные питомцы собирают выбранную валюту. Фильтры настраиваются для каждого персонажа, сбор можно сразу приостановить.</value>
   </data>
+  <data name="Text_11d8a88a9ba2" xml:space="preserve">
+    <value>Нет строк лога, соответствующих фильтру.</value>
+  </data>
   <data name="Text_11e940a84add" xml:space="preserve">
     <value>Закрывает игру; серверы продолжают работать</value>
   </data>
@@ -1702,6 +1705,9 @@
   </data>
   <data name="Text_1348e93e812c" xml:space="preserve">
     <value>Некоторые связи режимов нельзя надёжно показать. Включите показ скрытых определений, чтобы проверить их.</value>
+  </data>
+  <data name="Text_134b11378712" xml:space="preserve">
+    <value>Показано {0} из {1} строк</value>
   </data>
   <data name="Text_135c5d61b1e0" xml:space="preserve">
     <value>Вход в Steam не завершён. Нажмите «Скачать из Steam», чтобы повторить попытку.</value>
@@ -4349,6 +4355,9 @@
   </data>
   <data name="Text_307136636b95" xml:space="preserve">
     <value>Обновите эту копию до новейшего LocalExile в разделе «Версии».</value>
+  </data>
+  <data name="Text_30767c1658ef" xml:space="preserve">
+    <value>Только ошибки</value>
   </data>
   <data name="Text_307d6b3e6840" xml:space="preserve">
     <value>Установка мода отменена.</value>
@@ -8979,6 +8988,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_67181a386da0" xml:space="preserve">
     <value>Эта папка — релиз LocalExile</value>
   </data>
+  <data name="Text_671eb9787a59" xml:space="preserve">
+    <value>Предупреждения и ошибки</value>
+  </data>
   <data name="Text_671f42070548" xml:space="preserve">
     <value>Шанс выпадения резонатора ваал — 1 из</value>
   </data>
@@ -9161,6 +9173,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_691145a11e9f" xml:space="preserve">
     <value>Секций тайника: {0}</value>
+  </data>
+  <data name="Text_691cfdb915e2" xml:space="preserve">
+    <value>Строк лога пока нет.</value>
   </data>
   <data name="Text_693121728736" xml:space="preserve">
     <value>Применяет к наёмникам и приспешникам штраф Светоча «Благородная кровь» на 30% меньше урона. По умолчанию отключено, как в 3.26.</value>
@@ -11270,6 +11285,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_82dab4842651" xml:space="preserve">
     <value>LocalExile v0.4.2-beta, с которым точно работает этот Waypoint. Перейти на последние изменения можно позже в разделе «Версии».</value>
+  </data>
+  <data name="Text_82e10d7fa547" xml:space="preserve">
+    <value>Поиск по логам</value>
   </data>
   <data name="Text_82e66db99fbb" xml:space="preserve">
     <value>Использовать другой клиент…</value>
@@ -18889,6 +18907,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_d9c5015a400d" xml:space="preserve">
     <value>login-keys.json не является файлом ключей входа LocalExile.</value>
+  </data>
+  <data name="Text_d9c85efd7602" xml:space="preserve">
+    <value>Все уровни</value>
   </data>
   <data name="Text_d9ce79b7edd5" xml:space="preserve">
     <value>Сначала зарегистрируйте аккаунт в LocalExile, затем нажмите «Обновить».</value>

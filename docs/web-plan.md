@@ -639,6 +639,12 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   Unit tests cover defaults, JSON round-trip, older files, reload after restart, audit and the pure argument builder;
   browser E2E toggles and saves the switches on a source checkout, verifies `web-settings.json` and reloaded UI, and
   verifies the source-only switches are hidden on a release fixture.
+- [x] Log search and level filter on `/logs`: `WebLogQuery.Filter`/`SeverityMatches` (case-insensitive space-separated
+  tokens, All/Warnings and errors/Errors only) filter the selected source's buffer, render the newest 1000 matches with
+  `Showing N of M lines`, Reset and empty/empty-filter messages, while live `WebLogHub` appends keep the active filter and
+  Clear/Clear all refresh the view. Unit tests cover tokens, severity thresholds and aliases; browser E2E on a fixture
+  log verifies initial lines/severity styling, search, level filter, combined empty result, reset, and live appended
+  lines staying filtered.
 - [ ] Remaining optional/future features: desktop-only game tools (map viewer, loot filter editor).
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.

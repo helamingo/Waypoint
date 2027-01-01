@@ -1589,6 +1589,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   <data name="Text_11d4bf8985f6" xml:space="preserve">
     <value>Worn pets collect selected currency with per-character filters and an immediate pause switch.</value>
   </data>
+  <data name="Text_11d8a88a9ba2" xml:space="preserve">
+    <value>No log lines match the filter.</value>
+  </data>
   <data name="Text_11e940a84add" xml:space="preserve">
     <value>Closes the game; the servers keep running</value>
   </data>
@@ -1702,6 +1705,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   </data>
   <data name="Text_1348e93e812c" xml:space="preserve">
     <value>Some mode links cannot be previewed reliably. Show hidden definitions to inspect them.</value>
+  </data>
+  <data name="Text_134b11378712" xml:space="preserve">
+    <value>Showing {0} of {1} lines</value>
   </data>
   <data name="Text_135c5d61b1e0" xml:space="preserve">
     <value>Steam sign-in was not completed. Press Download from Steam to try again.</value>
@@ -4349,6 +4355,9 @@ Change location above to choose somewhere else.</value>
   </data>
   <data name="Text_307136636b95" xml:space="preserve">
     <value>Update this copy to the newest LocalExile on the Versions section.</value>
+  </data>
+  <data name="Text_30767c1658ef" xml:space="preserve">
+    <value>Errors only</value>
   </data>
   <data name="Text_307d6b3e6840" xml:space="preserve">
     <value>Installing the mod was cancelled.</value>
@@ -8979,6 +8988,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_67181a386da0" xml:space="preserve">
     <value>That folder is a LocalExile release</value>
   </data>
+  <data name="Text_671eb9787a59" xml:space="preserve">
+    <value>Warnings and errors</value>
+  </data>
   <data name="Text_671f42070548" xml:space="preserve">
     <value>Vaal Resonator drop chance: 1 in</value>
   </data>
@@ -9161,6 +9173,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_691145a11e9f" xml:space="preserve">
     <value>{0} stash tabs</value>
+  </data>
+  <data name="Text_691cfdb915e2" xml:space="preserve">
+    <value>No log lines yet.</value>
   </data>
   <data name="Text_693121728736" xml:space="preserve">
     <value>Apply Luminary Noble Blood's 30% less Mercenary and Minion Damage penalty (off by default for 3.26 parity).</value>
@@ -11270,6 +11285,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_82dab4842651" xml:space="preserve">
     <value>LocalExile v0.4.2-beta, which this Waypoint is known to work with. You can move to the newest changes later from Versions.</value>
+  </data>
+  <data name="Text_82e10d7fa547" xml:space="preserve">
+    <value>Search logs</value>
   </data>
   <data name="Text_82e66db99fbb" xml:space="preserve">
     <value>Use another client…</value>
@@ -18889,6 +18907,9 @@ Client: {2}</value>
   </data>
   <data name="Text_d9c5015a400d" xml:space="preserve">
     <value>login-keys.json is not a LocalExile login key file.</value>
+  </data>
+  <data name="Text_d9c85efd7602" xml:space="preserve">
+    <value>All levels</value>
   </data>
   <data name="Text_d9ce79b7edd5" xml:space="preserve">
     <value>Register an account in LocalExile first, then click Reload.</value>

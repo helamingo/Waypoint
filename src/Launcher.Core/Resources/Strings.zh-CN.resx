@@ -1589,6 +1589,9 @@
   <data name="Text_11d4bf8985f6" xml:space="preserve">
     <value>装备的宠物会拾取所选通货，可按角色设置过滤规则，并可随时暂停。</value>
   </data>
+  <data name="Text_11d8a88a9ba2" xml:space="preserve">
+    <value>没有符合筛选条件的日志行。</value>
+  </data>
   <data name="Text_11e940a84add" xml:space="preserve">
     <value>关闭游戏；服务器保持运行</value>
   </data>
@@ -1702,6 +1705,9 @@
   </data>
   <data name="Text_1348e93e812c" xml:space="preserve">
     <value>某些模式关联无法可靠预览。请显示隐藏的定义以进行检查。</value>
+  </data>
+  <data name="Text_134b11378712" xml:space="preserve">
+    <value>显示 {0} / {1} 行</value>
   </data>
   <data name="Text_135c5d61b1e0" xml:space="preserve">
     <value>Steam 登录未完成。请按“从 Steam 下载”重试。</value>
@@ -4349,6 +4355,9 @@
   </data>
   <data name="Text_307136636b95" xml:space="preserve">
     <value>请在“版本”部分把此副本更新到最新的 LocalExile。</value>
+  </data>
+  <data name="Text_30767c1658ef" xml:space="preserve">
+    <value>仅错误</value>
   </data>
   <data name="Text_307d6b3e6840" xml:space="preserve">
     <value>Installing the mod was cancelled.</value>
@@ -8979,6 +8988,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_67181a386da0" xml:space="preserve">
     <value>该文件夹是 LocalExile 发行版</value>
   </data>
+  <data name="Text_671eb9787a59" xml:space="preserve">
+    <value>警告和错误</value>
+  </data>
   <data name="Text_671f42070548" xml:space="preserve">
     <value>瓦尔共振器掉落几率：1/N</value>
   </data>
@@ -9161,6 +9173,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_691145a11e9f" xml:space="preserve">
     <value>{0} 个仓库页</value>
+  </data>
+  <data name="Text_691cfdb915e2" xml:space="preserve">
+    <value>暂无日志行。</value>
   </data>
   <data name="Text_693121728736" xml:space="preserve">
     <value>应用光耀者「高贵血统」的雇佣兵和召唤物总伤害额外降低 30% 惩罚。默认关闭以符合 3.26。</value>
@@ -11270,6 +11285,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_82dab4842651" xml:space="preserve">
     <value>LocalExile v0.4.2-beta，已知可与此 Waypoint 正常配合。之后可以在“版本”部分改用最新更改。</value>
+  </data>
+  <data name="Text_82e10d7fa547" xml:space="preserve">
+    <value>搜索日志</value>
   </data>
   <data name="Text_82e66db99fbb" xml:space="preserve">
     <value>使用其他客户端…</value>
@@ -18889,6 +18907,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_d9c5015a400d" xml:space="preserve">
     <value>login-keys.json 不是 LocalExile 登录密钥文件。</value>
+  </data>
+  <data name="Text_d9c85efd7602" xml:space="preserve">
+    <value>所有级别</value>
   </data>
   <data name="Text_d9ce79b7edd5" xml:space="preserve">
     <value>请先在 LocalExile 中注册账号，然后点击“重新加载”。</value>

@@ -15,6 +15,30 @@ public sealed class WebLogsTests
     }
 
     [Fact]
+    public void Query_filters_by_search_tokens_and_severity()
+    {
+        var now = DateTime.Now;
+        var lines = new List<LogLine>
+        {
+            new("Gateway", "alpha info line", Severity.Info, now),
+            new("Gateway", "beta Warning line", Severity.Warning, now),
+            new("Gateway", "ALPHA error failed", Severity.Error, now),
+            new("Gateway", "gamma info line", Severity.Info, now),
+        };
+        Assert.Equal(4, WebLogQuery.Filter(lines, null, "all").Count);
+        Assert.Equal(2, WebLogQuery.Filter(lines, "alpha", null).Count);
+        Assert.Equal("ALPHA error failed", WebLogQuery.Filter(lines, "alpha error", null).Single().Text);
+        Assert.Equal(2, WebLogQuery.Filter(lines, "", "warn").Count);
+        Assert.Equal(2, WebLogQuery.Filter(lines, null, "warning").Count);
+        Assert.Equal("ALPHA error failed", WebLogQuery.Filter(lines, "alpha", "error").Single().Text);
+        Assert.Empty(WebLogQuery.Filter(lines, "missing", null));
+        Assert.Equal(4, WebLogQuery.Filter(lines, null, "unknown").Count);
+        Assert.True(WebLogQuery.SeverityMatches(Severity.Error, "error"));
+        Assert.False(WebLogQuery.SeverityMatches(Severity.Warning, "error"));
+        Assert.True(WebLogQuery.SeverityMatches(Severity.Info, "all"));
+    }
+
+    [Fact]
     public async Task Hub_clear_clears_in_memory_views_not_files_and_notifies_open_pages()
     {
         using var repo = new TempDirectory();

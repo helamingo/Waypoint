@@ -326,10 +326,13 @@ the Admin role server-side and show an access-denied page otherwise.
   running or why timings are unavailable. Two charts plot p95 per second and server time (ms per second) for the five
   busiest operations with grid, axis labels, legend and latest values; history is kept for up to 1 hour. An idle
   Gateway with no client traffic records no operations yet, and the page says so until a client connects.
-- **Logs** – live tail of Gateway/Auth/Patch/Walk maps/Dev host/Client/Waypoint Web logs, **Clear**, **Clear all**
-  (with a server-side one-time confirmation) and download. Clear clears the selected source's in-memory view in the
-  shared `WebLogHub`; Clear all clears every source's in-memory view; both notify all open panel sessions through
-  `WebLogHub.Cleared` and never change the log files on disk.
+- **Logs** – live tail of Gateway/Auth/Patch/Walk maps/Dev host/Client/Waypoint Web logs and **All errors**, with
+  case-insensitive token search and a level filter (All levels / Warnings and errors / Errors only), a
+  `Showing N of M lines` count, **Reset** and an empty-filter message; the newest 1000 matching lines are rendered and
+  live updates keep the active filter. **Clear**, **Clear all** (with a server-side one-time confirmation) and download
+  are available too. Clear clears the selected source's in-memory view in the shared `WebLogHub`; Clear all clears every
+  source's in-memory view; both notify all open panel sessions through `WebLogHub.Cleared` and never change the log
+  files on disk.
 - **Audit log** - reads the newest 1,000 entries from `<data>/audit/audit-*.jsonl` (newest first) with search across
   user/IP/action/result/detail, a result selector and From/To date filters. Operation entries written from an
   authenticated HTTP/Blazor request carry the client IP (captured by middleware in an ambient context and used by
