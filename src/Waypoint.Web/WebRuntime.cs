@@ -5382,6 +5382,7 @@ public sealed partial class WebRuntime : IDisposable
             _timingsSession?.Dispose();
             _timingsSession = null;
         }
+        DisposeClientBridge();
         _relay.Dispose();
         _modCompatibility.Dispose();
         Logs.Dispose();

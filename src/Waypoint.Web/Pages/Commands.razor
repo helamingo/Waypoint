@@ -1,8 +1,10 @@
 @page "/commands"
 @attribute [Authorize]
 @using Microsoft.JSInterop
+@using Microsoft.AspNetCore.Components.Authorization
 @inject WebRuntime Runtime
 @inject IJSRuntime JS
+@inject AuthenticationStateProvider Auth
 
 <PageTitle>Waypoint Web - @L.Text("Console commands")</PageTitle>
 
@@ -21,6 +23,40 @@
 @if (!string.IsNullOrEmpty(_message))
 {
     <div class="alert @(_messageOk ? "ok" : "error")">@_message</div>
+}
+@if (Runtime.IsCheckout && !Runtime.IsRelease)
+{
+    <AuthorizeView Roles="Admin">
+        <Authorized>
+            <div class="card">
+                <h2>@L.Text("Send to game")</h2>
+                @if (!Runtime.HasClientControlBridge)
+                {
+                    <p class="muted" style="margin-bottom:0">@L.Text("Sending commands to the game needs a LocalExile source checkout with the client control bridge.")</p>
+                }
+                else
+                {
+                    <p class="muted">@L.Text("Runs a Gateway chat command as the in-game character through the checkout's client control bridge (Python with Frida). The game must be running and in an area. Commands can affect the character or world immediately.")</p>
+                    <div class="row" style="flex-wrap:wrap">
+                        <input id="game-command" type="text" style="flex:1; min-width:260px" @bind="_gameLine" @bind:event="oninput"
+                               placeholder="@L.Text("/command or chat message")" disabled="@_commandBusy"
+                               @onkeydown="GameCommandKeyDown" spellcheck="false" />
+                        <button id="send-game-command" @onclick="SendGameCommand" disabled="@(_commandBusy || string.IsNullOrWhiteSpace(_gameLine))">@L.Text("Send")</button>
+                        <button id="game-status" class="secondary" @onclick="GameStatus" disabled="@_commandBusy">@L.Text("Game status")</button>
+                        <button id="clear-game-output" class="secondary" @onclick="ClearGameOutput" disabled="@(_commandBusy || _consoleLines.Count == 0)">@L.Text("Clear")</button>
+                    </div>
+                    @if (_commandBusy)
+                    {
+                        <p class="muted" style="margin:8px 0 0">@L.Text("Waiting for the client control bridge…")</p>
+                    }
+                    @if (_consoleLines.Count > 0)
+                    {
+                        <pre id="game-console-output" class="output" style="margin-top:10px">@string.Join("\n", _consoleLines)</pre>
+                    }
+                }
+            </div>
+        </Authorized>
+    </AuthorizeView>
 }
 @if (_loading)
 {
@@ -77,6 +113,92 @@
     string? _message;
     bool _messageOk;
     string _search = "";
+    readonly List<string> _consoleLines = [];
+    string _gameLine = "";
+    bool _commandBusy;
+
+    async Task<string> UserName() => (await Auth.GetAuthenticationStateAsync()).User.Identity?.Name ?? "";
+
+    async Task<bool> IsAdmin() => (await Auth.GetAuthenticationStateAsync()).User.IsInRole("Admin");
+
+    void AppendConsole(string line)
+    {
+        _consoleLines.Add(line);
+        if (_consoleLines.Count > 500) _consoleLines.RemoveRange(0, _consoleLines.Count - 500);
+    }
+
+    async Task GameCommandKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await SendGameCommand();
+    }
+
+    async Task SendGameCommand()
+    {
+        if (_commandBusy) return;
+        string text = _gameLine.Trim();
+        if (text.Length == 0) return;
+        if (!await IsAdmin())
+        {
+            _messageOk = false;
+            _message = L.Text("Only administrators can send commands to the game.");
+            return;
+        }
+        _commandBusy = true;
+        _message = null;
+        try
+        {
+            AppendConsole($"> {text}");
+            var result = await Runtime.SendGameCommandAsync(text, actor: await UserName());
+            if (!result.Ok)
+            {
+                foreach (string line in result.Lines) AppendConsole($"  ! {line}");
+                if (result.Lines.Any(line => line.Contains("not running", StringComparison.OrdinalIgnoreCase)))
+                    AppendConsole("    " + L.Text("Start the game, log in and enter an area, then send again."));
+            }
+            else if (result.Lines.Count == 0)
+            {
+                AppendConsole("  " + L.Text("(no reply)"));
+            }
+            else
+            {
+                foreach (string line in result.Lines) AppendConsole($"  {line}");
+            }
+            if (result.Ok) _gameLine = "";
+        }
+        catch (Exception e) when (e is IOException or InvalidOperationException or TimeoutException or System.Text.Json.JsonException)
+        {
+            _messageOk = false;
+            _message = e.Message;
+        }
+        finally { _commandBusy = false; }
+    }
+
+    async Task GameStatus()
+    {
+        if (_commandBusy) return;
+        if (!await IsAdmin())
+        {
+            _messageOk = false;
+            _message = L.Text("Only administrators can send commands to the game.");
+            return;
+        }
+        _commandBusy = true;
+        _message = null;
+        try
+        {
+            AppendConsole("> game:status");
+            var result = await Runtime.GameStatusAsync();
+            AppendConsole("  " + result.Summary);
+        }
+        catch (Exception e) when (e is IOException or InvalidOperationException or TimeoutException or System.Text.Json.JsonException)
+        {
+            _messageOk = false;
+            _message = e.Message;
+        }
+        finally { _commandBusy = false; }
+    }
+
+    void ClearGameOutput() => _consoleLines.Clear();
 
     IReadOnlyList<ChatCommand> Visible
     {

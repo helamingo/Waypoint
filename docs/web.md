@@ -347,9 +347,14 @@ the Admin role server-side and show an access-denied page otherwise.
   `web-settings.json` `BugRelayUrl` (editable on the page; empty uses the default relay, `off` disables uploads), then
   the default endpoint. Actions are audited as `bug:create`, `bug:save`, `bug:delete`, `bug:send` and `bug:relay`.
 - **Console commands** – the Gateway's chat commands from its `GameServer.Gateway commands` listing mode, cached until
-  the Gateway build changes. Search by command name, usage or argument kind and copy a command for the game's chat
-  (the web panel does not send chat commands to a client); the first read can take a while while the Gateway loads its
-  data and mods on a slower server.
+  the Gateway build changes. Search by command name, usage or argument kind and copy a command for the game's chat.
+  On a source checkout an administrator also gets **Send to game**: it types a command or chat line into the running
+  client as the in-game character through the checkout's client control bridge (`scripts/dev/client_control.py --stdio`,
+  Python with Frida, shared `ClientControlBridge`), shows the Gateway's chat replies, and offers **Game status** (client
+  screen and character). Commands affect the character or world immediately; they are refused when the client is not
+  running, Frida/Python is missing or the folder is a release install (releases copy commands only). Viewers see the
+  read-only command list, the send actions are Admin only, and sent commands are audited as `console:send`. The first
+  catalog read can take a while while the Gateway loads its data and mods on a slower server.
 - **Lab layout** – the UTC day's four Labyrinths from `GameServer.Gateway labyrinth <yyyy-MM-dd>`: date navigation,
   **Today (UTC)**, tier selector, an SVG map of rooms and connections with the shortest way and Izaro rooms
   highlighted, Izaro fight mechanics, feature/special-room notes and a room table with area, secrets, links and
@@ -513,7 +518,9 @@ the Admin role server-side and show an access-denied page otherwise.
   `versions:restore-stash` and `versions:cleanup`; no GitHub token is needed for public reads.
 
 Not included in this version: launching the game client from the browser (the panel controls the servers; the client is
-started locally), desktop-only game tools (map viewer, loot filter editor), and sending console commands to the game.
+started locally) and desktop-only game tools (map viewer, loot filter editor). Sending console commands needs the panel
+and the running client on the same machine (Python with Frida), because the client control bridge attaches to the local
+game process.
 
 ## Language and translations
 
@@ -547,6 +554,8 @@ desktop launcher, Waypoint.Linux and Waypoint.Web:
   aggregation and metric tag/quantile parsing used by desktop timings and web Server timings.
 - `Launcher.Core/CommandListing.cs`: `ChatCommand` and `GatewayCommandListing.Parse` for the Gateway's `commands`
   listing mode, shared by desktop console completion and the web Console commands page.
+- `Launcher.Core/ClientControlBridge.cs`: the persistent `scripts/dev/client_control.py --stdio` JSON-line process used by
+  desktop Console and the web **Send to game** action (commands, chat lines, replies and `game:status`).
 - `Launcher.Core/GatewayMetadata.cs`: assembly metadata checks for listing modes (`ItemCrafter`, `CommandUsages`,
   `LabyrinthDay.Listing`), used by both desktop Waypoint and `Waypoint.Web`.
 - `Launcher.Core/GatewayStopSignal.cs`: the same-user Gateway stop pipe (`LocalExile.Gateway.Stop.<pid>`) and release
@@ -761,7 +770,9 @@ a service wrapper such as NSSM if a Windows service is required.
 - The web host executes only the same adapter and `live.ps1` hooks as desktop Waypoint, plus the official release
   launcher, its extracted tools and the pinned DepotDownloader. It has no generic "read/write arbitrary file" or "run
   arbitrary command" endpoint; log downloads are limited to known log sources and a client folder path only feeds
-  LocalExile's own client check/copy. The GitHub personal access token can be saved/tested/cleared on **Settings**
+  LocalExile's own client check/copy. **Send to game** (Admin only, source checkouts) only runs the checkout's fixed
+  `scripts/dev/client_control.py --stdio` process and speaks its JSON-line protocol; it is not a generic process runner.
+  The GitHub personal access token can be saved/tested/cleared on **Settings**
   (shared `GitHubTokenStore`, stored outside the LocalExile folder: DPAPI on Windows, user-only 0600 file on Linux,
   never logged, audited or returned to the browser) or optionally supplied through `WAYPOINT_GITHUB_TOKEN` in the
   service environment (the panel captures it at startup and removes it from child process environments); a saved token

@@ -2591,6 +2591,9 @@
   <data name="Text_1da57a997c8b" xml:space="preserve">
     <value>Не удалось создать аккаунт.</value>
   </data>
+  <data name="Text_1da846e3d5dd" xml:space="preserve">
+    <value>Ожидание моста управления клиентом…</value>
+  </data>
   <data name="Text_1dad9016d4fb" xml:space="preserve">
     <value>Импорт билда и резервное копирование сохранений…</value>
   </data>
@@ -6800,6 +6803,9 @@
   <data name="Text_4d95f1b334f2" xml:space="preserve">
     <value>Отложенные изменения возвращены.</value>
   </data>
+  <data name="Text_4d98b3e2d495" xml:space="preserve">
+    <value>Отправлять команды в игру могут только администраторы.</value>
+  </data>
   <data name="Text_4d9febc90c6b" xml:space="preserve">
     <value>Ссылка, которую вы используете сейчас, будет удалена. Папка, на которую она ведёт, не изменится.</value>
   </data>
@@ -7939,6 +7945,9 @@
   <data name="Text_5c0209779da4" xml:space="preserve">
     <value>Загрузить из Steam</value>
   </data>
+  <data name="Text_5c026ba5ef71" xml:space="preserve">
+    <value>Для отправки команд в игру нужна рабочая копия исходников LocalExile с мостом управления клиентом.</value>
+  </data>
   <data name="Text_5c1a1026eda3" xml:space="preserve">
     <value>Всё на месте. Нажмите «Играть» в Waypoint, чтобы запустить серверы и игру. У LocalExile собственные настройки игры, поэтому у вашей обычной Path of Exile остаются свои.</value>
   </data>
@@ -8388,6 +8397,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_618d9325ab24" xml:space="preserve">
     <value>Сфера Нашествия</value>
+  </data>
+  <data name="Text_618f8c4c92a6" xml:space="preserve">
+    <value>Запустите игру, войдите в аккаунт и зайдите в локацию, затем отправьте снова.</value>
   </data>
   <data name="Text_6196662d9b6e" xml:space="preserve">
     <value>Восхождение (Лабиринт)</value>
@@ -9410,6 +9422,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_6cb621f63698" xml:space="preserve">
     <value>Указывать версию наследного предмета</value>
+  </data>
+  <data name="Text_6cb9feb76ef3" xml:space="preserve">
+    <value>Отправить в игру</value>
   </data>
   <data name="Text_6cbb830e889f" xml:space="preserve">
     <value>Пока на сервере нет сундуков сокровищницы, проверка выполняется при смерти Изария (см. ниже). Позже добыча появится в самих сундуках.</value>
@@ -18743,6 +18758,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_d8d5a6a2f9ed" xml:space="preserve">
     <value>Исключительные</value>
   </data>
+  <data name="Text_d8d6135fed73" xml:space="preserve">
+    <value>/команда или сообщение</value>
+  </data>
   <data name="Text_d8db81812799" xml:space="preserve">
     <value>В Steam нет этой версии для этого LocalExile. Эту копию можно только удалить.</value>
   </data>
@@ -20543,6 +20561,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_ed077f3d8125" xml:space="preserve">
     <value>Откройте</value>
   </data>
+  <data name="Text_ed0aa75ff161" xml:space="preserve">
+    <value>Введите команду или сообщение для отправки.</value>
+  </data>
   <data name="Text_ed1a5a81b812" xml:space="preserve">
     <value>Волшебный</value>
   </data>
@@ -21619,6 +21640,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_f9b4581c3058" xml:space="preserve">
     <value>Совпадений с HEAD LocalExile нет. Другие найденные репозитории показаны ниже; выберите любой или укажите другую папку.</value>
+  </data>
+  <data name="Text_f9bdbf7af8c9" xml:space="preserve">
+    <value>Выполняет чат-команду Gateway от имени персонажа в игре через мост управления клиентом этой рабочей копии (Python с Frida). Игра должна быть запущена, а персонаж — находиться в локации. Команды могут сразу повлиять на персонажа или мир.</value>
   </data>
   <data name="Text_f9bfa3dc7c8f" xml:space="preserve">
     <value>Отменить изменения</value>

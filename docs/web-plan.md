@@ -613,8 +613,16 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   refuse the API and show no Actions column. Unit tests cover action/service dispatch, snapshot update, audit entries,
   unknown servers, failures and release/empty-folder refusals; browser E2E verifies the Actions column and Start buttons
   on a source checkout and their absence on a release fixture.
-- [ ] Remaining optional/future features: desktop-only game tools (map viewer, loot filter editor) and sending console
-      commands to the game.
+- [x] Sending console commands to the game on `/commands` (source checkouts, Admin only): shared
+  `Launcher.Core.ClientControlBridge` (moved from desktop `ClientBridge`, desktop Console updated to use it) runs the
+  checkout's `scripts/dev/client_control.py --stdio` persistent process; `WebRuntime.SendGameCommandAsync` and
+  `GameStatusAsync` send `/command` or chat lines and read replies/status, audit `console:send`, refuse other folders or
+  a checkout without the script, and dispose the bridge with the runtime. The page adds **Send to game** (input, Send,
+  Game status, Clear, transcript) for admins on source checkouts; releases keep copy-only and Viewers see read-only
+  commands. Unit tests run a fake Python bridge on source/missing/release cases (shared bridge tests run on Windows and
+  Linux); browser E2E against a fake bridge checkout sends `/item`, reads `game:status` and handles `/fail`/hint/clear,
+  and verifies no send card on a release fixture.
+- [ ] Remaining optional/future features: desktop-only game tools (map viewer, loot filter editor).
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.
 

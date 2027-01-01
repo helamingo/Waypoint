@@ -2591,6 +2591,9 @@
   <data name="Text_1da57a997c8b" xml:space="preserve">
     <value>无法创建账户。</value>
   </data>
+  <data name="Text_1da846e3d5dd" xml:space="preserve">
+    <value>正在等待客户端控制桥…</value>
+  </data>
   <data name="Text_1dad9016d4fb" xml:space="preserve">
     <value>正在导入构筑并备份存档…</value>
   </data>
@@ -6800,6 +6803,9 @@
   <data name="Text_4d95f1b334f2" xml:space="preserve">
     <value>已恢复贮藏的更改。</value>
   </data>
+  <data name="Text_4d98b3e2d495" xml:space="preserve">
+    <value>只有管理员可以向游戏发送命令。</value>
+  </data>
   <data name="Text_4d9febc90c6b" xml:space="preserve">
     <value>你现在使用的链接会被移除。它指向的文件夹不会改动。</value>
   </data>
@@ -7939,6 +7945,9 @@
   <data name="Text_5c0209779da4" xml:space="preserve">
     <value>从 Steam 下载</value>
   </data>
+  <data name="Text_5c026ba5ef71" xml:space="preserve">
+    <value>向游戏发送命令需要带有客户端控制桥的 LocalExile 源码检出。</value>
+  </data>
   <data name="Text_5c1a1026eda3" xml:space="preserve">
     <value>一切就绪。在 Waypoint 中点击“开始游戏”即可启动服务器和游戏。LocalExile 使用自己的游戏设置，因此你平时的流放之路会保留原有设置。</value>
   </data>
@@ -8388,6 +8397,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_618d9325ab24" xml:space="preserve">
     <value>灾魇石</value>
+  </data>
+  <data name="Text_618f8c4c92a6" xml:space="preserve">
+    <value>请启动游戏、登录并进入区域，然后再次发送。</value>
   </data>
   <data name="Text_6196662d9b6e" xml:space="preserve">
     <value>升华（迷宫）</value>
@@ -9410,6 +9422,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_6cb621f63698" xml:space="preserve">
     <value>注明遗产传奇所属版本</value>
+  </data>
+  <data name="Text_6cb9feb76ef3" xml:space="preserve">
+    <value>发送到游戏</value>
   </data>
   <data name="Text_6cbb830e889f" xml:space="preserve">
     <value>服务端暂未实现宝藏室宝箱，先在击杀伊泽洛时判定（见下方），实装后改由实际宝箱掉落。</value>
@@ -18743,6 +18758,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_d8d5a6a2f9ed" xml:space="preserve">
     <value>卓越</value>
   </data>
+  <data name="Text_d8d6135fed73" xml:space="preserve">
+    <value>/命令或聊天消息</value>
+  </data>
   <data name="Text_d8db81812799" xml:space="preserve">
     <value>Steam 上没有适用于这个 LocalExile 的该版本。此副本只能删除。</value>
   </data>
@@ -20543,6 +20561,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_ed077f3d8125" xml:space="preserve">
     <value>打开</value>
   </data>
+  <data name="Text_ed0aa75ff161" xml:space="preserve">
+    <value>请输入要发送的命令或聊天消息。</value>
+  </data>
   <data name="Text_ed1a5a81b812" xml:space="preserve">
     <value>魔法</value>
   </data>
@@ -21619,6 +21640,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_f9b4581c3058" xml:space="preserve">
     <value>未找到与上游 HEAD 一致的源码副本。下方列出了其他 LocalExile 源码副本；你可以使用其中任意一个，或“浏览”其他位置。</value>
+  </data>
+  <data name="Text_f9bdbf7af8c9" xml:space="preserve">
+    <value>通过此源码检出的客户端控制桥（带 Frida 的 Python）以游戏内角色身份执行 Gateway 聊天命令。游戏必须正在运行且角色处于区域中。命令可能立即影响角色或世界。</value>
   </data>
   <data name="Text_f9bfa3dc7c8f" xml:space="preserve">
     <value>放弃更改</value>

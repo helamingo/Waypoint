@@ -2591,6 +2591,9 @@ Close the game and anything else using that folder, then try again.</value>
   <data name="Text_1da57a997c8b" xml:space="preserve">
     <value>The account could not be created.</value>
   </data>
+  <data name="Text_1da846e3d5dd" xml:space="preserve">
+    <value>Waiting for the client control bridge…</value>
+  </data>
   <data name="Text_1dad9016d4fb" xml:space="preserve">
     <value>Importing the build and backing up saves…</value>
   </data>
@@ -6800,6 +6803,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_4d95f1b334f2" xml:space="preserve">
     <value>Stashed changes restored.</value>
   </data>
+  <data name="Text_4d98b3e2d495" xml:space="preserve">
+    <value>Only administrators can send commands to the game.</value>
+  </data>
   <data name="Text_4d9febc90c6b" xml:space="preserve">
     <value>The link you use now is removed. The folder it leads to is not changed.</value>
   </data>
@@ -7939,6 +7945,9 @@ Current saves are unchanged. This backup will no longer be available to restore.
   <data name="Text_5c0209779da4" xml:space="preserve">
     <value>Download from Steam</value>
   </data>
+  <data name="Text_5c026ba5ef71" xml:space="preserve">
+    <value>Sending commands to the game needs a LocalExile source checkout with the client control bridge.</value>
+  </data>
   <data name="Text_5c1a1026eda3" xml:space="preserve">
     <value>Everything is in place. Press Play in Waypoint to start the servers and the game. LocalExile has its own game settings, so your normal Path of Exile keeps its own.</value>
   </data>
@@ -8388,6 +8397,9 @@ Waypoint will create a backup first. Equipped gear, flasks, sockets/gems, passiv
   </data>
   <data name="Text_618d9325ab24" xml:space="preserve">
     <value>Scourge Orb</value>
+  </data>
+  <data name="Text_618f8c4c92a6" xml:space="preserve">
+    <value>Start the game, log in and enter an area, then send again.</value>
   </data>
   <data name="Text_6196662d9b6e" xml:space="preserve">
     <value>Ascendancy (Labyrinth)</value>
@@ -9410,6 +9422,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_6cb621f63698" xml:space="preserve">
     <value>Note which patch a legacy unique is from</value>
+  </data>
+  <data name="Text_6cb9feb76ef3" xml:space="preserve">
+    <value>Send to game</value>
   </data>
   <data name="Text_6cbb830e889f" xml:space="preserve">
     <value>The server has no treasure room chests yet: these are rolled when Izaro dies (see below), and from real ones once they exist.</value>
@@ -18743,6 +18758,9 @@ Client: {2}</value>
   <data name="Text_d8d5a6a2f9ed" xml:space="preserve">
     <value>Exceptional</value>
   </data>
+  <data name="Text_d8d6135fed73" xml:space="preserve">
+    <value>/command or chat message</value>
+  </data>
   <data name="Text_d8db81812799" xml:space="preserve">
     <value>Steam does not have that version for this LocalExile. This copy can only be deleted.</value>
   </data>
@@ -20543,6 +20561,9 @@ Your previous character state was backed up before applying. Start the servers a
   <data name="Text_ed077f3d8125" xml:space="preserve">
     <value>Open</value>
   </data>
+  <data name="Text_ed0aa75ff161" xml:space="preserve">
+    <value>Enter a command or chat message to send.</value>
+  </data>
   <data name="Text_ed1a5a81b812" xml:space="preserve">
     <value>Magic</value>
   </data>
@@ -21619,6 +21640,9 @@ Mods at backup: </value>
   </data>
   <data name="Text_f9b4581c3058" xml:space="preserve">
     <value>No matching upstream HEAD found. Other LocalExile checkouts are listed below; you can use any of them or Browse elsewhere.</value>
+  </data>
+  <data name="Text_f9bdbf7af8c9" xml:space="preserve">
+    <value>Runs a Gateway chat command as the in-game character through the checkout's client control bridge (Python with Frida). The game must be running and in an area. Commands can affect the character or world immediately.</value>
   </data>
   <data name="Text_f9bfa3dc7c8f" xml:space="preserve">
     <value>Discard changes</value>
