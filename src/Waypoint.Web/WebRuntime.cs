@@ -52,7 +52,8 @@ public sealed record WebInstallStatus(
     bool SteamAvailable,
     string? SteamAccount,
     ServerOnlyStatus ServerOnly,
-    IReadOnlyList<KeptClient> KeptClients);
+    IReadOnlyList<KeptClient> KeptClients,
+    IReadOnlyList<ListedBuild> SteamBuilds);
 
 /// <summary>The fields of the release setup wizard that need no interactive console.</summary>
 public sealed record SetupRequest(string? AccountName = null, string? Password = null, string? RepeatPassword = null, string? ClientFolder = null);
@@ -2455,12 +2456,12 @@ public sealed partial class WebRuntime : IDisposable
             ? (LocalExileBuilds.Of(RepoPath) ?? []).Select(b => b.Version).Distinct(StringComparer.Ordinal).ToArray()
             : [];
         var keptClients = ClientVersions.Kept(RepoPath);
-        int kept = keptClients.Count;
-        bool steam = release && DepotTool.Supported && layout == ClientLayout.None && kept == 0;
+        var steamBuilds = release ? OfferedSteamBuilds() : [];
+        bool steam = release && DepotTool.Supported && steamBuilds.Count > 0;
         return new WebInstallStatus(RepoPath, release, checkout, version, commit,
             release && LocalExileReleases.IsSetUp(RepoPath), hasSaves, hasClient, clientDirExists, clientBuild, detected,
             described?.Bytes ?? 0, clientIsLink, layout.ToString(), supported, ClientCopy.FreeSpace(RepoPath), steam, SteamAccount,
-            GetServerOnlyStatus(), keptClients);
+            GetServerOnlyStatus(), keptClients, steamBuilds);
     }, cancellation);
 
     /// <summary>The newest releases from GitHub, newest version first, compared with the installed release.</summary>
@@ -2788,13 +2789,33 @@ public sealed partial class WebRuntime : IDisposable
         finally { Leave(); }
     }
 
+    IReadOnlyList<ListedBuild> OfferedSteamBuilds()
+    {
+        var builds = LocalExileBuilds.Of(RepoPath) ?? [];
+        if (builds.Count == 0) return [];
+        string client = Path.Combine(RepoPath, "Client");
+        var current = ClientVersions.Layout(RepoPath) == ClientLayout.None
+            ? null : builds.FirstOrDefault(b => ClientVersions.Holds(client, b));
+        var kept = new List<ListedBuild?>();
+        foreach (var item in ClientVersions.Kept(RepoPath))
+        {
+            string? version = item.HalfWayTo ?? item.Version;
+            kept.Add(version is null ? null : builds.FirstOrDefault(b =>
+                b.Version.Equals(version, StringComparison.OrdinalIgnoreCase)
+                && (item.HalfWayToBuild is null || b.ExecutableSha256.Equals(item.HalfWayToBuild, StringComparison.OrdinalIgnoreCase))));
+        }
+        return ClientVersions.Offered(builds, current, ClientVersions.Unfinished(RepoPath) is null, kept);
+    }
+
     /// <summary>
-    /// Downloads the newest client build this release's LocalExile runs from Steam, using the embedded (or fetched and
-    /// SHA-256 checked) official DepotDownloader. Sign-in is DepotDownloader's own QR code shown on the Install page
+    /// Downloads a client build this release's LocalExile runs (the newest offered one, or the given version/executable
+    /// hash) from Steam, using the embedded (or fetched and SHA-256 checked) official DepotDownloader. The current client
+    /// is kept in Clients/ and other kept copies stay. Sign-in is DepotDownloader's own QR code shown on the Install page
     /// (no Steam password reaches Waypoint); only the account name is kept, and DepotDownloader keeps its token itself.
     /// Already downloaded files are resumed; a stop keeps what was fetched.
     /// </summary>
-    public async Task<WebOperationResult?> DownloadSteamClientAsync(CancellationToken cancellation = default, string? actor = null)
+    public async Task<WebOperationResult?> DownloadSteamClientAsync(string? version = null, string? executableSha256 = null,
+        CancellationToken cancellation = default, string? actor = null)
     {
         using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
         if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."), Snapshot, Busy: true);
@@ -2818,12 +2839,22 @@ public sealed partial class WebRuntime : IDisposable
             var before = inspection.Snapshot;
             if (before is { HasServers: true } or { GameRunning: true } || DirectServersRunning || _installProcess is { HasExited: false })
                 return new(false, L.Text("Stop the game and all LocalExile servers before downloading a game client."), before);
-            if (ClientVersions.Layout(RepoPath) != ClientLayout.None)
-                return new(false, L.Text("This folder already has a game client."), Snapshot);
-            if (ClientVersions.Kept(RepoPath).Count != 0)
-                return new(false, L.Text("This folder already keeps a game client. Use that copy before downloading another."), Snapshot);
+            var layoutBefore = ClientVersions.Layout(RepoPath);
+            if (layoutBefore == ClientLayout.Link)
+                return new(false, L.Text("This folder's game client is a link to another folder. Make a copy of it first."), Snapshot);
+            if (ClientVersions.Unfinished(RepoPath) is not null)
+                return new(false, L.Text("The game client in use is half-way to another version. Finish that switch first."), Snapshot);
             if (!DepotTool.Supported)
                 return new(false, L.Text("The Steam download works on 64-bit Windows and Linux only."), Snapshot);
+            SetProgress(L.Text("Looking for the client build LocalExile runs…"));
+            var offered = await Task.Run(OfferedSteamBuilds, abort.Token).ConfigureAwait(false);
+            var build = version is null ? offered.FirstOrDefault()
+                : offered.FirstOrDefault(b => b.Version.Equals(version, StringComparison.OrdinalIgnoreCase)
+                    && (executableSha256 is null || b.ExecutableSha256.Equals(executableSha256, StringComparison.OrdinalIgnoreCase)));
+            if (build is null)
+                throw new InvalidOperationException(version is null
+                    ? L.Text("LocalExile did not list a Steam client build to download. Update LocalExile or use a client folder on this server.")
+                    : L.Text("That client build is not offered by this LocalExile or is already present."));
             AppendOutput($"> {title}");
             long lastToolAt = 0;
             SetProgress(L.Text("Preparing the Steam download tool…"));
@@ -2837,9 +2868,6 @@ public sealed partial class WebRuntime : IDisposable
             }, abort.Token).ConfigureAwait(false);
             string tool = DepotTool.Executable(Options.DataDirectory);
             string scratch = Path.Combine(DepotTool.Folder(Options.DataDirectory), "signin");
-            SetProgress(L.Text("Looking for the client build LocalExile runs…"));
-            var build = await Task.Run(() => ClientVersions.FirstDownload(RepoPath), abort.Token).ConfigureAwait(false)
-                ?? throw new InvalidOperationException(L.Text("LocalExile did not list a Steam client build to download. Update LocalExile or use a client folder on this server."));
             async Task<string> SignInAsync()
             {
                 Volatile.Write(ref _steamQr, null);
@@ -2879,7 +2907,7 @@ public sealed partial class WebRuntime : IDisposable
             if (sized.Outcome != SteamOutcome.Done) throw new InvalidOperationException(SteamDownload.Explain(sized));
             if (bytes is not { } size) throw new InvalidOperationException(SteamDownload.Explain(sized));
             _webSettings.SteamAccount = account;
-            long needed = size + ClientVersions.Margin;
+            long needed = ClientVersions.Needed(layoutBefore, SwitchWay.KeepBoth, size, ClientVersions.SizeOf(Path.Combine(RepoPath, "Client")));
             if (ClientCopy.FreeSpace(RepoPath) is { } free && free < needed)
                 throw new InvalidOperationException(L.Text("Not enough free space: Path of Exile {0} needs {1:0.#} GB and {2:0.#} GB are free.", build.Version, needed / 1e9, free / 1e9));
             AppendOutput($"Downloading Path of Exile {build.Version} ({build.Name}) from Steam into the folder's Client directory…");

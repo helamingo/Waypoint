@@ -6218,6 +6218,9 @@
   <data name="Text_475d877de307" xml:space="preserve">
     <value>Отправьте своего изгнанника на покой у Навали, получите постоянный бонус или золото и начните новую жизнь со своими порталами и Книгой жизней.</value>
   </data>
+  <data name="Text_47649ecb23f6" xml:space="preserve">
+    <value>Загрузка из Steam недоступна в этой системе или Steam не предлагает других версий клиента, поддерживаемых этим LocalExile.</value>
+  </data>
   <data name="Text_4766f40736d6" xml:space="preserve">
     <value>установлена {0}</value>
   </data>
@@ -13243,6 +13246,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_995fcc9b6baa" xml:space="preserve">
     <value>Ожидание служб</value>
+  </data>
+  <data name="Text_9961ff8d0fd4" xml:space="preserve">
+    <value>Текущий используемый клиент сохраняется в Clients/ при загрузке другой версии.</value>
   </data>
   <data name="Text_996639230dba" xml:space="preserve">
     <value>Множитель числа продавцов, предложений каждой фазы лиги, скорости пополнения и числа копий уникальных предметов. При 1 от 6 000 в день 1 до 25 000 позднее, при 4 от 24 000 до 100 000, при 34 уже 200 000 с первого дня. Лимит предметов сохраняется. Больший рынок даёт больше результатов, требует больше памяти и дольше запускается впервые.</value>
@@ -21394,6 +21400,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_f7bf8de0a782" xml:space="preserve">
     <value>Настроить выдачу предметов?</value>
+  </data>
+  <data name="Text_f7caaee33aa4" xml:space="preserve">
+    <value>Эта сборка клиента не предлагается этим LocalExile или уже присутствует.</value>
   </data>
   <data name="Text_f7d87ca41b10" xml:space="preserve">
     <value>Dev host</value>

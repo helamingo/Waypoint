@@ -6218,6 +6218,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_475d877de307" xml:space="preserve">
     <value>Retire your exile with Navali, earn a permanent bonus or gold, and begin another life with your waypoints and Book of Lives.</value>
   </data>
+  <data name="Text_47649ecb23f6" xml:space="preserve">
+    <value>The Steam download is not available on this system or Steam lists no other client version this LocalExile runs.</value>
+  </data>
   <data name="Text_4766f40736d6" xml:space="preserve">
     <value>{0} installed</value>
   </data>
@@ -13243,6 +13246,9 @@ Dependencies: {3}
   </data>
   <data name="Text_995fcc9b6baa" xml:space="preserve">
     <value>Waiting for services</value>
+  </data>
+  <data name="Text_9961ff8d0fd4" xml:space="preserve">
+    <value>The client currently in use is kept in Clients/ when another version is downloaded.</value>
   </data>
   <data name="Text_996639230dba" xml:space="preserve">
     <value>How many players list on the market: every League Phase lists this many times its items (1: 6,000 on day 1 up to 25,000 late; 4: 24,000 up to 100,000; 34: 200,000 already on day 1), restocks that much faster and lists that many more copies of each unique. The item limit still caps it. Bigger: more to find, more RAM and a slower first start.</value>
@@ -21394,6 +21400,9 @@ Mods at backup: </value>
   </data>
   <data name="Text_f7bf8de0a782" xml:space="preserve">
     <value>Set up Give item?</value>
+  </data>
+  <data name="Text_f7caaee33aa4" xml:space="preserve">
+    <value>That client build is not offered by this LocalExile or is already present.</value>
   </data>
   <data name="Text_f7d87ca41b10" xml:space="preserve">
     <value>Dev host</value>

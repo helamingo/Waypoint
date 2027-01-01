@@ -332,51 +332,67 @@ else
                 }
             }
 
-            <h3 style="margin-top:16px">@L.Text("Download from Steam")</h3>
-            <p>@L.Text("Steam has the Path of Exile client this LocalExile runs. The download uses Steam's sign-in QR code (scan it with the Steam mobile app); the panel never sees your Steam password. The Steam account must have Path of Exile in its library (it is free). Files are written into this folder's Client directory; a stopped download keeps what it fetched and continues from there.")</p>
-            @if (!release.SteamAvailable)
-            {
-                <p class="muted">@L.Text("The Steam download is not available: it needs a release install with no client and no kept other client, on 64-bit Windows or Linux.")</p>
-            }
-            <button class="secondary" @onclick="DownloadSteam" disabled="@(Runtime.IsBusy || _scanning || !release.SteamAvailable)">
-                @(Runtime.IsBusy ? L.Text("Download running…") : L.Text("Download from Steam"))
-            </button>
-            @if (Runtime.SteamQr is { } qr && qr.Length > 0 && qr[0].Length > 0)
-            {
+        }
+
+        <h3 style="margin-top:16px">@L.Text("Download from Steam")</h3>
+        <p>@L.Text("Steam has the Path of Exile client this LocalExile runs. The download uses Steam's sign-in QR code (scan it with the Steam mobile app); the panel never sees your Steam password. The Steam account must have Path of Exile in its library (it is free). Files are written into this folder's Client directory; a stopped download keeps what it fetched and continues from there.")</p>
+        @if (!release.SteamAvailable)
+        {
+            <p class="muted">@L.Text("The Steam download is not available on this system or Steam lists no other client version this LocalExile runs.")</p>
+        }
+        else
+        {
+            <div class="row" style="align-items:flex-end; flex-wrap:wrap">
                 <div>
-                    <div class="qr-box">
-                        <svg viewBox="0 0 @(qr[0].Length + 8) @(qr.Length + 8)" role="img" aria-label="@L.Text("Steam sign-in QR code")">
-                            <rect x="0" y="0" width="@(qr[0].Length + 8)" height="@(qr.Length + 8)" fill="#ffffff" />
-                            @for (int row = 0; row < qr.Length; row++)
+                    <label for="steam-build">@L.Text("Client version")</label>
+                    <select id="steam-build" @bind="_steamBuild" disabled="@(Runtime.IsBusy || _scanning)">
+                        @foreach (var build in release.SteamBuilds)
+                        {
+                            <option value="@SteamBuildKey(build)">@SteamBuildLabel(build, release.SteamBuilds)</option>
+                        }
+                    </select>
+                </div>
+                <button class="secondary" @onclick="DownloadSteam" disabled="@(Runtime.IsBusy || _scanning || !release.SteamAvailable || string.IsNullOrEmpty(_steamBuild))">
+                    @(Runtime.IsBusy ? L.Text("Download running…") : L.Text("Download from Steam"))
+                </button>
+            </div>
+            <p class="muted" style="margin-top:6px">@L.Text("The client currently in use is kept in Clients/ when another version is downloaded.")</p>
+        }
+        @if (Runtime.SteamQr is { } qr && qr.Length > 0 && qr[0].Length > 0)
+        {
+            <div>
+                <div class="qr-box">
+                    <svg viewBox="0 0 @(qr[0].Length + 8) @(qr.Length + 8)" role="img" aria-label="@L.Text("Steam sign-in QR code")">
+                        <rect x="0" y="0" width="@(qr[0].Length + 8)" height="@(qr.Length + 8)" fill="#ffffff" />
+                        @for (int row = 0; row < qr.Length; row++)
+                        {
+                            @for (int col = 0; col < qr[row].Length; col++)
                             {
-                                @for (int col = 0; col < qr[row].Length; col++)
+                                if (qr[row][col])
                                 {
-                                    if (qr[row][col])
-                                    {
-                                        <rect x="@(col + 4)" y="@(row + 4)" width="1" height="1" fill="#111827" />
-                                    }
+                                    <rect x="@(col + 4)" y="@(row + 4)" width="1" height="1" fill="#111827" />
                                 }
                             }
-                        </svg>
-                    </div>
-                    <p><strong>@L.Text("Scan this code with the Steam mobile app and approve the sign-in.")</strong> @L.Text("The code may refresh while waiting.")</p>
+                        }
+                    </svg>
                 </div>
-            }
-            else if (Runtime.IsBusy && Runtime.CanCancel)
-            {
-                <p class="muted">@L.Text("Waiting for the download or sign-in… The QR code appears here when Steam asks for sign-in.")</p>
-            }
-            @if (!string.IsNullOrEmpty(release.SteamAccount))
-            {
-                <p class="muted">@L.Text("DepotDownloader remembers this server's Steam sign-in. The panel stores only the Steam account name; the sign-in token stays in DepotDownloader's own storage.")</p>
-            }
-            @if (release.ClientDirectoryExists)
-            {
-                <div class="row" style="margin-top:10px">
-                    <button class="secondary" @onclick="RequestRemoveClient" disabled="@(Runtime.IsBusy || ServersRunning)">@L.Text("Remove game client…")</button>
-                </div>
-                <p class="muted" style="margin-bottom:0">@L.Text("Removing the client lets you copy or download another one. Saves, accounts, login keys and game data stay.")</p>
-            }
+                <p><strong>@L.Text("Scan this code with the Steam mobile app and approve the sign-in.")</strong> @L.Text("The code may refresh while waiting.")</p>
+            </div>
+        }
+        else if (Runtime.IsBusy && Runtime.CanCancel)
+        {
+            <p class="muted">@L.Text("Waiting for the download or sign-in… The QR code appears here when Steam asks for sign-in.")</p>
+        }
+        @if (!string.IsNullOrEmpty(release.SteamAccount))
+        {
+            <p class="muted">@L.Text("DepotDownloader remembers this server's Steam sign-in. The panel stores only the Steam account name; the sign-in token stays in DepotDownloader's own storage.")</p>
+        }
+        @if (release.ClientDirectoryExists)
+        {
+            <div class="row" style="margin-top:10px">
+                <button class="secondary" @onclick="RequestRemoveClient" disabled="@(Runtime.IsBusy || ServersRunning)">@L.Text("Remove game client…")</button>
+            </div>
+            <p class="muted" style="margin-bottom:0">@L.Text("Removing the client lets you copy or download another one. Saves, accounts, login keys and game data stay.")</p>
         }
     </div>
 
@@ -614,6 +630,7 @@ else
     bool _started;
     ClientSearchResult? _found;
     string _clientFolder = "";
+    string _steamBuild = "";
     string _accountName = "";
     string _password = "";
     string _repeat = "";
@@ -654,7 +671,15 @@ else
 
     async Task ReloadStatusAsync()
     {
-        try { _status = await Runtime.StatusAsync(); }
+        try
+        {
+            _status = await Runtime.StatusAsync();
+            if (_status is { IsRelease: true } status)
+            {
+                if (!status.SteamBuilds.Any(b => SteamBuildKey(b) == _steamBuild))
+                    _steamBuild = status.SteamBuilds.Count > 0 ? SteamBuildKey(status.SteamBuilds[0]) : "";
+            }
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
             Fail(L.Text("Could not read the folder status: {0}", e.Message));
@@ -818,10 +843,17 @@ else
     static string KeptLayout(KeptClient kept) => ClientVersions.FilesOf(kept.Folder) == ClientLayout.Steam
         ? L.Text("Steam version") : L.Text("Standalone version");
 
+    static string SteamBuildKey(ListedBuild build) => $"{build.Version}|{build.ExecutableSha256}";
+
+    static string SteamBuildLabel(ListedBuild build, IReadOnlyList<ListedBuild> offered) =>
+        offered.Count(b => b.Version == build.Version) > 1 ? $"{build.Version} ? {build.Name}" : build.Version;
+
     async Task DownloadSteam()
     {
         _message = null;
-        var result = await Runtime.DownloadSteamClientAsync(actor: await UserName());
+        var selected = _status?.SteamBuilds.FirstOrDefault(b => SteamBuildKey(b) == _steamBuild)
+            ?? _status?.SteamBuilds.FirstOrDefault();
+        var result = await Runtime.DownloadSteamClientAsync(selected?.Version, selected?.ExecutableSha256, actor: await UserName());
         ApplyResult(result, L.Text("Path of Exile downloaded from Steam. Run Prepare LocalExile next."));
         await ReloadStatusAsync();
         await LoadReleasesAsync();

@@ -597,9 +597,12 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   layout/size and warning; Admin can use a whole kept client (swap into `Client/`, current one set aside) or delete a
   kept copy with a one-time confirmation, refused while game/servers run, audited `client:kept-use`/`client:kept-delete`.
   Browser E2E on the release fixture verified swap/delete, filesystem state and audit entries.
+- [x] Steam client build selection/download with existing clients: Install & setup lists offered builds from
+  `LocalExile builds` (excluding builds held in use or kept, showing build names for duplicate versions), downloads the
+  selected version/hash while preserving the current client in `Clients/` and existing kept copies, and refuses linked
+  or half-way clients. Browser E2E verified the offered selector (3 builds for the fixture) and enabled Download button.
 - [ ] Remaining optional/future features: desktop-only game tools (map viewer, loot filter editor), sending console
-      commands to the game, source-checkout setup guide, and starting a fresh Steam download while a client or kept copy
-      is already present (use/delete kept copies is now supported).
+      commands to the game, and source-checkout setup guide.
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.
 

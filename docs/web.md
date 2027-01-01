@@ -289,7 +289,9 @@ the Admin role server-side and show an access-denied page otherwise.
   are listed with their version/name, layout/size and half-way warning; Admin can **Use this client** (swap it into
   `Client/`, setting the current whole client aside in `Clients/`) or **Delete this copy** after a server-side
   confirmation, both refused while the game or servers run and audited `client:kept-use`/`client:kept-delete`.
-  Starting a fresh Steam download still requires removing the current client first.
+  The Steam section lists every client build `LocalExile builds` offers that is not already held (version plus build
+  name when a version has several builds) and downloads the selected build; the client currently in use is kept in
+  `Clients/` and existing kept copies stay. A linked client or a half-way switch is refused with its guard message.
 - **Players & network** — saves remote-play addresses/ports into `Config/localexile.conf`, shows firewall and hosts-file
   hints, runs the opt-in Patch relay, and builds/downloads the patched player pack and the full client pack (LECE plus
   enabled mods' client parts).
