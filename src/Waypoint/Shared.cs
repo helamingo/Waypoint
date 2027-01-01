@@ -9,7 +9,7 @@ sealed class Shared : IDisposable
     public ServiceMonitor Monitor { get; } = new();
     public Metrics Metrics { get; }
     public LogHub Logs { get; } = new();
-    public ClientBridge Bridge { get; } = new();
+    public ClientControlBridge Bridge { get; } = new(Environment.CurrentDirectory);
     public Workspace Workspace { get; }
     public ModCompatibilityCoordinator ModCompatibility { get; } = new();
     ModBrowser? _modBrowser;

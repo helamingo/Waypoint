@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace Waypoint;
+namespace Launcher.Core;
 
 /// <summary>The one failure of the bridge that a press of a button can mend.</summary>
 sealed class FridaMissingException(string message) : InvalidOperationException(message);
@@ -13,11 +13,24 @@ sealed class FridaMissingException(string message) : InvalidOperationException(m
 /// persistent process: a JSON request per line, a JSON result per line. Commands reach the Gateway as the client's own
 /// chat message (0x15), exactly as typed in the chat box, and the result carries the Gateway's chat replies.
 /// </summary>
-sealed class ClientBridge : IDisposable
+public sealed class ClientControlBridge : IDisposable
 {
+    readonly string _root;
+    readonly string _python;
     readonly SemaphoreSlim _gate = new(1, 1);
     readonly StringBuilder _errors = new();
     Process? _process;
+
+    /// <param name="repositoryRoot">The checkout whose scripts/dev/client_control.py is run from its root.</param>
+    /// <param name="python">The Python command; the platform's by default.</param>
+    public ClientControlBridge(string repositoryRoot, string? python = null)
+    {
+        _root = Path.GetFullPath(repositoryRoot);
+        _python = string.IsNullOrWhiteSpace(python) ? Platform.Python : python;
+    }
+
+    /// <summary>The bridge script of the checkout this bridge drives.</summary>
+    public string Script => Path.Combine(_root, "scripts", "dev", "client_control.py");
 
     public async Task<JsonObject> RequestAsync(JsonObject request, TimeSpan timeout)
     {
@@ -66,7 +79,7 @@ sealed class ClientBridge : IDisposable
     {
         if (_process is { HasExited: false }) return _process;
         Stop();
-        var info = new ProcessStartInfo(Repo.Python)
+        var info = new ProcessStartInfo(_python)
         {
             UseShellExecute = false,
             CreateNoWindow = true,
@@ -75,9 +88,9 @@ sealed class ClientBridge : IDisposable
             RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
-            WorkingDirectory = Environment.CurrentDirectory,
+            WorkingDirectory = _root,
         };
-        info.ArgumentList.Add(Path.GetFullPath(Repo.ClientControl));
+        info.ArgumentList.Add(Script);
         info.ArgumentList.Add("--stdio");
         info.Environment["PYTHONUTF8"] = "1";
         try
@@ -99,7 +112,7 @@ sealed class ClientBridge : IDisposable
         }
         catch (System.ComponentModel.Win32Exception e)
         {
-            throw new InvalidOperationException(L.Text("can't start {0} ({1}): the bridge needs Python with frida (.venv, GettingStarted step 9)", Repo.Python, e.Message));
+            throw new InvalidOperationException(L.Text("can't start {0} ({1}): the bridge needs Python with frida (.venv, GettingStarted step 9)", _python, e.Message));
         }
     }
 
@@ -119,7 +132,11 @@ sealed class ClientBridge : IDisposable
         _process = null;
     }
 
-    public void Dispose() => Stop();
+    public void Dispose()
+    {
+        Stop();
+        _gate.Dispose();
+    }
 
     /// <summary>The replies of a command result, or its error.</summary>
     public static (bool Ok, IReadOnlyList<string> Lines) Replies(JsonObject result)

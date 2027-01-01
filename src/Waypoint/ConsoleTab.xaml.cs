@@ -219,7 +219,7 @@ public partial class ConsoleTab : UserControl
         SendButton.IsEnabled = false;
         try
         {
-            var (ok, lines) = ClientBridge.Replies(await _shared.Bridge.SendAsync(text));
+            var (ok, lines) = ClientControlBridge.Replies(await _shared.Bridge.SendAsync(text));
             if (!ok) Problem(lines[0]);
             else if (lines.Count == 0) Append("  " + L.Text("(no reply)"));
             else foreach (string line in lines) Append($"  {line}");
