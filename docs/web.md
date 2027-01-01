@@ -488,10 +488,16 @@ the Admin role server-side and show an access-denied page otherwise.
 - **Settings** – panel preferences concentrated in one place: **GitHub** personal access token (status and observed API
   quota, password field with **Save**/ **Test**/ **Clear**; saving validates the token against `api.github.com` before
   replacing a working saved credential, testing can use the typed token or the saved token, clearing removes the saved
-  token file), **Bug reports** relay URL (same `web-settings.json` `BugRelayUrl` setting as on `/bugs`), and panel
-  information (managed LocalExile folder, panel data folder). The token is stored by the shared `GitHubTokenStore`
-  outside the LocalExile folder (DPAPI on Windows, a user-only 0600 file on Linux), never returned to the browser,
-  logged or audited; saved/clear actions audit `settings:github-token` with only saved/cleared/failure status.
+  token file), **Bug reports** relay URL (same `web-settings.json` `BugRelayUrl` setting as on `/bugs`), **Launch
+  options** for any installed LocalExile folder, and panel information (managed LocalExile folder, panel data folder).
+  **Launch options** are saved in `web-settings.json` and applied to later operations: **Automatic backups** for every
+  install (passed to the adapter as `-NoBackup` when off) and, on source checkouts, **Use
+  scripts/dev/live.local.ps1 when present** (`-UseLocalProfile`), **Hot reload Gateway** (`-NoHotReload` when off for
+  scripts that declare it), **Capture area layouts** (`-CaptureAreaLayouts`, plus `-Walkmaps` on Start servers when the
+  script supports it), **Skip build** (`-NoBuild` on Start servers) and **Skip data check** (`-NoExtract` on Start
+  servers); saving audits `settings:launch` with the chosen switches. The token is stored by the shared
+  `GitHubTokenStore` outside the LocalExile folder (DPAPI on Windows, a user-only 0600 file on Linux), never returned to
+  the browser, logged or audited; saved/clear actions audit `settings:github-token` with only saved/cleared/failure status.
 - **Users** (Admin only) – local users with **Admin** (full control) or **Viewer** (monitoring, read-only Tools,
   own Security page) roles; add a user with password confirmation, change roles or remove another user after a
   server-side one-time confirmation. Adding an existing user name is refused; use **Set password…** on that user's row

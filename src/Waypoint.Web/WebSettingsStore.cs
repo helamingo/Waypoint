@@ -2,6 +2,15 @@ using System.Text.Json;
 
 namespace Waypoint.Web;
 
+/// <summary>Launch and backup options persisted by the panel for the adapter and live.ps1 operations.</summary>
+public sealed record WebLaunchSettings(
+    bool UseLocalProfile,
+    bool AutomaticBackups,
+    bool HotReload,
+    bool NoBuild,
+    bool NoExtract,
+    bool CaptureAreaLayouts);
+
 /// <summary>Small panel-level preferences kept beside the admin store and audit log. Never holds passwords or tokens:
 /// the Steam account name is only used to reuse DepotDownloader's own remembered sign-in; the sign-in itself stays in
 /// DepotDownloader's isolated storage. Player-facing addresses and the patch relay port are preferences; the server's
@@ -17,7 +26,13 @@ public sealed class WebSettingsStore
         string? Language = null,
         string[]? ModRepositories = null,
         string? BugRelayUrl = null,
-        int[]? TrustedPullRequests = null);
+        int[]? TrustedPullRequests = null,
+        bool? UseLocalProfile = null,
+        bool? AutomaticBackups = null,
+        bool? HotReload = null,
+        bool? NoBuild = null,
+        bool? NoExtract = null,
+        bool? CaptureAreaLayouts = null);
 
     static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true, WriteIndented = true };
     readonly object _gate = new();
@@ -107,6 +122,29 @@ public sealed class WebSettingsStore
             if (trusted.Contains(number)) return;
             Save(_data with { TrustedPullRequests = [.. trusted, number] });
         }
+    }
+
+    public WebLaunchSettings LaunchSettings
+    {
+        get
+        {
+            lock (_gate)
+                return new(_data.UseLocalProfile ?? true, _data.AutomaticBackups ?? true, _data.HotReload ?? true,
+                    _data.NoBuild ?? false, _data.NoExtract ?? false, _data.CaptureAreaLayouts ?? false);
+        }
+    }
+
+    public void SaveLaunchSettings(WebLaunchSettings settings)
+    {
+        lock (_gate) Save(_data with
+        {
+            UseLocalProfile = settings.UseLocalProfile,
+            AutomaticBackups = settings.AutomaticBackups,
+            HotReload = settings.HotReload,
+            NoBuild = settings.NoBuild,
+            NoExtract = settings.NoExtract,
+            CaptureAreaLayouts = settings.CaptureAreaLayouts,
+        });
     }
 
     public void SaveNetwork(string playerHost, string gatewayHost, bool remotePlayers, int patchRelayPort)

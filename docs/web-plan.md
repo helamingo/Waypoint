@@ -630,6 +630,15 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   current password, password policy, reset, stamp/session invalidation, roles and no plaintext in `users.json`; browser
   E2E verifies wrong current password, self change + old password rejection + new login, duplicate add refusal, admin
   reset, and viewer old/new password with the read-only landing page.
+- [x] Persisted launch and backup options on `/settings`: `WebSettingsStore` stores `UseLocalProfile`, `AutomaticBackups`,
+  `HotReload`, `NoBuild`, `NoExtract` and `CaptureAreaLayouts` in `web-settings.json` (older files default to the previous
+  values); `WebRuntime` loads them into `LauncherSettings`, saves them with audit `settings:launch`, applies adapter
+  switches through `RuntimeClient`, and feeds `SourceLiveArguments` (`-NoBuild`, `-NoExtract`, `-NoHotReload` only when
+  declared, `-Walkmaps` only when declared) to `live.ps1`; `RunLiveAsync` defaults to the saved `NoBuild`/`NoExtract` and
+  the page shows **Launch options** (automatic backups for every install, source-checkout switches only on checkouts).
+  Unit tests cover defaults, JSON round-trip, older files, reload after restart, audit and the pure argument builder;
+  browser E2E toggles and saves the switches on a source checkout, verifies `web-settings.json` and reloaded UI, and
+  verifies the source-only switches are hidden on a release fixture.
 - [ ] Remaining optional/future features: desktop-only game tools (map viewer, loot filter editor).
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.

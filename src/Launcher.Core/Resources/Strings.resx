@@ -1649,6 +1649,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   <data name="Text_126b8d3e1100" xml:space="preserve">
     <value>Reload accounts</value>
   </data>
+  <data name="Text_1289ff90f286" xml:space="preserve">
+    <value>Launch settings saved.</value>
+  </data>
   <data name="Text_12954e60379e" xml:space="preserve">
     <value>(missing)</value>
   </data>
@@ -5203,6 +5206,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_3af9c79c66f6" xml:space="preserve">
     <value>Forbidden Orb of Siphoning keeps exact values</value>
   </data>
+  <data name="Text_3b065d42d5b8" xml:space="preserve">
+    <value>Save launch options</value>
+  </data>
   <data name="Text_3b0bd8704408" xml:space="preserve">
     <value>Where should LocalExile go?</value>
   </data>
@@ -8094,6 +8100,9 @@ Current saves are unchanged. This backup will no longer be available to restore.
   </data>
   <data name="Text_5dfd999afa32" xml:space="preserve">
     <value>Identify inventory</value>
+  </data>
+  <data name="Text_5dfe53882cf1" xml:space="preserve">
+    <value>Launch options</value>
   </data>
   <data name="Text_5e1417906c41" xml:space="preserve">
     <value>The league of the bots' characters.</value>
@@ -12045,6 +12054,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_8b9e696ae67a" xml:space="preserve">
     <value>Choose a module.</value>
   </data>
+  <data name="Text_8baab14db035" xml:space="preserve">
+    <value>Capture area layouts (walk maps)</value>
+  </data>
   <data name="Text_8bb27b6b5a37" xml:space="preserve">
     <value>Map tier {0}</value>
   </data>
@@ -12689,6 +12701,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_9330a8301f5c" xml:space="preserve">
     <value>Not certain: the copied text does not say enough to tell whether these rules take it in game:</value>
+  </data>
+  <data name="Text_93374537f17d" xml:space="preserve">
+    <value>Saved in the panel data folder and applied to later operations and server starts. Source checkout switches map to the adapter and live.ps1 flags.</value>
   </data>
   <data name="Text_933894a8dd7d" xml:space="preserve">
     <value>Item bundle</value>
@@ -13584,6 +13599,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   <data name="Text_9c738c8b66da" xml:space="preserve">
     <value>GM Web Tool</value>
   </data>
+  <data name="Text_9c83c364f4f5" xml:space="preserve">
+    <value>Use scripts/dev/live.local.ps1 when present</value>
+  </data>
   <data name="Text_9c85eeb9d03a" xml:space="preserve">
     <value>Administrator role required.</value>
   </data>
@@ -13661,6 +13679,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   </data>
   <data name="Text_9d64ce84e2c3" xml:space="preserve">
     <value>Remove {0}?</value>
+  </data>
+  <data name="Text_9d91d8e4c822" xml:space="preserve">
+    <value>Hot reload Gateway (dotnet watch)</value>
   </data>
   <data name="Text_9d9a3dd5ed4c" xml:space="preserve">
     <value>Script mod</value>
@@ -16208,6 +16229,9 @@ Waypoint will create a save backup first, then create the character with all imp
   </data>
   <data name="Text_ba64bfad703f" xml:space="preserve">
     <value>Dynamic Weather &amp; Time</value>
+  </data>
+  <data name="Text_ba7fd1066e7f" xml:space="preserve">
+    <value>Skip data check on Start servers (-NoExtract)</value>
   </data>
   <data name="Text_ba82559a6d40" xml:space="preserve">
     <value>Merchant window for buying</value>
@@ -21154,6 +21178,9 @@ The client must be a version this LocalExile runs. Or choose Game client in the 
   <data name="Text_f312a057c65e" xml:space="preserve">
     <value>{0} has no Path of Exile client that LocalExile can use.</value>
   </data>
+  <data name="Text_f33a83695121" xml:space="preserve">
+    <value>Skip build on Start servers (-NoBuild)</value>
+  </data>
   <data name="Text_f34b8e023d09" xml:space="preserve">
     <value>Reward Chance</value>
   </data>
@@ -21814,6 +21841,9 @@ Mods at backup: </value>
   </data>
   <data name="Text_fb216dc11639" xml:space="preserve">
     <value>Legion monoliths, encounters and rewards.</value>
+  </data>
+  <data name="Text_fb241fe21e65" xml:space="preserve">
+    <value>Automatic backups before operations that change saves</value>
   </data>
   <data name="Text_fb25f996f647" xml:space="preserve">
     <value>Automatic backup before account changes</value>

@@ -51,6 +51,44 @@
     <p class="muted" style="font-size:12px; margin:6px 0 0"><a href="/bugs">@L.Text("Bug reports")</a></p>
 </div>
 
+@if (Runtime.HasLocalExile)
+{
+    <div class="card">
+        <h2>@L.Text("Launch options")</h2>
+        <p class="muted">@L.Text("Saved in the panel data folder and applied to later operations and server starts. Source checkout switches map to the adapter and live.ps1 flags.")</p>
+        <label class="check-row">
+            <input id="launch-automatic-backups" type="checkbox" @bind="_automaticBackups" />
+            @L.Text("Automatic backups before operations that change saves")
+        </label>
+        @if (Runtime.CanConfigureSourceLaunch)
+        {
+            <label class="check-row">
+                <input id="launch-local-profile" type="checkbox" @bind="_useLocalProfile" />
+                @L.Text("Use scripts/dev/live.local.ps1 when present")
+            </label>
+            <label class="check-row">
+                <input id="launch-hot-reload" type="checkbox" @bind="_hotReload" />
+                @L.Text("Hot reload Gateway (dotnet watch)")
+            </label>
+            <label class="check-row">
+                <input id="launch-capture" type="checkbox" @bind="_captureAreaLayouts" />
+                @L.Text("Capture area layouts (walk maps)")
+            </label>
+            <label class="check-row">
+                <input id="launch-no-build" type="checkbox" @bind="_noBuild" />
+                @L.Text("Skip build on Start servers (-NoBuild)")
+            </label>
+            <label class="check-row">
+                <input id="launch-no-extract" type="checkbox" @bind="_noExtract" />
+                @L.Text("Skip data check on Start servers (-NoExtract)")
+            </label>
+        }
+        <div class="row" style="margin-top:10px">
+            <button id="save-launch-settings" @onclick="SaveLaunchAsync">@L.Text("Save launch options")</button>
+        </div>
+    </div>
+}
+
 <div class="card">
     <h2>@L.Text("Web panel")</h2>
     <dl class="kv">

@@ -263,7 +263,7 @@ public sealed partial class WebRuntime : IDisposable
     public WebLogHub Logs { get; }
     public AuditLog Audit { get; }
     public string RepoPath => Options.RepoPath;
-    public LauncherSettings Settings { get; }
+    public LauncherSettings Settings { get; private set; }
 
     readonly RuntimeClient _client;
     readonly ModCompatibilityCoordinator _modCompatibility = new();
@@ -411,8 +411,10 @@ public sealed partial class WebRuntime : IDisposable
         Logs = new WebLogHub(options.RepoPath, options.DataDirectory);
         _client = new RuntimeClient(BridgeScripts.Extract());
         _modCompatibility.Changed += _ => ModCompatibilityChanged?.Invoke();
-        Settings = new LauncherSettings(RepositoryPath: options.RepoPath, UseLocalProfile: true, AutomaticBackups: true,
-            HotReload: true, Language: "en", CaptureAreaLayouts: false);
+        var launch = _webSettings.LaunchSettings;
+        Settings = new LauncherSettings(RepositoryPath: options.RepoPath, UseLocalProfile: launch.UseLocalProfile,
+            AutomaticBackups: launch.AutomaticBackups, HotReload: launch.HotReload, Language: "en",
+            CaptureAreaLayouts: launch.CaptureAreaLayouts);
     }
 
     public string OperationOutput
@@ -1911,7 +1913,7 @@ public sealed partial class WebRuntime : IDisposable
     }
 
     /// <summary>Checks the folder is a source checkout or release and starts/stops the servers the same way the launcher does.</summary>
-    public async Task<WebLiveResult> RunLiveAsync(WebLiveMode mode, bool noBuild = false, bool noExtract = false, CancellationToken cancellation = default, string? actor = null)
+    public async Task<WebLiveResult> RunLiveAsync(WebLiveMode mode, bool? noBuild = null, bool? noExtract = null, CancellationToken cancellation = default, string? actor = null)
     {
         if (!HasLocalExile)
         {
@@ -1934,7 +1936,7 @@ public sealed partial class WebRuntime : IDisposable
             if (LocalExileReleases.IsInstall(RepoPath))
                 code = await RunInstallAsync(mode, abort.Token).ConfigureAwait(false);
             else
-                code = await RunSourceLiveAsync(mode, noBuild, noExtract, abort.Token).ConfigureAwait(false);
+                code = await RunSourceLiveAsync(mode, noBuild ?? LaunchSettings.NoBuild, noExtract ?? LaunchSettings.NoExtract, abort.Token).ConfigureAwait(false);
             abort.Token.ThrowIfCancellationRequested();
             Audit.Write(user, null, action, code == 0 ? "ok" : "failed", $"exit {code}");
             Logs.Write($"live.ps1 exited with {code}", code == 0 ? Severity.Info : Severity.Error);
@@ -1980,17 +1982,9 @@ public sealed partial class WebRuntime : IDisposable
         string script = Path.Combine(RepoPath, relative);
         if (!File.Exists(script)) throw new FileNotFoundException("live.ps1 not found", script);
         string text = File.ReadAllText(script);
-        var args = new List<string> { "-NoClient" };
-        if (mode == WebLiveMode.StopAll)
-        {
-            args = ["-Stop"];
-        }
-        else
-        {
-            if (noBuild) args.Add("-NoBuild");
-            if (noExtract) args.Add("-NoExtract");
-            if (!Settings.HotReload && text.Contains("[switch]$NoHotReload", StringComparison.Ordinal)) args.Add("-NoHotReload");
-        }
+        var args = SourceLiveArguments(mode, noBuild, noExtract, Settings.HotReload,
+            text.Contains("[switch]$NoHotReload", StringComparison.Ordinal), Settings.CaptureAreaLayouts,
+            text.Contains("[switch]$Walkmaps", StringComparison.Ordinal));
         return await RunProcessAsync(Platform.PowerShell, [.. PowerShellScriptArgs(script), .. args], cancellation).ConfigureAwait(false);
     }
 

@@ -14,12 +14,46 @@ public partial class Settings
     bool _savingRelay;
     string? _message;
     bool _messageOk;
+    bool _automaticBackups;
+    bool _useLocalProfile;
+    bool _hotReload;
+    bool _captureAreaLayouts;
+    bool _noBuild;
+    bool _noExtract;
 
     protected override void OnInitialized()
     {
         _github = Runtime.GetGitHubStatus();
         _bugRelayInput = Runtime.BugRelaySetting ?? "";
+        LoadLaunchSettings();
         GitHubRateLimit.Shared.Changed += OnGitHubRateLimitChanged;
+    }
+
+    void LoadLaunchSettings()
+    {
+        var launch = Runtime.LaunchSettings;
+        _automaticBackups = launch.AutomaticBackups;
+        _useLocalProfile = launch.UseLocalProfile;
+        _hotReload = launch.HotReload;
+        _captureAreaLayouts = launch.CaptureAreaLayouts;
+        _noBuild = launch.NoBuild;
+        _noExtract = launch.NoExtract;
+    }
+
+    async Task SaveLaunchAsync()
+    {
+        _message = null;
+        try
+        {
+            var result = Runtime.SaveLaunchSettings(new WebLaunchSettings(_useLocalProfile, _automaticBackups, _hotReload,
+                _noBuild, _noExtract, _captureAreaLayouts), await User());
+            _messageOk = result.Ok;
+            _message = result.Message;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            Fail(e.Message);
+        }
     }
 
     void OnGitHubRateLimitChanged() => _ = InvokeAsync(() =>

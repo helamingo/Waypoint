@@ -1649,6 +1649,9 @@
   <data name="Text_126b8d3e1100" xml:space="preserve">
     <value>重新加载账号</value>
   </data>
+  <data name="Text_1289ff90f286" xml:space="preserve">
+    <value>启动选项已保存。</value>
+  </data>
   <data name="Text_12954e60379e" xml:space="preserve">
     <value>(missing)</value>
   </data>
@@ -5203,6 +5206,9 @@
   <data name="Text_3af9c79c66f6" xml:space="preserve">
     <value>禁忌虹吸石保留原数值</value>
   </data>
+  <data name="Text_3b065d42d5b8" xml:space="preserve">
+    <value>保存启动选项</value>
+  </data>
   <data name="Text_3b0bd8704408" xml:space="preserve">
     <value>要将 LocalExile 放在哪里？</value>
   </data>
@@ -8094,6 +8100,9 @@
   </data>
   <data name="Text_5dfd999afa32" xml:space="preserve">
     <value>鉴定背包物品</value>
+  </data>
+  <data name="Text_5dfe53882cf1" xml:space="preserve">
+    <value>启动选项</value>
   </data>
   <data name="Text_5e1417906c41" xml:space="preserve">
     <value>机器人角色所在的赛季。</value>
@@ -12045,6 +12054,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_8b9e696ae67a" xml:space="preserve">
     <value>Choose a module.</value>
   </data>
+  <data name="Text_8baab14db035" xml:space="preserve">
+    <value>捕获区域布局（walk maps）</value>
+  </data>
   <data name="Text_8bb27b6b5a37" xml:space="preserve">
     <value>地图阶级 {0}</value>
   </data>
@@ -12689,6 +12701,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_9330a8301f5c" xml:space="preserve">
     <value>不确定：复制的文本不足以判断游戏中是否会命中这些规则：</value>
+  </data>
+  <data name="Text_93374537f17d" xml:space="preserve">
+    <value>保存在面板数据文件夹中，并应用于之后的操作和服务器启动。源码检出开关会传递给适配器和 live.ps1。</value>
   </data>
   <data name="Text_933894a8dd7d" xml:space="preserve">
     <value>物品包</value>
@@ -13584,6 +13599,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_9c738c8b66da" xml:space="preserve">
     <value>GM 网页工具</value>
   </data>
+  <data name="Text_9c83c364f4f5" xml:space="preserve">
+    <value>存在时使用 scripts/dev/live.local.ps1</value>
+  </data>
   <data name="Text_9c85eeb9d03a" xml:space="preserve">
     <value>需要管理员角色。</value>
   </data>
@@ -13661,6 +13679,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_9d64ce84e2c3" xml:space="preserve">
     <value>移除 {0}？</value>
+  </data>
+  <data name="Text_9d91d8e4c822" xml:space="preserve">
+    <value>Gateway 热重载（dotnet watch）</value>
   </data>
   <data name="Text_9d9a3dd5ed4c" xml:space="preserve">
     <value>脚本模组</value>
@@ -16208,6 +16229,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   </data>
   <data name="Text_ba64bfad703f" xml:space="preserve">
     <value>动态天气与时间</value>
+  </data>
+  <data name="Text_ba7fd1066e7f" xml:space="preserve">
+    <value>启动服务器时跳过数据检查（-NoExtract）</value>
   </data>
   <data name="Text_ba82559a6d40" xml:space="preserve">
     <value>使用商人窗口购买</value>
@@ -21154,6 +21178,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_f312a057c65e" xml:space="preserve">
     <value>{0} 中没有 LocalExile 可以使用的流放之路客户端。</value>
   </data>
+  <data name="Text_f33a83695121" xml:space="preserve">
+    <value>启动服务器时跳过构建（-NoBuild）</value>
+  </data>
   <data name="Text_f34b8e023d09" xml:space="preserve">
     <value>奖励几率</value>
   </data>
@@ -21814,6 +21841,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_fb216dc11639" xml:space="preserve">
     <value>军团石碑、遭遇战及奖励。</value>
+  </data>
+  <data name="Text_fb241fe21e65" xml:space="preserve">
+    <value>在会更改存档的操作前自动备份</value>
   </data>
   <data name="Text_fb25f996f647" xml:space="preserve">
     <value>更改账号前自动备份</value>

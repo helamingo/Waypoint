@@ -1649,6 +1649,9 @@
   <data name="Text_126b8d3e1100" xml:space="preserve">
     <value>Обновить аккаунты</value>
   </data>
+  <data name="Text_1289ff90f286" xml:space="preserve">
+    <value>Параметры запуска сохранены.</value>
+  </data>
   <data name="Text_12954e60379e" xml:space="preserve">
     <value>(отсутствует)</value>
   </data>
@@ -5203,6 +5206,9 @@
   <data name="Text_3af9c79c66f6" xml:space="preserve">
     <value>Сохранять точные значения при запретном поглощении</value>
   </data>
+  <data name="Text_3b065d42d5b8" xml:space="preserve">
+    <value>Сохранить параметры запуска</value>
+  </data>
   <data name="Text_3b0bd8704408" xml:space="preserve">
     <value>Куда установить LocalExile?</value>
   </data>
@@ -8094,6 +8100,9 @@
   </data>
   <data name="Text_5dfd999afa32" xml:space="preserve">
     <value>Опознать предметы в инвентаре</value>
+  </data>
+  <data name="Text_5dfe53882cf1" xml:space="preserve">
+    <value>Параметры запуска</value>
   </data>
   <data name="Text_5e1417906c41" xml:space="preserve">
     <value>Лига персонажей-ботов.</value>
@@ -12045,6 +12054,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_8b9e696ae67a" xml:space="preserve">
     <value>Выберите модуль.</value>
   </data>
+  <data name="Text_8baab14db035" xml:space="preserve">
+    <value>Захват планировок зон (walk maps)</value>
+  </data>
   <data name="Text_8bb27b6b5a37" xml:space="preserve">
     <value>Уровень карты {0}</value>
   </data>
@@ -12689,6 +12701,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_9330a8301f5c" xml:space="preserve">
     <value>Не наверняка: по скопированному тексту нельзя понять, сработают ли в игре эти правила:</value>
+  </data>
+  <data name="Text_93374537f17d" xml:space="preserve">
+    <value>Сохраняются в папке данных панели и применяются к последующим операциям и запускам серверов. Переключатели рабочей копии исходников передаются адаптеру и live.ps1.</value>
   </data>
   <data name="Text_933894a8dd7d" xml:space="preserve">
     <value>Набор предметов</value>
@@ -13584,6 +13599,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_9c738c8b66da" xml:space="preserve">
     <value>Веб-инструмент GM</value>
   </data>
+  <data name="Text_9c83c364f4f5" xml:space="preserve">
+    <value>Использовать scripts/dev/live.local.ps1 при наличии</value>
+  </data>
   <data name="Text_9c85eeb9d03a" xml:space="preserve">
     <value>Требуется роль администратора.</value>
   </data>
@@ -13661,6 +13679,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_9d64ce84e2c3" xml:space="preserve">
     <value>Убрать {0}?</value>
+  </data>
+  <data name="Text_9d91d8e4c822" xml:space="preserve">
+    <value>Горячая перезагрузка Gateway (dotnet watch)</value>
   </data>
   <data name="Text_9d9a3dd5ed4c" xml:space="preserve">
     <value>Мод из скриптов</value>
@@ -16208,6 +16229,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_ba64bfad703f" xml:space="preserve">
     <value>Динамическая погода и время</value>
+  </data>
+  <data name="Text_ba7fd1066e7f" xml:space="preserve">
+    <value>Пропускать проверку данных при запуске серверов (-NoExtract)</value>
   </data>
   <data name="Text_ba82559a6d40" xml:space="preserve">
     <value>Покупка через окно торговца</value>
@@ -21154,6 +21178,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_f312a057c65e" xml:space="preserve">
     <value>В {0} нет клиента Path of Exile, с которым может работать LocalExile.</value>
   </data>
+  <data name="Text_f33a83695121" xml:space="preserve">
+    <value>Пропускать сборку при запуске серверов (-NoBuild)</value>
+  </data>
   <data name="Text_f34b8e023d09" xml:space="preserve">
     <value>Шанс награды</value>
   </data>
@@ -21814,6 +21841,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_fb216dc11639" xml:space="preserve">
     <value>Монолиты, сражения и награды Легиона.</value>
+  </data>
+  <data name="Text_fb241fe21e65" xml:space="preserve">
+    <value>Автоматические резервные копии перед операциями, изменяющими сохранения</value>
   </data>
   <data name="Text_fb25f996f647" xml:space="preserve">
     <value>Автоматическая копия перед изменением аккаунтов</value>
