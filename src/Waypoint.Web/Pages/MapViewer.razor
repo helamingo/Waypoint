@@ -1,0 +1,175 @@
+@page "/map"
+@attribute [Authorize(Roles = "Admin")]
+@using System.Globalization
+@inject WebRuntime Runtime
+@inject IJSRuntime JS
+@implements IDisposable
+
+<PageTitle>Waypoint Web - @L.Text("Map viewer")</PageTitle>
+
+<ToolsTabs />
+
+<div class="row between">
+    <div>
+        <h1>@L.Text("Map viewer")</h1>
+        <p class="subtitle">@L.Text("Generate a layout from the checkout's terrain generator and inspect walkability, markers, exits and monster pack anchors.")</p>
+    </div>
+</div>
+
+@if (_error is not null)
+{
+    <div class="alert error" id="map-error">@_error</div>
+}
+
+@if (_loading)
+{
+    <div class="alert warn" id="map-loading">@L.Text("Loading areas …")</div>
+}
+else if (_status is { } status)
+{
+    @if (!status.Available)
+    {
+        <div class="alert warn" id="map-unavailable">@(status.Reason ?? L.Text("The map viewer needs a source checkout with the terrain generator and extracted game data."))</div>
+    }
+    else if (status.Areas.Count == 0)
+    {
+        <div class="alert warn" id="map-empty">@L.Text("The checkout has no areas with topology data.")</div>
+    }
+    else
+    {
+        <div class="map-layout">
+            <div class="card map-side" id="map-controls">
+                <div>
+                    <label for="map-area-sort">@L.Text("Sort areas")</label>
+                    <select id="map-area-sort" style="width:100%" @onchange="AreaSortChanged" disabled="@_busy">
+                        <option value="id" selected="@(_areaSort == "id")">@L.Text("ID")</option>
+                        <option value="name" selected="@(_areaSort == "name")">@L.Text("Name")</option>
+                    </select>
+                </div>
+                <label for="map-area-search">@L.Text("Search areas")</label>
+                <input id="map-area-search" value="@_areaQuery" @oninput="AreaQueryChanged" placeholder="@L.Text("Search areas")" disabled="@_busy" />
+                <label for="map-area">@L.Text("Area")</label>
+                <select id="map-area" size="8" style="width:100%" @onchange="AreaSelected" disabled="@_busy">
+                    @foreach (var area in _visibleAreas)
+                    {
+                        <option value="@area.Id" selected="@(string.Equals(area.Id, _selectedAreaId, StringComparison.OrdinalIgnoreCase))">@area.Display</option>
+                    }
+                </select>
+                <div class="row" style="align-items:flex-end; margin-top:8px">
+                    <div style="flex:1">
+                        <label for="map-seed">@L.Text("Seed")</label>
+                        <input id="map-seed" value="@_seedText" @oninput="SeedInput" @onkeydown="SeedKeyDown" disabled="@_busy" />
+                    </div>
+                    <button type="button" id="map-random-seed" class="secondary" @onclick="RandomSeed" disabled="@_busy" title="@L.Text("Random seed")">@L.Text("Random")</button>
+                </div>
+                <div style="margin-top:8px">
+                    <label for="map-level" title="@L.Text("Area level can affect map generation. Leave blank to use the default level.")">@L.Text("Area level")</label>
+                    <input id="map-level" value="@_levelText" @oninput="LevelInput" @onkeydown="SeedKeyDown" disabled="@_busy" title="@L.Text("Area level can affect map generation. Leave blank to use the default level.")" />
+                </div>
+                <button type="button" id="map-generate" style="width:100%; margin-top:10px" @onclick="GenerateAsync" disabled="@(_busy || _visibleAreas.Count == 0)">@L.Text("Generate map")</button>
+
+                <div class="map-tabs" role="tablist" style="margin-top:14px">
+                    <button type="button" id="map-tab-tiles" role="tab" aria-selected="@(!_showMarkersTab ? "true" : "false")" class="@(_showMarkersTab ? "secondary" : "")" @onclick="ShowTilesTab">@L.Text("Tiles")</button>
+                    <button type="button" id="map-tab-markers" role="tab" aria-selected="@(_showMarkersTab ? "true" : "false")" class="@(!_showMarkersTab ? "secondary" : "")" @onclick="ShowMarkersTab">@L.Text("Objects and exits")</button>
+                </div>
+                <input id="map-list-filter" style="width:100%; margin:8px 0" value="@_listFilter" @oninput="ListFilterChanged" placeholder="@L.Text("Filter")" aria-label="@L.Text("Filter")" disabled="@(_map is null)" />
+                <div id="map-entries" class="map-entries" role="listbox">
+                    @if (_entries.Count == 0)
+                    {
+                        <p class="muted" style="margin:4px 0">@L.Text("No matching entries.")</p>
+                    }
+                    else
+                    {
+                        @foreach (var entry in _entries)
+                        {
+                            <button type="button" class="map-entry @(IsSelected(entry) ? "selected" : "")" role="option" aria-selected="@(IsSelected(entry) ? "true" : "false")"
+                                    data-path="@entry.Path" data-kind="@entry.Kind" data-index="@entry.Index" @onclick="() => SelectEntry(entry)">@entry.Label</button>
+                        }
+                    }
+                </div>
+            </div>
+
+            <div class="card map-main">
+                <div class="map-toolbar">
+                    <strong id="map-title">@(MapTitle ?? L.Text("No map generated yet."))</strong>
+                    <div class="row">
+                        <button type="button" id="map-copy-details" class="secondary" @onclick="CopyMapDetailsAsync" disabled="@(_busy || _map is null)" title="@L.Text("Copy map details")">@L.Text("Copy map details")</button>
+                        <button type="button" id="map-back" class="secondary" @onclick="BackAsync" disabled="@(_busy || _map is null || _history.Count == 0)" title="@L.Text("Previous map")">@L.Text("Previous map")</button>
+                        <button type="button" id="map-fit" class="secondary" @onclick="FitAsync" disabled="@(_map is null)">@L.Text("Fit")</button>
+                        <details id="map-display" class="map-display">
+                            <summary class="button secondary">@L.Text("Display")</summary>
+                            <div class="map-display-panel">
+                                <label class="check-row"><input type="checkbox" id="map-layer-walkability" checked="@_layers.Walkability" @onchange="WalkLayerChanged" /> <span>@L.Text("Walkability")</span></label>
+                                <label class="check-row"><input type="checkbox" id="map-layer-grid" checked="@_layers.Grid" @onchange="GridLayerChanged" /> <span>@L.Text("Grid")</span></label>
+                                <label class="check-row"><input type="checkbox" id="map-layer-markers" checked="@_layers.Markers" @onchange="MarkersLayerChanged" /> <span>@L.Text("Landmarks")</span></label>
+                                <label class="check-row"><input type="checkbox" id="map-layer-links" checked="@_layers.TeleportLinks" @onchange="LinksLayerChanged" /> <span>@L.Text("Teleport links")</span></label>
+                                <label class="check-row" title="@L.Text("Show room-authored pack anchors, not individual or scattered monster positions.")"><input type="checkbox" id="map-layer-packs" checked="@_layers.MonsterPacks" @onchange="PacksLayerChanged" /> <span>@L.Text("Monster packs")</span></label>
+                                <label class="check-row" title="@L.Text("Show encounter objects and explicit anchors in the generated layout.")"><input type="checkbox" id="map-layer-encounters" checked="@_layers.Encounters" @onchange="EncountersLayerChanged" /> <span>@L.Text("Encounters")</span></label>
+                                <label class="check-row" title="@L.Text("Include environment helpers, critters and unused exits.")"><input type="checkbox" id="map-layer-internal" checked="@_layers.InternalMarkers" @onchange="InternalLayerChanged" /> <span>@L.Text("Internal markers")</span></label>
+                                <label class="check-row" title="@L.Text("Include unused and blank tiles in the list.")"><input type="checkbox" id="map-layer-alltiles" checked="@_layers.AllTiles" @onchange="AllTilesLayerChanged" /> <span>@L.Text("Full tile catalog")</span></label>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+                <div class="map-canvas-wrap">
+                    <canvas id="map-canvas" class="map-canvas" tabindex="0" aria-label="@L.Text("Map")"></canvas>
+                    <div class="map-choices" hidden></div>
+                    @if (_busy)
+                    {
+                        <div class="map-busy" id="map-busy">@L.Text("Generating map …")</div>
+                    }
+                    @if (_details is { } details)
+                    {
+                        <div class="map-marker-panel" id="map-marker-panel">
+                            <div class="row between" style="align-items:flex-start">
+                                <strong id="map-marker-heading">@details.Heading</strong>
+                                <div class="row" style="gap:6px">
+                                    @if (!string.IsNullOrWhiteSpace(details.MarkerId))
+                                    {
+                                        <button type="button" id="map-copy-marker-id" class="secondary" @onclick="CopyMarkerIdAsync" title="@L.Text("Copy ID")">@L.Text("Copy ID")</button>
+                                    }
+                                    <button type="button" id="map-close-marker" class="secondary" @onclick="CloseMarker" title="@L.Text("Close")" aria-label="@L.Text("Close")">×</button>
+                                </div>
+                            </div>
+                            <div id="map-marker-coordinates" class="muted" style="margin-top:4px">@details.Coordinates</div>
+                            <pre id="map-marker-details" class="map-marker-details">@details.Details</pre>
+                            @if (!string.IsNullOrWhiteSpace(details.DestinationId))
+                            {
+                                <button type="button" id="map-open-destination" @onclick="OpenDestinationAsync" disabled="@(_busy || !CanOpenDestination)">@L.Text("Open connected area")</button>
+                            }
+                        </div>
+                    }
+                </div>
+                <div class="map-legend" id="map-legend">
+                    <span><i class="map-swatch accent"></i>@L.Text("Object")</span>
+                    <span><i class="map-swatch warn"></i>@L.Text("Waypoint")</span>
+                    <span><i class="map-swatch accent"></i>@L.Text("Crafting unlock")</span>
+                    <span><i class="map-swatch good"></i>@L.Text("NPC")</span>
+                    <span><i class="map-swatch danger"></i>@L.Text("Boss")</span>
+                    <span><i class="map-swatch warn"></i>@L.Text("Entrance and exit")</span>
+                    <span><i class="map-swatch warn"></i>@L.Text("Area teleport")</span>
+                    @if (_layers.MonsterPacks)
+                    {
+                        <span id="map-legend-packs"><i class="map-swatch accent"></i>@L.Text("Monster pack")</span>
+                    }
+                    @if (_layers.Encounters)
+                    {
+                        <span id="map-legend-encounters"><i class="map-swatch good"></i>@L.Text("Encounter")</span>
+                    }
+                </div>
+                @if (_seedNotice is not null)
+                {
+                    <div class="alert warn" id="map-seed-notice" style="margin-top:8px">@_seedNotice</div>
+                }
+                @if (ContentNotice is { Length: > 0 } notice)
+                {
+                    <p class="muted" id="map-content-notice" style="margin:8px 0 0">@notice</p>
+                }
+                @if (!string.IsNullOrEmpty(_statusText))
+                {
+                    <p id="map-status" style="margin:8px 0 0">@_statusText</p>
+                }
+            </div>
+        </div>
+    }
+}

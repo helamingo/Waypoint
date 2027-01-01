@@ -226,3 +226,41 @@ code { background: var(--code-bg); padding: 2px 5px; border-radius: 4px; }
 .setting-group { border-left: 2px solid var(--border); padding-left: 10px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
 .structured-list { display: flex; flex-direction: column; gap: 6px; }
 .structured-list-row, .structured-map-row { align-items: flex-start; padding: 6px; border: 1px solid var(--setting-border); border-radius: 6px; }
+.map-layout { display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.map-side { margin-bottom: 0; }
+.map-main { margin-bottom: 0; }
+.map-side label { margin-top: 8px; }
+.map-side label:first-child { margin-top: 0; }
+.map-side input:not([type=checkbox]), .map-side select { max-width: 100%; }
+.map-side input:not([type=checkbox]) { width: 100%; }
+.map-tabs { display: flex; gap: 6px; }
+.map-tabs button { flex: 1; }
+.map-entries { max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: 7px; padding: 4px; display: flex; flex-direction: column; gap: 2px; background: var(--input-bg); }
+.map-entry { background: transparent; color: var(--text); text-align: left; padding: 5px 7px; border-radius: 5px; font-weight: 500; overflow-wrap: anywhere; }
+.map-entry:hover { background: var(--list-hover); }
+.map-entry.selected { background: var(--list-selected); color: var(--text); outline: 1px solid var(--accent); }
+.map-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.map-toolbar > strong { font-size: 16px; }
+.map-display { position: relative; }
+.map-display > summary { list-style: none; cursor: pointer; user-select: none; }
+.map-display > summary::-webkit-details-marker { display: none; }
+.map-display-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; background: var(--card); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--card-shadow); padding: 10px 12px; min-width: 215px; display: flex; flex-direction: column; gap: 5px; }
+.map-canvas-wrap { position: relative; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--bg); }
+.map-canvas { display: block; width: 100%; height: 60vh; min-height: 440px; touch-action: none; cursor: grab; }
+.map-canvas.dragging { cursor: grabbing; }
+.map-choices { position: absolute; z-index: 40; background: var(--card); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--card-shadow); padding: 4px; max-width: 230px; max-height: 320px; overflow: auto; display: flex; flex-direction: column; gap: 2px; }
+.map-choices[hidden] { display: none; }
+.map-choice { background: transparent; color: var(--text); text-align: left; padding: 5px 8px; border-radius: 5px; font-weight: 500; font-size: 12.5px; white-space: normal; }
+.map-choice:hover { background: var(--list-hover); }
+.map-busy { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(15, 20, 29, .3); color: #fff; font-weight: 600; pointer-events: none; }
+.map-marker-panel { position: absolute; left: 12px; top: 12px; width: min(310px, calc(100% - 24px)); background: var(--card); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--card-shadow); padding: 12px; z-index: 25; }
+.map-marker-details { margin: 8px 0 0; max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 12px/1.45 "Segoe UI", system-ui, sans-serif; color: var(--text); background: transparent; border: 0; padding: 0; }
+.map-marker-panel button { margin-top: 10px; }
+.map-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12.5px; color: var(--text-secondary); align-items: center; }
+.map-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.map-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.map-swatch.accent { background: var(--accent); }
+.map-swatch.good { background: var(--good-text); }
+.map-swatch.warn { background: var(--warn-text); }
+.map-swatch.danger { background: var(--danger); }
+@media (max-width: 900px) { .map-layout { grid-template-columns: 1fr; } }

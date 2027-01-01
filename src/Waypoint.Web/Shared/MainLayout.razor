@@ -66,7 +66,7 @@
 
 @code {
     string CurrentSection => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].Trim('/').Split('/')[0];
-    bool OnToolsPage => CurrentSection is "tools" or "commands" or "lab" or "crafter" or "pob";
+    bool OnToolsPage => CurrentSection is "tools" or "commands" or "lab" or "crafter" or "pob" or "lootfilter" or "map";
     bool OnMonitoringPage => CurrentSection is "performance" or "timings";
 
     void ChangeLanguage(ChangeEventArgs args)

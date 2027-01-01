@@ -697,7 +697,22 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   sound is written as `CustomAlertSoundOptional` with a warning. Unit tests cover name/traversal/extension/size checks,
   duplicate refusal, upload bytes, delete and audit; browser E2E uploads a WAV via `InputFile`, checks the endpoint and
   playback, selects it on a rule, deletes it with confirmation and verifies the missing sound warning on write.
-- [ ] Remaining optional/future features: desktop-only map viewer.
+- [x] Map viewer on `/map` (Admin, Tools sub-tab): `WebMapViewer.cs` reads `WorldAreas.json` for area status/search/sort,
+  builds and starts the same shared `MapViewerHelper`/`scripts/map-viewer` helper as desktop inside the panel's
+  `map-viewer` data folder, and parses the helper's map JSON into `WebMapData` (tiles, walkability, catalog, exits,
+  entrances, objects, points, pack anchors/monster packs, encounters, warnings, checkout head). `WebMapPresentation.cs`
+  mirrors desktop marker creation, details, tile/object lists, area natural sorting and map details text;
+  `map-viewer.js` draws the 45-degree canvas with pan/zoom/fit, walkability/grid/teleport links/markers, highlight and
+  selection, overlapping-marker picker and JS callbacks into the Blazor page. The page adds area search/sort, seed and
+  level inputs, **Generate map**, layers persisted as `MapLayers` in `web-settings.json`, tile/object filter lists,
+  marker details with **Copy ID** and **Open connected area**, **Previous map** history, **Copy map details**,
+  warnings/seed-replacement notices, an unavailable message on release/unprepared checkouts and a busy overlay.
+  Unit tests cover status/area filtering/sorting, helper response parsing/URL/errors/cancellation, markers/details/
+  lists/details text, layer settings round-trip and anonymous `/map` redirect; browser E2E with a prepared fixture
+  verifies area search/sort, layer persistence across reload, canvas drawing via synthetic map data and the helper
+  build error path, while an unavailable fixture verifies the clear message. Live helper generation against real
+  extracted game data still needs a prepared checkout (this environment has no `data/game-files.zip`/tables).
+- [ ] Remaining optional/future features: none in the current Web parity scope.
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.
 
@@ -1019,8 +1034,7 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   is covered in the page/E2E (disabled unless the game runs and Gateway is Ready); its adapter helper path was not
   executed because this environment has no prepared in-game client with Python + Frida. No open parity items
   remain; desktop-only by design for the remote panel: launching the local game client, local LECE proxy/import-patch/
-  depot-asset client tooling, local client folder linking/Steam region-lock dialogs, and local map viewer/loot-filter
-  file editing.
+  depot-asset client tooling and local client folder linking/Steam region-lock dialogs.
 
 ## Useful commands
 

@@ -3533,6 +3533,9 @@
   <data name="Text_272776a0df04" xml:space="preserve">
     <value>КАЧЕСТВО</value>
   </data>
+  <data name="Text_272f815afa8d" xml:space="preserve">
+    <value>В checkout нет областей с данными топологии.</value>
+  </data>
   <data name="Text_273ebd9d8848" xml:space="preserve">
     <value>Выберите мод из списка.</value>
   </data>
@@ -3836,6 +3839,9 @@
   </data>
   <data name="Text_2a45568fa306" xml:space="preserve">
     <value>Потусторонняя перегрузка добавляет собственное проклятие</value>
+  </data>
+  <data name="Text_2a578f9e52f3" xml:space="preserve">
+    <value>Помощник просмотра карты не запустился.</value>
   </data>
   <data name="Text_2a6141e43be0" xml:space="preserve">
     <value>Изменено</value>
@@ -4202,6 +4208,9 @@
   </data>
   <data name="Text_2e9b5a0c4e6a" xml:space="preserve">
     <value>Победа</value>
+  </data>
+  <data name="Text_2e9c07297cf4" xml:space="preserve">
+    <value>Просмотр карты не ответил вовремя.</value>
   </data>
   <data name="Text_2ea3e134a82e" xml:space="preserve">
     <value>Токен GitHub удалён.</value>
@@ -5070,6 +5079,9 @@
   </data>
   <data name="Text_3829bf0ef80f" xml:space="preserve">
     <value>В этой установке не найдено модулей или лиг.</value>
+  </data>
+  <data name="Text_3843971dcfde" xml:space="preserve">
+    <value>ID</value>
   </data>
   <data name="Text_3864a7129335" xml:space="preserve">
     <value>Открыть соседнюю область</value>
@@ -6080,6 +6092,9 @@
   <data name="Text_44170fbe98c3" xml:space="preserve">
     <value>Остановка завершилась с кодом {0}.</value>
   </data>
+  <data name="Text_441deb876f5e" xml:space="preserve">
+    <value>Карта ещё не сгенерирована.</value>
+  </data>
   <data name="Text_4426efcaf970" xml:space="preserve">
     <value>Обновите рабочую среду, чтобы просмотреть модули и лиги.</value>
   </data>
@@ -7057,6 +7072,9 @@
   </data>
   <data name="Text_4f4bcbb48773" xml:space="preserve">
     <value>ТЕКУЩИЕ ИСХОДНИКИ</value>
+  </data>
+  <data name="Text_4f52c8eee845" xml:space="preserve">
+    <value>Нет подходящих записей.</value>
   </data>
   <data name="Text_4f66aaf66b89" xml:space="preserve">
     <value>Сохранения будут заменены из резервной копии {0}. Серверы будут остановлены. Сначала существующие сохранения будут скопированы. Исходный код, клиент и ключи входа не изменятся.</value>
@@ -8616,6 +8634,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_625233ac6b0c" xml:space="preserve">
     <value>Показывать тип качества через влияние</value>
+  </data>
+  <data name="Text_625f8ca31f09" xml:space="preserve">
+    <value>нет вывода</value>
   </data>
   <data name="Text_626091d6dfa0" xml:space="preserve">
     <value>Редкие монстры</value>
@@ -10824,6 +10845,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_7b4f5fbac492" xml:space="preserve">
     <value>Добыча полными стопками</value>
   </data>
+  <data name="Text_7b63e83f2214" xml:space="preserve">
+    <value>Помощник просмотра карты не стал готов.</value>
+  </data>
   <data name="Text_7b657b52bd02" xml:space="preserve">
     <value>Новый персонаж…</value>
   </data>
@@ -12753,6 +12777,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_91b5a85513c3" xml:space="preserve">
     <value>Скопировать клиент игры, примерно {0:0} ГБ.</value>
   </data>
+  <data name="Text_91bbc5a9dcda" xml:space="preserve">
+    <value>Сборка помощника просмотра карты:</value>
+  </data>
   <data name="Text_91bd172009ab" xml:space="preserve">
     <value>Ревизии исходников и собранных компонентов показываются отдельно. Горячая перезагрузка может применить незакоммиченные изменения; хеш сборки указывает на исходную скомпилированную ревизию.</value>
   </data>
@@ -13102,6 +13129,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_954207191b8c" xml:space="preserve">
     <value>Опубликованный релиз LocalExile: обновляется, когда вы соглашаетесь на новый.</value>
   </data>
+  <data name="Text_9543044c351b" xml:space="preserve">
+    <value>Помощник просмотра карты не запустился: {0}</value>
+  </data>
   <data name="Text_95508d53b690" xml:space="preserve">
     <value>Объединять осквернённые предметы</value>
   </data>
@@ -13264,6 +13294,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_96b7cd5714e0" xml:space="preserve">
     <value>Выбор модов восстановлен.</value>
+  </data>
+  <data name="Text_96c4e25a1112" xml:space="preserve">
+    <value>Сборка просмотра карты</value>
   </data>
   <data name="Text_96ccc4fa5e8d" xml:space="preserve">
     <value>Этот Gateway пока не умеет выводить схемы Лабиринта: обновите LocalExile, затем запустите игру или серверы один раз, чтобы он собрался.</value>
@@ -16389,6 +16422,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_b9c1480ff2b3" xml:space="preserve">
     <value>Максимальный эффект свойств (%)</value>
   </data>
+  <data name="Text_b9cc8cc4c201" xml:space="preserve">
+    <value>Просмотру карты нужен исходный checkout с генератором ландшафта и извлечёнными игровыми данными (data/game-files.zip и data/tables/WorldAreas.json).</value>
+  </data>
   <data name="Text_b9d5ec6bc16f" xml:space="preserve">
     <value>Этот клиент — ссылка на {0}, и всё, что запускается из этой папки, будет использовать те же настройки.</value>
   </data>
@@ -16798,6 +16834,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_bde7e116e280" xml:space="preserve">
     <value>Неподдерживаемая ссылка для обмена PoB.</value>
+  </data>
+  <data name="Text_be176b0015c4" xml:space="preserve">
+    <value>Карта</value>
   </data>
   <data name="Text_be330ee79b3c" xml:space="preserve">
     <value>Лиги</value>
@@ -17305,6 +17344,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_c3963aedaac6" xml:space="preserve">
     <value>Память</value>
+  </data>
+  <data name="Text_c3ba1dea7504" xml:space="preserve">
+    <value>Поиск областей</value>
   </data>
   <data name="Text_c3c2a31bfebc" xml:space="preserve">
     <value>{0} ({1} → {2})</value>
@@ -19498,6 +19540,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_ddbc21ff64fa" xml:space="preserve">
     <value>Без ограничений — любое снаряжение. Свойства самого предмета (локальные параметры, гнёзда) по-прежнему требуют тот же тип</value>
   </data>
+  <data name="Text_ddc605777955" xml:space="preserve">
+    <value>Сгенерируйте планировку генератором ландшафта из checkout и изучите проходимость, маркеры, выходы и якоря групп монстров.</value>
+  </data>
   <data name="Text_ddc95fd087c9" xml:space="preserve">
     <value>Подготовьте существующую копию клиента инструментами Auth и Patch LocalExile. Имеющиеся ключи сохраняются. Будут созданы недостающие ключи и Game.patched.exe, а список шлюзов копии будет настроен на localhost. Готовые исполняемые файлы не перезаписываются.</value>
   </data>
@@ -20338,6 +20383,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_e6cd637f954b" xml:space="preserve">
     <value>Охотница</value>
+  </data>
+  <data name="Text_e6cd74a46005" xml:space="preserve">
+    <value>Просмотр карты вернул пустую карту.</value>
   </data>
   <data name="Text_e6d299c7df71" xml:space="preserve">
     <value>Случайные свойства переброшены.</value>
@@ -22495,6 +22543,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_ff6c6bc8e40c" xml:space="preserve">
     <value>Репозиторий сервера</value>
+  </data>
+  <data name="Text_ff6c9df081aa" xml:space="preserve">
+    <value>Просмотр карты вернул {0}.</value>
   </data>
   <data name="Text_ff6eed8b5074" xml:space="preserve">
     <value>(активный)</value>

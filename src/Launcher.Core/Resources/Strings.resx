@@ -3533,6 +3533,9 @@ Close the game and anything else using that folder, then try again.</value>
   <data name="Text_272776a0df04" xml:space="preserve">
     <value>QUALITY</value>
   </data>
+  <data name="Text_272f815afa8d" xml:space="preserve">
+    <value>The checkout has no areas with topology data.</value>
+  </data>
   <data name="Text_273ebd9d8848" xml:space="preserve">
     <value>Choose a mod from the list.</value>
   </data>
@@ -3836,6 +3839,9 @@ Change location above to choose somewhere else.</value>
   </data>
   <data name="Text_2a45568fa306" xml:space="preserve">
     <value>Eldritch Overclock adds a curse implicit</value>
+  </data>
+  <data name="Text_2a578f9e52f3" xml:space="preserve">
+    <value>The map viewer helper failed to start.</value>
   </data>
   <data name="Text_2a6141e43be0" xml:space="preserve">
     <value>Changed</value>
@@ -4202,6 +4208,9 @@ Change location above to choose somewhere else.</value>
   </data>
   <data name="Text_2e9b5a0c4e6a" xml:space="preserve">
     <value>Victory</value>
+  </data>
+  <data name="Text_2e9c07297cf4" xml:space="preserve">
+    <value>The map viewer did not answer in time.</value>
   </data>
   <data name="Text_2ea3e134a82e" xml:space="preserve">
     <value>GitHub token cleared.</value>
@@ -5070,6 +5079,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_3829bf0ef80f" xml:space="preserve">
     <value>No modules or leagues were found in this installation.</value>
+  </data>
+  <data name="Text_3843971dcfde" xml:space="preserve">
+    <value>ID</value>
   </data>
   <data name="Text_3864a7129335" xml:space="preserve">
     <value>Open connected area</value>
@@ -6080,6 +6092,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_44170fbe98c3" xml:space="preserve">
     <value>Stop exited with code {0}.</value>
   </data>
+  <data name="Text_441deb876f5e" xml:space="preserve">
+    <value>No map generated yet.</value>
+  </data>
   <data name="Text_4426efcaf970" xml:space="preserve">
     <value>Refresh the workspace to inspect modules and leagues.</value>
   </data>
@@ -7057,6 +7072,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_4f4bcbb48773" xml:space="preserve">
     <value>CURRENT SOURCE</value>
+  </data>
+  <data name="Text_4f52c8eee845" xml:space="preserve">
+    <value>No matching entries.</value>
   </data>
   <data name="Text_4f66aaf66b89" xml:space="preserve">
     <value>Saves will be replaced from backup {0}. Servers will stop. Existing saves are backed up first. Source, client and login keys are not changed.</value>
@@ -8616,6 +8634,9 @@ Waypoint will create a backup first. Equipped gear, flasks, sockets/gems, passiv
   </data>
   <data name="Text_625233ac6b0c" xml:space="preserve">
     <value>Show the quality type as an influence</value>
+  </data>
+  <data name="Text_625f8ca31f09" xml:space="preserve">
+    <value>no output</value>
   </data>
   <data name="Text_626091d6dfa0" xml:space="preserve">
     <value>Rare monsters</value>
@@ -10824,6 +10845,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_7b4f5fbac492" xml:space="preserve">
     <value>Full Stack Drops</value>
   </data>
+  <data name="Text_7b63e83f2214" xml:space="preserve">
+    <value>The map viewer helper did not become ready.</value>
+  </data>
   <data name="Text_7b657b52bd02" xml:space="preserve">
     <value>New character…</value>
   </data>
@@ -12753,6 +12777,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_91b5a85513c3" xml:space="preserve">
     <value>Copy the game client, about {0:0} GB.</value>
   </data>
+  <data name="Text_91bbc5a9dcda" xml:space="preserve">
+    <value>Building the map viewer helper:</value>
+  </data>
   <data name="Text_91bd172009ab" xml:space="preserve">
     <value>Source and built component identities are separate. Hot reload can apply uncommitted code edits; a build hash identifies the original compiled revision.</value>
   </data>
@@ -13102,6 +13129,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_954207191b8c" xml:space="preserve">
     <value>The published release of LocalExile, updated when you accept a new one.</value>
   </data>
+  <data name="Text_9543044c351b" xml:space="preserve">
+    <value>The map viewer helper failed to start: {0}</value>
+  </data>
   <data name="Text_95508d53b690" xml:space="preserve">
     <value>Combine corrupted items</value>
   </data>
@@ -13264,6 +13294,9 @@ Dependencies: {3}
   </data>
   <data name="Text_96b7cd5714e0" xml:space="preserve">
     <value>RestoreModChoices completed.</value>
+  </data>
+  <data name="Text_96c4e25a1112" xml:space="preserve">
+    <value>Build map viewer</value>
   </data>
   <data name="Text_96ccc4fa5e8d" xml:space="preserve">
     <value>This Gateway cannot list the Labyrinth's layouts yet: update LocalExile, then play or start the servers once to build it.</value>
@@ -16389,6 +16422,9 @@ Waypoint will create a save backup first, then create the character with all imp
   <data name="Text_b9c1480ff2b3" xml:space="preserve">
     <value>Largest modifier effect (%)</value>
   </data>
+  <data name="Text_b9cc8cc4c201" xml:space="preserve">
+    <value>The map viewer needs a source checkout with the terrain generator and extracted game data (data/game-files.zip and data/tables/WorldAreas.json).</value>
+  </data>
   <data name="Text_b9d5ec6bc16f" xml:space="preserve">
     <value>This client is a link to {0}, and anything else started from that folder would use the same settings.</value>
   </data>
@@ -16798,6 +16834,9 @@ Only the summary, category, description, environment/area info, PoB code, and re
   </data>
   <data name="Text_bde7e116e280" xml:space="preserve">
     <value>Unsupported PoB sharing URL.</value>
+  </data>
+  <data name="Text_be176b0015c4" xml:space="preserve">
+    <value>Map</value>
   </data>
   <data name="Text_be330ee79b3c" xml:space="preserve">
     <value>Leagues</value>
@@ -17305,6 +17344,9 @@ Only the summary, category, description, environment/area info, PoB code, and re
   </data>
   <data name="Text_c3963aedaac6" xml:space="preserve">
     <value>Memory</value>
+  </data>
+  <data name="Text_c3ba1dea7504" xml:space="preserve">
+    <value>Search areas</value>
   </data>
   <data name="Text_c3c2a31bfebc" xml:space="preserve">
     <value>{0} ({1} → {2})</value>
@@ -19498,6 +19540,9 @@ Your previous character state was backed up before applying. Start the servers a
   <data name="Text_ddbc21ff64fa" xml:space="preserve">
     <value>NoLimit: a modifier goes on any equipment, except one that works only on its own item (local stats, sockets), which keeps to its kind</value>
   </data>
+  <data name="Text_ddc605777955" xml:space="preserve">
+    <value>Generate a layout from the checkout's terrain generator and inspect walkability, markers, exits and monster pack anchors.</value>
+  </data>
   <data name="Text_ddc95fd087c9" xml:space="preserve">
     <value>Prepare the existing client copy using LocalExile's Auth and Patch tools. Existing keys are retained. Missing keys and Game.patched.exe are created, and the copy's gateway list is set to localhost. Existing prepared executables are never overwritten.</value>
   </data>
@@ -20338,6 +20383,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_e6cd637f954b" xml:space="preserve">
     <value>Ranger</value>
+  </data>
+  <data name="Text_e6cd74a46005" xml:space="preserve">
+    <value>The map viewer returned an empty map.</value>
   </data>
   <data name="Text_e6d299c7df71" xml:space="preserve">
     <value>Rerolled the random modifiers.</value>
@@ -22495,6 +22543,9 @@ Mods at backup: </value>
   </data>
   <data name="Text_ff6c6bc8e40c" xml:space="preserve">
     <value>Server checkout</value>
+  </data>
+  <data name="Text_ff6c9df081aa" xml:space="preserve">
+    <value>The map viewer returned {0}.</value>
   </data>
   <data name="Text_ff6eed8b5074" xml:space="preserve">
     <value>(active)</value>

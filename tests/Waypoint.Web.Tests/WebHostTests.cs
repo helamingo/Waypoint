@@ -57,6 +57,9 @@ public sealed class WebHostTests
             Assert.Equal(HttpStatusCode.Redirect, protectedPob.StatusCode);
             var protectedCrafter = await anonymous.GetAsync("/crafter");
             Assert.Equal(HttpStatusCode.Redirect, protectedCrafter.StatusCode);
+            var protectedMap = await anonymous.GetAsync("/map");
+            Assert.Equal(HttpStatusCode.Redirect, protectedMap.StatusCode);
+            Assert.Contains("/Login", protectedMap.Headers.Location?.OriginalString);
 
             using (var scopeA = app.Services.CreateScope())
             using (var scopeB = app.Services.CreateScope())

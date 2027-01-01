@@ -409,6 +409,16 @@ the Admin role server-side and show an access-denied page otherwise.
   same browser player, and a deleted or missing own sound is written as `CustomAlertSoundOptional` with a warning on
   **Save to file**. Standalone clients with the bank inside `Content.ggpk` are not supported for game-sound preview
   yet.
+- **Map viewer** (Admin, Tools sub-tab) - reads the checkout's `data/tables/WorldAreas.json`, searches/sorts areas by
+  natural ID or name, takes a seed (with **Random**), optional area level and **Generate map**, and renders the generated
+  layout in a canvas at 45 degrees: walkability, optional grid, teleport links, landmarks, monster pack anchors and
+  encounter markers. The layer switches are saved as `MapLayers` in `web-settings.json`. **Fit**, drag to pan, wheel
+  zoom at the pointer, clicking tiles/markers (overlapping markers open a picker), tile/object lists with a filter,
+  marker details with **Copy ID** and **Open connected area**, **Previous map** history, **Copy map details**,
+  warnings and the seed-replacement notice mirror desktop Waypoint. Like desktop it uses the shared
+  `MapViewerHelper`/`scripts/map-viewer` to build and start an isolated helper in the panel data folder; a release
+  install or checkout without the terrain generator and extracted game data (`data/game-files.zip`,
+  `data/tables/WorldAreas.json`) shows a clear unavailable message.
 - **Item, unique & gem crafter** – composes items from the Gateway's `GameServer.Gateway crafter` catalog (cached per
   build; the first read takes tens of seconds while the Gateway loads its data and mods). The **Unique items** tab
   searches the 1475 uniques by name, base or class, rolls random modifier pools, lets you pick a corruption implicit for
@@ -569,10 +579,10 @@ the Admin role server-side and show an access-denied page otherwise.
   `versions:restore-stash` and `versions:cleanup`; no GitHub token is needed for public reads.
 
 Not included in this version: launching the game client from the browser (the panel controls the servers; the client is
-started locally) and the desktop-only map viewer. Sending console commands needs the panel
-and the running client on the same machine (Python with Frida), because the client control bridge attaches to the local
-game process. The loot filter page covers editing, own rules, item checking, importing, custom sounds, sound preview
-and exporting filters; the map viewer stays desktop-only for now.
+started locally). Sending console commands needs the panel and the running client on the same machine (Python with
+Frida), because the client control bridge attaches to the local game process. The loot filter and map viewer pages
+cover editing/preview/import/export and map generation/inspection in the browser; the map helper needs a prepared source
+checkout.
 
 ## Language and translations
 

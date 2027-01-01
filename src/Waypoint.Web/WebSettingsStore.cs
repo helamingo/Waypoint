@@ -37,7 +37,8 @@ public sealed class WebSettingsStore
         bool? NoExtract = null,
         bool? CaptureAreaLayouts = null,
         bool? AutoBackupEnabled = null,
-        int? AutoBackupIntervalHours = null);
+        int? AutoBackupIntervalHours = null,
+        WebMapLayers? MapLayers = null);
 
     static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true, WriteIndented = true };
     readonly object _gate = new();
@@ -150,6 +151,16 @@ public sealed class WebSettingsStore
             NoExtract = settings.NoExtract,
             CaptureAreaLayouts = settings.CaptureAreaLayouts,
         });
+    }
+
+    public WebMapLayers MapLayers
+    {
+        get { lock (_gate) return _data.MapLayers ?? new(); }
+    }
+
+    public void SaveMapLayers(WebMapLayers layers)
+    {
+        lock (_gate) Save(_data with { MapLayers = layers });
     }
 
     public WebAutoBackupSettings AutoBackupSettings

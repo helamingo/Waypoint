@@ -3533,6 +3533,9 @@
   <data name="Text_272776a0df04" xml:space="preserve">
     <value>品质</value>
   </data>
+  <data name="Text_272f815afa8d" xml:space="preserve">
+    <value>该检出中没有带拓扑数据的区域。</value>
+  </data>
   <data name="Text_273ebd9d8848" xml:space="preserve">
     <value>请从列表中选择一个模组。</value>
   </data>
@@ -3836,6 +3839,9 @@
   </data>
   <data name="Text_2a45568fa306" xml:space="preserve">
     <value>异能超载添加诅咒固定词缀</value>
+  </data>
+  <data name="Text_2a578f9e52f3" xml:space="preserve">
+    <value>地图查看器辅助程序启动失败。</value>
   </data>
   <data name="Text_2a6141e43be0" xml:space="preserve">
     <value>已更改</value>
@@ -4202,6 +4208,9 @@
   </data>
   <data name="Text_2e9b5a0c4e6a" xml:space="preserve">
     <value>胜利</value>
+  </data>
+  <data name="Text_2e9c07297cf4" xml:space="preserve">
+    <value>地图查看器未及时响应。</value>
   </data>
   <data name="Text_2ea3e134a82e" xml:space="preserve">
     <value>GitHub 令牌已清除。</value>
@@ -5070,6 +5079,9 @@
   </data>
   <data name="Text_3829bf0ef80f" xml:space="preserve">
     <value>此安装中未找到模块或联盟。</value>
+  </data>
+  <data name="Text_3843971dcfde" xml:space="preserve">
+    <value>ID</value>
   </data>
   <data name="Text_3864a7129335" xml:space="preserve">
     <value>打开相邻区域</value>
@@ -6080,6 +6092,9 @@
   <data name="Text_44170fbe98c3" xml:space="preserve">
     <value>Stop exited with code {0}.</value>
   </data>
+  <data name="Text_441deb876f5e" xml:space="preserve">
+    <value>尚未生成地图。</value>
+  </data>
   <data name="Text_4426efcaf970" xml:space="preserve">
     <value>请刷新工作区以查看模块和联盟。</value>
   </data>
@@ -7057,6 +7072,9 @@
   </data>
   <data name="Text_4f4bcbb48773" xml:space="preserve">
     <value>当前源码</value>
+  </data>
+  <data name="Text_4f52c8eee845" xml:space="preserve">
+    <value>没有匹配的条目。</value>
   </data>
   <data name="Text_4f66aaf66b89" xml:space="preserve">
     <value>Saves will be replaced from backup {0}. Servers will stop. Existing saves are backed up first. Source, client and login keys are not changed.</value>
@@ -8616,6 +8634,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_625233ac6b0c" xml:space="preserve">
     <value>用势力标识区分品质类型</value>
+  </data>
+  <data name="Text_625f8ca31f09" xml:space="preserve">
+    <value>无输出</value>
   </data>
   <data name="Text_626091d6dfa0" xml:space="preserve">
     <value>稀有怪物</value>
@@ -10824,6 +10845,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_7b4f5fbac492" xml:space="preserve">
     <value>整组掉落</value>
   </data>
+  <data name="Text_7b63e83f2214" xml:space="preserve">
+    <value>地图查看器辅助程序未就绪。</value>
+  </data>
   <data name="Text_7b657b52bd02" xml:space="preserve">
     <value>新角色…</value>
   </data>
@@ -12753,6 +12777,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_91b5a85513c3" xml:space="preserve">
     <value>复制游戏客户端，约 {0:0} GB。</value>
   </data>
+  <data name="Text_91bbc5a9dcda" xml:space="preserve">
+    <value>正在构建地图查看器辅助程序：</value>
+  </data>
   <data name="Text_91bd172009ab" xml:space="preserve">
     <value>源码与已构建组件的标识分开显示。热重载可以应用未提交的代码修改；构建哈希标识的是最初编译的修订版本。</value>
   </data>
@@ -13102,6 +13129,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_954207191b8c" xml:space="preserve">
     <value>LocalExile 的正式发布版，在你同意安装新版本时更新。</value>
   </data>
+  <data name="Text_9543044c351b" xml:space="preserve">
+    <value>地图查看器辅助程序启动失败：{0}</value>
+  </data>
   <data name="Text_95508d53b690" xml:space="preserve">
     <value>允许重组已腐化物品</value>
   </data>
@@ -13264,6 +13294,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_96b7cd5714e0" xml:space="preserve">
     <value>模组选择已恢复。</value>
+  </data>
+  <data name="Text_96c4e25a1112" xml:space="preserve">
+    <value>构建地图查看器</value>
   </data>
   <data name="Text_96ccc4fa5e8d" xml:space="preserve">
     <value>此 Gateway 尚不能列出迷宫布局：请更新 LocalExile，然后运行游戏或启动一次服务器以完成构建。</value>
@@ -16389,6 +16422,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   <data name="Text_b9c1480ff2b3" xml:space="preserve">
     <value>最大词缀效果（%）</value>
   </data>
+  <data name="Text_b9cc8cc4c201" xml:space="preserve">
+    <value>地图查看器需要带有地形生成器和提取出的游戏数据（data/game-files.zip 和 data/tables/WorldAreas.json）的源码检出。</value>
+  </data>
   <data name="Text_b9d5ec6bc16f" xml:space="preserve">
     <value>此客户端是指向 {0} 的链接，从该文件夹启动的其他任何程序都会使用相同的设置。</value>
   </data>
@@ -16798,6 +16834,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   </data>
   <data name="Text_bde7e116e280" xml:space="preserve">
     <value>不支持的 PoB 分享链接。</value>
+  </data>
+  <data name="Text_be176b0015c4" xml:space="preserve">
+    <value>地图</value>
   </data>
   <data name="Text_be330ee79b3c" xml:space="preserve">
     <value>联盟</value>
@@ -17305,6 +17344,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   </data>
   <data name="Text_c3963aedaac6" xml:space="preserve">
     <value>内存</value>
+  </data>
+  <data name="Text_c3ba1dea7504" xml:space="preserve">
+    <value>搜索区域</value>
   </data>
   <data name="Text_c3c2a31bfebc" xml:space="preserve">
     <value>{0}（{1} → {2}）</value>
@@ -19498,6 +19540,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_ddbc21ff64fa" xml:space="preserve">
     <value>无限制模式可转移到任意装备，仅对物品本身生效的词缀（局部属性、插槽等）仍限同类物品</value>
   </data>
+  <data name="Text_ddc605777955" xml:space="preserve">
+    <value>使用检出的地形生成器生成布局，并查看可通行区域、标记、出口和怪物群锚点。</value>
+  </data>
   <data name="Text_ddc95fd087c9" xml:space="preserve">
     <value>使用 LocalExile 的 Auth 和 Patch 工具准备现有的客户端副本。现有密钥会保留。会创建缺失的密钥和 Game.patched.exe，并将该副本的网关列表设为 localhost。绝不会覆盖已有的已准备可执行文件。</value>
   </data>
@@ -20338,6 +20383,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_e6cd637f954b" xml:space="preserve">
     <value>游侠</value>
+  </data>
+  <data name="Text_e6cd74a46005" xml:space="preserve">
+    <value>地图查看器返回了空地图。</value>
   </data>
   <data name="Text_e6d299c7df71" xml:space="preserve">
     <value>已重掷随机词缀。</value>
@@ -22495,6 +22543,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_ff6c6bc8e40c" xml:space="preserve">
     <value>服务器源码副本</value>
+  </data>
+  <data name="Text_ff6c9df081aa" xml:space="preserve">
+    <value>地图查看器返回了 {0}。</value>
   </data>
   <data name="Text_ff6eed8b5074" xml:space="preserve">
     <value>（当前）</value>

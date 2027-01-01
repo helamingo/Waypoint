@@ -376,6 +376,8 @@ public sealed partial class WebRuntime : IDisposable
     /// <summary>The newest Steam sign-in QR, row by row (true is a dark square), while waiting for sign-in.</summary>
     public bool[][]? SteamQr => Volatile.Read(ref _steamQr);
     public string? SteamAccount => _webSettings.SteamAccount;
+    public WebMapLayers MapLayers => _webSettings.MapLayers;
+    public void SaveMapLayers(WebMapLayers layers) => _webSettings.SaveMapLayers(layers);
 
     public event Action? Changed;
     public event Action? ModCompatibilityChanged;
@@ -5390,5 +5392,7 @@ public sealed partial class WebRuntime : IDisposable
         _autoBackupGate.Dispose();
         _lootFilterHttp?.Dispose();
         _lootFilterGate.Dispose();
+        StopMapBackend();
+        _mapViewerGate.Dispose();
     }
 }
