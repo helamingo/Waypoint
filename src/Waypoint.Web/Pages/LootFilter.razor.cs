@@ -1,8 +1,10 @@
 using System.Globalization;
+using System.Text;
 using Launcher.Core;
 using Launcher.Core.LootFilter;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Forms;
 
 namespace Waypoint.Web.Pages;
 
@@ -25,6 +27,8 @@ public partial class LootFilter
     string _itemText = "";
     int _itemLevel = 83;
     EditorItem? _itemResult;
+    string _importText = "";
+    string _importName = "";
     string? _writtenFile;
     string? _deleteToken;
     string? _deleteTarget;
@@ -384,6 +388,39 @@ public partial class LootFilter
     {
         _ruleId = rule.Id;
         _search = "";
+    }
+
+    Task ImportPastedAsync() => ImportAsync(_importText, string.IsNullOrWhiteSpace(_importName) ? "Imported" : _importName);
+
+    async Task ImportFileAsync(InputFileChangeEventArgs e)
+    {
+        if (_busy) return;
+        if (e.File.Size > 8_000_000)
+        {
+            Fail(L.Text("The filter file is larger than 8 MB."));
+            return;
+        }
+        await RunAsync(async () =>
+        {
+            await using var stream = e.File.OpenReadStream(8_000_000);
+            using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            string text = await reader.ReadToEndAsync();
+            await ImportCoreAsync(text, e.File.Name);
+        });
+    }
+
+    Task ImportAsync(string text, string name) => RunAsync(() => ImportCoreAsync(text, name));
+
+    async Task ImportCoreAsync(string text, string name)
+    {
+        var result = await Runtime.ImportLootFilterTextAsync(text, name);
+        _ruleId = null;
+        _search = "";
+        _sectionIndex = 0;
+        _writtenFile = result.File is not null ? Path.GetFileName(result.File) : null;
+        Sync();
+        _messageOk = true;
+        _message = result.File is not null ? FilterEditorTexts.Written(result) : L.Text("Filter imported into the editor.");
     }
 
     static bool TryParseHex(string? text, out byte r, out byte g, out byte b)

@@ -96,7 +96,7 @@ label { font-size: 13px; font-weight: 600; display: block; margin: 10px 0 4px; }
 .lf-drop:last-child { border-bottom: 0; }
 .lf-own-rule { margin-top: 10px; }
 .lf-own-rule textarea { width: 100%; box-sizing: border-box; font-family: Consolas, "Cascadia Mono", monospace; margin-top: 4px; }
-#lf-item-text { width: 100%; box-sizing: border-box; font-family: Consolas, "Cascadia Mono", monospace; }
+#lf-item-text, #lf-import-text { width: 100%; box-sizing: border-box; font-family: Consolas, "Cascadia Mono", monospace; }
 .lab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start; }
 .lab-map { width: 100%; min-width: 1000px; height: auto; display: block; }
 .lab-section-divider { stroke: var(--border-row); stroke-width: 1.5; stroke-dasharray: 4 4; }

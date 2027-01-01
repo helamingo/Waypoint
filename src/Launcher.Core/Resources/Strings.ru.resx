@@ -1400,6 +1400,9 @@
   <data name="Text_0fff58a1e7e5" xml:space="preserve">
     <value>Запрошена остановка.</value>
   </data>
+  <data name="Text_10034f1ba86a" xml:space="preserve">
+    <value>Текст фильтра</value>
+  </data>
   <data name="Text_100adfeedff9" xml:space="preserve">
     <value>Интервал синхронизации</value>
   </data>
@@ -4500,6 +4503,9 @@
   <data name="Text_321e1197e365" xml:space="preserve">
     <value>Повышает ранг явных свойств выпавших волшебных и редких предметов до максимума для их уровня (/tto_drops).</value>
   </data>
+  <data name="Text_321f179c80ba" xml:space="preserve">
+    <value>Импортированный</value>
+  </data>
   <data name="Text_322358212935" xml:space="preserve">
     <value>Пожиратель миров</value>
   </data>
@@ -5265,6 +5271,9 @@
   </data>
   <data name="Text_3ad8589795b3" xml:space="preserve">
     <value>Проверить в игре</value>
+  </data>
+  <data name="Text_3adfb57f0d24" xml:space="preserve">
+    <value>Фильтр импортирован в редактор.</value>
   </data>
   <data name="Text_3ae2073b9252" xml:space="preserve">
     <value>Вес спокойной атмосферы</value>
@@ -8490,6 +8499,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_6144214b4f33" xml:space="preserve">
     <value>пок. 1</value>
+  </data>
+  <data name="Text_614b616170c5" xml:space="preserve">
+    <value>Текст фильтра пуст.</value>
   </data>
   <data name="Text_615f66d220ae" xml:space="preserve">
     <value>Открытие ремесла</value>
@@ -15274,6 +15286,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_ad48b627ac58" xml:space="preserve">
     <value>Адрес ретранслятора: {0}</value>
   </data>
+  <data name="Text_ad524c3c43ee" xml:space="preserve">
+    <value>Вставьте или загрузите .filter со своего компьютера. Фильтр на основе NeverSink откроется в редакторе; остальные фильтры будут преобразованы под эту игру и записаны в папку экспорта для скачивания.</value>
+  </data>
   <data name="Text_ad56e3fa73f0" xml:space="preserve">
     <value>Перенести и перезапустить</value>
   </data>
@@ -16597,6 +16612,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_bc4c9c3db99d" xml:space="preserve">
     <value>Сводка о смерти в стиле Path of Exile 2 для PoE1. Показывает объём и скорость получения урона, полученный и предотвращённый урон каждого типа с соответствующим постепенным уроном, прокручиваемый список нападавших с номерами, состояния, ослабления и смертельный удар. Alt+D открывает и закрывает панель LECE, /recap выводит сводку в чат. Производительность лёгкого мода проверена в игровом клиенте.</value>
+  </data>
+  <data name="Text_bc5b3f4a7819" xml:space="preserve">
+    <value>Импортировать вставленный фильтр</value>
   </data>
   <data name="Text_bc5cf0efe679" xml:space="preserve">
     <value>режим работы сети «Рассинхронизация»</value>
@@ -19028,6 +19046,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_d905f9a86370" xml:space="preserve">
     <value>Frida установлена. Нажмите «Выдать предмет» ещё раз.</value>
   </data>
+  <data name="Text_d9083a57c53e" xml:space="preserve">
+    <value>Файл фильтра больше 8 МБ.</value>
+  </data>
   <data name="Text_d921a507c60b" xml:space="preserve">
     <value>Значок модуля сохранён в Waypoint и используется в разделах «Модули» и «Лиги». LocalExile не изменён.</value>
   </data>
@@ -19084,6 +19105,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_d9a1636a7537" xml:space="preserve">
     <value>Самоцвет с тремя узлами — 1 из N (0 — никогда)</value>
+  </data>
+  <data name="Text_d9b7e07cdb41" xml:space="preserve">
+    <value>Файл фильтра</value>
   </data>
   <data name="Text_d9c5015a400d" xml:space="preserve">
     <value>login-keys.json не является файлом ключей входа LocalExile.</value>
@@ -19743,6 +19767,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_e10d850954a8" xml:space="preserve">
     <value>Роза</value>
+  </data>
+  <data name="Text_e1153e099fd0" xml:space="preserve">
+    <value>Импорт фильтра</value>
   </data>
   <data name="Text_e11572cb35d2" xml:space="preserve">
     <value>Войти с паролем…</value>

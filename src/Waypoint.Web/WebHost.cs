@@ -50,7 +50,9 @@ public static class WebHost
             .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(options.DataDirectory, "dataprotection")));
         builder.Services.AddRazorPages(page => page.Conventions.AllowAnonymousToPage("/Login").AllowAnonymousToPage("/Setup"));
         builder.Services.Configure<FormOptions>(options => options.MultipartBodyLengthLimit = 600_000_000);
-        builder.Services.AddServerSideBlazor();
+        builder.Services.AddServerSideBlazor()
+            // Pasted loot-filter text and other admin forms can be several megabytes; default is 32 KB.
+            .AddHubOptions(options => options.MaximumReceiveMessageSize = 9 * 1024 * 1024);
         builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(cookie =>
         {
             cookie.Cookie.Name = "waypoint-web.auth";

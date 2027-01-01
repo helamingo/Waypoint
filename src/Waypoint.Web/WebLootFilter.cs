@@ -1,3 +1,4 @@
+using System.Text;
 using Launcher.Core;
 using Launcher.Core.LootFilter;
 
@@ -51,6 +52,33 @@ public sealed partial class WebRuntime
 
     public Task<FilterEditor> ReadLootFilterSoundsAsync(CancellationToken cancellation = default) =>
         WithLootFilterAsync(async editor => { await editor.ReadSoundsAsync().ConfigureAwait(false); return editor; }, cancellation);
+
+    /// <summary>
+    /// Imports a filter file from the browser: a NeverSink-based filter opens as an editable library filter, another is
+    /// converted for this game into the export folder. Needs a checkout with the client's item tables.
+    /// </summary>
+    public async Task<EditorResult> ImportLootFilterTextAsync(string? text, string? name = null, CancellationToken cancellation = default)
+    {
+        if (string.IsNullOrWhiteSpace(text)) throw new InvalidDataException(L.Text("The filter text is empty."));
+        if (text.Length > 8_000_000) throw new InvalidDataException(L.Text("The filter file is larger than 8 MB."));
+        string clean = new((name ?? "").Where(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '_' or '.').ToArray());
+        clean = Path.GetFileNameWithoutExtension(clean.Trim());
+        if (clean.Length == 0) clean = "Imported";
+        if (clean.Length > 60) clean = clean[..60];
+        string folder = Path.Combine(Options.DataDirectory, "loot-filter", "imports", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        string path = Path.Combine(folder, clean + ".filter");
+        try
+        {
+            await File.WriteAllTextAsync(path, text, new UTF8Encoding(false), cancellation).ConfigureAwait(false);
+            return await WithLootFilterAsync(editor => editor.ImportAsync(path, convert: false, cancellation), cancellation).ConfigureAwait(false);
+        }
+        finally
+        {
+            try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+    }
 
     public async Task<EditorResult> WriteLootFilterAsync()
     {

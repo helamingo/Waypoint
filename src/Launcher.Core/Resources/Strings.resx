@@ -1400,6 +1400,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   <data name="Text_0fff58a1e7e5" xml:space="preserve">
     <value>Stop requested.</value>
   </data>
+  <data name="Text_10034f1ba86a" xml:space="preserve">
+    <value>Filter text</value>
+  </data>
   <data name="Text_100adfeedff9" xml:space="preserve">
     <value>Sync tick interval</value>
   </data>
@@ -4500,6 +4503,9 @@ Change location above to choose somewhere else.</value>
   <data name="Text_321e1197e365" xml:space="preserve">
     <value>Upgrades explicit modifiers on Magic/Rare items dropped on the ground to the highest possible tier allowed by the Item Level (/tto_drops).</value>
   </data>
+  <data name="Text_321f179c80ba" xml:space="preserve">
+    <value>Imported</value>
+  </data>
   <data name="Text_322358212935" xml:space="preserve">
     <value>eater</value>
   </data>
@@ -5265,6 +5271,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_3ad8589795b3" xml:space="preserve">
     <value>Check live status</value>
+  </data>
+  <data name="Text_3adfb57f0d24" xml:space="preserve">
+    <value>Filter imported into the editor.</value>
   </data>
   <data name="Text_3ae2073b9252" xml:space="preserve">
     <value>Relaxing vibe weight</value>
@@ -8490,6 +8499,9 @@ Waypoint will create a backup first. Equipped gear, flasks, sockets/gems, passiv
   </data>
   <data name="Text_6144214b4f33" xml:space="preserve">
     <value>gen 1</value>
+  </data>
+  <data name="Text_614b616170c5" xml:space="preserve">
+    <value>The filter text is empty.</value>
   </data>
   <data name="Text_615f66d220ae" xml:space="preserve">
     <value>Crafting unlock</value>
@@ -15274,6 +15286,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   <data name="Text_ad48b627ac58" xml:space="preserve">
     <value>Relay endpoint: {0}</value>
   </data>
+  <data name="Text_ad524c3c43ee" xml:space="preserve">
+    <value>Paste or upload a .filter from your computer. A NeverSink-based filter opens in the editor; another filter is converted to this game and written to the export folder for download.</value>
+  </data>
   <data name="Text_ad56e3fa73f0" xml:space="preserve">
     <value>Move and start again</value>
   </data>
@@ -16597,6 +16612,9 @@ Only the summary, category, description, environment/area info, PoB code, and re
   </data>
   <data name="Text_bc4c9c3db99d" xml:space="preserve">
     <value>A Path of Exile 2 style Death Summary for PoE1: after you die, see how much damage you took and how fast, each damage type taken and mitigated with paired DoTs, numbered scrollable attackers, active ailments and debuffs, and the killing blow. Alt+D toggles the panel (LECE); /recap prints it in chat. Lightweight and tested on a live client for performance checks.</value>
+  </data>
+  <data name="Text_bc5b3f4a7819" xml:space="preserve">
+    <value>Import pasted filter</value>
   </data>
   <data name="Text_bc5cf0efe679" xml:space="preserve">
     <value>network mode Predictive</value>
@@ -19028,6 +19046,9 @@ Client: {2}</value>
   <data name="Text_d905f9a86370" xml:space="preserve">
     <value>Frida is installed. Press Give item again.</value>
   </data>
+  <data name="Text_d9083a57c53e" xml:space="preserve">
+    <value>The filter file is larger than 8 MB.</value>
+  </data>
   <data name="Text_d921a507c60b" xml:space="preserve">
     <value>Module icon saved in Waypoint. It is shared by Modules and Leagues; LocalExile was not changed.</value>
   </data>
@@ -19084,6 +19105,9 @@ Client: {2}</value>
   </data>
   <data name="Text_d9a1636a7537" xml:space="preserve">
     <value>1 in N: a jewel with three nodes (0: never)</value>
+  </data>
+  <data name="Text_d9b7e07cdb41" xml:space="preserve">
+    <value>Filter file</value>
   </data>
   <data name="Text_d9c5015a400d" xml:space="preserve">
     <value>login-keys.json is not a LocalExile login key file.</value>
@@ -19743,6 +19767,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_e10d850954a8" xml:space="preserve">
     <value>Rose</value>
+  </data>
+  <data name="Text_e1153e099fd0" xml:space="preserve">
+    <value>Import filter</value>
   </data>
   <data name="Text_e11572cb35d2" xml:space="preserve">
     <value>Sign in with a password…</value>

@@ -674,13 +674,17 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   sound/volume, minimap icon, beam/temporary beam, numeric conditions, tier item add/remove with validation, **Own
   rules** (add/edit/remove custom text above the edited filter, validated on write), drop preview presets/area level,
   **Check item** (pasted copied item shows drop/facts/notes/rule chain/uncertain rules with links into the editor),
-  **Save to file** and Admin-only `/lootfilter/download` (plain `.filter` in export folder, audited
-  `lootfilter:download`). Unit tests cover download path validation and editor serialization; browser E2E on fresh data
-  downloads the pinned sources, renames/switches strictness, edits and resets a rule action, edits font size, previews
-  drops, writes and downloads the generated filter, adds/removes an own rule with re-write, checks a copied Divine Orb
-  item and verifies its S Tier rule chain, then copies and deletes a filter with confirmation.
-- [ ] Remaining optional/future features: desktop-only map viewer; optional loot-filter extras (import, sound
-  playback).
+  **Import filter** (paste or upload `.filter` up to 8 MB through `ImportLootFilterTextAsync`; NeverSink-based files open
+  as library filters, others convert into export when checkout client tables exist), **Save to file** and Admin-only
+  `/lootfilter/download` (plain `.filter` in export folder, audited `lootfilter:download`); the Blazor circuit accepts
+  messages up to 9 MB for large pasted filters. Unit tests cover download path validation, editor serialization and
+  empty/oversized import text; browser E2E on fresh data downloads the pinned sources, renames/switches strictness,
+  edits and resets a rule action, edits font size, previews drops, writes and downloads the generated filter,
+  adds/removes an own rule with re-write, checks a copied Divine Orb item and verifies its S Tier rule chain, then
+  copies and deletes a filter with confirmation. A second E2E on `LocalExile-copy` verifies invalid filter rejection,
+  custom filter conversion/export, and re-importing a generated NeverSink-based filter as a second editable library
+  filter.
+- [ ] Remaining optional/future features: desktop-only map viewer; optional loot-filter sound playback.
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.
 

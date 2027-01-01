@@ -298,6 +298,24 @@
         </div>
     </div>
 
+    <div class="card" id="lf-import">
+        <h2>@L.Text("Import filter")</h2>
+        <p class="muted" style="margin-top:0">@L.Text("Paste or upload a .filter from your computer. A NeverSink-based filter opens in the editor; another filter is converted to this game and written to the export folder for download.")</p>
+        <label for="lf-import-text">@L.Text("Filter text")</label>
+        <textarea id="lf-import-text" rows="4" @bind="_importText" disabled="@_busy" spellcheck="false"></textarea>
+        <div class="row" style="flex-wrap:wrap; align-items:flex-end; margin-top:8px">
+            <div>
+                <label for="lf-import-name">@L.Text("Filter name")</label>
+                <input id="lf-import-name" @bind="_importName" disabled="@_busy" placeholder="@L.Text("Imported")" />
+            </div>
+            <button id="lf-import-pasted" class="secondary" @onclick="ImportPastedAsync" disabled="@(_busy || string.IsNullOrWhiteSpace(_importText))">@L.Text("Import pasted filter")</button>
+            <div>
+                <label for="lf-import-file">@L.Text("Filter file")</label>
+                <InputFile id="lf-import-file" OnChange="ImportFileAsync" accept=".filter,.txt" disabled="@_busy" />
+            </div>
+        </div>
+    </div>
+
     <div class="card" id="lf-own-rules">
         <div class="row between">
             <div>

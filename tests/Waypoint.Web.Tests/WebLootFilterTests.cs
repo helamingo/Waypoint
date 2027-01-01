@@ -30,6 +30,10 @@ public sealed class WebLootFilterTests
             Assert.Null(runtime.LootFilterDownloadPath("Missing.filter"));
             Assert.Null(runtime.LootFilterDownloadPath(new string('a', 201) + ".filter"));
 
+            await Assert.ThrowsAsync<InvalidDataException>(() => runtime.ImportLootFilterTextAsync("   ", "Empty"));
+            await Assert.ThrowsAsync<InvalidDataException>(() => runtime.ImportLootFilterTextAsync(new string('x', 8_000_001), "Huge"));
+            Assert.False(Directory.Exists(Path.Combine(data, "loot-filter", "imports")));
+
             string gameFolder = await runtime.WithLootFilterAsync(editor => Task.FromResult(editor.GameFolder));
             Assert.Equal(Path.GetFullPath(export), Path.GetFullPath(gameFolder));
 
