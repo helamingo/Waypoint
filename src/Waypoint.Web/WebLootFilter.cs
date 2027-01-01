@@ -117,4 +117,89 @@ public sealed partial class WebRuntime
         string path = Path.GetFullPath(Path.Combine(folder, name));
         return path.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) && File.Exists(path) ? path : null;
     }
+
+    /// <summary>A custom sound file is a plain relative .mp3/.wav path inside the export folder.</summary>
+    public string? LootFilterCustomSoundPath(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        name = name.Replace('\\', '/').Trim();
+        if (name.Length > 200 || name.StartsWith('/') || name.Contains("..")) return null;
+        string[] parts = name.Split('/');
+        if (parts.Length == 0 || parts.Any(part => part.Length == 0 || part == "." || part == "..")) return null;
+        string extension = Path.GetExtension(name);
+        if (!extension.Equals(".mp3", StringComparison.OrdinalIgnoreCase) && !extension.Equals(".wav", StringComparison.OrdinalIgnoreCase)) return null;
+        string folder = Path.GetFullPath(LootFilterExportDirectory);
+        string path = Path.GetFullPath(Path.Combine(folder, name));
+        if (!path.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || !File.Exists(path)) return null;
+        try
+        {
+            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) return null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { return null; }
+        return path;
+    }
+
+    public async Task<string> UploadLootFilterSoundAsync(string? fileName, Stream content, long length, string? actor = null, CancellationToken cancellation = default)
+    {
+        string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
+        string name = (fileName ?? "").Trim();
+        if (name.Length == 0 || name.Length > 120 || name != Path.GetFileName(name) || name.Contains('/') || name.Contains('\\')
+            || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            throw new InvalidDataException(L.Text("Choose a .mp3 or .wav sound file with a simple name."));
+        string extension = Path.GetExtension(name);
+        if (!extension.Equals(".mp3", StringComparison.OrdinalIgnoreCase) && !extension.Equals(".wav", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException(L.Text("Only .mp3 and .wav sound files can be uploaded."));
+        if (length <= 0) throw new InvalidDataException(L.Text("The sound file is empty."));
+        if (length > 10_000_000) throw new InvalidDataException(L.Text("The sound file is larger than 10 MB."));
+        Directory.CreateDirectory(LootFilterExportDirectory);
+        string path = Path.Combine(LootFilterExportDirectory, name);
+        if (File.Exists(path)) throw new InvalidDataException(L.Text("A sound file with this name already exists."));
+        string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            await using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous))
+            {
+                byte[] buffer = new byte[81920];
+                long total = 0;
+                int read;
+                while ((read = await content.ReadAsync(buffer, cancellation).ConfigureAwait(false)) > 0)
+                {
+                    total += read;
+                    if (total > length || total > 10_000_000) throw new InvalidDataException(L.Text("The sound file is larger than 10 MB."));
+                    await output.WriteAsync(buffer.AsMemory(0, read), cancellation).ConfigureAwait(false);
+                }
+                if (total == 0) throw new InvalidDataException(L.Text("The sound file is empty."));
+            }
+            File.Move(temp, path, overwrite: false);
+            Audit.Write(user, null, "lootfilter:sound-upload", "ok", name);
+            return L.Text("Sound {0} uploaded.", name);
+        }
+        catch
+        {
+            try { if (File.Exists(temp)) File.Delete(temp); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            Audit.Write(user, null, "lootfilter:sound-upload", "failed", name);
+            throw;
+        }
+    }
+
+    public async Task<string> DeleteLootFilterSoundAsync(string? name, string? actor = null)
+    {
+        string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
+        string? path = LootFilterCustomSoundPath(name);
+        if (path is null) throw new InvalidDataException(L.Text("Choose a sound file from the export folder."));
+        string fileName = Path.GetFileName(path);
+        try
+        {
+            File.Delete(path);
+            await WithLootFilterAsync(async editor => { await editor.ReadSoundsAsync().ConfigureAwait(false); return true; }).ConfigureAwait(false);
+            Audit.Write(user, null, "lootfilter:sound-delete", "ok", fileName);
+            return L.Text("Sound {0} deleted.", fileName);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Audit.Write(user, null, "lootfilter:sound-delete", "failed", $"{fileName}: {e.Message}");
+            throw;
+        }
+    }
 }

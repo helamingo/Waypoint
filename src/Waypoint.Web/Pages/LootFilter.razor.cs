@@ -35,6 +35,8 @@ public partial class LootFilter
     string? _deleteToken;
     string? _deleteTarget;
     string _deleteName = "";
+    string? _deleteSoundToken;
+    string? _deleteSoundName;
 
     static bool ExceptionFilter(Exception e) => e is IOException or UnauthorizedAccessException or InvalidDataException
         or InvalidOperationException or ArgumentException or HttpRequestException or TaskCanceledException
@@ -394,12 +396,16 @@ public partial class LootFilter
 
     async Task PlaySoundAsync(EditorRule rule)
     {
-        if (rule.Look.Sound is not { Length: > 0 } sound) return;
+        string? url = rule.Look.OwnSound is { Length: > 0 } own
+            ? "/lootfilter/sound-file?name=" + Uri.EscapeDataString(own)
+            : rule.Look.Sound is { Length: > 0 } sound
+                ? "/lootfilter/sound?id=" + Uri.EscapeDataString(sound)
+                : null;
+        if (url is null) return;
         _soundNote = null;
         try
         {
-            string error = await JS.InvokeAsync<string>("waypointPlaySound",
-                "/lootfilter/sound?id=" + Uri.EscapeDataString(sound), rule.Look.Volume);
+            string error = await JS.InvokeAsync<string>("waypointPlaySound", url, rule.Look.Volume);
             if (!string.IsNullOrEmpty(error)) _soundNote = L.Text("Alert sounds are not available: {0}", error);
         }
         catch (Exception e) when (e is JSException or InvalidOperationException or TaskCanceledException)
@@ -407,6 +413,57 @@ public partial class LootFilter
             _soundNote = L.Text("Alert sounds are not available: {0}", e.Message);
         }
     }
+
+    Task UploadSoundAsync(InputFileChangeEventArgs e)
+    {
+        if (_busy) return Task.CompletedTask;
+        if (e.File.Size > 10_000_000)
+        {
+            Fail(L.Text("The sound file is larger than 10 MB."));
+            return Task.CompletedTask;
+        }
+        return RunAsync(async () =>
+        {
+            await using var stream = e.File.OpenReadStream(10_000_000);
+            string message = await Runtime.UploadLootFilterSoundAsync(e.File.Name, stream, e.File.Size, await UserName());
+            _editor = await Runtime.ReadLootFilterSoundsAsync();
+            Sync();
+            Succeed(message);
+        });
+    }
+
+    async Task RequestDeleteSound(string name)
+    {
+        _message = null;
+        string user = await UserName();
+        _deleteSoundName = name;
+        _deleteSoundToken = Confirmations.Create("lootfilter:sound-delete", name, user);
+    }
+
+    void CancelDeleteSound()
+    {
+        _deleteSoundToken = null;
+        _deleteSoundName = null;
+    }
+
+    async Task ConfirmDeleteSoundAsync()
+    {
+        if (_deleteSoundToken is not { } token || _deleteSoundName is not { } name) return;
+        _deleteSoundToken = null;
+        await RunAsync(async () =>
+        {
+            string user = await UserName();
+            if (!Confirmations.Consume(token, "lootfilter:sound-delete", name, user))
+                throw new InvalidOperationException(L.Text("The confirmation expired or belongs to another session. Request it again."));
+            string message = await Runtime.DeleteLootFilterSoundAsync(name, user);
+            _editor = await Runtime.ReadLootFilterSoundsAsync();
+            _deleteSoundName = null;
+            Sync();
+            Succeed(message);
+        });
+    }
+
+    async Task<string> UserName() => (await Auth.GetAuthenticationStateAsync()).User.Identity?.Name ?? "web";
 
     Task ImportPastedAsync() => ImportAsync(_importText, string.IsNullOrWhiteSpace(_importName) ? "Imported" : _importName);
 

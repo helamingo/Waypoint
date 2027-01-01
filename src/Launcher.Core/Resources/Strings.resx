@@ -4455,6 +4455,9 @@ Change location above to choose somewhere else.</value>
   <data name="Text_31525925d5f8" xml:space="preserve">
     <value>Release #{0} · asset #{1}</value>
   </data>
+  <data name="Text_31554c879f20" xml:space="preserve">
+    <value>The sound file is empty.</value>
+  </data>
   <data name="Text_31663757097c" xml:space="preserve">
     <value>Brings back Affliction's That Which Was Taken and Wildwood charms as natural drops (charm sockets come with the Wildwood Primalist).</value>
   </data>
@@ -5488,6 +5491,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_3d0bd7411efc" xml:space="preserve">
     <value>Exit and leave running</value>
+  </data>
+  <data name="Text_3d0c2ab40859" xml:space="preserve">
+    <value>Sound {0} deleted.</value>
   </data>
   <data name="Text_3d0df38ca166" xml:space="preserve">
     <value>Own weights</value>
@@ -7088,6 +7094,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_4ffee40e4bb2" xml:space="preserve">
     <value>Path of Building import data is unavailable: {0}</value>
   </data>
+  <data name="Text_50009ce1da4d" xml:space="preserve">
+    <value>File</value>
+  </data>
   <data name="Text_5001caf595f9" xml:space="preserve">
     <value>Monsters a quest or encounter named itself keep their name unless this is on.</value>
   </data>
@@ -7270,6 +7279,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_524d1e13a5b3" xml:space="preserve">
     <value>Building mods</value>
+  </data>
+  <data name="Text_524e0fd89a12" xml:space="preserve">
+    <value>The sound file is larger than 10 MB.</value>
   </data>
   <data name="Text_52510d5bd892" xml:space="preserve">
     <value>This folder is a LocalExile release: it comes built, and has no source code to build.</value>
@@ -7573,6 +7585,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_55d4ce48215d" xml:space="preserve">
     <value>LECE preflight check failed.</value>
+  </data>
+  <data name="Text_55d5427a6084" xml:space="preserve">
+    <value>The file {0} will be removed from the export folder. Filters that use it will mark it missing on Save to file. This cannot be undone.</value>
   </data>
   <data name="Text_55e57fee6575" xml:space="preserve">
     <value>Raindrop / 水滴</value>
@@ -8220,6 +8235,9 @@ Current saves are unchanged. This backup will no longer be available to restore.
   </data>
   <data name="Text_5e24fd7f469c" xml:space="preserve">
     <value>Hides clear junk. Good for the campaign and first maps.</value>
+  </data>
+  <data name="Text_5e2a3c68c59b" xml:space="preserve">
+    <value>Choose a sound file from the export folder.</value>
   </data>
   <data name="Text_5e413922ae50" xml:space="preserve">
     <value>A mirrored copy of a rare; the modifiers are split between the two and both are corrupted.</value>
@@ -9561,6 +9579,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_6cad1b5dbbd5" xml:space="preserve">
     <value>Bestowed Knighthood</value>
   </data>
+  <data name="Text_6caf540a8889" xml:space="preserve">
+    <value>Delete sound {0}?</value>
+  </data>
   <data name="Text_6cb621f63698" xml:space="preserve">
     <value>Note which patch a legacy unique is from</value>
   </data>
@@ -10295,6 +10316,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_75c58ab3569e" xml:space="preserve">
     <value>{0} requires LECE (LocalExile Client Extender), which is currently off. Enable Mods first.</value>
+  </data>
+  <data name="Text_75c6e3d14efa" xml:space="preserve">
+    <value>Custom sounds</value>
   </data>
   <data name="Text_75d79f0a2f2e" xml:space="preserve">
     <value>No unsaved changes.</value>
@@ -12693,6 +12717,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_9177978bef85" xml:space="preserve">
     <value>Diagnostics (redacted upload preview)</value>
   </data>
+  <data name="Text_91791700de70" xml:space="preserve">
+    <value>Upload .mp3 or .wav files (up to 10 MB) to use as rule sounds and download them for your game's filter folder. Files live beside the exported filters.</value>
+  </data>
   <data name="Text_917d06fadf0b" xml:space="preserve">
     <value>Role must be Admin or Viewer.</value>
   </data>
@@ -13062,6 +13089,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_9533a426d7fa" xml:space="preserve">
     <value>Logo background</value>
+  </data>
+  <data name="Text_953703a4b6fd" xml:space="preserve">
+    <value>A sound file with this name already exists.</value>
   </data>
   <data name="Text_953adf353865" xml:space="preserve">
     <value>Toggle price popups</value>
@@ -15058,6 +15088,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   <data name="Text_aa6d350a0497" xml:space="preserve">
     <value>Firework consumables drop</value>
   </data>
+  <data name="Text_aa92189ea687" xml:space="preserve">
+    <value>Only .mp3 and .wav sound files can be uploaded.</value>
+  </data>
   <data name="Text_aa9ab8d99632" xml:space="preserve">
     <value>Uncertain rules</value>
   </data>
@@ -15554,6 +15587,9 @@ Waypoint will create a save backup first, then create the character with all imp
   </data>
   <data name="Text_b037ea497cf6" xml:space="preserve">
     <value>Source checkout: each server can be started, restarted or stopped on its own. The Gateway stops gracefully so players' progress is saved.</value>
+  </data>
+  <data name="Text_b03b6504a518" xml:space="preserve">
+    <value>Choose a .mp3 or .wav sound file with a simple name.</value>
   </data>
   <data name="Text_b03f0885df1b" xml:space="preserve">
     <value>{0} is not inside the release's LocalExile folder; nothing was changed</value>
@@ -17738,6 +17774,9 @@ Last reported Gateway event. Open Gateway output for details.</value>
   </data>
   <data name="Text_c97b577cafea" xml:space="preserve">
     <value>Import this client archive?</value>
+  </data>
+  <data name="Text_c996da15e0af" xml:space="preserve">
+    <value>Sound {0} uploaded.</value>
   </data>
   <data name="Text_c9aea31b5411" xml:space="preserve">
     <value>This league has custom code or no reusable source template. It cannot be safely copied.</value>
@@ -20846,6 +20885,9 @@ Your previous character state was backed up before applying. Start the servers a
   <data name="Text_ecd6c716704c" xml:space="preserve">
     <value>New league: {0}</value>
   </data>
+  <data name="Text_ecde918bd7c2" xml:space="preserve">
+    <value>No custom sound files yet.</value>
+  </data>
   <data name="Text_ecfbe8850322" xml:space="preserve">
     <value>Checking LECE (LocalExile Client Extender)…</value>
   </data>
@@ -22000,6 +22042,9 @@ Mods at backup: </value>
   </data>
   <data name="Text_fa3d41df8172" xml:space="preserve">
     <value>How many times as often a map kill rolls its base divination card and scarab drop. The map's own modifiers add to it.</value>
+  </data>
+  <data name="Text_fa4a3968df6f" xml:space="preserve">
+    <value>Sound file</value>
   </data>
   <data name="Text_fa4a8cfb7b04" xml:space="preserve">
     <value>Grant Campaign Passive Books</value>

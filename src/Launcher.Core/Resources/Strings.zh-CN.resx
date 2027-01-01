@@ -4455,6 +4455,9 @@
   <data name="Text_31525925d5f8" xml:space="preserve">
     <value>发布版本 #{0} · 文件 #{1}</value>
   </data>
+  <data name="Text_31554c879f20" xml:space="preserve">
+    <value>声音文件为空。</value>
+  </data>
   <data name="Text_31663757097c" xml:space="preserve">
     <value>让荒林赛季的「被夺走之物」（That Which Was Taken）和荒林咒语重新自然掉落。咒语插槽由荒林原力使提供。</value>
   </data>
@@ -5488,6 +5491,9 @@
   </data>
   <data name="Text_3d0bd7411efc" xml:space="preserve">
     <value>退出并保持运行</value>
+  </data>
+  <data name="Text_3d0c2ab40859" xml:space="preserve">
+    <value>声音 {0} 已删除。</value>
   </data>
   <data name="Text_3d0df38ca166" xml:space="preserve">
     <value>自定义权重</value>
@@ -7088,6 +7094,9 @@
   <data name="Text_4ffee40e4bb2" xml:space="preserve">
     <value>Path of Building 导入数据不可用：{0}</value>
   </data>
+  <data name="Text_50009ce1da4d" xml:space="preserve">
+    <value>文件</value>
+  </data>
   <data name="Text_5001caf595f9" xml:space="preserve">
     <value>关闭时，任务或遭遇指定名称的怪物保留原名。</value>
   </data>
@@ -7270,6 +7279,9 @@
   </data>
   <data name="Text_524d1e13a5b3" xml:space="preserve">
     <value>正在构建模组</value>
+  </data>
+  <data name="Text_524e0fd89a12" xml:space="preserve">
+    <value>声音文件超过 10 MB。</value>
   </data>
   <data name="Text_52510d5bd892" xml:space="preserve">
     <value>此文件夹是 LocalExile 发行版：它已构建完成，没有可构建的源代码。</value>
@@ -7573,6 +7585,9 @@
   </data>
   <data name="Text_55d4ce48215d" xml:space="preserve">
     <value>LECE 启动前检查失败。</value>
+  </data>
+  <data name="Text_55d5427a6084" xml:space="preserve">
+    <value>文件 {0} 将从导出文件夹中删除。使用它的过滤器在保存到文件时会将其标记为缺失。此操作无法撤销。</value>
   </data>
   <data name="Text_55e57fee6575" xml:space="preserve">
     <value>水滴</value>
@@ -8220,6 +8235,9 @@
   </data>
   <data name="Text_5e24fd7f469c" xml:space="preserve">
     <value>隐藏明显的垃圾。适合剧情和最初的地图。</value>
+  </data>
+  <data name="Text_5e2a3c68c59b" xml:space="preserve">
+    <value>请从导出文件夹中选择声音文件。</value>
   </data>
   <data name="Text_5e413922ae50" xml:space="preserve">
     <value>生成稀有物品的镜像副本，将词缀分配到两件物品上并腐化两者。</value>
@@ -9561,6 +9579,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_6cad1b5dbbd5" xml:space="preserve">
     <value>册封骑士</value>
   </data>
+  <data name="Text_6caf540a8889" xml:space="preserve">
+    <value>删除声音 {0}？</value>
+  </data>
   <data name="Text_6cb621f63698" xml:space="preserve">
     <value>注明遗产传奇所属版本</value>
   </data>
@@ -10295,6 +10316,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_75c58ab3569e" xml:space="preserve">
     <value>{0} 需要 LECE（LocalExile 客户端扩展器），但当前已关闭。请先启用模组。</value>
+  </data>
+  <data name="Text_75c6e3d14efa" xml:space="preserve">
+    <value>自定义声音</value>
   </data>
   <data name="Text_75d79f0a2f2e" xml:space="preserve">
     <value>没有未保存的更改。</value>
@@ -12693,6 +12717,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_9177978bef85" xml:space="preserve">
     <value>诊断信息（脱敏后的上传预览）</value>
   </data>
+  <data name="Text_91791700de70" xml:space="preserve">
+    <value>上传 .mp3 或 .wav 文件（最大 10 MB）作为规则声音，并下载到游戏的过滤器文件夹。文件保存在导出的过滤器旁边。</value>
+  </data>
   <data name="Text_917d06fadf0b" xml:space="preserve">
     <value>角色必须是 Admin 或 Viewer。</value>
   </data>
@@ -13062,6 +13089,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_9533a426d7fa" xml:space="preserve">
     <value>徽标背景</value>
+  </data>
+  <data name="Text_953703a4b6fd" xml:space="preserve">
+    <value>已存在同名声音文件。</value>
   </data>
   <data name="Text_953adf353865" xml:space="preserve">
     <value>切换价格弹窗</value>
@@ -15058,6 +15088,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_aa6d350a0497" xml:space="preserve">
     <value>烟花消耗品可掉落</value>
   </data>
+  <data name="Text_aa92189ea687" xml:space="preserve">
+    <value>只能上传 .mp3 和 .wav 声音文件。</value>
+  </data>
   <data name="Text_aa9ab8d99632" xml:space="preserve">
     <value>不确定的规则</value>
   </data>
@@ -15554,6 +15587,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   </data>
   <data name="Text_b037ea497cf6" xml:space="preserve">
     <value>源码检出：可以单独启动、重启或停止每个服务器。Gateway 会优雅停止以保存玩家进度。</value>
+  </data>
+  <data name="Text_b03b6504a518" xml:space="preserve">
+    <value>请选择名称简单的 .mp3 或 .wav 声音文件。</value>
   </data>
   <data name="Text_b03f0885df1b" xml:space="preserve">
     <value>{0} 不在发行版的 LocalExile 文件夹内；未做任何更改</value>
@@ -17738,6 +17774,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_c97b577cafea" xml:space="preserve">
     <value>要导入此客户端压缩包吗？</value>
+  </data>
+  <data name="Text_c996da15e0af" xml:space="preserve">
+    <value>声音 {0} 已上传。</value>
   </data>
   <data name="Text_c9aea31b5411" xml:space="preserve">
     <value>此联盟包含自定义代码，或没有可复用的源码模板，无法安全复制。</value>
@@ -20846,6 +20885,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_ecd6c716704c" xml:space="preserve">
     <value>新联盟：{0}</value>
   </data>
+  <data name="Text_ecde918bd7c2" xml:space="preserve">
+    <value>暂无自定义声音文件。</value>
+  </data>
   <data name="Text_ecfbe8850322" xml:space="preserve">
     <value>正在检查 LECE（LocalExile 客户端扩展器）…</value>
   </data>
@@ -22000,6 +22042,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_fa3d41df8172" xml:space="preserve">
     <value>调整地图内击杀触发基础命运卡和圣甲虫掉落的几率倍率。地图自身的词缀会另外计入。</value>
+  </data>
+  <data name="Text_fa4a3968df6f" xml:space="preserve">
+    <value>声音文件</value>
   </data>
   <data name="Text_fa4a8cfb7b04" xml:space="preserve">
     <value>授予剧情天赋书</value>

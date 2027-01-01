@@ -164,6 +164,13 @@ public static class WebHost
             web.Audit.Write(user, null, "lootfilter:download", "ok", Path.GetFileName(path));
             return Results.File(path, "text/plain; charset=utf-8", Path.GetFileName(path));
         }).RequireAuthorization("Admin");
+        app.MapGet("/lootfilter/sound-file", (WebRuntime web, string? name) =>
+        {
+            string? path = web.LootFilterCustomSoundPath(name);
+            if (path is null) return Results.NotFound();
+            string contentType = Path.GetExtension(path).Equals(".mp3", StringComparison.OrdinalIgnoreCase) ? "audio/mpeg" : "audio/wav";
+            return Results.File(path, contentType, Path.GetFileName(path));
+        }).RequireAuthorization("Admin");
         app.MapGet("/lootfilter/sound", async (WebRuntime web, string? id) =>
         {
             try

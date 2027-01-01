@@ -690,7 +690,14 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   or download errors give 400, and the page plays the WAV at the rule's volume with `waypointPlaySound` (errors shown
   under the rule). Unit tests cover invalid sound ids; host tests cover anonymous/viewer refusal; browser E2E with a
   disposable checkout holding the bank verifies the WAV endpoint, 404, direct JS playback and the Play button.
-- [ ] Remaining optional/future features: desktop-only map viewer; optional custom sound-file management.
+- [x] Loot filter custom sound files: `/lootfilter` **Custom sounds** uploads `.mp3`/`.wav` (10 MB cap) through
+  `UploadLootFilterSoundAsync` into the export folder, lists them with Admin-only `/lootfilter/sound-file?name=...`
+  download/playback and deletes them after a one-time confirmation (`lootfilter:sound-upload`/`lootfilter:sound-delete`
+  audit); rules can select `file:<name>` as their own sound, **Play** handles game and own sounds, and a missing own
+  sound is written as `CustomAlertSoundOptional` with a warning. Unit tests cover name/traversal/extension/size checks,
+  duplicate refusal, upload bytes, delete and audit; browser E2E uploads a WAV via `InputFile`, checks the endpoint and
+  playback, selects it on a rule, deletes it with confirmation and verifies the missing sound warning on write.
+- [ ] Remaining optional/future features: desktop-only map viewer.
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.
 

@@ -4455,6 +4455,9 @@
   <data name="Text_31525925d5f8" xml:space="preserve">
     <value>Релиз №{0} · файл №{1}</value>
   </data>
+  <data name="Text_31554c879f20" xml:space="preserve">
+    <value>Файл звука пуст.</value>
+  </data>
   <data name="Text_31663757097c" xml:space="preserve">
     <value>Возвращает в обычную добычу самоцвет «То, что было отнято» и обереги Диколесья из лиги Заклятие. Гнёзда для оберегов даёт первобытник Диколесья.</value>
   </data>
@@ -5488,6 +5491,9 @@
   </data>
   <data name="Text_3d0bd7411efc" xml:space="preserve">
     <value>Выйти и оставить работать</value>
+  </data>
+  <data name="Text_3d0c2ab40859" xml:space="preserve">
+    <value>Звук {0} удалён.</value>
   </data>
   <data name="Text_3d0df38ca166" xml:space="preserve">
     <value>Свои веса</value>
@@ -7088,6 +7094,9 @@
   <data name="Text_4ffee40e4bb2" xml:space="preserve">
     <value>Данные для импорта Path of Building недоступны: {0}</value>
   </data>
+  <data name="Text_50009ce1da4d" xml:space="preserve">
+    <value>Файл</value>
+  </data>
   <data name="Text_5001caf595f9" xml:space="preserve">
     <value>Если выключено, монстры сохраняют имена, заданные заданием или событием.</value>
   </data>
@@ -7270,6 +7279,9 @@
   </data>
   <data name="Text_524d1e13a5b3" xml:space="preserve">
     <value>Сборка модов</value>
+  </data>
+  <data name="Text_524e0fd89a12" xml:space="preserve">
+    <value>Файл звука больше 10 МБ.</value>
   </data>
   <data name="Text_52510d5bd892" xml:space="preserve">
     <value>Эта папка — релиз LocalExile: он уже собран, и исходного кода для сборки в нём нет.</value>
@@ -7573,6 +7585,9 @@
   </data>
   <data name="Text_55d4ce48215d" xml:space="preserve">
     <value>Предстартовая проверка LECE не пройдена.</value>
+  </data>
+  <data name="Text_55d5427a6084" xml:space="preserve">
+    <value>Файл {0} будет удалён из папки экспорта. Фильтры, использующие его, отметят его отсутствующим при сохранении в файл. Это действие необратимо.</value>
   </data>
   <data name="Text_55e57fee6575" xml:space="preserve">
     <value>Капля</value>
@@ -8220,6 +8235,9 @@
   </data>
   <data name="Text_5e24fd7f469c" xml:space="preserve">
     <value>Скрывает явный мусор. Для кампании и первых карт.</value>
+  </data>
+  <data name="Text_5e2a3c68c59b" xml:space="preserve">
+    <value>Выберите звуковой файл из папки экспорта.</value>
   </data>
   <data name="Text_5e413922ae50" xml:space="preserve">
     <value>Создаёт отражённую копию редкого предмета, делит свойства между предметами и оскверняет оба.</value>
@@ -9561,6 +9579,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_6cad1b5dbbd5" xml:space="preserve">
     <value>Посвящение в рыцари</value>
   </data>
+  <data name="Text_6caf540a8889" xml:space="preserve">
+    <value>Удалить звук {0}?</value>
+  </data>
   <data name="Text_6cb621f63698" xml:space="preserve">
     <value>Указывать версию наследного предмета</value>
   </data>
@@ -10295,6 +10316,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_75c58ab3569e" xml:space="preserve">
     <value>{0} требует LECE (LocalExile Client Extender), который сейчас отключён. Сначала включите моды.</value>
+  </data>
+  <data name="Text_75c6e3d14efa" xml:space="preserve">
+    <value>Свои звуки</value>
   </data>
   <data name="Text_75d79f0a2f2e" xml:space="preserve">
     <value>Нет несохранённых изменений.</value>
@@ -12693,6 +12717,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_9177978bef85" xml:space="preserve">
     <value>Диагностика (обезличенный предпросмотр отправки)</value>
   </data>
+  <data name="Text_91791700de70" xml:space="preserve">
+    <value>Загружайте .mp3 или .wav файлы (до 10 МБ) для использования в правилах и скачивайте их для папки фильтров игры. Файлы лежат рядом с выгруженными фильтрами.</value>
+  </data>
   <data name="Text_917d06fadf0b" xml:space="preserve">
     <value>Роль должна быть Admin или Viewer.</value>
   </data>
@@ -13062,6 +13089,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_9533a426d7fa" xml:space="preserve">
     <value>Фон логотипа</value>
+  </data>
+  <data name="Text_953703a4b6fd" xml:space="preserve">
+    <value>Файл звука с таким именем уже существует.</value>
   </data>
   <data name="Text_953adf353865" xml:space="preserve">
     <value>Переключить подсказки цен</value>
@@ -15058,6 +15088,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_aa6d350a0497" xml:space="preserve">
     <value>Разрешить выпадение фейерверков</value>
   </data>
+  <data name="Text_aa92189ea687" xml:space="preserve">
+    <value>Можно загружать только звуковые файлы .mp3 и .wav.</value>
+  </data>
   <data name="Text_aa9ab8d99632" xml:space="preserve">
     <value>Неопределённые правила</value>
   </data>
@@ -15554,6 +15587,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_b037ea497cf6" xml:space="preserve">
     <value>Рабочая копия исходников: каждый сервер можно запустить, перезапустить или остановить отдельно. Gateway останавливается корректно, чтобы прогресс игроков сохранился.</value>
+  </data>
+  <data name="Text_b03b6504a518" xml:space="preserve">
+    <value>Выберите файл звука .mp3 или .wav с простым именем.</value>
   </data>
   <data name="Text_b03f0885df1b" xml:space="preserve">
     <value>{0} находится вне папки LocalExile в выпуске; ничего не изменено</value>
@@ -17738,6 +17774,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_c97b577cafea" xml:space="preserve">
     <value>Импортировать этот архив клиента?</value>
+  </data>
+  <data name="Text_c996da15e0af" xml:space="preserve">
+    <value>Звук {0} загружен.</value>
   </data>
   <data name="Text_c9aea31b5411" xml:space="preserve">
     <value>В этой лиге есть собственный код или отсутствует пригодный шаблон исходников. Безопасное копирование невозможно.</value>
@@ -20846,6 +20885,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_ecd6c716704c" xml:space="preserve">
     <value>Новая лига: {0}</value>
   </data>
+  <data name="Text_ecde918bd7c2" xml:space="preserve">
+    <value>Своих звуковых файлов пока нет.</value>
+  </data>
   <data name="Text_ecfbe8850322" xml:space="preserve">
     <value>Проверка LECE (LocalExile Client Extender)…</value>
   </data>
@@ -22000,6 +22042,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_fa3d41df8172" xml:space="preserve">
     <value>Множитель базовой вероятности выпадения гадальных карт и скарабеев при убийстве на карте. Свойства карты добавляются отдельно.</value>
+  </data>
+  <data name="Text_fa4a3968df6f" xml:space="preserve">
+    <value>Звуковой файл</value>
   </data>
   <data name="Text_fa4a8cfb7b04" xml:space="preserve">
     <value>Выдать сюжетные книги умений</value>

@@ -62,4 +62,44 @@ public sealed class WebLootFilterTests
         }
         finally { Directory.SetCurrentDirectory(previous); }
     }
+
+    [Fact]
+    public async Task Custom_sounds_validate_name_size_duplicate_upload_and_delete_with_audit()
+    {
+        using var root = new TempDirectory();
+        string repo = Path.Combine(root.Path, "repo");
+        string data = Path.Combine(root.Path, "data");
+        Directory.CreateDirectory(repo);
+        string previous = Directory.GetCurrentDirectory();
+        try
+        {
+            using var runtime = new WebRuntime(WebOptions.Parse(["--repo", repo, "--data", data, "--listen", "http://127.0.0.1:0"]), new AuditLog(data));
+            Assert.Null(runtime.LootFilterCustomSoundPath("beep.wav"));
+            Assert.Null(runtime.LootFilterCustomSoundPath("../beep.wav"));
+            Assert.Null(runtime.LootFilterCustomSoundPath("sub/beep.wav"));
+            Assert.Null(runtime.LootFilterCustomSoundPath("beep.ogg"));
+
+            byte[] wav = [.. "RIFF"u8, 0, 0, 0, 0, .. "WAVEfmt "u8, .. new byte[32]];
+            await Assert.ThrowsAsync<InvalidDataException>(() => runtime.UploadLootFilterSoundAsync("../beep.wav", new MemoryStream(wav), wav.Length, "admin"));
+            await Assert.ThrowsAsync<InvalidDataException>(() => runtime.UploadLootFilterSoundAsync("beep.ogg", new MemoryStream(wav), wav.Length, "admin"));
+            await Assert.ThrowsAsync<InvalidDataException>(() => runtime.UploadLootFilterSoundAsync("beep.wav", new MemoryStream(), 0, "admin"));
+            await Assert.ThrowsAsync<InvalidDataException>(() => runtime.UploadLootFilterSoundAsync("beep.wav", new MemoryStream(wav), 10_000_001, "admin"));
+
+            string uploaded = await runtime.UploadLootFilterSoundAsync("beep.wav", new MemoryStream(wav), wav.Length, "admin");
+            Assert.Equal("Sound beep.wav uploaded.", uploaded);
+            string? path = runtime.LootFilterCustomSoundPath("beep.wav");
+            Assert.NotNull(path);
+            Assert.Equal(wav, File.ReadAllBytes(path!));
+            await Assert.ThrowsAsync<InvalidDataException>(() => runtime.UploadLootFilterSoundAsync("beep.wav", new MemoryStream(wav), wav.Length, "admin"));
+            Assert.Contains(runtime.Audit.ReadRecent(), e => e.Action == "lootfilter:sound-upload" && e.Result == "ok" && e.Detail == "beep.wav" && e.User == "admin");
+
+            string deleted = await runtime.DeleteLootFilterSoundAsync("beep.wav", "admin");
+            Assert.Equal("Sound beep.wav deleted.", deleted);
+            Assert.False(File.Exists(path));
+            Assert.Null(runtime.LootFilterCustomSoundPath("beep.wav"));
+            Assert.Contains(runtime.Audit.ReadRecent(), e => e.Action == "lootfilter:sound-delete" && e.Result == "ok" && e.Detail == "beep.wav");
+            await Assert.ThrowsAsync<InvalidDataException>(() => runtime.DeleteLootFilterSoundAsync("beep.wav", "admin"));
+        }
+        finally { Directory.SetCurrentDirectory(previous); }
+    }
 }

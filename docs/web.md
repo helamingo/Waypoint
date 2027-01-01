@@ -402,8 +402,13 @@ the Admin role server-side and show an access-denied page otherwise.
   `/lootfilter/sound?id=...` endpoint for the WAV: the shared `FilterSounds` decodes the checkout client's
   `Client/FMOD/Desktop/ItemFilter.bank` once with the pinned vgmstream build into `<data>/loot-filter/` and the browser
   plays it at the rule's volume; invalid ids return 404 and a missing checkout/bank or download failure returns 400 with
-  the reason shown under the rule. Standalone clients with the bank inside `Content.ggpk` and the player's own custom
-  sound files are not supported by this page yet.
+  the reason shown under the rule. **Custom sounds** uploads `.mp3`/`.wav` files up to 10 MB into the export folder
+  beside the filters, lists them with **Download** (`/lootfilter/sound-file?name=...`, Admin only, limited to plain
+  audio paths inside the export folder) and **Delete** (one-time confirmation, audited `lootfilter:sound-delete`;
+  uploads audited `lootfilter:sound-upload`); rules can use them as their own sound, **Play** previews them through the
+  same browser player, and a deleted or missing own sound is written as `CustomAlertSoundOptional` with a warning on
+  **Save to file**. Standalone clients with the bank inside `Content.ggpk` are not supported for game-sound preview
+  yet.
 - **Item, unique & gem crafter** – composes items from the Gateway's `GameServer.Gateway crafter` catalog (cached per
   build; the first read takes tens of seconds while the Gateway loads its data and mods). The **Unique items** tab
   searches the 1475 uniques by name, base or class, rolls random modifier pools, lets you pick a corruption implicit for
@@ -566,8 +571,8 @@ the Admin role server-side and show an access-denied page otherwise.
 Not included in this version: launching the game client from the browser (the panel controls the servers; the client is
 started locally) and the desktop-only map viewer. Sending console commands needs the panel
 and the running client on the same machine (Python with Frida), because the client control bridge attaches to the local
-game process. The loot filter page covers editing, own rules, item checking, importing, sound preview and exporting
-filters; the map viewer and the player's own custom sound files stay desktop-only for now.
+game process. The loot filter page covers editing, own rules, item checking, importing, custom sounds, sound preview
+and exporting filters; the map viewer stays desktop-only for now.
 
 ## Language and translations
 

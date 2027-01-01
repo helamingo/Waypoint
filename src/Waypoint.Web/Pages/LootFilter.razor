@@ -204,7 +204,7 @@
                         <label for="lf-volume">@L.Text("Volume")</label>
                         <div class="row" style="flex-wrap:nowrap">
                             <input id="lf-volume" type="number" min="0" max="300" value="@rule.Look.Volume" @onchange="e => VolumeChanged(rule, e)" disabled="@_busy" />
-                            <button id="lf-play-sound" class="secondary" @onclick="() => PlaySoundAsync(rule)" disabled="@(_busy || rule.Look.Sound is null)">@L.Text("Play")</button>
+                            <button id="lf-play-sound" class="secondary" @onclick="() => PlaySoundAsync(rule)" disabled="@(_busy || (rule.Look.Sound is null && rule.Look.OwnSound is null))">@L.Text("Play")</button>
                         </div>
                     </div>
                     <div>
@@ -350,6 +350,50 @@
                     <textarea rows="5" value="@ownRule.Text" @onchange="e => OwnRuleTextChangedAsync(ownRule, e)" disabled="@_busy" spellcheck="false"></textarea>
                 </div>
             }
+        }
+    </div>
+
+    <div class="card" id="lf-custom-sounds">
+        <h2>@L.Text("Custom sounds")</h2>
+        <p class="muted" style="margin-top:0">@L.Text("Upload .mp3 or .wav files (up to 10 MB) to use as rule sounds and download them for your game's filter folder. Files live beside the exported filters.")</p>
+        <div class="row" style="flex-wrap:wrap; align-items:flex-end">
+            <div>
+                <label for="lf-custom-sound-file">@L.Text("Sound file")</label>
+                <InputFile id="lf-custom-sound-file" OnChange="UploadSoundAsync" accept=".mp3,.wav" disabled="@_busy" />
+            </div>
+        </div>
+        @if (_deleteSoundToken is not null)
+        {
+            <div class="alert warn" style="margin-top:10px">
+                <strong>@L.Text("Delete sound {0}?", _deleteSoundName)</strong>
+                <p style="margin:6px 0 10px">@L.Text("The file {0} will be removed from the export folder. Filters that use it will mark it missing on Save to file. This cannot be undone.", _deleteSoundName)</p>
+                <div class="row">
+                    <button id="lf-delete-sound-confirm" class="danger" @onclick="ConfirmDeleteSoundAsync" disabled="@_busy">@L.Text("Delete")</button>
+                    <button class="secondary" @onclick="CancelDeleteSound" disabled="@_busy">@L.Text("Cancel")</button>
+                </div>
+            </div>
+        }
+        @if (editor.SoundFiles.Count == 0)
+        {
+            <p class="muted" style="margin:10px 0 0">@L.Text("No custom sound files yet.")</p>
+        }
+        else
+        {
+            <table id="lf-custom-sounds-table" style="margin-top:10px">
+                <thead><tr><th>@L.Text("File")</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (string soundFile in editor.SoundFiles)
+                    {
+                        <tr>
+                            <td class="mono">@soundFile</td>
+                            <td style="text-align:right; white-space:nowrap">
+                                <a class="button secondary" href="@($"/lootfilter/sound-file?name={Uri.EscapeDataString(soundFile)}")">@L.Text("Download")</a>
+                                <button class="danger" @onclick="() => RequestDeleteSound(soundFile)" disabled="@_busy">@L.Text("Delete")</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
         }
     </div>
 
