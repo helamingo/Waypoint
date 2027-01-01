@@ -31,6 +31,7 @@ public partial class Versions
         if (!firstRender || _started) return;
         _started = true;
         Runtime.Changed += OnRuntimeChanged;
+        Runtime.Output += OnRuntimeOutput;
         try
         {
             if (Runtime.IsCheckout && Runtime.Snapshot is null && !Runtime.IsBusy)
@@ -48,6 +49,16 @@ public partial class Versions
     {
         if (!_disposed) _ = InvokeAsync(StateHasChanged);
     }
+
+    void OnRuntimeOutput(string line)
+    {
+        if (!_disposed) _ = InvokeAsync(StateHasChanged);
+    }
+
+    static string StyleWidth(double fraction) =>
+        $"width:{Math.Clamp(fraction * 100d, 0d, 100d).ToString("0.#", CultureInfo.InvariantCulture)}%";
+
+    bool Busy => _busy || Runtime.IsBusy;
 
     async Task<string> User() => (await Auth.GetAuthenticationStateAsync()).User.Identity?.Name ?? "web";
 
@@ -424,5 +435,6 @@ public partial class Versions
     {
         _disposed = true;
         Runtime.Changed -= OnRuntimeChanged;
+        Runtime.Output -= OnRuntimeOutput;
     }
 }

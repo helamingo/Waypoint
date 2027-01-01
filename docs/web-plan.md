@@ -885,11 +885,13 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   reported as done while the page keeps the checkbox selected and shows the error), and audits
   `versions:fetch`/`versions:switch`/`versions:restore-stash`/`versions:cleanup`. The page also offers closed-PR branch
   cleanup, **Build checkout**, **Reload game data**,
-  build identity and clearable git output; the nav entry appears only for source checkouts and release installs show a
+  build identity, clearable git output and live **Recent output**/busy banner with progress and **Stop** for running
+  operations (`Runtime.Output` subscription); the nav entry appears only for source checkouts and release installs show a
   clear unsupported message. Unit tests cover git-backed branch listing, guard confirmations, stash/restore, backup/stop/
   fresh-saves orchestration, trusted fork PR switching, stale branch cleanup, settings round-trip and unsupported
   release paths; a browser E2E against a disposable source checkout verifies the page end to end, including a live
-  **Build checkout** run (the real `dotnet build` completed and the button re-enabled). **Reload game data** eligibility
+  **Build checkout** run (the real `dotnet build` completed, the busy banner and live output appeared while building,
+  the final output stayed and the button re-enabled). **Reload game data** eligibility
   is covered in the page/E2E (disabled unless the game runs and Gateway is Ready); its adapter helper path was not
   executed because this environment has no prepared in-game client with Python + Frida. No open parity items
   remain; desktop-only by design for the remote panel: launching the local game client, local LECE proxy/import-patch/

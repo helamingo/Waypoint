@@ -20,6 +20,31 @@
     <div class="alert @(_messageOk ? "ok" : "error")">@_message</div>
 }
 
+@if (Runtime.IsBusy)
+{
+    <div class="alert warn">
+        <div class="row between">
+            <strong>@L.Text("Running: {0}", Runtime.BusyWith)</strong>
+            @if (Runtime.CanCancel)
+            {
+                <button class="danger" @onclick="Runtime.CancelCurrent">@L.Text("Stop")</button>
+            }
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Runtime.BusyDetail))
+        {
+            <div style="margin-top:6px">@Runtime.BusyDetail</div>
+        }
+        @if (Runtime.BusyPercent is { } fraction)
+        {
+            <div class="progress"><span style="@StyleWidth(fraction)"></span></div>
+        }
+        else if (Runtime.CanCancel)
+        {
+            <div class="progress"><span class="indeterminate"></span></div>
+        }
+    </div>
+}
+
 @if (_pendingSwitch is { } pendingSwitch && _pendingConfirm is { } confirmation)
 {
     <div class="alert warn">
@@ -47,8 +72,8 @@
                 : L.Text("The servers or the game are running. They stop before the switch: a running Gateway would rebuild halfway through it."))</p>
         }
         <div class="row">
-            <button class="danger" @onclick="ConfirmSwitchAsync" disabled="@_busy">@ConfirmSwitchLabel(pendingSwitch, confirmation)</button>
-            <button class="secondary" @onclick="CancelPending" disabled="@_busy">@L.Text("Cancel")</button>
+            <button class="danger" @onclick="ConfirmSwitchAsync" disabled="@Busy">@ConfirmSwitchLabel(pendingSwitch, confirmation)</button>
+            <button class="secondary" @onclick="CancelPending" disabled="@Busy">@L.Text("Cancel")</button>
         </div>
     </div>
 }
@@ -59,8 +84,8 @@
         <strong>@L.Text("Stashed changes")</strong>
         <p style="margin:6px 0 10px">@L.Text("You stashed changes when you left {0}. Restore them now?", promptStash.Branch)</p>
         <div class="row">
-            <button @onclick="() => RestoreStashAsync(promptStash)" disabled="@_busy">@L.Text("Restore")</button>
-            <button class="secondary" @onclick="DismissRestorePrompt" disabled="@_busy">@L.Text("Not now")</button>
+            <button @onclick="() => RestoreStashAsync(promptStash)" disabled="@Busy">@L.Text("Restore")</button>
+            <button class="secondary" @onclick="DismissRestorePrompt" disabled="@Busy">@L.Text("Not now")</button>
         </div>
     </div>
 }
@@ -72,8 +97,8 @@
         <p style="margin:6px 0 10px">@L.Text("Delete the local branches of pull requests that are no longer open?")</p>
         <pre class="output" style="max-height:140px; margin-bottom:10px">@string.Join("\n", _pendingCleanup)</pre>
         <div class="row">
-            <button class="danger" @onclick="ConfirmCleanupAsync" disabled="@_busy">@L.Text("Delete")</button>
-            <button class="secondary" @onclick="CancelPending" disabled="@_busy">@L.Text("Cancel")</button>
+            <button class="danger" @onclick="ConfirmCleanupAsync" disabled="@Busy">@L.Text("Delete")</button>
+            <button class="secondary" @onclick="CancelPending" disabled="@Busy">@L.Text("Cancel")</button>
         </div>
     </div>
 }
@@ -100,15 +125,15 @@ else if (_snapshot is { } snapshot)
                     <p class="muted" style="margin:0">@CurrentDetail(snapshot)</p>
                 </div>
                 <div class="row" style="justify-content:flex-end">
-                    <button class="secondary" @onclick="FetchAsync" disabled="@_busy">@L.Text("Fetch")</button>
-                    <button class="secondary" @onclick="BackToDefaultAsync" disabled="@(_busy || snapshot.Current == snapshot.DefaultBranch)">@L.Text("Back to {0}", snapshot.DefaultBranch ?? "main")</button>
-                    <button @onclick="UpdateAsync" disabled="@(_busy || snapshot.Current is null)" title="@UpdateTitle(snapshot)">@L.Text("Update")</button>
+                    <button class="secondary" @onclick="FetchAsync" disabled="@Busy">@L.Text("Fetch")</button>
+                    <button class="secondary" @onclick="BackToDefaultAsync" disabled="@(Busy || snapshot.Current == snapshot.DefaultBranch)">@L.Text("Back to {0}", snapshot.DefaultBranch ?? "main")</button>
+                    <button @onclick="UpdateAsync" disabled="@(Busy || snapshot.Current is null)" title="@UpdateTitle(snapshot)">@L.Text("Update")</button>
                 </div>
             </div>
             @if (currentStash is not null)
             {
                 <div style="margin-top:10px">
-                    <button class="secondary" @onclick="() => RestoreStashAsync(currentStash)" disabled="@_busy">@L.Text("Restore stashed changes")</button>
+                    <button class="secondary" @onclick="() => RestoreStashAsync(currentStash)" disabled="@Busy">@L.Text("Restore stashed changes")</button>
                 </div>
             }
         </div>
@@ -116,16 +141,16 @@ else if (_snapshot is { } snapshot)
         <div class="card">
             <div class="row between" style="margin-bottom:10px; flex-wrap:wrap">
                 <div class="row">
-                    <button class="@(!_showPulls ? "" : "secondary")" @onclick="ShowBranches" disabled="@_busy">@L.Text("Branches ({0})", snapshot.Branches.Count)</button>
-                    <button class="@(_showPulls ? "" : "secondary")" @onclick="ShowPulls" disabled="@_busy">@L.Text("Pull requests ({0})", snapshot.Pulls.Count)</button>
+                    <button class="@(!_showPulls ? "" : "secondary")" @onclick="ShowBranches" disabled="@Busy">@L.Text("Branches ({0})", snapshot.Branches.Count)</button>
+                    <button class="@(_showPulls ? "" : "secondary")" @onclick="ShowPulls" disabled="@Busy">@L.Text("Pull requests ({0})", snapshot.Pulls.Count)</button>
                 </div>
                 <div class="row">
-                    <input type="search" @bind="_search" @bind:event="oninput" placeholder="@L.Text("Search")" aria-label="@L.Text("Search")" disabled="@_busy" />
+                    <input type="search" @bind="_search" @bind:event="oninput" placeholder="@L.Text("Search")" aria-label="@L.Text("Search")" disabled="@Busy" />
                     @if (_showPulls && FilteredPulls.Count == 0 && SearchNumber is int wanted)
                     {
-                        <button class="secondary" @onclick="() => SwitchPullAsync(wanted)" disabled="@_busy">@L.Text("Switch to #{0}", wanted)</button>
+                        <button class="secondary" @onclick="() => SwitchPullAsync(wanted)" disabled="@Busy">@L.Text("Switch to #{0}", wanted)</button>
                     }
-                    <button class="secondary" @onclick="RequestCleanupAsync" disabled="@_busy" title="@L.Text("Deletes the local pr/<n> branches of pull requests that are no longer open (not the current one)")">@L.Text("Clean up")</button>
+                    <button class="secondary" @onclick="RequestCleanupAsync" disabled="@Busy" title="@L.Text("Deletes the local pr/<n> branches of pull requests that are no longer open (not the current one)")">@L.Text("Clean up")</button>
                 </div>
             </div>
 
@@ -175,7 +200,7 @@ else if (_snapshot is { } snapshot)
                                 <td>@item.Author</td>
                                 <td title="@item.Updated.LocalDateTime.ToString("g")">@Ago(item.Updated)</td>
                                 <td style="text-align:right">
-                                    <button class="secondary" @onclick="() => SwitchBranchAsync(item.Name)" disabled="@(_busy || current)">
+                                    <button class="secondary" @onclick="() => SwitchBranchAsync(item.Name)" disabled="@(Busy || current)">
                                         @(current ? L.Text("Current") : L.Text("Switch"))
                                     </button>
                                 </td>
@@ -221,7 +246,7 @@ else if (_snapshot is { } snapshot)
                                 <td>@item.Author</td>
                                 <td title="@item.Updated.LocalDateTime.ToString("g")">@Ago(item.Updated)</td>
                                 <td style="text-align:right; white-space:nowrap">
-                                    <button class="secondary" @onclick="() => SwitchPullAsync(item.Number)" disabled="@(_busy || current)">
+                                    <button class="secondary" @onclick="() => SwitchPullAsync(item.Number)" disabled="@(Busy || current)">
                                         @(current ? L.Text("Current") : L.Text("Switch"))
                                     </button>
                                     @if (SafePullUrl(item) is { } pullUrl)
@@ -244,11 +269,11 @@ else if (_snapshot is { } snapshot)
             <div class="card">
                 <h2>@L.Text("Build")</h2>
                 <div class="row" style="margin-bottom:8px">
-                    <button @onclick="BuildCheckoutAsync" disabled="@(!snapshot.CanBuild || _busy)" title="@L.Text("dotnet build GameServer.slnx, with the servers stopped")">@L.Text("Build checkout")</button>
-                    <button class="secondary" @onclick="ReloadGameDataAsync" disabled="@(!snapshot.CanReloadGameData || _busy)" title="@L.Text("Applies game-data overrides to the running game: needs a client in game (Python + Frida)")">@L.Text("Reload game data")</button>
+                    <button @onclick="BuildCheckoutAsync" disabled="@(!snapshot.CanBuild || Busy)" title="@L.Text("dotnet build GameServer.slnx, with the servers stopped")">@L.Text("Build checkout")</button>
+                    <button class="secondary" @onclick="ReloadGameDataAsync" disabled="@(!snapshot.CanReloadGameData || Busy)" title="@L.Text("Applies game-data overrides to the running game: needs a client in game (Python + Frida)")">@L.Text("Reload game data")</button>
                 </div>
                 <label class="check-row" title="@L.Text("The current saves are backed up and moved aside, never deleted; this applies to one switch")">
-                    <input type="checkbox" @bind="_freshSaves" disabled="@_busy" />
+                    <input type="checkbox" @bind="_freshSaves" disabled="@Busy" />
                     @L.Text("Start with fresh saves after the next switch")
                 </label>
                 <pre class="output" style="margin-top:10px; max-height:140px">@BuildIdentity(snapshot)</pre>
@@ -256,11 +281,19 @@ else if (_snapshot is { } snapshot)
             <div class="card">
                 <div class="row between" style="margin-bottom:8px">
                     <h2 style="margin:0">@L.Text("git output")</h2>
-                    <button class="secondary" @onclick="ClearOutputAsync" disabled="@_busy">@L.Text("Clear")</button>
+                    <button class="secondary" @onclick="ClearOutputAsync" disabled="@Busy">@L.Text("Clear")</button>
                 </div>
                 <p class="muted" style="font-size:12px; margin:0 0 6px">@(_runState ?? L.Text("Ready."))</p>
                 <pre class="output" style="max-height:280px">@_output</pre>
             </div>
         </div>
+
+        @if (Runtime.OperationOutput.Length > 0)
+        {
+            <div class="card">
+                <h2>@L.Text("Recent output")</h2>
+                <pre class="output" style="max-height:280px">@Runtime.OperationOutput</pre>
+            </div>
+        }
     }
 }
