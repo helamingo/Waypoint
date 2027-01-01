@@ -385,7 +385,12 @@ Backups and Accounts; opening any tool keeps **Tools** highlighted, and opening 
   expandable finding details and **Re-check**, and puts per-mod finding badges/summaries on installed rows and the
   mod details. The selected installed mod also has a **Relationships** card built from the shared
   `ModCompatibilityResolver` (Required Mods, Optional & Recommended, Used by, Known Incompatibilities, Feature
-  Overlap) against installed mods and the latest catalog metadata. Community installs and updates first show a server-side one-time confirmation
+  Overlap) against installed mods and the latest catalog metadata. The selected installed mod also shows a **Commands**
+  card when its manifest or the catalog listing declares `commands` (combined/deduplicated via `ModCommandParser`,
+  searchable, with a Copy button using `waypointCopy`), and a **Versions** card with the update summary, release list
+  (`Latest`/`Installed` badges), dates and expandable changelogs from release notes or `CHANGELOG.md` loaded on demand
+  via `ModChangelog` (local installed file first, then the official/custom repository; community releases use their
+  catalog notes). Community installs and updates first show a server-side one-time confirmation
   warning that the mod runs third-party server code; the package is downloaded from a fresh community snapshot and
   must match its catalogue entry, including the restricted LECE client-payload rules (no raw access, safe namespaced
   payload, IL-only client DLL). An incompatible mod (its `compatibleClientVersions` excludes this server's release)

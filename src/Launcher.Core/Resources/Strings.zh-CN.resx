@@ -11691,6 +11691,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_8b18eaba7be1" xml:space="preserve">
     <value>3.  复制客户端并进行准备</value>
   </data>
+  <data name="Text_8b214a63c5ac" xml:space="preserve">
+    <value>正在加载更新日志…</value>
+  </data>
   <data name="Text_8b2d4fa44372" xml:space="preserve">
     <value>搜索模组 ID、版本、类型、状态或错误（Ctrl+F）</value>
   </data>

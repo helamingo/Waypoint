@@ -11691,6 +11691,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_8b18eaba7be1" xml:space="preserve">
     <value>3.  Копирует клиент и подготавливает его</value>
   </data>
+  <data name="Text_8b214a63c5ac" xml:space="preserve">
+    <value>Загрузка списка изменений…</value>
+  </data>
   <data name="Text_8b2d4fa44372" xml:space="preserve">
     <value>Поиск по ID, версии, типу, состоянию или ошибке мода (Ctrl+F)</value>
   </data>

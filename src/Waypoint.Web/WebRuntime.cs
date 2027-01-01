@@ -150,6 +150,7 @@ public sealed record WebModOffer(
     public bool UpdateAvailable { get; init; }
     public bool IsProject { get; init; }
     public string[] ClientVersions { get; init; } = [];
+    public IReadOnlyList<ModRelease> Releases { get; init; } = [];
     public IReadOnlyList<WebModDependency> Dependencies { get; init; } = [];
     public IReadOnlyList<WebModDependency> Recommended { get; init; } = [];
     public IReadOnlyList<WebModRelationInfo> Conflicts { get; init; } = [];
@@ -720,7 +721,8 @@ public sealed class WebRuntime : IDisposable
                         installedById.TryGetValue(listing.Id, out var entry);
                         listingsById.TryAdd(listing.Id, listing);
                         offers.Add(CreateModOffer(listing, release, entry, serverVersion, WebModOffer.OfficialSource,
-                            ModSource.Official.Key, view.TotalDownloads(listing.Id) ?? release?.DownloadCount));
+                            ModSource.Official.Key, view.TotalDownloads(listing.Id) ?? release?.DownloadCount)
+                            with { Releases = history ?? [] });
                         string[] versions = [.. (history ?? []).Select(r => r.Version.ToString())
                             .Prepend(release?.Version.ToString() ?? listing.Version)
                             .Where(v => !string.IsNullOrWhiteSpace(v)).Distinct(StringComparer.OrdinalIgnoreCase)];
@@ -749,8 +751,10 @@ public sealed class WebRuntime : IDisposable
                     {
                         installedById.TryGetValue(mod.Listing.Id, out var entry);
                         listingsById.TryAdd(mod.Listing.Id, mod.Listing);
-                        offers.Add(CreateModOffer(mod.Listing, mod.ToRelease(), entry, serverVersion,
-                            WebModOffer.CommunitySource, mod.Source.Key, mod.DownloadCount));
+                        var communityRelease = mod.ToRelease();
+                        offers.Add(CreateModOffer(mod.Listing, communityRelease, entry, serverVersion,
+                            WebModOffer.CommunitySource, mod.Source.Key, mod.DownloadCount)
+                            with { Releases = [communityRelease] });
                         string[] versions = string.IsNullOrWhiteSpace(mod.Listing.Version) ? [] : [mod.Listing.Version];
                         catalogOffers.TryAdd(mod.Listing.Id, new ModCatalogOffer(mod.Listing, mod.Listing.Version,
                             CanInstall: true, CanUpdate: true, AvailableVersions: versions));
@@ -780,7 +784,8 @@ public sealed class WebRuntime : IDisposable
                         installedById.TryGetValue(listing.Id, out var entry);
                         listingsById.TryAdd(listing.Id, listing);
                         offers.Add(CreateModOffer(listing, release, entry, serverVersion, WebModOffer.CustomSource,
-                            source.Selection, view.TotalDownloads(listing.Id) ?? release?.DownloadCount));
+                            source.Selection, view.TotalDownloads(listing.Id) ?? release?.DownloadCount)
+                            with { Releases = history ?? [] });
                         string[] versions = [.. (history ?? []).Select(r => r.Version.ToString())
                             .Prepend(release?.Version.ToString() ?? listing.Version)
                             .Where(v => !string.IsNullOrWhiteSpace(v)).Distinct(StringComparer.OrdinalIgnoreCase)];
@@ -881,6 +886,30 @@ public sealed class WebRuntime : IDisposable
         {
             return empty;
         }
+    }
+
+    /// <summary>Chat commands declared by an installed mod and/or the most recently read catalog listing.</summary>
+    public IReadOnlyList<ModCommand> ModCommandsFor(ModEntry entry)
+    {
+        _latestModListings.TryGetValue(entry.Id, out var listing);
+        return ModCommandParser.Combine(entry.Commands, listing?.Commands);
+    }
+
+    /// <summary>CHANGELOG.md for a mod from its installed folder or, for official/custom catalog sources, its repository.</summary>
+    public async Task<string> ModChangelogMarkdownAsync(string id, string source, string repository, string? installedFolder = null)
+    {
+        string local = ModCatalog.Changelog(installedFolder ?? "");
+        if (local.Length > 0) return local;
+        if (!_latestModListings.TryGetValue(id, out var listing)) return "";
+        ModSource? resolved = source switch
+        {
+            WebModOffer.OfficialSource => ModSource.Official,
+            WebModOffer.CustomSource => ModSource.Parse(repository),
+            _ => null,
+        };
+        if (resolved is null) return "";
+        using var http = CreateToolHttpClient();
+        return await ModRepository.ChangelogAsync(http, resolved, listing).ConfigureAwait(false);
     }
 
     static bool CatalogReadError(Exception e) =>

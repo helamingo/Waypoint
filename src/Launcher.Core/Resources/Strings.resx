@@ -11691,6 +11691,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_8b18eaba7be1" xml:space="preserve">
     <value>3.  Copies the client and prepares it</value>
   </data>
+  <data name="Text_8b214a63c5ac" xml:space="preserve">
+    <value>Loading changelog…</value>
+  </data>
   <data name="Text_8b2d4fa44372" xml:space="preserve">
     <value>Search mod ID, version, kind, status or error (Ctrl+F)</value>
   </data>

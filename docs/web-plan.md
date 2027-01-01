@@ -819,8 +819,14 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   `optionalIds`/`disableConflicts`, installs/enables selected optionals with their required dependencies after the
   target, and disables chosen active conflicts after install (`DisableMod`, audited). Live lab smoke shows the new
   compatibility findings and UI renders without browser errors.
-- Still-open parity items to pick up next: advanced mod commands/changelog UI, gem crafter + enchanting UI, Bug reports
-  page, Logs clear-all, GitHub token / other settings, source-checkout Versions management.
+- Advanced mod UI was added to the selected installed mod on `/mods`: `Commands` (combined from installed manifest and
+  catalog listing via `ModCommandParser`, searchable, clipboard copy) and `Versions` (update summary via
+  `ModChangelog.UpdatesSinceInstalled`, release rows with Latest/Installed badges and dates, expandable notes resolved
+  from release notes or `CHANGELOG.md`, loaded on demand from installed folder or official/custom repository).
+  `WebRuntime.ModCommandsFor`/`ModChangelogMarkdownAsync` back the UI; lab E2E verified commands/search/copy on QoL and
+  expandable changelog details with no browser errors.
+- Still-open parity items to pick up next: gem crafter + enchanting UI, Bug reports page, Logs clear-all, GitHub token /
+  other settings, source-checkout Versions management.
   Desktop-only by design for the remote panel: launching the local game client, local LECE proxy/import-patch/depot-
   asset client tooling, local client folder linking/Steam region-lock dialogs, and local map viewer/loot-filter file
   editing.

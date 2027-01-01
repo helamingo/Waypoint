@@ -5,6 +5,7 @@
 @inject WebRuntime Runtime
 @inject AuthenticationStateProvider Auth
 @inject PendingConfirmations Confirmations
+@inject IJSRuntime JS
 @implements IDisposable
 
 <PageTitle>Waypoint Web - @L.Text("Mods")</PageTitle>
@@ -459,8 +460,11 @@ else
         <div>
             @if (_selected is { } mod)
             {
-                var selectedUpdate = UpdateOfferFor(mod);
+                var selectedOffer = OfferForMod(mod);
+                var selectedUpdate = selectedOffer is { UpdateAvailable: true } ? selectedOffer : null;
                 var relationships = Runtime.ModRelationships(mod.Id);
+                var commands = Runtime.ModCommandsFor(mod);
+                var filteredCommands = ModCommandParser.Filter(commands, _commandsSearch);
                 <div class="card">
                     <div class="row between">
                         <div>
@@ -619,6 +623,103 @@ else
                     }
                 </div>
 
+                @if (commands.Count > 0)
+                {
+                    <div class="card">
+                        <h2>@L.Text("Commands ({0})", commands.Count)</h2>
+                        <input type="search" style="width:100%" @bind="_commandsSearch" @bind:event="oninput"
+                               placeholder="@L.Text("Search commands")" aria-label="@L.Text("Search commands")" />
+                        @if (filteredCommands.Count == 0)
+                        {
+                            <p class="muted">@L.Text("No commands match your filter.")</p>
+                        }
+                        else
+                        {
+                            @foreach (var command in filteredCommands)
+                            {
+                                <div class="list-row" style="align-items:flex-start">
+                                    <div style="flex:1; min-width:0">
+                                        <span class="mono">@command.Command</span>
+                                        @if (command.Description.Length > 0)
+                                        {
+                                            <div class="muted" style="font-size:12px">@command.Description</div>
+                                        }
+                                        @if (command.Category.Length > 0 || command.Scope.Length > 0)
+                                        {
+                                            <div class="muted" style="font-size:11px">
+                                                @string.Join(" · ", new[] { command.Category, command.Scope }.Where(part => part.Length > 0))
+                                            </div>
+                                        }
+                                    </div>
+                                    <button class="secondary" @onclick="() => CopyCommandAsync(command.Command)">
+                                        @(_copiedCommand == command.Command ? L.Text("Copied") : L.Text("Copy"))
+                                    </button>
+                                </div>
+                            }
+                        }
+                    </div>
+                }
+
+                @if (selectedOffer is { Releases.Count: > 0 } historyOffer)
+                {
+                    var history = historyOffer.Releases;
+                    var installedVersion = ReleaseVersion.Parse(mod.Version);
+                    var newer = installedVersion is null ? [] : ModChangelog.UpdatesSinceInstalled(history, installedVersion);
+                    var changelogSections = ModChangelog.ParseChangelogMarkdown(_changelogText);
+                    <div class="card">
+                        <h2>@L.Text("Versions")</h2>
+                        @if (newer.Count > 0)
+                        {
+                            <p class="muted">@L.Text("Update available: {0} → {1} ({2} newer version(s))", mod.Version, history[0].Version, newer.Count)</p>
+                        }
+                        @if (_changelogLoading)
+                        {
+                            <p class="muted">@L.Text("Loading changelog…")</p>
+                        }
+                        @for (int index = 0; index < history.Count; index++)
+                        {
+                            var release = history[index];
+                            string key = release.Version.ToString();
+                            string notes = ModChangelog.ResolveNotes(release, changelogSections);
+                            string summary = ModChangelog.SummaryLine(notes);
+                            bool expanded = _expandedVersions.Contains(key);
+                            <div class="list-row" style="align-items:flex-start">
+                                <div style="flex:1; min-width:0">
+                                    <div class="row" style="gap:6px">
+                                        <strong>@release.Version</strong>
+                                        @if (index == 0)
+                                        {
+                                            <span class="badge good">@L.Text("Latest")</span>
+                                        }
+                                        @if (key.Equals(mod.Version, StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            <span class="badge">@L.Text("Installed")</span>
+                                        }
+                                        @if (release.Published is { } published)
+                                        {
+                                            <span class="muted" style="font-size:12px">@published.ToLocalTime().ToString("d")</span>
+                                        }
+                                    </div>
+                                    @if (summary.Length > 0 && !expanded)
+                                    {
+                                        <div class="muted" style="font-size:12px">@summary</div>
+                                    }
+                                    @if (expanded && notes.Length > 0)
+                                    {
+                                        <pre style="white-space:pre-wrap; margin:6px 0 0; font-size:12px">@notes</pre>
+                                    }
+                                </div>
+                                @if (notes.Length > 0)
+                                {
+                                    <button class="secondary" @onclick="() => ToggleVersionExpanded(key)">
+                                        @(expanded ? L.Text("Hide changelog") : L.Text("Changelog"))
+                                    </button>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+
                 <div class="card">
                     <h2>@L.Text("Mod settings")</h2>
                     @if (_formError is not null)
@@ -682,6 +783,13 @@ else
     bool _compatChecking;
     bool _compatExpanded;
     int _compatGeneration;
+    string _commandsSearch = "";
+    string _copiedCommand = "";
+    string _changelogModId = "";
+    string _changelogText = "";
+    bool _changelogLoading;
+    int _changelogGeneration;
+    readonly HashSet<string> _expandedVersions = new(StringComparer.OrdinalIgnoreCase);
     bool _disposed;
     PendingDisable? _disable;
     sealed record PendingDisable(ModEntry Mod, ModEntry[] Dependents, string Token);
@@ -698,10 +806,9 @@ else
     IReadOnlyList<WebModOffer> VisibleOffers => WebModQuery.Filter(_offers, _catalogSource, _catalogSearch, _catalogSort);
     IReadOnlyList<ModEntry> VisibleInstalled => WebModQuery.FilterInstalled(_entries, _installedSearch);
 
-    WebModOffer? UpdateOfferFor(ModEntry mod)
+    WebModOffer? OfferForMod(ModEntry mod)
     {
-        var candidates = _offers.Where(o => o.Installed && o.UpdateAvailable
-            && o.Id.Equals(mod.Id, StringComparison.OrdinalIgnoreCase)).ToArray();
+        var candidates = _offers.Where(o => o.Id.Equals(mod.Id, StringComparison.OrdinalIgnoreCase)).ToArray();
         if (candidates.Length == 0) return null;
         if (mod.Origin?.Publisher is { } publisher)
         {
@@ -712,6 +819,9 @@ else
         }
         return candidates.FirstOrDefault(o => o.Source == WebModOffer.OfficialSource) ?? candidates[0];
     }
+
+    WebModOffer? UpdateOfferFor(ModEntry mod) =>
+        OfferForMod(mod) is { UpdateAvailable: true } offer ? offer : null;
 
     static string UpdateSummary(IEnumerable<WebModOffer> offers) =>
         string.Join(", ", offers.Select(o => $"{o.Name} {o.InstalledVersion} → {o.Version}"));
@@ -822,6 +932,7 @@ else
         {
             _catalogLoading = false;
         }
+        if (_selected is not null) TriggerChangelogLoad(force: true);
     }
 
     void ResetCatalogFilters()
@@ -1122,6 +1233,7 @@ else
         if (_selected is not null) _selected = _entries.FirstOrDefault(e => e.Id == _selected.Id);
         _selected ??= _entries.FirstOrDefault();
         LoadSettings();
+        TriggerChangelogLoad();
         if (checkCompatibility) _ = RequestCompatibilityAsync(false);
     }
 
@@ -1129,7 +1241,72 @@ else
     {
         _selected = mod;
         _message = null;
+        _commandsSearch = "";
+        _copiedCommand = "";
         LoadSettings();
+        TriggerChangelogLoad();
+    }
+
+    void TriggerChangelogLoad(bool force = false)
+    {
+        var mod = _selected;
+        if (mod is null)
+        {
+            _changelogModId = "";
+            _changelogText = "";
+            _changelogLoading = false;
+            _changelogGeneration++;
+            return;
+        }
+        if (!force && _changelogModId.Equals(mod.Id, StringComparison.OrdinalIgnoreCase)) return;
+        _changelogModId = mod.Id;
+        _changelogText = "";
+        _expandedVersions.Clear();
+        _changelogLoading = true;
+        int generation = ++_changelogGeneration;
+        var offer = OfferForMod(mod);
+        _ = LoadChangelogAsync(mod, offer, generation);
+    }
+
+    async Task LoadChangelogAsync(ModEntry mod, WebModOffer? offer, int generation)
+    {
+        string text = "";
+        try
+        {
+            text = await Runtime.ModChangelogMarkdownAsync(mod.Id, offer?.Source ?? WebModOffer.OfficialSource,
+                offer?.Repository ?? "", mod.Folder);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException
+            or InvalidOperationException or ArgumentException or ObjectDisposedException)
+        {
+        }
+        if (_disposed || generation != _changelogGeneration || _selected?.Id != mod.Id) return;
+        _changelogText = text;
+        _changelogLoading = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    void ToggleVersionExpanded(string key)
+    {
+        if (!_expandedVersions.Remove(key)) _expandedVersions.Add(key);
+    }
+
+    async Task CopyCommandAsync(string command)
+    {
+        bool copied = false;
+        try { copied = await JS.InvokeAsync<bool>("waypointCopy", command); }
+        catch (Exception e) when (e is JSException or TaskCanceledException or InvalidOperationException) { }
+        if (copied)
+        {
+            _copiedCommand = command;
+            _messageOk = true;
+            _message = L.Text("Copied");
+        }
+        else
+        {
+            _messageOk = false;
+            _message = L.Text("Could not copy the command. Select the command text and copy it manually.");
+        }
     }
 
     void LoadSettings()
@@ -1239,6 +1416,7 @@ else
     {
         _disposed = true;
         _compatGeneration++;
+        _changelogGeneration++;
         Runtime.Changed -= OnChanged;
         Runtime.ModCompatibilityChanged -= OnModCompatibilityChanged;
     }
