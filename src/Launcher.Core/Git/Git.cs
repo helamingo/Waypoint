@@ -1,3 +1,4 @@
+using Launcher.Core;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -5,10 +6,10 @@ using System.Text;
 namespace Waypoint;
 
 /// <summary>Where a branch comes from: LocalExile itself, the fork <c>origin</c> points at, or only this checkout.</summary>
-enum BranchSource { LocalExile, Fork, Local }
+public enum BranchSource { LocalExile, Fork, Local }
 
 /// <summary>A branch of the server repository with its last commit.</summary>
-sealed record RemoteBranch(string Name, DateTimeOffset Updated, string Author, string Subject, BranchSource Source = BranchSource.LocalExile)
+public sealed record RemoteBranch(string Name, DateTimeOffset Updated, string Author, string Subject, BranchSource Source = BranchSource.LocalExile)
 {
     /// <summary>Only in this checkout: not pushed, such as a feature being worked on.</summary>
     public bool LocalOnly => Source == BranchSource.Local;
@@ -16,7 +17,7 @@ sealed record RemoteBranch(string Name, DateTimeOffset Updated, string Author, s
 
 /// <summary>Changes the launcher stashed when it switched away from <see cref="Branch"/>; <see cref="Ref"/> is
 /// <c>stash@{n}</c>.</summary>
-sealed record LauncherStash(string Ref, string Branch, string Message);
+public sealed record LauncherStash(string Ref, string Branch, string Message);
 
 /// <summary>
 /// git in the server checkout (the working directory): what the Versions section reads and the switches it makes. Never
@@ -25,7 +26,7 @@ sealed record LauncherStash(string Ref, string Branch, string Message);
 /// fork. Such a checkout keeps LocalExile's branches under <c>refs/launcher/upstream</c>, fetched by address, so that no
 /// remote of the player's changes. The parsing of git's output is separate, for the tests.
 /// </summary>
-static class Git
+public static class Git
 {
     /// <summary>The local branch a pull request is fetched into.</summary>
     public const string PullRequestPrefix = "pr/";
@@ -115,7 +116,7 @@ static class Git
         RunAsync(log, limit, ["-C", folder, "-c", "credential.helper=", "fetch", "--quiet", "--no-tags", UpstreamUrl, $"+refs/heads/*:refs/{UpstreamRefs}/*"]);
 
     /// <summary>The repository's names, the one it had before it moved to the organization included.</summary>
-    internal static bool IsUpstream(string? repository) =>
+    public static bool IsUpstream(string? repository) =>
         string.Equals(repository, UpstreamRepository, StringComparison.OrdinalIgnoreCase)
         || string.Equals(repository, "Wrathen/LocalExile", StringComparison.OrdinalIgnoreCase);
 
