@@ -14,7 +14,8 @@ public sealed class WebSettingsStore
         string? GatewayHost = null,
         bool? RemotePlayers = null,
         int? PatchRelayPort = null,
-        string? Language = null);
+        string? Language = null,
+        string[]? ModRepositories = null);
 
     static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true, WriteIndented = true };
     readonly object _gate = new();
@@ -69,6 +70,19 @@ public sealed class WebSettingsStore
     {
         get { lock (_gate) return _data.Language; }
         set { lock (_gate) Save(_data with { Language = string.IsNullOrWhiteSpace(value) ? null : value }); }
+    }
+
+    /// <summary>Third-party mod repositories the administrator added, as canonical <c>owner/name[/tree/branch]</c> selections.</summary>
+    public IReadOnlyList<string> ModRepositories
+    {
+        get { lock (_gate) return _data.ModRepositories is { Length: > 0 } repositories ? [.. repositories] : []; }
+    }
+
+    public void SetModRepositories(IEnumerable<string> repositories)
+    {
+        var items = repositories.Where(value => !string.IsNullOrWhiteSpace(value))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        lock (_gate) Save(_data with { ModRepositories = items.Length > 0 ? items : null });
     }
 
     public void SaveNetwork(string playerHost, string gatewayHost, bool remotePlayers, int patchRelayPort)

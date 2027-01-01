@@ -1385,6 +1385,9 @@
   <data name="Text_10384cde3c85" xml:space="preserve">
     <value>Выберите и проверьте рабочую папку, чтобы увидеть её моды.</value>
   </data>
+  <data name="Text_10423dd5a2f6" xml:space="preserve">
+    <value>Добавить сторонний репозиторий {0}? Моды из добавленных вами репозиториев не проверяются LocalExile и выполняют серверный код; добавляйте только те репозитории, которым доверяете.</value>
+  </data>
   <data name="Text_10429657a38b" xml:space="preserve">
     <value>Обязателен для набора игровых модулей этой лиги.</value>
   </data>
@@ -1480,6 +1483,9 @@
   </data>
   <data name="Text_112fef8c7506" xml:space="preserve">
     <value>Добыча украшений (если выключено, доступны все украшения, как раньше)</value>
+  </data>
+  <data name="Text_113e067239f9" xml:space="preserve">
+    <value>Мод {0} не найден в репозитории {1}.</value>
   </data>
   <data name="Text_11590d5f0e3e" xml:space="preserve">
     <value>Вторая копия попадает в учетверённую секцию «Unique Copies». Когда вы забираете первую, вторая занимает её ячейку в секции уникальных предметов.</value>
@@ -3284,6 +3290,9 @@
   <data name="Text_260a08977944" xml:space="preserve">
     <value>Создание согласованного снимка SQLite и проверка его целостности.</value>
   </data>
+  <data name="Text_260d0642a440" xml:space="preserve">
+    <value>{0} отсутствует в списке.</value>
+  </data>
   <data name="Text_26105803fdad" xml:space="preserve">
     <value>Встречи с наёмниками и их найм.</value>
   </data>
@@ -3412,6 +3421,9 @@
   </data>
   <data name="Text_274d0ad52395" xml:space="preserve">
     <value>Поддерживаемые версии клиента</value>
+  </data>
+  <data name="Text_275a910edf71" xml:space="preserve">
+    <value>Репозиторий {0} удалён.</value>
   </data>
   <data name="Text_275c3ed8e66a" xml:space="preserve">
     <value>Используются веса из таблиц добычи сервера. При отключении веса равны.</value>
@@ -7223,6 +7235,9 @@
   <data name="Text_555bbeab2a7c" xml:space="preserve">
     <value>Папку резервных копий {0} нельзя использовать ({1}), поэтому пока копии сохраняются в {2}.</value>
   </data>
+  <data name="Text_556ef6f3fdd5" xml:space="preserve">
+    <value>Некоторые обновления взяты из добавленных вами сторонних репозиториев. Моды из них не проверяются LocalExile и выполняют серверный код; обновляйте только те моды, которым доверяете.</value>
+  </data>
   <data name="Text_5570b6b830bb" xml:space="preserve">
     <value>Всё равно запустить</value>
   </data>
@@ -7345,6 +7360,9 @@
   </data>
   <data name="Text_568cbf3b2bea" xml:space="preserve">
     <value>Отсканируйте код в мобильном приложении Steam (Steam Guard), чтобы загрузить ассеты депо Steam для мода.</value>
+  </data>
+  <data name="Text_5691cfcde28d" xml:space="preserve">
+    <value>Выберите репозиторий для этого мода.</value>
   </data>
   <data name="Text_569ca49f4aaf" xml:space="preserve">
     <value>Установить</value>
@@ -9732,6 +9750,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_74160bd42b82" xml:space="preserve">
     <value>Папка репозитория LocalExile</value>
   </data>
+  <data name="Text_742a8d581c2c" xml:space="preserve">
+    <value>Пакет не соответствует своей записи в каталоге; ничего не установлено.</value>
+  </data>
   <data name="Text_742ab7c19829" xml:space="preserve">
     <value>Частота выпадения всех гадальных карт с монстров, из сундуков и ларцов во всех областях, включая «Доктора» в Погребальных камерах.</value>
   </data>
@@ -10587,6 +10608,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_7e2375968a29" xml:space="preserve">
     <value>Нельзя изменять LECE в связанной папке Client.</value>
   </data>
+  <data name="Text_7e32c149b0d2" xml:space="preserve">
+    <value>Этот мод взят из стороннего репозитория {0}. Моды из добавленных вами репозиториев не проверяются LocalExile и выполняют серверный код; устанавливайте только те моды, которым доверяете.</value>
+  </data>
   <data name="Text_7e345470de24" xml:space="preserve">
     <value>Patch</value>
   </data>
@@ -10916,6 +10940,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_8298165dfe77" xml:space="preserve">
     <value>Два эффекта святилищ у «Криков иссушённых»</value>
+  </data>
+  <data name="Text_82a03ece064c" xml:space="preserve">
+    <value>Чтение репозитория {0}…</value>
   </data>
   <data name="Text_82a6e3f5471b" xml:space="preserve">
     <value>Сохранённый выбор и состояние в игре</value>
@@ -12417,6 +12444,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_941354e5e8d5" xml:space="preserve">
     <value>В комнатах</value>
+  </data>
+  <data name="Text_941e953faaff" xml:space="preserve">
+    <value>Не удалось прочитать репозиторий {0}: {1}</value>
   </data>
   <data name="Text_942087cc2d41" xml:space="preserve">
     <value>Повторить</value>
@@ -20039,6 +20069,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_edf9c0fe52e3" xml:space="preserve">
     <value>Скорость прохождения карт</value>
   </data>
+  <data name="Text_edfb79f7423a" xml:space="preserve">
+    <value>Репозиторий {0} отсутствует среди настроенных репозиториев.</value>
+  </data>
   <data name="Text_ee1c103efc43" xml:space="preserve">
     <value>Создание ключей входа через GameServer.Auth…</value>
   </data>
@@ -20161,6 +20194,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_ef3d66c2f1b8" xml:space="preserve">
     <value>Замена выпавшего уникального предмета недоступным — 1 из</value>
+  </data>
+  <data name="Text_ef46503f68cb" xml:space="preserve">
+    <value>Не удалось проверить репозиторий {0}.</value>
   </data>
   <data name="Text_ef4af76c8f54" xml:space="preserve">
     <value>Ошибки ({0})</value>
@@ -20454,6 +20490,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_f2b23cdca8d1" xml:space="preserve">
     <value>Зачарование</value>
+  </data>
+  <data name="Text_f2b42011b746" xml:space="preserve">
+    <value>Репозиторий {0} добавлен.</value>
   </data>
   <data name="Text_f2b4f43625b6" xml:space="preserve">
     <value>Усиливает контрастность текста; при необходимости меняет фон кнопок.</value>

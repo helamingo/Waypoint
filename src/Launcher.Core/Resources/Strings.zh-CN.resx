@@ -1385,6 +1385,9 @@
   <data name="Text_10384cde3c85" xml:space="preserve">
     <value>请选择并检查一个工作区以查看其模组。</value>
   </data>
+  <data name="Text_10423dd5a2f6" xml:space="preserve">
+    <value>添加自定义仓库 {0}？从您添加的仓库安装的模组未经 LocalExile 审核并会运行服务器端代码；请仅添加您信任的仓库。</value>
+  </data>
   <data name="Text_10429657a38b" xml:space="preserve">
     <value>此联盟的玩法组合需要此模块。</value>
   </data>
@@ -1480,6 +1483,9 @@
   </data>
   <data name="Text_112fef8c7506" xml:space="preserve">
     <value>外观掉落（关闭时与原来一样拥有全部外观）</value>
+  </data>
+  <data name="Text_113e067239f9" xml:space="preserve">
+    <value>在仓库 {1} 中未找到模组 {0}。</value>
   </data>
   <data name="Text_11590d5f0e3e" xml:space="preserve">
     <value>第二件同款物品会存入名为「Unique Copies」的四倍仓库页。取出第一件时，它会自动补入传奇仓库页的对应栏位。</value>
@@ -3284,6 +3290,9 @@
   <data name="Text_260a08977944" xml:space="preserve">
     <value>正在创建一致的 SQLite 快照并检查其完整性。</value>
   </data>
+  <data name="Text_260d0642a440" xml:space="preserve">
+    <value>{0} 不在列表中。</value>
+  </data>
   <data name="Text_26105803fdad" xml:space="preserve">
     <value>佣兵遭遇战与招募。</value>
   </data>
@@ -3412,6 +3421,9 @@
   </data>
   <data name="Text_274d0ad52395" xml:space="preserve">
     <value>Supported client versions</value>
+  </data>
+  <data name="Text_275a910edf71" xml:space="preserve">
+    <value>仓库 {0} 已移除。</value>
   </data>
   <data name="Text_275c3ed8e66a" xml:space="preserve">
     <value>采用服务端掉落表权重，关闭时所有物品等权。</value>
@@ -7223,6 +7235,9 @@
   <data name="Text_555bbeab2a7c" xml:space="preserve">
     <value>无法使用备份文件夹 {0}（{1}），暂时将备份保存到 {2}。</value>
   </data>
+  <data name="Text_556ef6f3fdd5" xml:space="preserve">
+    <value>部分更新来自您添加的自定义仓库。来自自定义仓库的模组未经 LocalExile 审核并会运行服务器端代码；请仅更新您信任的模组。</value>
+  </data>
   <data name="Text_5570b6b830bb" xml:space="preserve">
     <value>仍然启动</value>
   </data>
@@ -7345,6 +7360,9 @@
   </data>
   <data name="Text_568cbf3b2bea" xml:space="preserve">
     <value>使用 Steam 手机应用（Steam 令牌）扫描二维码，以下载该模组的 Steam 仓库资源。</value>
+  </data>
+  <data name="Text_5691cfcde28d" xml:space="preserve">
+    <value>请为此模组选择仓库。</value>
   </data>
   <data name="Text_569ca49f4aaf" xml:space="preserve">
     <value>安装</value>
@@ -9732,6 +9750,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_74160bd42b82" xml:space="preserve">
     <value>LocalExile 仓库文件夹</value>
   </data>
+  <data name="Text_742a8d581c2c" xml:space="preserve">
+    <value>软件包与其目录条目不符；未安装任何内容。</value>
+  </data>
   <data name="Text_742ab7c19829" xml:space="preserve">
     <value>调整所有区域中怪物、宝箱和保险箱掉落各类命运卡的频率，包括幽闭墓领的疯医。</value>
   </data>
@@ -10587,6 +10608,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_7e2375968a29" xml:space="preserve">
     <value>无法在链接的 Client 文件夹中修改 LECE。</value>
   </data>
+  <data name="Text_7e32c149b0d2" xml:space="preserve">
+    <value>此模组来自自定义仓库 {0}。从您添加的仓库安装的模组未经 LocalExile 审核并会运行服务器端代码；请仅安装您信任的模组。</value>
+  </data>
   <data name="Text_7e345470de24" xml:space="preserve">
     <value>Patch</value>
   </data>
@@ -10916,6 +10940,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_8298165dfe77" xml:space="preserve">
     <value>干涸之嚎提供两种神殿增益</value>
+  </data>
+  <data name="Text_82a03ece064c" xml:space="preserve">
+    <value>正在读取仓库 {0}…</value>
   </data>
   <data name="Text_82a6e3f5471b" xml:space="preserve">
     <value>已保存的选项与实时状态</value>
@@ -12417,6 +12444,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_941354e5e8d5" xml:space="preserve">
     <value>房间内</value>
+  </data>
+  <data name="Text_941e953faaff" xml:space="preserve">
+    <value>无法读取仓库 {0}：{1}</value>
   </data>
   <data name="Text_942087cc2d41" xml:space="preserve">
     <value>重试</value>
@@ -20039,6 +20069,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_edf9c0fe52e3" xml:space="preserve">
     <value>地图探索速度</value>
   </data>
+  <data name="Text_edfb79f7423a" xml:space="preserve">
+    <value>仓库 {0} 不在已配置的仓库中。</value>
+  </data>
   <data name="Text_ee1c103efc43" xml:space="preserve">
     <value>正在使用 GameServer.Auth 生成登录密钥…</value>
   </data>
@@ -20161,6 +20194,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_ef3d66c2f1b8" xml:space="preserve">
     <value>用此类物品替换传奇掉落：1/N</value>
+  </data>
+  <data name="Text_ef46503f68cb" xml:space="preserve">
+    <value>无法验证仓库 {0}。</value>
   </data>
   <data name="Text_ef4af76c8f54" xml:space="preserve">
     <value>错误 ({0})</value>
@@ -20454,6 +20490,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_f2b23cdca8d1" xml:space="preserve">
     <value>附魔</value>
+  </data>
+  <data name="Text_f2b42011b746" xml:space="preserve">
+    <value>仓库 {0} 已添加。</value>
   </data>
   <data name="Text_f2b4f43625b6" xml:space="preserve">
     <value>追求更强的文字对比度，并可能调整按钮填充色。</value>

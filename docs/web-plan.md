@@ -803,12 +803,18 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   tests; `WebRuntime.CheckModCompatibilityAsync` passes installed mods, mod folder, server version and cached catalog
   listings to the shared coordinator. `WebRuntime.ModRelationships` resolves a mod against installed mods and cached
   `ModCatalogOffer`s. The lab install is scanned by the checker without browser exceptions.
-- Still-open parity items to pick up next: custom third-party mod repositories, browser
-  mod-zip upload/local-folder install, optional recommended dependency selection and install-time conflict disabling,
-  advanced mod commands/changelog UI, gem crafter + enchanting UI, Bug reports page, Logs clear-all, GitHub token /
-  other settings, source-checkout Versions management. Desktop-only by design for the remote panel: launching the
-  local game client, local LECE proxy/import-patch/depot-asset client tooling, local client folder linking/Steam
-  region-lock dialogs, and local map viewer/loot-filter file editing.
+- Custom third-party repositories were added to `/mods`: canonical `owner/name[/tree/branch]` entries in
+  `web-settings.json`, one-time confirmation before adding, per-repository read errors, Custom badges/source filter,
+  removal confirmation keeping installed mods, origin/publisher staging and community-style payload checks on install.
+  `WebRuntime.AddModRepository`/`RemoveModRepository` audit `mod:repository-add`/`mod:repository-remove`; tests cover
+  canonical add/remove and source filtering, and the Linux lab browser E2E adds, filters and removes a real repository
+  and installs/uninstalls a mod from it (with the custom-repository and incompatible-version confirmations).
+- Still-open parity items to pick up next: browser mod-zip upload/local-folder install, optional recommended
+  dependency selection and install-time conflict disabling, advanced mod commands/changelog UI, gem crafter +
+  enchanting UI, Bug reports page, Logs clear-all, GitHub token / other settings, source-checkout Versions management.
+  Desktop-only by design for the remote panel: launching the local game client, local LECE proxy/import-patch/depot-
+  asset client tooling, local client folder linking/Steam region-lock dialogs, and local map viewer/loot-filter file
+  editing.
 
 ## Useful commands
 

@@ -183,6 +183,53 @@ public sealed class WebModCatalogTests
     }
 
     [Fact]
+    public void Custom_repository_offers_are_kept_separate_and_filter_by_repository()
+    {
+        var offers = Offers.Concat(new[]
+        {
+            Offer("gamma", "Gamma Mod", WebModOffer.CustomSource, "someone/custom-repo",
+                "Custom server feature", "Dana", "1.0.0"),
+            Offer("alpha", "Alpha Custom", WebModOffer.CustomSource, "other/custom-repo",
+                "Custom copy of alpha", "Eve", "1.1.0"),
+        }).ToArray();
+        var all = WebModQuery.Filter(offers, "all", null, "name");
+        Assert.Contains(all, o => o.Source == WebModOffer.CustomSource && o.Id == "gamma");
+        Assert.Contains(all, o => o.Source == WebModOffer.CustomSource && o.Id == "alpha");
+        Assert.Contains(all, o => o.Source == WebModOffer.OfficialSource && o.Id == "alpha");
+
+        var first = WebModQuery.Filter(offers, WebModQuery.CustomSourceValue("someone/custom-repo"), null, "name");
+        Assert.Equal(["gamma"], first.Select(o => o.Id));
+        Assert.Empty(WebModQuery.Filter(offers, WebModQuery.CustomSourceValue("unknown/repo"), null, "name"));
+        var official = WebModQuery.Filter(offers, "official", null, "name");
+        Assert.DoesNotContain(official, o => o.Id == "gamma");
+    }
+
+    [Fact]
+    public void Add_and_remove_custom_repository_persists_canonical_selection()
+    {
+        using var repo = new TempDirectory();
+        using var data = new TempDirectory();
+        var options = WebOptions.Parse(["--repo", repo.Path, "--data", data.Path, "--listen", "http://127.0.0.1:0"]);
+        string previous = Directory.GetCurrentDirectory();
+        try
+        {
+            using var runtime = new WebRuntime(options, new AuditLog(data.Path));
+            Assert.False(runtime.AddModRepository("not a repository").Ok);
+            var added = runtime.AddModRepository("https://github.com/SomeOwner/Custom-Mods/tree/dev/", "admin");
+            Assert.True(added.Ok, added.Message);
+            var source = Assert.Single(runtime.CustomModRepositories);
+            Assert.Equal("SomeOwner/Custom-Mods", source.Key);
+            Assert.Equal("SomeOwner/Custom-Mods/tree/dev", source.Selection);
+            Assert.False(runtime.AddModRepository("github.com/SomeOwner/Custom-Mods/tree/dev", "admin").Ok);
+            Assert.False(runtime.AddModRepository("https://github.com/LocalExile/LocalExile-Mods", "admin").Ok);
+            Assert.True(runtime.RemoveModRepository(source.Selection, "admin").Ok);
+            Assert.Empty(runtime.CustomModRepositories);
+            Assert.False(runtime.RemoveModRepository(source.Selection, "admin").Ok);
+        }
+        finally { Directory.SetCurrentDirectory(previous); }
+    }
+
+    [Fact]
     public async Task Install_catalog_rejects_an_unknown_source_before_any_work()
     {
         using var repo = new TempDirectory();
@@ -192,7 +239,7 @@ public sealed class WebModCatalogTests
         try
         {
             using var runtime = new WebRuntime(options, new AuditLog(data.Path));
-            var result = await runtime.InstallCatalogModAsync("custom", "example");
+            var result = await runtime.InstallCatalogModAsync("other", "example");
             Assert.NotNull(result);
             Assert.False(result.Ok);
             Assert.Contains("Unsupported mod source", result.Message);

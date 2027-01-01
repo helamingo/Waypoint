@@ -80,6 +80,28 @@
         </div>
     </div>
 }
+@if (_addRepository is { } addingRepository)
+{
+    <div class="alert warn">
+        <strong>@L.Text("Add repository")</strong>
+        <p style="margin:6px 0 10px">@L.Text("Add custom repository {0}? Mods installed from repositories you add are not reviewed by LocalExile and run server-side code; only add repositories you trust.", addingRepository.Selection)</p>
+        <div class="row">
+            <button @onclick="ConfirmAddRepository" disabled="@Runtime.IsBusy">@L.Text("Add")</button>
+            <button class="secondary" @onclick="CancelAddRepository" disabled="@Runtime.IsBusy">@L.Text("Cancel")</button>
+        </div>
+    </div>
+}
+@if (_removeRepository is { } removingRepository)
+{
+    <div class="alert warn">
+        <strong>@L.Text("Remove repository")</strong>
+        <p style="margin:6px 0 10px">@L.Text("Remove {0} from Browse? Mods installed from it stay installed.", removingRepository.Selection)</p>
+        <div class="row">
+            <button class="danger" @onclick="ConfirmRemoveRepository" disabled="@Runtime.IsBusy">@L.Text("Remove")</button>
+            <button class="secondary" @onclick="CancelRemoveRepository" disabled="@Runtime.IsBusy">@L.Text("Cancel")</button>
+        </div>
+    </div>
+}
 @if (_updateAll is { } updateAll)
 {
     <div class="alert warn">
@@ -99,6 +121,10 @@
         @if (updateAll.Offers.Any(o => o.IsCommunity))
         {
             <p style="margin:6px 0 10px">@L.Text("Some updates come from the community catalogue (LocalExile/Archives). Community mods are not reviewed by LocalExile and run server-side code; update only mods you trust.")</p>
+        }
+        @if (updateAll.Offers.Any(o => o.IsCustom))
+        {
+            <p style="margin:6px 0 10px">@L.Text("Some updates come from custom repositories you added. Mods from custom repositories are not reviewed by LocalExile and run server-side code; update only mods you trust.")</p>
         }
         @if (updateAll.Offers.Any(o => !o.Compatible))
         {
@@ -130,6 +156,10 @@
         @if (installOffer.IsCommunity)
         {
             <p style="margin:6px 0 10px">@L.Text("This mod comes from the community catalogue (LocalExile/Archives), repository {0}. Community mods are not reviewed by LocalExile and run server-side code; install only mods you trust.", installOffer.Repository)</p>
+        }
+        @if (installOffer.IsCustom)
+        {
+            <p style="margin:6px 0 10px">@L.Text("This mod comes from the custom repository {0}. Mods from repositories you add are not reviewed by LocalExile and run server-side code; install only mods you trust.", installOffer.Repository)</p>
         }
         <div class="row">
             <button class="@(!installOffer.Compatible ? "danger" : "")" @onclick="ConfirmInstall" disabled="@Runtime.IsBusy">@(updating ? (installOffer.Compatible ? L.Text("Update") : L.Text("Update anyway")) : (installOffer.Compatible ? L.Text("Install") : L.Text("Install anyway")))</button>
@@ -183,6 +213,35 @@ else
                 @(_catalogLoading ? L.Text("Loading catalog…") : L.Text("Refresh catalog"))
             </button>
         </div>
+        <div style="margin:10px 0 6px">
+            <div class="row" style="gap:8px">
+                <input type="text" style="flex:1; min-width:240px" @bind="_repoInput"
+                       placeholder="@L.Text("Another mod repository: github.com/owner/name")"
+                       aria-label="@L.Text("Another mod repository: github.com/owner/name")" />
+                <button class="secondary" @onclick="RequestAddRepository"
+                        disabled="@(Runtime.IsBusy || _catalogLoading || _addRepository is not null || _removeRepository is not null)">
+                    @L.Text("Add repository")
+                </button>
+            </div>
+            @if (Runtime.CustomModRepositories.Count > 0)
+            {
+                <div class="row" style="gap:8px; margin-top:8px">
+                    @foreach (var repository in Runtime.CustomModRepositories)
+                    {
+                        var info = _catalogRepositories.FirstOrDefault(item => item.Selection.Equals(repository.Selection, StringComparison.OrdinalIgnoreCase));
+                        <span class="badge warn" title="@(info?.Error ?? repository.Selection)">@L.Text("Custom") · @repository.Selection</span>
+                        <button class="secondary" @onclick="() => RequestRemoveRepository(repository.Selection)"
+                                disabled="@(Runtime.IsBusy || _catalogLoading || _addRepository is not null || _removeRepository is not null)">
+                            @L.Text("Remove")
+                        </button>
+                    }
+                </div>
+            }
+            @foreach (var repository in _catalogRepositories.Where(item => !string.IsNullOrWhiteSpace(item.Error)))
+            {
+                <div class="alert warn" style="margin:8px 0 0">@repository.Selection: @repository.Error</div>
+            }
+        </div>
         @if (_catalogError is not null)
         {
             <div class="alert error">@_catalogError</div>
@@ -197,6 +256,10 @@ else
                 <option value="all">@L.Text("All mods ({0})", AllCount)</option>
                 <option value="official">@L.Text("Official ({0})", OfficialCount)</option>
                 <option value="community">@L.Text("Community ({0})", CommunityCount)</option>
+                @foreach (var repository in Runtime.CustomModRepositories)
+                {
+                    <option value="@WebModQuery.CustomSourceValue(repository.Selection)">@repository.Selection</option>
+                }
             </select>
             <select @bind="_catalogSort" aria-label="@L.Text("Sort mods")">
                 <option value="name">@L.Text("Sort: name")</option>
@@ -223,7 +286,7 @@ else
                         <div class="mod-offer-text">
                             <div class="row" style="gap:6px">
                                 <strong>@offer.Name</strong>
-                                <span class="badge @(offer.IsCommunity ? "warn" : "good")">@(offer.IsCommunity ? L.Text("Community") : L.Text("Official"))</span>
+                                <span class="badge @(offer.IsCommunity || offer.IsCustom ? "warn" : "good")">@(offer.IsCustom ? L.Text("Custom") : offer.IsCommunity ? L.Text("Community") : L.Text("Official"))</span>
                                 @if (offer.HasNativeClient)
                                 {
                                     <span class="badge">@(offer.RequiresLece ? L.Text("Requires LECE") : L.Text("LECE"))</span>
@@ -244,7 +307,7 @@ else
                                 {
                                     <text> · @L.Text("Downloads: {0}", downloads)</text>
                                 }
-                                @if (offer.IsCommunity)
+                                @if (offer.IsCommunity || offer.IsCustom)
                                 {
                                     <text> · @offer.Repository</text>
                                 }
@@ -552,6 +615,10 @@ else
     string? _installToken;
     PendingUpdateAll? _updateAll;
     bool _updatingAll;
+    WebModRepositoryInfo[] _catalogRepositories = [];
+    string _repoInput = "";
+    PendingAddRepository? _addRepository;
+    PendingRemoveRepository? _removeRepository;
     ModLoadoutCheckReport? _compatReport;
     bool _compatChecking;
     bool _compatExpanded;
@@ -560,6 +627,8 @@ else
     PendingDisable? _disable;
     sealed record PendingDisable(ModEntry Mod, ModEntry[] Dependents, string Token);
     sealed record PendingUpdateAll(WebModOffer[] Offers, WebModOffer[] Skipped, string Token);
+    sealed record PendingAddRepository(string Selection, string Token);
+    sealed record PendingRemoveRepository(string Selection, string Token);
 
     int OfficialCount => _offers.Count(o => o.Source == WebModOffer.OfficialSource);
     int CommunityCount => _offers.Count(o => o.Source == WebModOffer.CommunitySource);
@@ -577,9 +646,9 @@ else
         if (candidates.Length == 0) return null;
         if (mod.Origin?.Publisher is { } publisher)
         {
-            string source = publisher.Official ? WebModOffer.OfficialSource : WebModOffer.CommunitySource;
-            var matching = candidates.FirstOrDefault(o => o.Source == source
-                && o.Repository.Equals(publisher.Source.Key, StringComparison.OrdinalIgnoreCase));
+            var matching = candidates.FirstOrDefault(o =>
+                o.Repository.Equals(publisher.Source.Selection, StringComparison.OrdinalIgnoreCase)
+                || o.Repository.Equals(publisher.Source.Key, StringComparison.OrdinalIgnoreCase));
             if (matching is not null) return matching;
         }
         return candidates.FirstOrDefault(o => o.Source == WebModOffer.OfficialSource) ?? candidates[0];
@@ -678,6 +747,13 @@ else
             _offers = catalog.Mods.ToArray();
             _catalogError = catalog.Error;
             _communityError = catalog.CommunityError;
+            _catalogRepositories = catalog.CustomRepositories.ToArray();
+            if (_catalogSource.StartsWith(WebModOffer.CustomSource + ":", StringComparison.OrdinalIgnoreCase))
+            {
+                string selectedRepository = _catalogSource[(WebModOffer.CustomSource.Length + 1)..];
+                if (!Runtime.CustomModRepositories.Any(repo => repo.Selection.Equals(selectedRepository, StringComparison.OrdinalIgnoreCase)))
+                    _catalogSource = "all";
+            }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
@@ -701,6 +777,82 @@ else
             ? $"{d.Title} ({d.RequiredVersion})"
             : d.Title));
 
+    async Task RequestAddRepository()
+    {
+        _message = null;
+        var parsed = ModSource.Parse(_repoInput);
+        if (parsed is null)
+        {
+            _messageOk = false;
+            _message = L.Text("That is not a GitHub repository: use github.com/owner/name or owner/name.");
+            return;
+        }
+        bool duplicate = Runtime.CustomModRepositories.Any(repo => repo.CacheKey.Equals(parsed.CacheKey, StringComparison.OrdinalIgnoreCase))
+            || parsed.CacheKey.Equals(ModSource.Official.CacheKey, StringComparison.OrdinalIgnoreCase)
+            || parsed.CacheKey.Equals(ModSource.Community.CacheKey, StringComparison.OrdinalIgnoreCase);
+        if (duplicate)
+        {
+            _messageOk = false;
+            _message = L.Text("{0} is already in the list.", parsed.Selection);
+            return;
+        }
+        _addRepository = new(parsed.Selection, Confirmations.Create("mod:repository-add", parsed.Selection, await User() ?? ""));
+    }
+
+    void CancelAddRepository() => _addRepository = null;
+
+    async Task ConfirmAddRepository()
+    {
+        if (_addRepository is not { } pending) return;
+        string user = await User() ?? "";
+        _addRepository = null;
+        if (!Confirmations.Consume(pending.Token, "mod:repository-add", pending.Selection, user))
+        {
+            _messageOk = false;
+            _message = L.Text("The confirmation expired or belongs to another session. Request it again.");
+            return;
+        }
+        var result = Runtime.AddModRepository(pending.Selection, user);
+        _messageOk = result.Ok;
+        _message = result.Message;
+        if (result.Ok)
+        {
+            _repoInput = "";
+            _catalogSource = WebModQuery.CustomSourceValue(pending.Selection);
+            await LoadCatalogAsync(clearError: false);
+        }
+    }
+
+    async Task RequestRemoveRepository(string selection)
+    {
+        _message = null;
+        _removeRepository = new(selection, Confirmations.Create("mod:repository-remove", selection, await User() ?? ""));
+    }
+
+    void CancelRemoveRepository() => _removeRepository = null;
+
+    async Task ConfirmRemoveRepository()
+    {
+        if (_removeRepository is not { } pending) return;
+        string user = await User() ?? "";
+        _removeRepository = null;
+        if (!Confirmations.Consume(pending.Token, "mod:repository-remove", pending.Selection, user))
+        {
+            _messageOk = false;
+            _message = L.Text("The confirmation expired or belongs to another session. Request it again.");
+            return;
+        }
+        var result = Runtime.RemoveModRepository(pending.Selection, user);
+        _messageOk = result.Ok;
+        _message = result.Message;
+        if (result.Ok)
+        {
+            if (_catalogSource.Equals(WebModQuery.CustomSourceValue(pending.Selection), StringComparison.OrdinalIgnoreCase))
+                _catalogSource = "all";
+            await LoadCatalogAsync(clearError: false);
+        }
+    }
+
     async Task RequestInstall(WebModOffer offer)
     {
         _message = null;
@@ -710,7 +862,7 @@ else
             _message = L.Text("Missing or incompatible dependency: {0}", DependencySummary(offer.Dependencies.Where(d => d.Blocked)));
             return;
         }
-        if (offer.Compatible && !offer.IsCommunity && !offer.NeedsDependencyActions)
+        if (offer.Compatible && !offer.IsThirdParty && !offer.NeedsDependencyActions)
         {
             await InstallMod(offer);
             return;

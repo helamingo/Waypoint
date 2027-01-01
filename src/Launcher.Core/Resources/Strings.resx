@@ -1385,6 +1385,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   <data name="Text_10384cde3c85" xml:space="preserve">
     <value>Choose and check a workspace to see its mods.</value>
   </data>
+  <data name="Text_10423dd5a2f6" xml:space="preserve">
+    <value>Add custom repository {0}? Mods installed from repositories you add are not reviewed by LocalExile and run server-side code; only add repositories you trust.</value>
+  </data>
   <data name="Text_10429657a38b" xml:space="preserve">
     <value>Required by this league's gameplay bundle.</value>
   </data>
@@ -1480,6 +1483,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   </data>
   <data name="Text_112fef8c7506" xml:space="preserve">
     <value>Cosmetics drop (off: every cosmetic owned, as before)</value>
+  </data>
+  <data name="Text_113e067239f9" xml:space="preserve">
+    <value>Mod {0} was not found in repository {1}.</value>
   </data>
   <data name="Text_11590d5f0e3e" xml:space="preserve">
     <value>A second copy goes to a quad tab "Unique Copies" and fills the unique tab's cell when you take the first out.</value>
@@ -3284,6 +3290,9 @@ Close the game and anything else using that folder, then try again.</value>
   <data name="Text_260a08977944" xml:space="preserve">
     <value>Creating a consistent SQLite snapshot and checking its integrity.</value>
   </data>
+  <data name="Text_260d0642a440" xml:space="preserve">
+    <value>{0} is not in the list.</value>
+  </data>
   <data name="Text_26105803fdad" xml:space="preserve">
     <value>Mercenary encounters and recruitment.</value>
   </data>
@@ -3412,6 +3421,9 @@ Close the game and anything else using that folder, then try again.</value>
   </data>
   <data name="Text_274d0ad52395" xml:space="preserve">
     <value>Supported client versions</value>
+  </data>
+  <data name="Text_275a910edf71" xml:space="preserve">
+    <value>Repository {0} removed.</value>
   </data>
   <data name="Text_275c3ed8e66a" xml:space="preserve">
     <value>Each weighs what the server's drop tables give it; off: all weigh the same.</value>
@@ -7223,6 +7235,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_555bbeab2a7c" xml:space="preserve">
     <value>The backups folder {0} can't be used ({1}), so backups go to {2} for now.</value>
   </data>
+  <data name="Text_556ef6f3fdd5" xml:space="preserve">
+    <value>Some updates come from custom repositories you added. Mods from custom repositories are not reviewed by LocalExile and run server-side code; update only mods you trust.</value>
+  </data>
   <data name="Text_5570b6b830bb" xml:space="preserve">
     <value>Launch anyway</value>
   </data>
@@ -7345,6 +7360,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_568cbf3b2bea" xml:space="preserve">
     <value>Scan with the Steam mobile app (Steam Guard) to download the mod's Steam depot assets.</value>
+  </data>
+  <data name="Text_5691cfcde28d" xml:space="preserve">
+    <value>Choose the repository for this mod.</value>
   </data>
   <data name="Text_569ca49f4aaf" xml:space="preserve">
     <value>Install</value>
@@ -9732,6 +9750,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_74160bd42b82" xml:space="preserve">
     <value>LocalExile repository folder</value>
   </data>
+  <data name="Text_742a8d581c2c" xml:space="preserve">
+    <value>The package does not match its catalog entry; nothing was installed.</value>
+  </data>
   <data name="Text_742ab7c19829" xml:space="preserve">
     <value>How often divination cards drop, every card in every area (The Doctor in Burial Chambers too), from monsters, chests and strongboxes.</value>
   </data>
@@ -10587,6 +10608,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_7e2375968a29" xml:space="preserve">
     <value>Cannot modify LECE in a linked Client folder.</value>
   </data>
+  <data name="Text_7e32c149b0d2" xml:space="preserve">
+    <value>This mod comes from the custom repository {0}. Mods from repositories you add are not reviewed by LocalExile and run server-side code; install only mods you trust.</value>
+  </data>
   <data name="Text_7e345470de24" xml:space="preserve">
     <value>Patch</value>
   </data>
@@ -10916,6 +10940,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_8298165dfe77" xml:space="preserve">
     <value>Screams of the Desiccated has two shrine buffs</value>
+  </data>
+  <data name="Text_82a03ece064c" xml:space="preserve">
+    <value>Reading repository {0}…</value>
   </data>
   <data name="Text_82a6e3f5471b" xml:space="preserve">
     <value>Saved choice and live status</value>
@@ -12417,6 +12444,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_941354e5e8d5" xml:space="preserve">
     <value>In the rooms</value>
+  </data>
+  <data name="Text_941e953faaff" xml:space="preserve">
+    <value>Could not read repository {0}: {1}</value>
   </data>
   <data name="Text_942087cc2d41" xml:space="preserve">
     <value>Retry</value>
@@ -20039,6 +20069,9 @@ Your previous character state was backed up before applying. Start the servers a
   <data name="Text_edf9c0fe52e3" xml:space="preserve">
     <value>Map runner speed</value>
   </data>
+  <data name="Text_edfb79f7423a" xml:space="preserve">
+    <value>Repository {0} is not in the configured repositories.</value>
+  </data>
   <data name="Text_ee1c103efc43" xml:space="preserve">
     <value>Generating login keys with GameServer.Auth…</value>
   </data>
@@ -20161,6 +20194,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_ef3d66c2f1b8" xml:space="preserve">
     <value>A unique that drops is one of these instead: 1 in</value>
+  </data>
+  <data name="Text_ef46503f68cb" xml:space="preserve">
+    <value>The repository {0} could not be verified.</value>
   </data>
   <data name="Text_ef4af76c8f54" xml:space="preserve">
     <value>Errors ({0})</value>
@@ -20454,6 +20490,9 @@ The client must be a version this LocalExile runs. Or choose Game client in the 
   </data>
   <data name="Text_f2b23cdca8d1" xml:space="preserve">
     <value>Enchantment</value>
+  </data>
+  <data name="Text_f2b42011b746" xml:space="preserve">
+    <value>Repository {0} added.</value>
   </data>
   <data name="Text_f2b4f43625b6" xml:space="preserve">
     <value>Targets stronger text contrast and may adjust button fills.</value>

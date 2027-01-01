@@ -385,10 +385,15 @@ Backups and Accounts; opening any tool keeps **Tools** highlighted, and opening 
   must match its catalogue entry, including the restricted LECE client-payload rules (no raw access, safe namespaced
   payload, IL-only client DLL). An incompatible mod (its `compatibleClientVersions` excludes this server's release)
   shows a warning and **Install anyway** / **Update anyway**; that opens a server-side confirmation naming the declared
-  versions and the server version, and the audit detail records `incompatible override`. Custom repositories and
-  browser upload of a mod zip are not included yet. Mods with a separate client-side part (LECE/`nativeClient`) install
-  only their server half here; the full client pack on **Players & network** bundles their client halves for players.
-  The Gateway watches `Mods/Binaries/` and loaded/unloaded the test mod live.
+  versions and the server version, and the audit detail records `incompatible override`. The catalog also accepts
+  custom third-party GitHub repositories (`owner/name` or a GitHub URL, optionally `/tree/<branch>`) added on the page
+  with a server-side one-time trust confirmation; they are stored in `web-settings.json`, listed in the source filter
+  and marked **Custom**, each repository's read/verification error is shown separately, and removing a repository keeps
+  installed mods and their settings. Custom-repository mods go through the same publisher-origin staging and
+  community-style payload checks and confirmations as community mods. Browser upload of a mod zip is not included yet.
+  Mods with a separate client-side part (LECE/`nativeClient`) install only their server half here; the full client pack
+  on **Players & network** bundles their client halves for players. The Gateway watches `Mods/Binaries/` and
+  loaded/unloaded the test mod live.
 - **Modules** – module catalog, shared settings editor (`data/modules/<id>.json`).
 - **Leagues** – league list, visibility, create a new league from a reusable template (name, description, module
   choices), module choices (`data/league-modules.json`), per-league settings (`data/leagues/<name>.json`).
