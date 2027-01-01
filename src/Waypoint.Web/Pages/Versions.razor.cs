@@ -173,6 +173,7 @@ public partial class Versions
             AllowStopServers = confirmation.StopServers,
             AllowForkPull = confirmation.ForkTrustRequired,
             AllowUnverifiedPull = confirmation.PullOriginUnverified,
+            FreshSaves = _freshSaves,
         };
         await StartSwitchAsync(confirmed);
     }

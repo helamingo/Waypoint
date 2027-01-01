@@ -423,11 +423,19 @@ public sealed partial class WebRuntime
             bool freshSavesFailed = false;
             if (!update && request.FreshSaves)
             {
-                var fresh = await RunVersionAdapterActionAsync("FreshSaves", ct).ConfigureAwait(false);
-                if (!fresh.Ok)
+                try
+                {
+                    var fresh = await RunVersionAdapterActionAsync("FreshSaves", ct).ConfigureAwait(false);
+                    if (!fresh.Ok)
+                    {
+                        freshSavesFailed = true;
+                        message += " " + L.Text("Start with fresh saves failed: {0}", fresh.Message ?? "");
+                    }
+                }
+                catch (Exception e) when (e is Win32Exception or IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or JsonException)
                 {
                     freshSavesFailed = true;
-                    message += " " + L.Text("Start with fresh saves failed: {0}", fresh.Message ?? "");
+                    message += " " + L.Text("Start with fresh saves failed: {0}", e.Message);
                 }
             }
             try
@@ -445,7 +453,7 @@ public sealed partial class WebRuntime
             Audit.Write(user, null, "versions:switch", "cancelled", targetLabel ?? "");
             return new(false, false, L.Text("The switch was cancelled."), Output: VersionOutput);
         }
-        catch (Exception e) when (e is Win32Exception or IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        catch (Exception e) when (e is Win32Exception or IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or JsonException)
         {
             Audit.Write(user, null, "versions:switch", "failed", $"{targetLabel}: {e.Message}");
             return new(false, false, e.Message, Output: VersionOutput);

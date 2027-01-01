@@ -289,8 +289,6 @@ public sealed class WebVersionsTests
             runtime.VersionStopOverride = _ => Task.FromResult(0);
             var backupFailed = await runtime.SwitchVersionAsync(new WebVersionSwitchRequest(WebVersionSwitchKind.Branch, Branch: "feature", AllowStopServers: true));
             Assert.False(backupFailed.Ok);
-            if (string.IsNullOrEmpty(backupFailed.Message))
-                throw new Exception($"empty message: needs={backupFailed.NeedsConfirmation}; conf={backupFailed.Confirmation}; actions={string.Join(',', actions)}; changes={string.Join('|', await Git.ChangesAsync())}");
             Assert.Contains("could not be backed up", backupFailed.Message);
             Assert.Equal(["Backup"], actions);
             Assert.Equal("main", GitFixture.RunGit(fixture.Repo, "branch", "--show-current"));
@@ -334,6 +332,28 @@ public sealed class WebVersionsTests
             Assert.Equal(["Backup", "FreshSaves"], actions);
             Assert.Equal("feature", GitFixture.RunGit(fixture.Repo, "branch", "--show-current"));
             Assert.Contains("Start with fresh saves failed: saves busy", runtime.VersionOutput);
+        }
+        finally { Directory.SetCurrentDirectory(previous); }
+    }
+
+    [Fact]
+    public async Task Fresh_saves_exception_does_not_hide_a_completed_switch()
+    {
+        using var fixture = new GitFixture();
+        var (runtime, previous, _) = CreateRuntime(fixture);
+        using var _ = runtime;
+        try
+        {
+            runtime.VersionAdapterOverride = (action, _) => action == "FreshSaves"
+                ? throw new IOException("adapter crashed")
+                : Task.FromResult(new BridgeResult(true, action + " ok", GitFixture.Snapshot(fixture.Repo)));
+            var result = await runtime.SwitchVersionAsync(
+                new WebVersionSwitchRequest(WebVersionSwitchKind.Branch, Branch: "feature", FreshSaves: true));
+            Assert.True(result.Ok, result.Message);
+            Assert.True(result.FreshSavesFailed);
+            Assert.Contains("Switched to feature.", result.Message);
+            Assert.Contains("Start with fresh saves failed: adapter crashed", result.Message);
+            Assert.Equal("feature", GitFixture.RunGit(fixture.Repo, "branch", "--show-current"));
         }
         finally { Directory.SetCurrentDirectory(previous); }
     }
