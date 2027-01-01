@@ -1592,6 +1592,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   <data name="Text_123717a7deae" xml:space="preserve">
     <value>LECE is enabled in Proxy mode, but Client/version.dll is not active.</value>
   </data>
+  <data name="Text_123f83811cc8" xml:space="preserve">
+    <value>Or server folder path (folder with mod.json or scripts)</value>
+  </data>
   <data name="Text_124f08e2ce88" xml:space="preserve">
     <value>guardians</value>
   </data>
@@ -3750,6 +3753,9 @@ Change location above to choose somewhere else.</value>
   <data name="Text_2afd2a45dacd" xml:space="preserve">
     <value>Delirium monsters</value>
   </data>
+  <data name="Text_2b016db79fe2" xml:space="preserve">
+    <value>Back to Mods</value>
+  </data>
   <data name="Text_2b065c7c9ce4" xml:space="preserve">
     <value>Today</value>
   </data>
@@ -3902,6 +3908,9 @@ Change location above to choose somewhere else.</value>
   </data>
   <data name="Text_2cdf3c95c8a5" xml:space="preserve">
     <value>Closing game</value>
+  </data>
+  <data name="Text_2ce062e93284" xml:space="preserve">
+    <value>Folder {0} was not found on this server.</value>
   </data>
   <data name="Text_2cff9baabf56" xml:space="preserve">
     <value>Import</value>
@@ -4112,6 +4121,9 @@ Change location above to choose somewhere else.</value>
   </data>
   <data name="Text_2f1395cf5579" xml:space="preserve">
     <value>Set password…</value>
+  </data>
+  <data name="Text_2f189209065a" xml:space="preserve">
+    <value>Choose a mod archive to upload.</value>
   </data>
   <data name="Text_2f23d34fe873" xml:space="preserve">
     <value>{0} requires LECE (LocalExile Client Extender) to build its client half. Install LECE in Settings first.</value>
@@ -4605,6 +4617,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_34e108c0896d" xml:space="preserve">
     <value>Display</value>
+  </data>
+  <data name="Text_34f4d0c8b9e6" xml:space="preserve">
+    <value>Upload a mod archive (.zip) or install a mod folder already on this server. The mod is installed fresh: uninstall the current version first, because existing mods are never overwritten.</value>
   </data>
   <data name="Text_35045f868d57" xml:space="preserve">
     <value>Python not found: no walk maps, no console</value>
@@ -10101,6 +10116,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_784eee813541" xml:space="preserve">
     <value>Bloodline nodes</value>
   </data>
+  <data name="Text_785b3418bd22" xml:space="preserve">
+    <value>The uploaded mod archive is larger than 64 MB.</value>
+  </data>
   <data name="Text_785f10b780bb" xml:space="preserve">
     <value>This archive's game executable is not a supported Path of Exile build (requires {0}).</value>
   </data>
@@ -10499,6 +10517,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_7cc42933ec9d" xml:space="preserve">
     <value>Modifier Id</value>
+  </data>
+  <data name="Text_7ccd412ed3bd" xml:space="preserve">
+    <value>A mod runs with the Gateway's rights on this server. Install only mods you trust. The archive is expanded in a temporary folder that is removed after the install.</value>
   </data>
   <data name="Text_7cd52f8db23c" xml:space="preserve">
     <value>Blue–yellow friendly</value>
@@ -11577,8 +11598,14 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_8a2d9427ded5" xml:space="preserve">
     <value>Another game client is running. Close it before launching or restarting services.</value>
   </data>
+  <data name="Text_8a2fe093c0de" xml:space="preserve">
+    <value>The uploaded mod archive contains more than {0} files.</value>
+  </data>
   <data name="Text_8a31165e1fc4" xml:space="preserve">
     <value>Include unused and blank tiles in the list.</value>
+  </data>
+  <data name="Text_8a314ece8bd6" xml:space="preserve">
+    <value>Mod archive (.zip, up to 64 MB)</value>
   </data>
   <data name="Text_8a32d34bd93b" xml:space="preserve">
     <value>LocalExile was not found on this PC. Download it, or browse to it if it is somewhere else.</value>
@@ -14860,6 +14887,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   <data name="Text_afb50a7a7c96" xml:space="preserve">
     <value>On Killing a Rare or Unique</value>
   </data>
+  <data name="Text_afb8a25a73aa" xml:space="preserve">
+    <value>Choose a mod archive or enter a server folder path.</value>
+  </data>
   <data name="Text_afbb2e8b37b4" xml:space="preserve">
     <value>git could not run: {0}. Install Git for Windows and start the launcher again.</value>
   </data>
@@ -15495,6 +15525,9 @@ Waypoint will create a save backup first, then create the character with all imp
   <data name="Text_b7b22b7dc356" xml:space="preserve">
     <value>gateway list points at the local login server (step 6)</value>
   </data>
+  <data name="Text_b7b2d4c65beb" xml:space="preserve">
+    <value>Install mod from zip or folder</value>
+  </data>
   <data name="Text_b7ba5c1d1a1a" xml:space="preserve">
     <value>▶  Play</value>
   </data>
@@ -15734,6 +15767,9 @@ Waypoint will create a save backup first, then create the character with all imp
   </data>
   <data name="Text_ba441484ed1c" xml:space="preserve">
     <value>Update LocalExile?</value>
+  </data>
+  <data name="Text_ba48b270e752" xml:space="preserve">
+    <value>The uploaded mod archive contains an unsafe path, {0}.</value>
   </data>
   <data name="Text_ba4e38e456ba" xml:space="preserve">
     <value>Use the checkout's local launch profile when it has one</value>
@@ -16445,6 +16481,9 @@ Only the summary, category, description, environment/area info, PoB code, and re
   <data name="Text_c2428cb7a5e9" xml:space="preserve">
     <value>Share of maximum life a nearby campaign boss recovers when the player dies.</value>
   </data>
+  <data name="Text_c25d6ac25630" xml:space="preserve">
+    <value>Staging the mod folder…</value>
+  </data>
   <data name="Text_c26e08cb5927" xml:space="preserve">
     <value>Could not read this mod's settings: </value>
   </data>
@@ -16462,6 +16501,9 @@ Only the summary, category, description, environment/area info, PoB code, and re
   </data>
   <data name="Text_c292f774fcb9" xml:space="preserve">
     <value>/legacy give ... puts this mod's items on the ground for testing.</value>
+  </data>
+  <data name="Text_c293fa37ec7f" xml:space="preserve">
+    <value>Invalid folder path: {0}</value>
   </data>
   <data name="Text_c2978f08c0e8" xml:space="preserve">
     <value>Give item…</value>
@@ -18215,6 +18257,9 @@ Client: {2}</value>
   <data name="Text_d84c1f53e263" xml:space="preserve">
     <value>This checkout has no reusable source template to create a league from.</value>
   </data>
+  <data name="Text_d84f2506079f" xml:space="preserve">
+    <value>Install mod from folder</value>
+  </data>
   <data name="Text_d8586f0f6ee0" xml:space="preserve">
     <value>Stop the game and all servers on Overview &amp; control before installing or updating LocalExile.</value>
   </data>
@@ -19646,6 +19691,9 @@ Your previous character state was backed up before applying. Start the servers a
   <data name="Text_e91fc348ae2e" xml:space="preserve">
     <value>Client in folder</value>
   </data>
+  <data name="Text_e92cb64d236a" xml:space="preserve">
+    <value>The uploaded mod archive is empty.</value>
+  </data>
   <data name="Text_e9363f76e114" xml:space="preserve">
     <value>not installed</value>
   </data>
@@ -19765,6 +19813,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_ea41ce555d5c" xml:space="preserve">
     <value>Use arrows to choose a page. Ctrl+1–8 switches pages; Ctrl+Tab moves to the next page.</value>
+  </data>
+  <data name="Text_ea43e2196934" xml:space="preserve">
+    <value>Install from zip or folder</value>
   </data>
   <data name="Text_ea442a56be81" xml:space="preserve">
     <value>Start with no accounts or characters. You create an account at the end.</value>
@@ -19987,6 +20038,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_eca8f3a20a81" xml:space="preserve">
     <value>Also list modifiers that need a higher item level than the item has</value>
+  </data>
+  <data name="Text_ecb2ccbd1b0a" xml:space="preserve">
+    <value>Enter the server path of the mod folder.</value>
   </data>
   <data name="Text_ecd6c716704c" xml:space="preserve">
     <value>New league: {0}</value>
@@ -20293,6 +20347,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_f05bfe8033dd" xml:space="preserve">
     <value>Imbued</value>
+  </data>
+  <data name="Text_f06084c975b2" xml:space="preserve">
+    <value>Choose either a mod archive or a server folder, not both.</value>
   </data>
   <data name="Text_f0676e23d7fe" xml:space="preserve">
     <value>off, character (what your character wears in the Character Effect slot: a body aura or a character effect), or an aura: its key or name (/aura list in the game shows them, e.g. crucible).</value>
@@ -20908,6 +20965,9 @@ Mods at backup: </value>
   </data>
   <data name="Text_f81ee266a60f" xml:space="preserve">
     <value>Eternal Orbs</value>
+  </data>
+  <data name="Text_f836c702522c" xml:space="preserve">
+    <value>Waypoint Web - Install mod from zip or folder</value>
   </data>
   <data name="Text_f84337275c50" xml:space="preserve">
     <value>Looking for releases …</value>

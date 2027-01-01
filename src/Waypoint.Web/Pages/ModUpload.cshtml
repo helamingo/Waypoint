@@ -1,0 +1,51 @@
+@page "/mods/upload"
+@model Waypoint.Web.Pages.ModUploadModel
+@{
+    Layout = null;
+    ViewData["Title"] = L.Text("Install mod from zip or folder");
+}
+<!DOCTYPE html>
+<html lang="@L.Current.Language">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>@L.Text("Waypoint Web - Install mod from zip or folder")</title>
+    <script src="/js/theme.js"></script>
+    <link rel="stylesheet" href="/css/theme.css" />
+    <style>
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+        main { width: min(640px, 94vw); background: var(--card); border: 1px solid var(--card-border); border-radius: 12px; padding: 28px; box-shadow: 0 12px 30px rgba(15, 25, 60, .08); }
+        h1 { font-size: 22px; margin: 0 0 6px; }
+        p { margin: 0 0 16px; color: var(--text-secondary); font-size: 14px; line-height: 1.45; }
+        label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 5px; }
+        input[type=file], input[type=text] { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid var(--input-border); border-radius: 7px; background: var(--input-bg); color: var(--input-text); font: inherit; }
+        button { margin-top: 20px; padding: 10px 16px; border: 0; border-radius: 7px; background: var(--accent); color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer; }
+        button:hover { background: var(--accent-hover); }
+        .error { background: var(--alert-error-bg); border: 1px solid var(--alert-error-border); color: var(--alert-error-text); padding: 9px 11px; border-radius: 7px; font-size: 14px; margin-bottom: 12px; }
+        .ok { background: var(--alert-ok-bg); border: 1px solid var(--alert-ok-border); color: var(--alert-ok-text); padding: 9px 11px; border-radius: 7px; font-size: 14px; margin-bottom: 12px; }
+        .hint { font-size: 12.5px; color: var(--text-secondary); margin-top: 16px; line-height: 1.5; }
+        a { color: var(--link); }
+    </style>
+</head>
+<body>
+<main>
+    <h1>@L.Text("Install mod from zip or folder")</h1>
+    <p>@L.Text("Upload a mod archive (.zip) or install a mod folder already on this server. The mod is installed fresh: uninstall the current version first, because existing mods are never overwritten.")</p>
+    @if (!string.IsNullOrEmpty(Model.Message))
+    {
+        <div class="@(Model.Ok ? "ok" : "error")">@Model.Message</div>
+    }
+    <p class="hint">@L.Text("A mod runs with the Gateway's rights on this server. Install only mods you trust. The archive is expanded in a temporary folder that is removed after the install.")</p>
+    <form method="post" enctype="multipart/form-data">
+        <input type="hidden" name="ConfirmationToken" value="@Model.ConfirmationToken" />
+        <label for="mod-zip">@L.Text("Mod archive (.zip, up to 64 MB)")</label>
+        <input id="mod-zip" name="ModZip" type="file" accept=".zip,application/zip" />
+        <label for="folder-path">@L.Text("Or server folder path (folder with mod.json or scripts)")</label>
+        <input id="folder-path" name="FolderPath" type="text" value="@Model.FolderPath" />
+        <button type="submit">@L.Text("Install mod")</button>
+    </form>
+    <div class="hint"><a href="/mods">@L.Text("Back to Mods")</a></div>
+</main>
+</body>
+</html>

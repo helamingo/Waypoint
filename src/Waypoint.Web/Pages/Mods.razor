@@ -22,6 +22,7 @@
             </button>
         }
         <button class="secondary" @onclick="Reload" disabled="@(Runtime.IsBusy || _updatingAll)">@L.Text("Refresh")</button>
+        <a class="button secondary" href="/mods/upload">@L.Text("Install from zip or folder")</a>
         @if (_entries.Any(e => e.Project.Length > 0))
         {
             <button class="secondary" @onclick="BuildAll" disabled="@(Runtime.IsBusy || _updatingAll || _entries.Length == 0)"

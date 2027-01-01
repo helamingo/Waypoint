@@ -1592,6 +1592,9 @@
   <data name="Text_123717a7deae" xml:space="preserve">
     <value>LECE 已在代理模式下启用，但 Client/version.dll 未激活。</value>
   </data>
+  <data name="Text_123f83811cc8" xml:space="preserve">
+    <value>或服务器文件夹路径（包含 mod.json 或脚本的文件夹）</value>
+  </data>
   <data name="Text_124f08e2ce88" xml:space="preserve">
     <value>守护者</value>
   </data>
@@ -3750,6 +3753,9 @@
   <data name="Text_2afd2a45dacd" xml:space="preserve">
     <value>惊悸迷雾怪物</value>
   </data>
+  <data name="Text_2b016db79fe2" xml:space="preserve">
+    <value>返回模组</value>
+  </data>
   <data name="Text_2b065c7c9ce4" xml:space="preserve">
     <value>今天</value>
   </data>
@@ -3902,6 +3908,9 @@
   </data>
   <data name="Text_2cdf3c95c8a5" xml:space="preserve">
     <value>正在关闭游戏</value>
+  </data>
+  <data name="Text_2ce062e93284" xml:space="preserve">
+    <value>在此服务器上未找到文件夹 {0}。</value>
   </data>
   <data name="Text_2cff9baabf56" xml:space="preserve">
     <value>导入</value>
@@ -4112,6 +4121,9 @@
   </data>
   <data name="Text_2f1395cf5579" xml:space="preserve">
     <value>设置密码…</value>
+  </data>
+  <data name="Text_2f189209065a" xml:space="preserve">
+    <value>请选择要上传的模组压缩包。</value>
   </data>
   <data name="Text_2f23d34fe873" xml:space="preserve">
     <value>{0} 需要 LECE（LocalExile 客户端扩展）才能构建其客户端部分。请先在“设置”中安装 LECE。</value>
@@ -4605,6 +4617,9 @@
   </data>
   <data name="Text_34e108c0896d" xml:space="preserve">
     <value>显示</value>
+  </data>
+  <data name="Text_34f4d0c8b9e6" xml:space="preserve">
+    <value>上传模组压缩包（.zip）或安装服务器上已有的模组文件夹。模组会以全新方式安装：请先卸载当前版本，因为不会覆盖现有模组。</value>
   </data>
   <data name="Text_35045f868d57" xml:space="preserve">
     <value>未找到 Python：无法使用行走地图和控制台</value>
@@ -10101,6 +10116,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_784eee813541" xml:space="preserve">
     <value>血统节点</value>
   </data>
+  <data name="Text_785b3418bd22" xml:space="preserve">
+    <value>上传的模组压缩包超过 64 MB。</value>
+  </data>
   <data name="Text_785f10b780bb" xml:space="preserve">
     <value>此压缩包中的游戏可执行文件不是受支持的 Path of Exile 版本（需要 {0}）。</value>
   </data>
@@ -10499,6 +10517,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_7cc42933ec9d" xml:space="preserve">
     <value>词缀 ID</value>
+  </data>
+  <data name="Text_7ccd412ed3bd" xml:space="preserve">
+    <value>模组会以此服务器上 Gateway 的权限运行。请仅安装您信任的模组。压缩包会解压到临时文件夹，安装后即删除。</value>
   </data>
   <data name="Text_7cd52f8db23c" xml:space="preserve">
     <value>蓝黄色盲友好</value>
@@ -11577,8 +11598,14 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_8a2d9427ded5" xml:space="preserve">
     <value>另一个游戏客户端正在运行。请先关闭它，再启动或重启服务。</value>
   </data>
+  <data name="Text_8a2fe093c0de" xml:space="preserve">
+    <value>上传的模组压缩包包含超过 {0} 个文件。</value>
+  </data>
   <data name="Text_8a31165e1fc4" xml:space="preserve">
     <value>在列表中包含未使用和空白地块。</value>
+  </data>
+  <data name="Text_8a314ece8bd6" xml:space="preserve">
+    <value>模组压缩包（.zip，最大 64 MB）</value>
   </data>
   <data name="Text_8a32d34bd93b" xml:space="preserve">
     <value>在此电脑上未找到 LocalExile。请下载它；如果它在其他位置，请浏览找到它。</value>
@@ -14860,6 +14887,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_afb50a7a7c96" xml:space="preserve">
     <value>击杀稀有或传奇敌人时</value>
   </data>
+  <data name="Text_afb8a25a73aa" xml:space="preserve">
+    <value>请选择模组压缩包或输入服务器文件夹路径。</value>
+  </data>
   <data name="Text_afbb2e8b37b4" xml:space="preserve">
     <value>无法运行 git：{0}。请安装 Git for Windows，然后重新打开启动器。</value>
   </data>
@@ -15495,6 +15525,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   <data name="Text_b7b22b7dc356" xml:space="preserve">
     <value>网关列表已指向本地登录服务器（第 6 步）</value>
   </data>
+  <data name="Text_b7b2d4c65beb" xml:space="preserve">
+    <value>从 ZIP 或文件夹安装模组</value>
+  </data>
   <data name="Text_b7ba5c1d1a1a" xml:space="preserve">
     <value>▶  开始游戏</value>
   </data>
@@ -15734,6 +15767,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   </data>
   <data name="Text_ba441484ed1c" xml:space="preserve">
     <value>更新 LocalExile？</value>
+  </data>
+  <data name="Text_ba48b270e752" xml:space="preserve">
+    <value>上传的模组压缩包包含不安全的路径：{0}。</value>
   </data>
   <data name="Text_ba4e38e456ba" xml:space="preserve">
     <value>如果源码副本有本地启动配置，则使用它</value>
@@ -16445,6 +16481,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   <data name="Text_c2428cb7a5e9" xml:space="preserve">
     <value>玩家死亡时，附近剧情首领回复其最大生命值的这一比例。</value>
   </data>
+  <data name="Text_c25d6ac25630" xml:space="preserve">
+    <value>正在暂存模组文件夹…</value>
+  </data>
   <data name="Text_c26e08cb5927" xml:space="preserve">
     <value>无法读取此模组的设置：</value>
   </data>
@@ -16462,6 +16501,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   </data>
   <data name="Text_c292f774fcb9" xml:space="preserve">
     <value>/legacy give ... 在地上生成模组物品供测试。</value>
+  </data>
+  <data name="Text_c293fa37ec7f" xml:space="preserve">
+    <value>无效的文件夹路径：{0}</value>
   </data>
   <data name="Text_c2978f08c0e8" xml:space="preserve">
     <value>发放物品…</value>
@@ -18215,6 +18257,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_d84c1f53e263" xml:space="preserve">
     <value>This checkout has no reusable source template to create a league from.</value>
   </data>
+  <data name="Text_d84f2506079f" xml:space="preserve">
+    <value>从文件夹安装模组</value>
+  </data>
   <data name="Text_d8586f0f6ee0" xml:space="preserve">
     <value>Stop the game and all servers on Overview &amp; control before installing or updating LocalExile.</value>
   </data>
@@ -19646,6 +19691,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_e91fc348ae2e" xml:space="preserve">
     <value>Client in folder</value>
   </data>
+  <data name="Text_e92cb64d236a" xml:space="preserve">
+    <value>上传的模组压缩包为空。</value>
+  </data>
   <data name="Text_e9363f76e114" xml:space="preserve">
     <value>not installed</value>
   </data>
@@ -19765,6 +19813,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_ea41ce555d5c" xml:space="preserve">
     <value>使用方向键选择页面。Ctrl+1–8 切换页面；Ctrl+Tab 转到下一页。</value>
+  </data>
+  <data name="Text_ea43e2196934" xml:space="preserve">
+    <value>从 ZIP 或文件夹安装</value>
   </data>
   <data name="Text_ea442a56be81" xml:space="preserve">
     <value>不带任何账号或角色开始。你将在最后创建账号。</value>
@@ -19987,6 +20038,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_eca8f3a20a81" xml:space="preserve">
     <value>也列出所需物品等级高于此物品的词缀</value>
+  </data>
+  <data name="Text_ecb2ccbd1b0a" xml:space="preserve">
+    <value>请输入服务器上模组文件夹的路径。</value>
   </data>
   <data name="Text_ecd6c716704c" xml:space="preserve">
     <value>新联盟：{0}</value>
@@ -20293,6 +20347,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_f05bfe8033dd" xml:space="preserve">
     <value>已镶嵌</value>
+  </data>
+  <data name="Text_f06084c975b2" xml:space="preserve">
+    <value>请只选择模组压缩包或服务器文件夹中的一种。</value>
   </data>
   <data name="Text_f0676e23d7fe" xml:space="preserve">
     <value>输入 off 关闭，输入 character 跟随角色特效栏中的全身光环或角色特效，也可输入光环键名或名称（如 crucible），在游戏中用 /aura list 查看。</value>
@@ -20908,6 +20965,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_f81ee266a60f" xml:space="preserve">
     <value>永恒石</value>
+  </data>
+  <data name="Text_f836c702522c" xml:space="preserve">
+    <value>Waypoint Web - 从 ZIP 或文件夹安装模组</value>
   </data>
   <data name="Text_f84337275c50" xml:space="preserve">
     <value>正在查找发行版…</value>

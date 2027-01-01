@@ -390,7 +390,12 @@ Backups and Accounts; opening any tool keeps **Tools** highlighted, and opening 
   with a server-side one-time trust confirmation; they are stored in `web-settings.json`, listed in the source filter
   and marked **Custom**, each repository's read/verification error is shown separately, and removing a repository keeps
   installed mods and their settings. Custom-repository mods go through the same publisher-origin staging and
-  community-style payload checks and confirmations as community mods. Browser upload of a mod zip is not included yet.
+  community-style payload checks and confirmations as community mods. **Install from zip or folder** on `/mods` opens
+  `/mods/upload`: the administrator can upload a mod archive (`.zip`, up to 64 MB, safely expanded in a temporary
+  panel-data folder that is removed afterwards) or enter a mod folder path already on the server. Local installs are
+  fresh only (an installed mod id is refused with the uninstall-first message), stage a local-folder origin receipt so
+  a later catalog update can record its source, prompt with a server-side one-time confirmation/trust warning, and
+  audit `mod:install`; the page renders installed/script/project mods the same way as catalog installs.
   Mods with a separate client-side part (LECE/`nativeClient`) install only their server half here; the full client pack
   on **Players & network** bundles their client halves for players. The Gateway watches `Mods/Binaries/` and
   loaded/unloaded the test mod live.

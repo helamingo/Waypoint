@@ -809,9 +809,13 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   `WebRuntime.AddModRepository`/`RemoveModRepository` audit `mod:repository-add`/`mod:repository-remove`; tests cover
   canonical add/remove and source filtering, and the Linux lab browser E2E adds, filters and removes a real repository
   and installs/uninstalls a mod from it (with the custom-repository and incompatible-version confirmations).
-- Still-open parity items to pick up next: browser mod-zip upload/local-folder install, optional recommended
-  dependency selection and install-time conflict disabling, advanced mod commands/changelog UI, gem crafter +
-  enchanting UI, Bug reports page, Logs clear-all, GitHub token / other settings, source-checkout Versions management.
+- Local mod installs were added (`/mods/upload`): browser `.zip` upload (64 MB cap, safe expansion with traversal/top-
+  folder handling in `WebModArchive`, temporary folder cleanup) or a server folder path; fresh install only with a
+  one-time confirmation/trust warning, local-folder origin staging and `mod:install` audit. Unit tests cover archive
+  extraction/unsafe paths and the lab E2E uploaded `/namesmith-2.0.0.zip`, verified it in `/mods`, and uninstalled it.
+- Still-open parity items to pick up next: optional recommended dependency selection and install-time conflict
+  disabling, advanced mod commands/changelog UI, gem crafter + enchanting UI, Bug reports page, Logs clear-all,
+  GitHub token / other settings, source-checkout Versions management.
   Desktop-only by design for the remote panel: launching the local game client, local LECE proxy/import-patch/depot-
   asset client tooling, local client folder linking/Steam region-lock dialogs, and local map viewer/loot-filter file
   editing.

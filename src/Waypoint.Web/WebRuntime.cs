@@ -1357,6 +1357,128 @@ public sealed class WebRuntime : IDisposable
         }
     }
 
+    /// <summary>Expands and installs a browser-uploaded mod zip as a fresh folder install. Existing mods are never
+    /// overwritten; the staged folder carries a local-folder origin so a later catalog update can record its source.</summary>
+    public async Task<WebOperationResult?> InstallUploadedModZipAsync(string zipPath, string? actor = null,
+        CancellationToken cancellation = default)
+    {
+        if (!HasLocalExile) return new(false, L.Text("LocalExile is not installed yet. Open Install & setup to download a release."), Snapshot);
+        if (!PowerShellAvailable) return new(false, PowerShellMissingMessage, Snapshot);
+        string temp = Path.Combine(Options.DataDirectory, "uploads", Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(temp);
+            if (!OperatingSystem.IsWindows())
+                try { File.SetUnixFileMode(temp, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            string folder = WebModArchive.ExtractToFolder(zipPath, temp);
+            return await InstallLocalFolderCoreAsync(folder, actor, cancellation).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            LastFailure = e.Message;
+            Audit.Write(string.IsNullOrWhiteSpace(actor) ? "web" : actor!, null, "mod:local-install", "failed", e.Message);
+            return new(false, e.Message, Snapshot);
+        }
+        finally
+        {
+            try { if (Directory.Exists(temp)) Directory.Delete(temp, recursive: true); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
+    /// <summary>Installs a mod folder from a path on the panel's server (an alternative to uploading its zip).</summary>
+    public async Task<WebOperationResult?> InstallServerFolderModAsync(string folderPath, string? actor = null,
+        CancellationToken cancellation = default)
+    {
+        if (!HasLocalExile) return new(false, L.Text("LocalExile is not installed yet. Open Install & setup to download a release."), Snapshot);
+        if (!PowerShellAvailable) return new(false, PowerShellMissingMessage, Snapshot);
+        if (string.IsNullOrWhiteSpace(folderPath))
+            return new(false, L.Text("Enter the server path of the mod folder."), Snapshot);
+        string full;
+        try { full = Path.GetFullPath(folderPath.Trim()); }
+        catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return new(false, L.Text("Invalid folder path: {0}", e.Message), Snapshot);
+        }
+        if (!Directory.Exists(full))
+            return new(false, L.Text("Folder {0} was not found on this server.", folderPath.Trim()), Snapshot);
+        return await InstallLocalFolderCoreAsync(full, actor, cancellation).ConfigureAwait(false);
+    }
+
+    async Task<WebOperationResult?> InstallLocalFolderCoreAsync(string sourceFolder, string? actor, CancellationToken cancellation)
+    {
+        if (!HasLocalExile) return new(false, L.Text("LocalExile is not installed yet. Open Install & setup to download a release."), Snapshot);
+        if (!PowerShellAvailable) return new(false, PowerShellMissingMessage, Snapshot);
+        using var checkoutLock = CheckoutLock.TryAcquire(RepoPath);
+        if (checkoutLock is null) return new(false, L.Text("Another Waypoint instance is using this checkout."), Snapshot, Busy: true);
+        string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
+        if (!await EnterAsync(L.Text("Install mod from folder")).ConfigureAwait(false))
+            return new(false, L.Text("Another operation is running."), Snapshot, Busy: true);
+        using var abort = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        Volatile.Write(ref _activeCancel, abort);
+        Changed?.Invoke();
+        try
+        {
+            if (Snapshot is null)
+            {
+                var inspection = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
+                if (!inspection.Ok)
+                    return new(false, L.Text("Could not read the folder status: {0}", inspection.Error ?? ""), Snapshot);
+            }
+            if (Snapshot?.ModEnvironment is not { Supported: true } environment)
+                return new(false, L.Text("This LocalExile revision does not support mods."), Snapshot);
+            StagedMod? staged = null;
+            try
+            {
+                SetProgress(L.Text("Staging the mod folder…"), null, force: true);
+                staged = ModRepository.StageFolder(sourceFolder);
+                var installed = ModCatalog.Read(Snapshot);
+                var existing = installed.FirstOrDefault(entry => entry.Id.Equals(staged.Id, StringComparison.OrdinalIgnoreCase));
+                if (existing is not null)
+                    return new(false, L.Text("Uninstall {0} before installing another copy from a folder. Your settings will be kept.", existing.Id), Snapshot);
+                var origin = new ModOrigin(1, ModOrigins.ServerKey(RepoPath), staged.Id, staged.Version, staged.Target,
+                    "folder", null, null);
+                ModOrigins.Stage(SettingsStore.DataDirectory, RepoPath, environment.Folder, staged.Folder, origin, null);
+                SetProgress(L.Text("Installing mod {0}…", staged.Id), null, force: true);
+                var result = await _client.RunAsync(Settings, "InstallMod", log: AppendOutput, cancellation: abort.Token,
+                    progress: p => { if (!string.IsNullOrWhiteSpace(p.Detail)) AppendOutput($"[{p.Stage}] {p.Detail}"); },
+                    mod: new ModRequest(Id: staged.Id, Staged: staged.Folder, Target: staged.Target)).ConfigureAwait(false);
+                if (result.Snapshot is not null) Snapshot = result.Snapshot;
+                LastFailure = result.Ok ? null : result.Message;
+                Audit.Write(user, null, "mod:install", result.Ok ? "ok" : "failed", $"{staged.Id} {staged.Version} (folder)");
+                AppendOutput(result.Ok ? L.Text("Mod {0} installed.", staged.Id) : $"Install mod {staged.Id}: {result.Message}");
+                return new(result.Ok, result.Ok
+                    ? L.Text("Mod {0} installed. Restart the servers to apply it.", staged.Id)
+                    : result.Message, Snapshot);
+            }
+            finally
+            {
+                if (staged is not null) ModRepository.Discard(staged);
+            }
+        }
+        catch (OperationCanceledException) when (abort.IsCancellationRequested || cancellation.IsCancellationRequested)
+        {
+            AppendOutput("Install local mod: cancelled");
+            Audit.Write(user, null, "mod:local-install", "cancelled", sourceFolder);
+            return new(false, L.Text("Operation cancelled."), Snapshot, Cancelled: true);
+        }
+        catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException or JsonException
+            or InvalidOperationException or TaskCanceledException or System.ComponentModel.Win32Exception or ArgumentException)
+        {
+            LastFailure = e.Message;
+            AppendOutput($"Install local mod: failed: {e.Message}");
+            Audit.Write(user, null, "mod:local-install", "failed", $"{sourceFolder}: {e.Message}");
+            return new(false, e.Message, Snapshot);
+        }
+        finally
+        {
+            Volatile.Write(ref _activeCancel, null);
+            Changed?.Invoke();
+            Leave();
+        }
+    }
+
     /// <summary>Removes an installed mod through the adapter; the adapter archives replaced files under Mods/.replaced.</summary>
     public Task<WebOperationResult?> UninstallModAsync(string id, CancellationToken cancellation = default, string? actor = null) =>
         ModCatalog.ValidId(id)
