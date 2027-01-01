@@ -874,7 +874,10 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   build identity and clearable git output; the nav entry appears only for source checkouts and release installs show a
   clear unsupported message. Unit tests cover git-backed branch listing, guard confirmations, stash/restore, backup/stop/
   fresh-saves orchestration, trusted fork PR switching, stale branch cleanup, settings round-trip and unsupported
-  release paths; a browser E2E against a disposable source checkout verifies the page end to end. No open parity items
+  release paths; a browser E2E against a disposable source checkout verifies the page end to end, including a live
+  **Build checkout** run (the real `dotnet build` completed and the button re-enabled). **Reload game data** eligibility
+  is covered in the page/E2E (disabled unless the game runs and Gateway is Ready); its adapter helper path was not
+  executed because this environment has no prepared in-game client with Python + Frida. No open parity items
   remain; desktop-only by design for the remote panel: launching the local game client, local LECE proxy/import-patch/
   depot-asset client tooling, local client folder linking/Steam region-lock dialogs, and local map viewer/loot-filter
   file editing.
