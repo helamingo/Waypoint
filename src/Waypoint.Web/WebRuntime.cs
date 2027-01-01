@@ -1872,9 +1872,12 @@ public sealed partial class WebRuntime : IDisposable
         finally { Leave(); }
     }
 
+    /// <summary>Test hook replacing the adapter process for operation orchestration tests.</summary>
+    internal Func<string, string, CancellationToken, Task<BridgeResult>>? AdapterRunOverride { get; set; }
+
     public async Task<WebOperationResult?> OperateAsync(string action, string title, ModRequest? mod = null, string? backupId = null,
         AccountRequest? account = null, AccountDataRequest? accountData = null, CancellationToken cancellation = default, string? actor = null,
-        string? displayTitle = null)
+        string? displayTitle = null, string? service = null, string? auditAction = null, string? auditDetail = null)
     {
         if (!HasLocalExile) return new(false, L.Text("LocalExile is not installed yet. Open Install & setup to download a release."), Snapshot);
         if (!PowerShellAvailable) return new(false, PowerShellMissingMessage, Snapshot);
@@ -1885,12 +1888,14 @@ public sealed partial class WebRuntime : IDisposable
         try
         {
             AppendOutput($"> {title}");
-            var result = await _client.RunAsync(Settings, action, log: AppendOutput, cancellation: cancellation,
-                progress: p => { if (!string.IsNullOrWhiteSpace(p.Detail)) AppendOutput($"[{p.Stage}] {p.Detail}"); },
-                account: account, backupId: backupId, mod: mod, accountData: accountData).ConfigureAwait(false);
+            var result = AdapterRunOverride is { } runner
+                ? await runner(action, service ?? "All", cancellation).ConfigureAwait(false)
+                : await _client.RunAsync(Settings, action, service ?? "All", log: AppendOutput, cancellation: cancellation,
+                    progress: p => { if (!string.IsNullOrWhiteSpace(p.Detail)) AppendOutput($"[{p.Stage}] {p.Detail}"); },
+                    account: account, backupId: backupId, mod: mod, accountData: accountData).ConfigureAwait(false);
             if (result.Snapshot is not null) Snapshot = result.Snapshot;
             LastFailure = result.Ok || result.Cancelled ? null : result.Message;
-            Audit.Write(user, null, action, result.Ok ? "ok" : result.Cancelled ? "cancelled" : "failed", title);
+            Audit.Write(user, null, auditAction ?? action, result.Ok ? "ok" : result.Cancelled ? "cancelled" : "failed", auditDetail ?? title);
             AppendOutput(result.Ok ? $"{title}: done" : result.Cancelled ? $"{title}: cancelled" : $"{title}: {result.Message}");
             return new(result.Ok, result.Message, result.Snapshot, Cancelled: result.Cancelled);
         }
@@ -1898,7 +1903,7 @@ public sealed partial class WebRuntime : IDisposable
             or System.Text.Json.JsonException or System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             LastFailure = e.Message;
-            Audit.Write(user, null, action, "failed", title);
+            Audit.Write(user, null, auditAction ?? action, "failed", auditDetail ?? title);
             AppendOutput($"{title}: failed: {e.Message}");
             return new(false, e.Message, Snapshot);
         }

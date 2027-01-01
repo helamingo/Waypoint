@@ -303,7 +303,12 @@ the Admin role server-side and show an access-denied page otherwise.
   Node.js into `<data>/tools` from their official releases with SHA-256 verification (no root), and shows the system
   package hint for Python/Git. The panel picks installed tools up immediately and at every later start.
 - **Overview & control** – checkout snapshot, services, setup checks, conflicts, output; **Start / restart servers**
-  (`live.ps1 -NoClient` or release `LocalExile run --no-client`); **Stop all** with server-side confirmation.
+  (`live.ps1 -NoClient` or release `LocalExile run --no-client`); **Stop all** with server-side confirmation. On a
+  source checkout the Services table adds **Actions** for Patch, Auth and Gateway: **Start** a stopped server, or
+  **Restart** / **Stop** a running one after a server-side confirmation. These use the adapter's `Start`/`Restart`/`Stop`
+  with the selected `-Service`, so the other servers keep running and the Gateway uses the adapter's graceful stop; they
+  are audited as `server:start` / `server:restart` / `server:stop` with the server name in the detail. Release installs
+  keep one launcher for all servers and show no per-server actions.
 - **Performance** – live monitoring of LocalExile services, polled every second: four summary cards (running
   services / snapshot count, total CPU across services, total working-set memory, last sample time), a service table
   with status, PID, CPU and memory values with proportional bars (CPU bar turns red at 80%+), threads, uptime and

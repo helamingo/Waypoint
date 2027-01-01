@@ -608,6 +608,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   <data name="Text_06e51bad01a8" xml:space="preserve">
     <value>Checking running services…</value>
   </data>
+  <data name="Text_06eacdabb9e7" xml:space="preserve">
+    <value>Stop {0}</value>
+  </data>
   <data name="Text_06ed7c0b2bb7" xml:space="preserve">
     <value>Level {0}</value>
   </data>
@@ -1162,6 +1165,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   </data>
   <data name="Text_0d7d12ac624c" xml:space="preserve">
     <value>Grid</value>
+  </data>
+  <data name="Text_0d85fcc3ec37" xml:space="preserve">
+    <value>Stop {0}?</value>
   </data>
   <data name="Text_0d8c3b10eadc" xml:space="preserve">
     <value>{0}: not a number</value>
@@ -2098,6 +2104,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   </data>
   <data name="Text_17b78022cd38" xml:space="preserve">
     <value>The settings declaration was loaded successfully and contains no editable settings.</value>
+  </data>
+  <data name="Text_17bae7ac41dd" xml:space="preserve">
+    <value>Only {0} is stopped. The other servers keep running. Players cannot log in until {0} starts again.</value>
   </data>
   <data name="Text_17bdebfa7973" xml:space="preserve">
     <value>Current {0} client (a link: only the link is replaced):</value>
@@ -9369,6 +9378,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_6c2e951aa033" xml:space="preserve">
     <value>Wait until {0} finishes before modifying character saves.</value>
   </data>
+  <data name="Text_6c39802f6448" xml:space="preserve">
+    <value>Unknown server: {0}</value>
+  </data>
   <data name="Text_6c59c4b75081" xml:space="preserve">
     <value>Phrecia ascendancies' nodes</value>
   </data>
@@ -10701,6 +10713,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_7c32699ff595" xml:space="preserve">
     <value>UI</value>
   </data>
+  <data name="Text_7c4ae15cae01" xml:space="preserve">
+    <value>Start {0}</value>
+  </data>
   <data name="Text_7c5476e607b0" xml:space="preserve">
     <value>Uploaded files replace the prepared server-only data, login keys and patched executable and may enable server-only mode. This can break player logins if the files do not match.</value>
   </data>
@@ -11984,6 +11999,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_8b7ed259fbd5" xml:space="preserve">
     <value>Labyrinth Orb drop chance</value>
+  </data>
+  <data name="Text_8b8fcd745ba7" xml:space="preserve">
+    <value>Restart {0}?</value>
   </data>
   <data name="Text_8b99483221c4" xml:space="preserve">
     <value>Legion</value>
@@ -13421,6 +13439,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   </data>
   <data name="Text_9b6f051b7ea9" xml:space="preserve">
     <value>Use this checkout’s local runtime wrapper when present</value>
+  </data>
+  <data name="Text_9b868653ced1" xml:space="preserve">
+    <value>{0} started.</value>
   </data>
   <data name="Text_9b9983db8773" xml:space="preserve">
     <value>Better effects are rarer</value>
@@ -15279,6 +15300,9 @@ Waypoint will create a save backup first, then create the character with all imp
   <data name="Text_b02714ee3224" xml:space="preserve">
     <value>Eligible Monster Rarities</value>
   </data>
+  <data name="Text_b037ea497cf6" xml:space="preserve">
+    <value>Source checkout: each server can be started, restarted or stopped on its own. The Gateway stops gracefully so players' progress is saved.</value>
+  </data>
   <data name="Text_b03f0885df1b" xml:space="preserve">
     <value>{0} is not inside the release's LocalExile folder; nothing was changed</value>
   </data>
@@ -15794,6 +15818,9 @@ Waypoint will create a save backup first, then create the character with all imp
   </data>
   <data name="Text_b6f58d966a39" xml:space="preserve">
     <value>Never these (unique names)</value>
+  </data>
+  <data name="Text_b702e0f28418" xml:space="preserve">
+    <value>Only Gateway is restarted. Patch and Auth keep running. Players in game are disconnected; the Gateway stops gracefully first, saving their progress.</value>
   </data>
   <data name="Text_b713d049f6cb" xml:space="preserve">
     <value>incompatible with this server version</value>
@@ -18296,6 +18323,9 @@ Client: {2}</value>
   <data name="Text_d469a4cdf5d5" xml:space="preserve">
     <value>Defiled Vaal Orbs drop and work</value>
   </data>
+  <data name="Text_d4744a69de38" xml:space="preserve">
+    <value>Single-server controls are available on source checkouts only. Release installs start and stop all servers together.</value>
+  </data>
   <data name="Text_d47d7cb0e4f8" xml:space="preserve">
     <value>More</value>
   </data>
@@ -18776,6 +18806,9 @@ Client: {2}</value>
   <data name="Text_d98ee0e5f939" xml:space="preserve">
     <value>ERROR</value>
   </data>
+  <data name="Text_d98f432cd4e9" xml:space="preserve">
+    <value>{0} restarted.</value>
+  </data>
   <data name="Text_d9907a323f49" xml:space="preserve">
     <value>When the flask is used</value>
   </data>
@@ -18790,6 +18823,9 @@ Client: {2}</value>
   </data>
   <data name="Text_d9ce79b7edd5" xml:space="preserve">
     <value>Register an account in LocalExile first, then click Reload.</value>
+  </data>
+  <data name="Text_d9ee11879656" xml:space="preserve">
+    <value>Only Gateway is stopped. Patch and Auth keep running. Players in game are disconnected; the Gateway stops gracefully first, saving their progress.</value>
   </data>
   <data name="Text_d9f0e5db3e62" xml:space="preserve">
     <value>Adds an opt-in Skip Campaign toggle to character creation (with LECE, formerly NativeMods) and /skipcampaign fallback so eligible characters start directly in Karui Shores with campaign quest flags, passive books, Kitava penalties, waypoints, refund points, and ascendancy trials applied.</value>
@@ -19832,6 +19868,9 @@ Your previous character state was backed up before applying. Start the servers a
   <data name="Text_e5b298cafb17" xml:space="preserve">
     <value>Not now: nothing changes, and you play on {0} this time.</value>
   </data>
+  <data name="Text_e5b6b0f7d3b4" xml:space="preserve">
+    <value>{0} stopped.</value>
+  </data>
   <data name="Text_e5be28abcd84" xml:space="preserve">
     <value>Rarer modifiers more likely (3.25.1)</value>
   </data>
@@ -20848,6 +20887,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_f0adaf010eb5" xml:space="preserve">
     <value>Choose the LocalExile folder to bring the saves from.</value>
+  </data>
+  <data name="Text_f0c37ca6fea3" xml:space="preserve">
+    <value>Only {0} is restarted. The other servers keep running. Players cannot log in until {0} is ready again.</value>
   </data>
   <data name="Text_f0de69f35b2a" xml:space="preserve">
     <value>Legacy affixes drop</value>
@@ -22096,6 +22138,9 @@ Mods at backup: </value>
   </data>
   <data name="Text_ff7eda22cbdb" xml:space="preserve">
     <value>Signed in as {0}. Sign out of the Waypoint Web panel on this browser?</value>
+  </data>
+  <data name="Text_ff8059dc6752" xml:space="preserve">
+    <value>Actions</value>
   </data>
   <data name="Text_ff85a35d337d" xml:space="preserve">
     <value>Restore saved mod enable/disable choices from {0:g}?

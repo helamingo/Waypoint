@@ -606,6 +606,13 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   `source:clone`, and show prerequisites plus the restart command with `--repo <folder>` (no automatic folder switch).
   Unit test clones from a local bare git upstream and verifies non-empty/inside-path refusals; browser E2E verifies the
   guidance card and validation messages.
+- [x] Per-server control on `/` for source checkouts: the Services table adds Patch/Auth/Gateway actions **Start** (stopped)
+  and **Restart** / **Stop** (running, after a one-time confirmation with Gateway graceful-shutdown warning). The runtime
+  calls the adapter's `Start`/`Restart`/`Stop` with `-Service <name>` through `OperateAsync` (`service`/audit overrides),
+  updates the snapshot and audits `server:start`/`server:restart`/`server:stop` with the server name; release installs
+  refuse the API and show no Actions column. Unit tests cover action/service dispatch, snapshot update, audit entries,
+  unknown servers, failures and release/empty-folder refusals; browser E2E verifies the Actions column and Start buttons
+  on a source checkout and their absence on a release fixture.
 - [ ] Remaining optional/future features: desktop-only game tools (map viewer, loot filter editor) and sending console
       commands to the game.
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
@@ -624,7 +631,9 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   the temporary host after registration; release installs use `LocalExile account create` via the adapter.
 - `WebLogHub.Write` writes `logs/waypoint-web.log` relative to repo root; directory creation is repeated each write.
 - `RunLiveAsync` for source `live.ps1` supports Start servers (`-NoClient`) and Stop all (`-Stop`), passes
-  `-NoBuild`/`-NoExtract`/`-NoHotReload` based on settings; no per-service restart/stop in web UI yet.
+  `-NoBuild`/`-NoExtract`/`-NoHotReload` based on settings; per-server Start/Restart/Stop on source checkouts uses the
+  adapter's `Start`/`Restart`/`Stop` with `-Service` (`ServerActionAsync`) so the other servers keep running and Gateway
+  stops gracefully. Release installs keep whole-group Start/Stop.
 - `WebOptions` default listen is `http://127.0.0.1:8787`; HTTPS certificate leaf is regenerated when SAN names/IPs or
   expiry require it (CA stays trusted).
 - `WebOptions` accepts an empty/new `--repo` folder for browser installation, or one holding only the panel's own

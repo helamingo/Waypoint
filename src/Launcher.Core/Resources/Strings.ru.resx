@@ -608,6 +608,9 @@
   <data name="Text_06e51bad01a8" xml:space="preserve">
     <value>Проверка запущенных служб…</value>
   </data>
+  <data name="Text_06eacdabb9e7" xml:space="preserve">
+    <value>Остановить {0}</value>
+  </data>
   <data name="Text_06ed7c0b2bb7" xml:space="preserve">
     <value>Уровень {0}</value>
   </data>
@@ -1162,6 +1165,9 @@
   </data>
   <data name="Text_0d7d12ac624c" xml:space="preserve">
     <value>Сетка</value>
+  </data>
+  <data name="Text_0d85fcc3ec37" xml:space="preserve">
+    <value>Остановить {0}?</value>
   </data>
   <data name="Text_0d8c3b10eadc" xml:space="preserve">
     <value>{0}: не число</value>
@@ -2098,6 +2104,9 @@
   </data>
   <data name="Text_17b78022cd38" xml:space="preserve">
     <value>Описание настроек успешно загружено и не содержит редактируемых параметров.</value>
+  </data>
+  <data name="Text_17bae7ac41dd" xml:space="preserve">
+    <value>Останавливается только {0}. Остальные серверы продолжают работать. Игроки не смогут войти, пока {0} снова не запустится.</value>
   </data>
   <data name="Text_17bdebfa7973" xml:space="preserve">
     <value>Текущий клиент {0} (ссылка: заменяется только ссылка):</value>
@@ -9369,6 +9378,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_6c2e951aa033" xml:space="preserve">
     <value>Дождитесь завершения «{0}» перед изменением сохранений персонажей.</value>
   </data>
+  <data name="Text_6c39802f6448" xml:space="preserve">
+    <value>Неизвестный сервер: {0}</value>
+  </data>
   <data name="Text_6c59c4b75081" xml:space="preserve">
     <value>Узлы Восхождения Фреции</value>
   </data>
@@ -10701,6 +10713,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_7c32699ff595" xml:space="preserve">
     <value>Интерфейс</value>
   </data>
+  <data name="Text_7c4ae15cae01" xml:space="preserve">
+    <value>Запустить {0}</value>
+  </data>
   <data name="Text_7c5476e607b0" xml:space="preserve">
     <value>Загруженные файлы заменят подготовленные данные server-only, ключи входа и пропатченный исполняемый файл и могут включить режим server-only. Если файлы не совпадают, игроки не смогут войти.</value>
   </data>
@@ -11984,6 +11999,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_8b7ed259fbd5" xml:space="preserve">
     <value>Шанс выпадения сферы Лабиринта</value>
+  </data>
+  <data name="Text_8b8fcd745ba7" xml:space="preserve">
+    <value>Перезапустить {0}?</value>
   </data>
   <data name="Text_8b99483221c4" xml:space="preserve">
     <value>Легион</value>
@@ -13421,6 +13439,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_9b6f051b7ea9" xml:space="preserve">
     <value>Использовать локальную оболочку запуска репозитория, если она есть</value>
+  </data>
+  <data name="Text_9b868653ced1" xml:space="preserve">
+    <value>{0} запущен.</value>
   </data>
   <data name="Text_9b9983db8773" xml:space="preserve">
     <value>Сильные эффекты встречаются реже</value>
@@ -15279,6 +15300,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_b02714ee3224" xml:space="preserve">
     <value>Подходящая редкость монстров</value>
   </data>
+  <data name="Text_b037ea497cf6" xml:space="preserve">
+    <value>Рабочая копия исходников: каждый сервер можно запустить, перезапустить или остановить отдельно. Gateway останавливается корректно, чтобы прогресс игроков сохранился.</value>
+  </data>
   <data name="Text_b03f0885df1b" xml:space="preserve">
     <value>{0} находится вне папки LocalExile в выпуске; ничего не изменено</value>
   </data>
@@ -15794,6 +15818,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_b6f58d966a39" xml:space="preserve">
     <value>Всегда исключать (названия уникальных предметов)</value>
+  </data>
+  <data name="Text_b702e0f28418" xml:space="preserve">
+    <value>Перезапускается только Gateway. Patch и Auth продолжают работать. Игроки в игре отключаются; Gateway сначала корректно останавливается, сохраняя их прогресс.</value>
   </data>
   <data name="Text_b713d049f6cb" xml:space="preserve">
     <value>несовместим с версией сервера</value>
@@ -18296,6 +18323,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_d469a4cdf5d5" xml:space="preserve">
     <value>Выпадение и применение осквернённых сфер ваал</value>
   </data>
+  <data name="Text_d4744a69de38" xml:space="preserve">
+    <value>Поузловое управление серверами доступно только в рабочей копии исходников. В выпуске все серверы запускаются и останавливаются вместе.</value>
+  </data>
   <data name="Text_d47d7cb0e4f8" xml:space="preserve">
     <value>Ещё</value>
   </data>
@@ -18776,6 +18806,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_d98ee0e5f939" xml:space="preserve">
     <value>ОШИБКА</value>
   </data>
+  <data name="Text_d98f432cd4e9" xml:space="preserve">
+    <value>{0} перезапущен.</value>
+  </data>
   <data name="Text_d9907a323f49" xml:space="preserve">
     <value>При использовании этого флакона</value>
   </data>
@@ -18790,6 +18823,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_d9ce79b7edd5" xml:space="preserve">
     <value>Сначала зарегистрируйте аккаунт в LocalExile, затем нажмите «Обновить».</value>
+  </data>
+  <data name="Text_d9ee11879656" xml:space="preserve">
+    <value>Останавливается только Gateway. Patch и Auth продолжают работать. Игроки в игре отключаются; Gateway сначала корректно останавливается, сохраняя их прогресс.</value>
   </data>
   <data name="Text_d9f0e5db3e62" xml:space="preserve">
     <value>При создании персонажа через LECE (ранее NativeMods) можно выбрать пропуск сюжета или воспользоваться командой /skipcampaign. Подходящие персонажи начнут на Берегу Каруи с сюжетными отметками, книгами умений, штрафами Китавы, порталами, очками сброса и испытаниями Восхождения.</value>
@@ -19832,6 +19868,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_e5b298cafb17" xml:space="preserve">
     <value>«Не сейчас»: ничего не меняется, и в этот раз вы играете на {0}.</value>
   </data>
+  <data name="Text_e5b6b0f7d3b4" xml:space="preserve">
+    <value>{0} остановлен.</value>
+  </data>
   <data name="Text_e5be28abcd84" xml:space="preserve">
     <value>Приоритет редких свойств (3.25.1)</value>
   </data>
@@ -20848,6 +20887,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_f0adaf010eb5" xml:space="preserve">
     <value>Выберите папку LocalExile, из которой нужно перенести сохранения.</value>
+  </data>
+  <data name="Text_f0c37ca6fea3" xml:space="preserve">
+    <value>Перезапускается только {0}. Остальные серверы продолжают работать. Игроки не смогут войти, пока {0} снова не будет готов.</value>
   </data>
   <data name="Text_f0de69f35b2a" xml:space="preserve">
     <value>Выпадение наследных свойств</value>
@@ -22096,6 +22138,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_ff7eda22cbdb" xml:space="preserve">
     <value>Вы вошли как {0}. Выйти из панели Waypoint Web в этом браузере?</value>
+  </data>
+  <data name="Text_ff8059dc6752" xml:space="preserve">
+    <value>Действия</value>
   </data>
   <data name="Text_ff85a35d337d" xml:space="preserve">
     <value>Восстановить выбор включённых и отключённых модов от {0:g}?

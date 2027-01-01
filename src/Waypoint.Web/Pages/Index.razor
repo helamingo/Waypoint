@@ -32,6 +32,18 @@
     </div>
 }
 
+@if (_serverPending is { } pendingServer)
+{
+    <div class="alert warn">
+        <strong>@pendingServer.Title</strong>
+        <p style="margin:6px 0 10px">@pendingServer.Message</p>
+        <div class="row">
+            <button class="danger" @onclick="ConfirmServerAction" disabled="@Runtime.IsBusy">@pendingServer.ActionLabel</button>
+            <button class="secondary" @onclick="() => _serverPending = null">@L.Text("Cancel")</button>
+        </div>
+    </div>
+}
+
 @if (Runtime.IsBusy)
 {
     <div class="alert warn">
@@ -88,10 +100,19 @@
 
     @if (snapshot.Services.Length > 0)
     {
+        bool perServer = Runtime.IsCheckout && !Runtime.IsRelease;
         <div class="card">
             <h2>@L.Text("Services")</h2>
             <table>
-                <thead><tr><th>@L.Text("Service")</th><th>@L.Text("Status")</th><th>PID</th><th>@L.Text("Ports")</th><th>@L.Text("Memory")</th><th>@L.Text("Uptime")</th></tr></thead>
+                <thead>
+                    <tr>
+                        <th>@L.Text("Service")</th><th>@L.Text("Status")</th><th>PID</th><th>@L.Text("Ports")</th><th>@L.Text("Memory")</th><th>@L.Text("Uptime")</th>
+                        @if (perServer)
+                        {
+                            <th>@L.Text("Actions")</th>
+                        }
+                    </tr>
+                </thead>
                 <tbody>
                     @foreach (var service in snapshot.Services)
                     {
@@ -102,10 +123,31 @@
                             <td>@(service.Ports.Length > 0 ? string.Join(", ", service.Ports) : "—")</td>
                             <td>@(service.MemoryMb > 0 ? $"{service.MemoryMb:0} MB" : "—")</td>
                             <td>@(service.Uptime.Length > 0 ? service.Uptime : "—")</td>
+                            @if (perServer)
+                            {
+                                <td style="white-space:nowrap">
+                                    @if (IsSourceServer(service.Name))
+                                    {
+                                        @if (service.IsRunning)
+                                        {
+                                            <button class="secondary" @onclick="() => RequestServerAction(service.Name, WebServerAction.Restart)" disabled="@Runtime.IsBusy">@L.Text("Restart")</button>
+                                            <button class="danger" @onclick="() => RequestServerAction(service.Name, WebServerAction.Stop)" disabled="@Runtime.IsBusy">@L.Text("Stop")</button>
+                                        }
+                                        else
+                                        {
+                                            <button class="secondary" @onclick="() => RunServerAction(service.Name, WebServerAction.Start)" disabled="@Runtime.IsBusy">@L.Text("Start")</button>
+                                        }
+                                    }
+                                </td>
+                            }
                         </tr>
                     }
                 </tbody>
             </table>
+            @if (perServer)
+            {
+                <p class="muted" style="margin-bottom:0">@L.Text("Source checkout: each server can be started, restarted or stopped on its own. The Gateway stops gracefully so players' progress is saved.")</p>
+            }
         </div>
     }
 
@@ -200,9 +242,12 @@ else
 }
 
 @code {
+    sealed record PendingServer(string Token, string Server, WebServerAction Action, string Title, string Message, string ActionLabel);
+
     string? _message;
     bool _messageOk;
     string? _stopToken;
+    PendingServer? _serverPending;
 
     protected override void OnInitialized()
     {
@@ -267,6 +312,64 @@ else
     }
 
     async Task<string?> CurrentUser() => (await Auth.GetAuthenticationStateAsync()).User.Identity?.Name;
+
+    static bool IsSourceServer(string name) => WebRuntime.SourceServers.Contains(name, StringComparer.OrdinalIgnoreCase);
+
+    static string ServerConfirmAction(WebServerAction action, string server) =>
+        $"server:{action.ToString().ToLowerInvariant()}:{server}";
+
+    async Task RequestServerAction(string server, WebServerAction action)
+    {
+        _message = null;
+        string user = await CurrentUser() ?? "";
+        bool gateway = server.Equals("Gateway", StringComparison.OrdinalIgnoreCase);
+        bool restart = action == WebServerAction.Restart;
+        string title = restart ? L.Text("Restart {0}?", server) : L.Text("Stop {0}?", server);
+        string message = restart
+            ? gateway
+                ? L.Text("Only Gateway is restarted. Patch and Auth keep running. Players in game are disconnected; the Gateway stops gracefully first, saving their progress.")
+                : L.Text("Only {0} is restarted. The other servers keep running. Players cannot log in until {0} is ready again.", server)
+            : gateway
+                ? L.Text("Only Gateway is stopped. Patch and Auth keep running. Players in game are disconnected; the Gateway stops gracefully first, saving their progress.")
+                : L.Text("Only {0} is stopped. The other servers keep running. Players cannot log in until {0} starts again.", server);
+        string label = restart ? L.Text("Restart {0}", server) : L.Text("Stop {0}", server);
+        _serverPending = new(Confirmations.Create(ServerConfirmAction(action, server), null, user), server, action, title, message, label);
+    }
+
+    async Task ConfirmServerAction()
+    {
+        if (_serverPending is not { } pending) return;
+        _serverPending = null;
+        string user = await CurrentUser() ?? "";
+        if (!Confirmations.Consume(pending.Token, ServerConfirmAction(pending.Action, pending.Server), null, user))
+        {
+            _messageOk = false;
+            _message = L.Text("The confirmation expired or belongs to another session. Request it again.");
+            return;
+        }
+        await RunServerAction(pending.Server, pending.Action, user);
+    }
+
+    async Task RunServerAction(string server, WebServerAction action, string? actor = null)
+    {
+        _message = null;
+        var result = await Runtime.ServerActionAsync(server, action, actor: actor ?? await CurrentUser() ?? "");
+        if (result is null)
+        {
+            _messageOk = false;
+            _message = L.Text("Another operation is already running.");
+            return;
+        }
+        _messageOk = result.Ok;
+        _message = result.Ok
+            ? action switch
+            {
+                WebServerAction.Start => L.Text("{0} started.", server),
+                WebServerAction.Stop => L.Text("{0} stopped.", server),
+                _ => L.Text("{0} restarted.", server),
+            }
+            : result.Message;
+    }
 
     static string Short(string value) => value.Length > 12 ? value[..12] : value;
 

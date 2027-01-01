@@ -608,6 +608,9 @@
   <data name="Text_06e51bad01a8" xml:space="preserve">
     <value>正在检查运行中的服务…</value>
   </data>
+  <data name="Text_06eacdabb9e7" xml:space="preserve">
+    <value>停止 {0}</value>
+  </data>
   <data name="Text_06ed7c0b2bb7" xml:space="preserve">
     <value>等级 {0}</value>
   </data>
@@ -1162,6 +1165,9 @@
   </data>
   <data name="Text_0d7d12ac624c" xml:space="preserve">
     <value>网格</value>
+  </data>
+  <data name="Text_0d85fcc3ec37" xml:space="preserve">
+    <value>停止 {0}？</value>
   </data>
   <data name="Text_0d8c3b10eadc" xml:space="preserve">
     <value>{0}：不是数字</value>
@@ -2098,6 +2104,9 @@
   </data>
   <data name="Text_17b78022cd38" xml:space="preserve">
     <value>设置声明已成功加载，其中没有可编辑的设置。</value>
+  </data>
+  <data name="Text_17bae7ac41dd" xml:space="preserve">
+    <value>仅停止 {0}。其他服务器继续运行。在 {0} 重新启动之前玩家无法登录。</value>
   </data>
   <data name="Text_17bdebfa7973" xml:space="preserve">
     <value>当前的 {0} 客户端（链接：只替换链接）：</value>
@@ -9369,6 +9378,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_6c2e951aa033" xml:space="preserve">
     <value>请等待“{0}”完成后再修改角色存档。</value>
   </data>
+  <data name="Text_6c39802f6448" xml:space="preserve">
+    <value>未知服务器：{0}</value>
+  </data>
   <data name="Text_6c59c4b75081" xml:space="preserve">
     <value>费西亚升华节点</value>
   </data>
@@ -10701,6 +10713,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_7c32699ff595" xml:space="preserve">
     <value>界面</value>
   </data>
+  <data name="Text_7c4ae15cae01" xml:space="preserve">
+    <value>启动 {0}</value>
+  </data>
   <data name="Text_7c5476e607b0" xml:space="preserve">
     <value>上传的文件将替换已准备的仅服务器数据、登录密钥和已修补的可执行文件，并可能启用仅服务器模式。如果文件不匹配，玩家可能无法登录。</value>
   </data>
@@ -11984,6 +11999,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_8b7ed259fbd5" xml:space="preserve">
     <value>迷宫石掉落几率</value>
+  </data>
+  <data name="Text_8b8fcd745ba7" xml:space="preserve">
+    <value>重启 {0}？</value>
   </data>
   <data name="Text_8b99483221c4" xml:space="preserve">
     <value>永恒军团</value>
@@ -13421,6 +13439,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_9b6f051b7ea9" xml:space="preserve">
     <value>存在时使用此源码副本的本地运行时包装脚本</value>
+  </data>
+  <data name="Text_9b868653ced1" xml:space="preserve">
+    <value>{0} 已启动。</value>
   </data>
   <data name="Text_9b9983db8773" xml:space="preserve">
     <value>越强的效果越稀有</value>
@@ -15279,6 +15300,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   <data name="Text_b02714ee3224" xml:space="preserve">
     <value>可掉落的怪物稀有度</value>
   </data>
+  <data name="Text_b037ea497cf6" xml:space="preserve">
+    <value>源码检出：可以单独启动、重启或停止每个服务器。Gateway 会优雅停止以保存玩家进度。</value>
+  </data>
   <data name="Text_b03f0885df1b" xml:space="preserve">
     <value>{0} 不在发行版的 LocalExile 文件夹内；未做任何更改</value>
   </data>
@@ -15794,6 +15818,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   </data>
   <data name="Text_b6f58d966a39" xml:space="preserve">
     <value>始终排除（传奇名称）</value>
+  </data>
+  <data name="Text_b702e0f28418" xml:space="preserve">
+    <value>仅重启 Gateway。Patch 和 Auth 继续运行。游戏中的玩家会断开连接；Gateway 会先优雅停止以保存进度。</value>
   </data>
   <data name="Text_b713d049f6cb" xml:space="preserve">
     <value>incompatible with this server version</value>
@@ -18296,6 +18323,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_d469a4cdf5d5" xml:space="preserve">
     <value>允许亵渎瓦尔宝珠掉落和使用</value>
   </data>
+  <data name="Text_d4744a69de38" xml:space="preserve">
+    <value>单服务器控制仅适用于源码检出。发行版会一起启动和停止所有服务器。</value>
+  </data>
   <data name="Text_d47d7cb0e4f8" xml:space="preserve">
     <value>更多</value>
   </data>
@@ -18776,6 +18806,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_d98ee0e5f939" xml:space="preserve">
     <value>错误</value>
   </data>
+  <data name="Text_d98f432cd4e9" xml:space="preserve">
+    <value>{0} 已重启。</value>
+  </data>
   <data name="Text_d9907a323f49" xml:space="preserve">
     <value>使用该药剂时</value>
   </data>
@@ -18790,6 +18823,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_d9ce79b7edd5" xml:space="preserve">
     <value>请先在 LocalExile 中注册账号，然后点击“重新加载”。</value>
+  </data>
+  <data name="Text_d9ee11879656" xml:space="preserve">
+    <value>仅停止 Gateway。Patch 和 Auth 继续运行。游戏中的玩家会断开连接；Gateway 会先优雅停止以保存进度。</value>
   </data>
   <data name="Text_d9f0e5db3e62" xml:space="preserve">
     <value>创建角色时可通过 LECE（原 NativeMods）选中「跳过剧情」，也可用 /skipcampaign。符合条件的角色直接从卡鲁海岸开始，自动获得剧情任务标记、天赋书、奇塔弗惩罚、传送点、天赋重置点和升华试炼进度。</value>
@@ -19832,6 +19868,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_e5b298cafb17" xml:space="preserve">
     <value>“暂不”：不做任何更改，这次仍在 {0} 上游玩。</value>
   </data>
+  <data name="Text_e5b6b0f7d3b4" xml:space="preserve">
+    <value>{0} 已停止。</value>
+  </data>
   <data name="Text_e5be28abcd84" xml:space="preserve">
     <value>稀有词缀更容易保留（3.25.1）</value>
   </data>
@@ -20848,6 +20887,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_f0adaf010eb5" xml:space="preserve">
     <value>请选择要从中导入存档的 LocalExile 文件夹。</value>
+  </data>
+  <data name="Text_f0c37ca6fea3" xml:space="preserve">
+    <value>仅重启 {0}。其他服务器继续运行。在 {0} 再次就绪之前玩家无法登录。</value>
   </data>
   <data name="Text_f0de69f35b2a" xml:space="preserve">
     <value>允许掉落遗产词缀</value>
@@ -22096,6 +22138,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_ff7eda22cbdb" xml:space="preserve">
     <value>当前登录为 {0}。要在此浏览器中退出 Waypoint Web 面板吗？</value>
+  </data>
+  <data name="Text_ff8059dc6752" xml:space="preserve">
+    <value>操作</value>
   </data>
   <data name="Text_ff85a35d337d" xml:space="preserve">
     <value>要恢复 {0:g} 保存的模组启用/禁用选择吗？
