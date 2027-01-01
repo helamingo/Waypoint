@@ -51,7 +51,8 @@ public sealed record WebInstallStatus(
     long? FreeBytes,
     bool SteamAvailable,
     string? SteamAccount,
-    ServerOnlyStatus ServerOnly);
+    ServerOnlyStatus ServerOnly,
+    IReadOnlyList<KeptClient> KeptClients);
 
 /// <summary>The fields of the release setup wizard that need no interactive console.</summary>
 public sealed record SetupRequest(string? AccountName = null, string? Password = null, string? RepeatPassword = null, string? ClientFolder = null);
@@ -2453,12 +2454,13 @@ public sealed partial class WebRuntime : IDisposable
         var supported = release || checkout
             ? (LocalExileBuilds.Of(RepoPath) ?? []).Select(b => b.Version).Distinct(StringComparer.Ordinal).ToArray()
             : [];
-        int kept = ClientVersions.Kept(RepoPath).Count;
+        var keptClients = ClientVersions.Kept(RepoPath);
+        int kept = keptClients.Count;
         bool steam = release && DepotTool.Supported && layout == ClientLayout.None && kept == 0;
         return new WebInstallStatus(RepoPath, release, checkout, version, commit,
             release && LocalExileReleases.IsSetUp(RepoPath), hasSaves, hasClient, clientDirExists, clientBuild, detected,
             described?.Bytes ?? 0, clientIsLink, layout.ToString(), supported, ClientCopy.FreeSpace(RepoPath), steam, SteamAccount,
-            GetServerOnlyStatus());
+            GetServerOnlyStatus(), keptClients);
     }, cancellation);
 
     /// <summary>The newest releases from GitHub, newest version first, compared with the installed release.</summary>

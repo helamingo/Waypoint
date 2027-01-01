@@ -285,7 +285,11 @@ the Admin role server-side and show an access-denied page otherwise.
 
 - **Install & setup** – status of the managed folder, LocalExile release install/update, game client (server folder or
   Steam download with QR sign-in), first account and `LocalExile setup` for release installs, and **server-only mode**
-  (import/upload prepared files and start servers without a game client on the server).
+  (import/upload prepared files and start servers without a game client on the server). Kept clients in `Clients/`
+  are listed with their version/name, layout/size and half-way warning; Admin can **Use this client** (swap it into
+  `Client/`, setting the current whole client aside in `Clients/`) or **Delete this copy** after a server-side
+  confirmation, both refused while the game or servers run and audited `client:kept-use`/`client:kept-delete`.
+  Starting a fresh Steam download still requires removing the current client first.
 - **Players & network** — saves remote-play addresses/ports into `Config/localexile.conf`, shows firewall and hosts-file
   hints, runs the opt-in Patch relay, and builds/downloads the patched player pack and the full client pack (LECE plus
   enabled mods' client parts).

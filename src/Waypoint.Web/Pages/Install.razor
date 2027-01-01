@@ -242,6 +242,40 @@ else
             <dt>@L.Text("Steam download")</dt>
             <dd>@(release.SteamAvailable ? L.Text("available") : L.Text("not available (already present, not supported here, or another build is kept)"))</dd>
         </dl>
+        @if (release.KeptClients.Count > 0)
+        {
+            <h3>@L.Text("Kept game clients ({0})", release.KeptClients.Count)</h3>
+            <table>
+                <thead><tr><th>@L.Text("Version")</th><th>@L.Text("Client")</th><th>@L.Text("Size")</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var kept in release.KeptClients)
+                    {
+                        var item = kept;
+                        <tr>
+                            <td><strong>@(item.Version ?? item.Name)</strong><div class="muted">@item.Name</div></td>
+                            <td>
+                                @if (item.HalfWayTo is { } half)
+                                {
+                                    <span class="badge warn">@L.Text("half-way to {0}", half)</span>
+                                }
+                                else
+                                {
+                                    <span class="badge">@KeptLayout(item)</span>
+                                }
+                            </td>
+                            <td>@(item.Bytes > 0 ? $"{item.Bytes / 1e9:0.#} GB" : "—")</td>
+                            <td style="text-align:right; white-space:nowrap">
+                                @if (item.HalfWayTo is null)
+                                {
+                                    <button class="secondary" @onclick="() => RequestKept(item, true)" disabled="@(Runtime.IsBusy || ServersRunning)">@L.Text("Use this client")</button>
+                                }
+                                <button class="secondary" @onclick="() => RequestKept(item, false)" disabled="@(Runtime.IsBusy || ServersRunning)">@L.Text("Delete this copy")</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
         @if (release.HasClient)
         {
             @if (release.ClientIsLink)
@@ -354,6 +388,19 @@ else
             <div class="row">
                 <button class="danger" @onclick="ConfirmRemoveClient" disabled="@Runtime.IsBusy">@L.Text("Remove game client")</button>
                 <button class="secondary" @onclick="CancelRemoveClient">@L.Text("Cancel")</button>
+            </div>
+        </div>
+    }
+    @if (_keptPending is { } keptAction)
+    {
+        <div class="alert warn">
+            <strong>@(keptAction.Use ? L.Text("Use this kept client?") : L.Text("Delete this kept game client?"))</strong>
+            <p style="margin:6px 0 10px">@(keptAction.Use
+                ? L.Text("{0} is put into Client/. The client in use is kept in Clients/. The game and all servers must be stopped.", KeptName(keptAction.Client))
+                : L.Text("{0} is deleted from Clients/ for good. The client in use is not touched.", KeptName(keptAction.Client)))</p>
+            <div class="row">
+                <button class="@(keptAction.Use ? "" : "danger")" @onclick="ConfirmKept" disabled="@Runtime.IsBusy">@(keptAction.Use ? L.Text("Use this client") : L.Text("Delete this copy"))</button>
+                <button class="secondary" @onclick="CancelKept">@L.Text("Cancel")</button>
             </div>
         </div>
     }
@@ -581,6 +628,8 @@ else
     string? _soPending;
     string? _soToken;
     string? _removeToken;
+    PendingKept? _keptPending;
+    sealed record PendingKept(KeptClient Client, bool Use, string Token);
 
     bool ServersRunning => Runtime.Snapshot is { } snapshot && (snapshot.HasServers || snapshot.GameRunning);
 
@@ -731,6 +780,43 @@ else
         await ReloadStatusAsync();
         await LoadReleasesAsync();
     }
+
+    async Task RequestKept(KeptClient kept, bool use)
+    {
+        _message = null;
+        _removeToken = null;
+        string user = await UserName();
+        string action = use ? "client:kept-use" : "client:kept-delete";
+        _keptPending = new(kept, use, Confirmations.Create(action, kept.Name, user));
+    }
+
+    void CancelKept() => _keptPending = null;
+
+    async Task ConfirmKept()
+    {
+        if (_keptPending is not { } pending) return;
+        string user = await UserName();
+        string action = pending.Use ? "client:kept-use" : "client:kept-delete";
+        _keptPending = null;
+        if (!Confirmations.Consume(pending.Token, action, pending.Client.Name, user))
+        {
+            Fail(L.Text("The confirmation expired or belongs to another session. Request it again."));
+            return;
+        }
+        var result = pending.Use
+            ? await Runtime.UseKeptClientAsync(pending.Client.Name, actor: user)
+            : await Runtime.DeleteKeptClientAsync(pending.Client.Name, actor: user);
+        ApplyResult(result, pending.Use
+            ? L.Text("{0} is in use now. The version it replaced is kept.", KeptName(pending.Client))
+            : L.Text("Kept game client deleted."));
+        await ReloadStatusAsync();
+        await LoadReleasesAsync();
+    }
+
+    static string KeptName(KeptClient kept) => kept.Version ?? kept.Name;
+
+    static string KeptLayout(KeptClient kept) => ClientVersions.FilesOf(kept.Folder) == ClientLayout.Steam
+        ? L.Text("Steam version") : L.Text("Standalone version");
 
     async Task DownloadSteam()
     {

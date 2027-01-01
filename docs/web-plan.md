@@ -593,9 +593,13 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   touching current saves, audits `backups:upload`, and redirects back to the selected backup. Unit tests cover valid
   split-database import/rewrite, download+reimport, and invalid/extra/traversal/layout/metadata/SQLite rejection;
   local browser E2E downloads a real backup and uploads/downloads a portable fixture archive.
+- [x] Kept game client management on `/install`: lists `Clients/` whole and half-way copies with version/name,
+  layout/size and warning; Admin can use a whole kept client (swap into `Client/`, current one set aside) or delete a
+  kept copy with a one-time confirmation, refused while game/servers run, audited `client:kept-use`/`client:kept-delete`.
+  Browser E2E on the release fixture verified swap/delete, filesystem state and audit entries.
 - [ ] Remaining optional/future features: desktop-only game tools (map viewer, loot filter editor), sending console
-      commands to the game, source-checkout setup guide, replacing a kept Steam client version from the web UI (only
-      remove current client is exposed; kept copies are not managed).
+      commands to the game, source-checkout setup guide, and starting a fresh Steam download while a client or kept copy
+      is already present (use/delete kept copies is now supported).
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.
 

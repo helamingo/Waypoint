@@ -6017,6 +6017,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_4548d55153ca" xml:space="preserve">
     <value>After installing PowerShell, the Overview snapshot, Accounts, Backups, Modules, Leagues and Mods work without restarting the panel. A panel restart is safe; servers keep running and the installed tools are picked up again from {0}.</value>
   </data>
+  <data name="Text_4551802fe84b" xml:space="preserve">
+    <value>Kept game clients ({0})</value>
+  </data>
   <data name="Text_4556e8f76b8d" xml:space="preserve">
     <value>The download failed (git exit {0}). Check your connection and try again.</value>
   </data>
@@ -6373,6 +6376,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_491726921aad" xml:space="preserve">
     <value>This is the {0} client, and this LocalExile needs {1}. Choose a {1} client instead: let the official Path of Exile launcher update a copy of this one, or download it.</value>
+  </data>
+  <data name="Text_4928be563fb3" xml:space="preserve">
+    <value>Deleting kept game client…</value>
   </data>
   <data name="Text_4938abfad1ef" xml:space="preserve">
     <value>Keep Latest's own</value>
@@ -7607,6 +7613,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_5804ad570065" xml:space="preserve">
     <value>Prefix Tuning Orb drop chance: 1 in</value>
   </data>
+  <data name="Text_580b88978517" xml:space="preserve">
+    <value>{0} is put into Client/. The client in use is kept in Clients/. The game and all servers must be stopped.</value>
+  </data>
   <data name="Text_581dec3ed74b" xml:space="preserve">
     <value>LAST COMMIT</value>
   </data>
@@ -7813,6 +7822,9 @@ Current saves are unchanged. This backup will no longer be available to restore.
   <data name="Text_5a860446a7ea" xml:space="preserve">
     <value>Invalid value for {0}.</value>
   </data>
+  <data name="Text_5a862d2e08b7" xml:space="preserve">
+    <value>This copy was set aside half-way to another version, so it is not whole and cannot be used.</value>
+  </data>
   <data name="Text_5a916e1b2954" xml:space="preserve">
     <value>Not the chance: every card that drops comes this many times (2: two of it). 1: one, as the server has it.</value>
   </data>
@@ -7860,6 +7872,9 @@ Current saves are unchanged. This backup will no longer be available to restore.
   </data>
   <data name="Text_5b4b3a8c4e34" xml:space="preserve">
     <value>Chance for Replica Unique or Heist Unique curio display cases at the end of a Grand Heist Blueprint wing to become a Twisted Replica. Never replaces trinkets, experimented bases, enchanted gear or currency.</value>
+  </data>
+  <data name="Text_5b4d10c0964f" xml:space="preserve">
+    <value>Delete kept game client</value>
   </data>
   <data name="Text_5b50fa24b837" xml:space="preserve">
     <value>No published LECE release satisfies {0} (latest published: {1}).</value>
@@ -8443,6 +8458,9 @@ Waypoint will create a backup first. Equipped gear, flasks, sockets/gems, passiv
   <data name="Text_62c3c0416e3e" xml:space="preserve">
     <value>Launches only through live.ps1 -ClientOnly</value>
   </data>
+  <data name="Text_62c60dbbab9e" xml:space="preserve">
+    <value>Kept game client deleted.</value>
+  </data>
   <data name="Text_62c95537c69d" xml:space="preserve">
     <value>Open launcher data</value>
   </data>
@@ -8720,6 +8738,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_654b4183d2b3" xml:space="preserve">
     <value>Enable compact mod headers, the Commands tab, and expandable version changelogs.</value>
+  </data>
+  <data name="Text_654bde914e59" xml:space="preserve">
+    <value>Delete this kept game client?</value>
   </data>
   <data name="Text_654cf2f053de" xml:space="preserve">
     <value>Standalone version</value>
@@ -11976,6 +11997,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_8bd77040be71" xml:space="preserve">
     <value>A "more" multiplier on top of everything else.</value>
   </data>
+  <data name="Text_8be2ca1fbe1c" xml:space="preserve">
+    <value>Use kept game client</value>
+  </data>
   <data name="Text_8be7216ec7b8" xml:space="preserve">
     <value>The port LE.trade listens on: the page is http://localhost:&lt;port&gt;/.</value>
   </data>
@@ -14258,6 +14282,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   <data name="Text_a4fc48b844f8" xml:space="preserve">
     <value>This LocalExile speaks a newer protocol than this Waypoint knows. Update Waypoint.</value>
   </data>
+  <data name="Text_a4fc4cf2baa7" xml:space="preserve">
+    <value>That kept game client was not found.</value>
+  </data>
   <data name="Text_a4fe65264ef7" xml:space="preserve">
     <value>Language</value>
   </data>
@@ -14827,6 +14854,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   <data name="Text_abb39b8adf1f" xml:space="preserve">
     <value>Diagnostic report</value>
   </data>
+  <data name="Text_abb4a62b3a19" xml:space="preserve">
+    <value>The operation was cancelled.</value>
+  </data>
   <data name="Text_abb4b2e32710" xml:space="preserve">
     <value>{0} has missing, incompatible, or unbuilt required dependencies. It may not load until they are resolved.</value>
   </data>
@@ -14835,6 +14865,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   </data>
   <data name="Text_abbe098f8cec" xml:space="preserve">
     <value>Language / 提示语言</value>
+  </data>
+  <data name="Text_abbe13004b43" xml:space="preserve">
+    <value>Use this kept client?</value>
   </data>
   <data name="Text_abc3ff524839" xml:space="preserve">
     <value>Could not save bug report</value>
@@ -15000,6 +15033,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   </data>
   <data name="Text_adb0547b2fad" xml:space="preserve">
     <value>Restart completed.</value>
+  </data>
+  <data name="Text_adb6bedb9513" xml:space="preserve">
+    <value>{0} is deleted from Clients/ for good. The client in use is not touched.</value>
   </data>
   <data name="Text_adb8a7038d6c" xml:space="preserve">
     <value>Select a mod to view its dependencies and controls.</value>
@@ -17021,6 +17057,9 @@ Only the summary, category, description, environment/area info, PoB code, and re
   <data name="Text_c54387284052" xml:space="preserve">
     <value>The Microsoft Store's python shortcut answered, not a Python. Install Python 3.9 or newer from python.org and tick 'Add python.exe to PATH'.</value>
   </data>
+  <data name="Text_c5743ee5918e" xml:space="preserve">
+    <value>Stop the game and all LocalExile servers before changing the game client.</value>
+  </data>
   <data name="Text_c578f50b9175" xml:space="preserve">
     <value>Vaal Resonator: different Fossils it needs</value>
   </data>
@@ -19015,6 +19054,9 @@ Your previous character state was backed up before applying. Start the servers a
   <data name="Text_dd12507a06a2" xml:space="preserve">
     <value>The archive contains an unsafe rooted path: {0}</value>
   </data>
+  <data name="Text_dd167905de0d" xml:space="preserve">
+    <value>Version</value>
+  </data>
   <data name="Text_dd34cd9ecf45" xml:space="preserve">
     <value>Legacy currencies drop</value>
   </data>
@@ -20513,6 +20555,9 @@ Your previous character state was backed up before applying. Start the servers a
   <data name="Text_ee4087a2a879" xml:space="preserve">
     <value>Hide/show QoL buttons</value>
   </data>
+  <data name="Text_ee51c3479530" xml:space="preserve">
+    <value>Switching game client…</value>
+  </data>
   <data name="Text_ee52f25fd586" xml:space="preserve">
     <value>A currency of this mod's own (content/limitbreakorb.json): one more socket than the item could have, up to the most below. The game's own socket limits stay as they are, so this orb is the only way past them.</value>
   </data>
@@ -21976,6 +22021,9 @@ Mods at backup: </value>
   </data>
   <data name="Text_ff40139f6c11" xml:space="preserve">
     <value>sirus</value>
+  </data>
+  <data name="Text_ff4befde89c4" xml:space="preserve">
+    <value>Delete this copy</value>
   </data>
   <data name="Text_ff55f0366a7f" xml:space="preserve">
     <value>Gemcutter's Parable drop chance: 1 in</value>

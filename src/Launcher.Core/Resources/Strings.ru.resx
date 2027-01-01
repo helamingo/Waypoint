@@ -6017,6 +6017,9 @@
   <data name="Text_4548d55153ca" xml:space="preserve">
     <value>После установки PowerShell снимок «Обзор», «Аккаунты», «Резервные копии», «Модули», «Лиги» и «Моды» работают без перезапуска панели. Перезапуск панели безопасен: серверы продолжат работу, а установленные инструменты снова подхватятся из {0}.</value>
   </data>
+  <data name="Text_4551802fe84b" xml:space="preserve">
+    <value>Сохранённые клиенты игры ({0})</value>
+  </data>
   <data name="Text_4556e8f76b8d" xml:space="preserve">
     <value>Загрузка не удалась (код git {0}). Проверьте подключение и повторите попытку.</value>
   </data>
@@ -6373,6 +6376,9 @@
   </data>
   <data name="Text_491726921aad" xml:space="preserve">
     <value>Это клиент {0}, а этому LocalExile нужен {1}. Выберите клиент {1}: обновите копию этого клиента официальным лаунчером Path of Exile или скачайте его.</value>
+  </data>
+  <data name="Text_4928be563fb3" xml:space="preserve">
+    <value>Удаление сохранённого клиента игры…</value>
   </data>
   <data name="Text_4938abfad1ef" xml:space="preserve">
     <value>Оставить персонажей «Новейшей»</value>
@@ -7607,6 +7613,9 @@
   <data name="Text_5804ad570065" xml:space="preserve">
     <value>Шанс выпадения сферы настройки префикса — 1 из</value>
   </data>
+  <data name="Text_580b88978517" xml:space="preserve">
+    <value>{0} помещается в Client/, а используемый клиент сохраняется в Clients/. Игра и все серверы должны быть остановлены.</value>
+  </data>
   <data name="Text_581dec3ed74b" xml:space="preserve">
     <value>ПОСЛЕДНИЙ КОММИТ</value>
   </data>
@@ -7813,6 +7822,9 @@
   <data name="Text_5a860446a7ea" xml:space="preserve">
     <value>Некорректное значение для {0}.</value>
   </data>
+  <data name="Text_5a862d2e08b7" xml:space="preserve">
+    <value>Эта копия была отложена на полпути к другой версии, поэтому она неполная и не может использоваться.</value>
+  </data>
   <data name="Text_5a916e1b2954" xml:space="preserve">
     <value>Меняет количество, а не шанс. При 2 выпадают две копии, при 1 — одна, как на сервере.</value>
   </data>
@@ -7860,6 +7872,9 @@
   </data>
   <data name="Text_5b4b3a8c4e34" xml:space="preserve">
     <value>Шанс заменить копию или уникальный предмет Кражи в витрине в конце крыла Большой Кражи искажённой копией. Не затрагивает брелоки, экспериментальные базы, зачарованную экипировку и валюту.</value>
+  </data>
+  <data name="Text_5b4d10c0964f" xml:space="preserve">
+    <value>Удалить сохранённый клиент игры</value>
   </data>
   <data name="Text_5b50fa24b837" xml:space="preserve">
     <value>Ни один опубликованный выпуск LECE не удовлетворяет {0} (последний выпуск: {1}).</value>
@@ -8443,6 +8458,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_62c3c0416e3e" xml:space="preserve">
     <value>Запуск только через live.ps1 -ClientOnly</value>
   </data>
+  <data name="Text_62c60dbbab9e" xml:space="preserve">
+    <value>Сохранённый клиент игры удалён.</value>
+  </data>
   <data name="Text_62c95537c69d" xml:space="preserve">
     <value>Данные Waypoint</value>
   </data>
@@ -8720,6 +8738,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_654b4183d2b3" xml:space="preserve">
     <value>Компактные заголовки модов, вкладка «Команды» и раскрывающиеся списки изменений версий.</value>
+  </data>
+  <data name="Text_654bde914e59" xml:space="preserve">
+    <value>Удалить этот сохранённый клиент игры?</value>
   </data>
   <data name="Text_654cf2f053de" xml:space="preserve">
     <value>Автономная версия</value>
@@ -11976,6 +11997,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_8bd77040be71" xml:space="preserve">
     <value>Отдельный множитель «больше» поверх остальных бонусов.</value>
   </data>
+  <data name="Text_8be2ca1fbe1c" xml:space="preserve">
+    <value>Использовать сохранённый клиент игры</value>
+  </data>
   <data name="Text_8be7216ec7b8" xml:space="preserve">
     <value>Порт LE.trade. Адрес страницы — http://localhost:&lt;port&gt;/.</value>
   </data>
@@ -14258,6 +14282,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_a4fc48b844f8" xml:space="preserve">
     <value>Эта версия LocalExile использует более новый протокол, чем знает Waypoint. Обновите Waypoint.</value>
   </data>
+  <data name="Text_a4fc4cf2baa7" xml:space="preserve">
+    <value>Сохранённый клиент игры не найден.</value>
+  </data>
   <data name="Text_a4fe65264ef7" xml:space="preserve">
     <value>Язык / Language</value>
   </data>
@@ -14827,6 +14854,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_abb39b8adf1f" xml:space="preserve">
     <value>Отчёт диагностики</value>
   </data>
+  <data name="Text_abb4a62b3a19" xml:space="preserve">
+    <value>Операция отменена.</value>
+  </data>
   <data name="Text_abb4b2e32710" xml:space="preserve">
     <value>У {0} отсутствуют, несовместимы или не собраны обязательные зависимости. Он может не загрузиться, пока они не будут устранены.</value>
   </data>
@@ -14835,6 +14865,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_abbe098f8cec" xml:space="preserve">
     <value>Язык уведомлений</value>
+  </data>
+  <data name="Text_abbe13004b43" xml:space="preserve">
+    <value>Использовать этот сохранённый клиент?</value>
   </data>
   <data name="Text_abc3ff524839" xml:space="preserve">
     <value>Не удалось сохранить отчёт об ошибке</value>
@@ -15000,6 +15033,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_adb0547b2fad" xml:space="preserve">
     <value>Перезапуск завершён.</value>
+  </data>
+  <data name="Text_adb6bedb9513" xml:space="preserve">
+    <value>{0} окончательно удаляется из Clients/. Используемый клиент не затрагивается.</value>
   </data>
   <data name="Text_adb8a7038d6c" xml:space="preserve">
     <value>Выберите мод, чтобы увидеть зависимости и доступные действия.</value>
@@ -17021,6 +17057,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_c54387284052" xml:space="preserve">
     <value>Вместо Python ответил ярлык python из Microsoft Store. Установите Python 3.9 или новее с python.org, отметив «Add python.exe to PATH».</value>
   </data>
+  <data name="Text_c5743ee5918e" xml:space="preserve">
+    <value>Остановите игру и все серверы LocalExile перед изменением клиента игры.</value>
+  </data>
   <data name="Text_c578f50b9175" xml:space="preserve">
     <value>Резонатор ваал — число разных ископаемых</value>
   </data>
@@ -19015,6 +19054,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_dd12507a06a2" xml:space="preserve">
     <value>Архив содержит небезопасный абсолютный путь: {0}</value>
   </data>
+  <data name="Text_dd167905de0d" xml:space="preserve">
+    <value>Версия</value>
+  </data>
   <data name="Text_dd34cd9ecf45" xml:space="preserve">
     <value>Выпадение наследной валюты</value>
   </data>
@@ -20513,6 +20555,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_ee4087a2a879" xml:space="preserve">
     <value>Скрыть или показать кнопки QoL</value>
   </data>
+  <data name="Text_ee51c3479530" xml:space="preserve">
+    <value>Переключение клиента игры…</value>
+  </data>
   <data name="Text_ee52f25fd586" xml:space="preserve">
     <value>Валюта мода (content/limitbreakorb.json). Даёт одно гнездо сверх обычного предела до максимума ниже. Игровые пределы не меняются, превысить их можно только этой сферой.</value>
   </data>
@@ -21976,6 +22021,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_ff40139f6c11" xml:space="preserve">
     <value>Сирус</value>
+  </data>
+  <data name="Text_ff4befde89c4" xml:space="preserve">
+    <value>Удалить эту копию</value>
   </data>
   <data name="Text_ff55f0366a7f" xml:space="preserve">
     <value>Шанс выпадения притчи гранильщика — 1 из</value>

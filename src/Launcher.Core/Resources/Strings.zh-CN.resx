@@ -6017,6 +6017,9 @@
   <data name="Text_4548d55153ca" xml:space="preserve">
     <value>After installing PowerShell, the Overview snapshot, Accounts, Backups, Modules, Leagues and Mods work without restarting the panel. A panel restart is safe; servers keep running and the installed tools are picked up again from {0}.</value>
   </data>
+  <data name="Text_4551802fe84b" xml:space="preserve">
+    <value>保留的游戏客户端 ({0})</value>
+  </data>
   <data name="Text_4556e8f76b8d" xml:space="preserve">
     <value>下载失败（git 退出代码 {0}）。请检查网络连接后重试。</value>
   </data>
@@ -6373,6 +6376,9 @@
   </data>
   <data name="Text_491726921aad" xml:space="preserve">
     <value>这是 {0} 客户端，而此 LocalExile 需要 {1}。请改选 {1} 客户端：用官方 Path of Exile 启动器更新这个客户端的一个副本，或者下载它。</value>
+  </data>
+  <data name="Text_4928be563fb3" xml:space="preserve">
+    <value>正在删除保留的游戏客户端…</value>
   </data>
   <data name="Text_4938abfad1ef" xml:space="preserve">
     <value>保留最新版的角色</value>
@@ -7607,6 +7613,9 @@
   <data name="Text_5804ad570065" xml:space="preserve">
     <value>前缀调谐石掉落几率：1/N</value>
   </data>
+  <data name="Text_580b88978517" xml:space="preserve">
+    <value>{0} 会被放入 Client/，当前使用的客户端会保留在 Clients/。必须停止游戏和所有服务器。</value>
+  </data>
   <data name="Text_581dec3ed74b" xml:space="preserve">
     <value>最新提交</value>
   </data>
@@ -7813,6 +7822,9 @@
   <data name="Text_5a860446a7ea" xml:space="preserve">
     <value>Invalid value for {0}.</value>
   </data>
+  <data name="Text_5a862d2e08b7" xml:space="preserve">
+    <value>此副本在切换到另一版本的途中被保留，因此不完整且无法使用。</value>
+  </data>
   <data name="Text_5a916e1b2954" xml:space="preserve">
     <value>调整每次掉落的张数，不改变几率。2 表示两张，1 为服务端默认的一张。</value>
   </data>
@@ -7860,6 +7872,9 @@
   </data>
   <data name="Text_5b4b3a8c4e34" xml:space="preserve">
     <value>大型夺宝蓝图分区终点的传奇仿品或夺宝传奇展柜变为扭曲仿品的几率。不会替换饰品、实验底材、附魔装备或通货。</value>
+  </data>
+  <data name="Text_5b4d10c0964f" xml:space="preserve">
+    <value>删除保留的游戏客户端</value>
   </data>
   <data name="Text_5b50fa24b837" xml:space="preserve">
     <value>没有已发布的 LECE 发行版满足 {0}（最新发布版本：{1}）。</value>
@@ -8443,6 +8458,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_62c3c0416e3e" xml:space="preserve">
     <value>仅通过 live.ps1 -ClientOnly 启动</value>
   </data>
+  <data name="Text_62c60dbbab9e" xml:space="preserve">
+    <value>已删除保留的游戏客户端。</value>
+  </data>
   <data name="Text_62c95537c69d" xml:space="preserve">
     <value>打开启动器数据</value>
   </data>
@@ -8720,6 +8738,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_654b4183d2b3" xml:space="preserve">
     <value>启用紧凑模组标题栏、「命令」标签页以及可展开的版本更新日志。</value>
+  </data>
+  <data name="Text_654bde914e59" xml:space="preserve">
+    <value>删除此保留的游戏客户端？</value>
   </data>
   <data name="Text_654cf2f053de" xml:space="preserve">
     <value>独立版</value>
@@ -11976,6 +11997,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_8bd77040be71" xml:space="preserve">
     <value>与其他加成相乘的额外总倍率。</value>
   </data>
+  <data name="Text_8be2ca1fbe1c" xml:space="preserve">
+    <value>使用保留的游戏客户端</value>
+  </data>
   <data name="Text_8be7216ec7b8" xml:space="preserve">
     <value>LE.trade 监听端口。页面地址为 http://localhost:&lt;port&gt;/。</value>
   </data>
@@ -14258,6 +14282,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_a4fc48b844f8" xml:space="preserve">
     <value>此 LocalExile 使用的协议比当前 Waypoint 所支持的更新。请更新 Waypoint。</value>
   </data>
+  <data name="Text_a4fc4cf2baa7" xml:space="preserve">
+    <value>找不到该保留的游戏客户端。</value>
+  </data>
   <data name="Text_a4fe65264ef7" xml:space="preserve">
     <value>语言 / Language</value>
   </data>
@@ -14827,6 +14854,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_abb39b8adf1f" xml:space="preserve">
     <value>诊断报告</value>
   </data>
+  <data name="Text_abb4a62b3a19" xml:space="preserve">
+    <value>操作已取消。</value>
+  </data>
   <data name="Text_abb4b2e32710" xml:space="preserve">
     <value>{0} 存在缺失、不兼容或未构建的必需依赖。在解决之前可能无法加载。</value>
   </data>
@@ -14835,6 +14865,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_abbe098f8cec" xml:space="preserve">
     <value>提示语言</value>
+  </data>
+  <data name="Text_abbe13004b43" xml:space="preserve">
+    <value>使用此保留的客户端？</value>
   </data>
   <data name="Text_abc3ff524839" xml:space="preserve">
     <value>无法保存错误报告</value>
@@ -15000,6 +15033,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_adb0547b2fad" xml:space="preserve">
     <value>重启完成。</value>
+  </data>
+  <data name="Text_adb6bedb9513" xml:space="preserve">
+    <value>{0} 将从 Clients/ 永久删除。当前使用的客户端不会受影响。</value>
   </data>
   <data name="Text_adb8a7038d6c" xml:space="preserve">
     <value>选择一个模组以查看其依赖项和操作。</value>
@@ -17021,6 +17057,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   <data name="Text_c54387284052" xml:space="preserve">
     <value>回应的是 Microsoft Store 的 python 快捷方式，而不是 Python。请从 python.org 安装 Python 3.9 或更高版本，并勾选“Add python.exe to PATH”。</value>
   </data>
+  <data name="Text_c5743ee5918e" xml:space="preserve">
+    <value>更改游戏客户端前，请停止游戏和所有 LocalExile 服务器。</value>
+  </data>
   <data name="Text_c578f50b9175" xml:space="preserve">
     <value>瓦尔共振器：所需不同化石数</value>
   </data>
@@ -19015,6 +19054,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_dd12507a06a2" xml:space="preserve">
     <value>压缩包包含不安全的绝对路径：{0}</value>
   </data>
+  <data name="Text_dd167905de0d" xml:space="preserve">
+    <value>版本</value>
+  </data>
   <data name="Text_dd34cd9ecf45" xml:space="preserve">
     <value>允许遗产通货掉落</value>
   </data>
@@ -20513,6 +20555,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_ee4087a2a879" xml:space="preserve">
     <value>隐藏或显示便利功能按钮</value>
   </data>
+  <data name="Text_ee51c3479530" xml:space="preserve">
+    <value>正在切换游戏客户端…</value>
+  </data>
   <data name="Text_ee52f25fd586" xml:space="preserve">
     <value>模组专属通货（content/limitbreakorb.json），可使物品比原上限多一个插槽，最多达到下方上限。游戏原有插槽限制不变，只有此石能突破。</value>
   </data>
@@ -21976,6 +22021,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_ff40139f6c11" xml:space="preserve">
     <value>赛勒斯</value>
+  </data>
+  <data name="Text_ff4befde89c4" xml:space="preserve">
+    <value>删除此副本</value>
   </data>
   <data name="Text_ff55f0366a7f" xml:space="preserve">
     <value>宝石匠寓言掉落几率：1/N</value>
