@@ -330,20 +330,29 @@ Backups and Accounts; opening any tool keeps **Tools** highlighted, and opening 
   server-side one-time confirmation naming the target, backs up saves first (falling back to a direct SQLite backup),
   writes through the offline save applier, and records `pob:import` in the audit log. If imbued supports are left out,
   the message says to start and stop LocalExile once before importing again.
-- **Item & unique crafter** – composes items from the Gateway's `GameServer.Gateway crafter` catalog (cached per build;
-  the first read takes tens of seconds while the Gateway loads its data and mods). The **Unique items** tab searches the
-  1475 uniques by name, base or class, rolls random modifier pools, lets you pick a corruption implicit for Vaal
-  corruption or roll Volatile Vaal Orb results (with the 0.78–1.22× range), mark a unique Foulborn and replace up to two
-  explicit modifiers with Foulborn versions, and edit stat values. The **Rare / magic items** tab selects a base by class
-  and search, sets rarity, item level, quality/quality type, sockets, states/influences and rare names, and adds
-  modifiers from prefixes, suffixes, crafted, influence, enchantment, corruption/eldritch, source and unrestricted pools
-  with tier switching, value editing, cluster-jewel themes/sockets and prefix/suffix/family conflict warnings. Both tabs
-  show a live item preview, copy the `/item_give <json>` command (with the 175-character chat warning) and can give
-  the item through the **Waypoint Tools** mod (`data/waypoint-tools` file protocol; the page shows whether the mod is
-  installed/loaded and links to Mods). Giving validates the item JSON server-side (allowed fields and bounds), asks for a
-  server-side one-time confirmation naming the item, and audits `item:give`. Saved items are stored per tab in the
-  panel's own data folder (`<data>/data/crafted-items.json` and `unique-crafted-items.json`, up to 500 each): items carry
-  an optional label, can be reopened into the editor, and deleting one asks for a server-side confirmation and audits
+- **Item, unique & gem crafter** – composes items from the Gateway's `GameServer.Gateway crafter` catalog (cached per
+  build; the first read takes tens of seconds while the Gateway loads its data and mods). The **Unique items** tab
+  searches the 1475 uniques by name, base or class, rolls random modifier pools, lets you pick a corruption implicit for
+  Vaal corruption or roll Volatile Vaal Orb results (with the 0.78–1.22× range), mark a unique Foulborn and replace up
+  to two explicit modifiers with Foulborn versions, edit stat values, and add enchantments through the unique's (or its
+  base's) Gateway `enchanting` methods (including passives/anointments shown with their passive stat lines). The
+  **Rare / magic items** tab selects a base by class and search, sets rarity, item level, quality/quality type, sockets,
+  states/influences and rare names, and adds modifiers from prefixes, suffixes, crafted, influence, base enchantments,
+  Gateway enchanting methods, corruption/eldritch, source and unrestricted pools with tier switching, value editing,
+  cluster-jewel themes/sockets and prefix/suffix/family conflict warnings. `CrafterCatalog.Enchantings`/`AddEnchantment`/
+  `RenumberEnchantments` handle method limits, passive numbering and replacements on add/remove/move and base changes
+  (`ModsOnBase`). The **Gems** tab lists the Gateway's gem catalog by kind (all, skill, support, transfigured, Vaal,
+  awakened, exceptional, Trarthan) and search, edits level up to the corrupted maximum, quality up to 23%, corrupted and
+  mirrored states (auto-corrupted when level or quality requires it, Vaal gems always corrupted), and a skill gem's
+  single imbued support chosen from the Gateway's imbuable supports; it shows a live gem preview with requirements and
+  copies/gives the gem, with shared gem rules in `Launcher.Core/Crafting/GemCrafting`. All tabs show a live item preview,
+  copy the `/item_give <json>` command (with the 175-character chat warning) and can give the item through the
+  **Waypoint Tools** mod (`data/waypoint-tools` file protocol; the page shows whether the mod is installed/loaded and
+  links to Mods). Giving validates the item JSON server-side (allowed fields and bounds, including the gem spec shape,
+  gem quality 0–23 and unsupported field rejection), asks for a server-side one-time confirmation naming the item, and
+  audits `item:give`. Saved items are stored per tab in the panel's own data folder (`<data>/data/crafted-items.json`,
+  `unique-crafted-items.json` and `gem-crafted-items.json`, up to 500 each): items carry an optional label, can be
+  reopened into the editor, and deleting one asks for a server-side confirmation and audits
   `item:delete`/`item:save`. The item tab also has **Import item**: paste text copied from Path of Building or from the
   game (Ctrl+C; clipboard read via `waypointReadClipboard` with manual paste fallback), see a line-by-line preview of
   what is used, skipped or left out, and add the parsed rare/magic/normal item to the crafter. The desktop's bundled
@@ -444,7 +453,7 @@ original language. Run `python tools/check-razor-translations.py` for `.razor` /
 Pure logic that both interfaces need lives once in `Launcher.Core` under the `Waypoint` namespace and is used by the
 desktop launcher, Waypoint.Linux and Waypoint.Web:
 
-- `Launcher.Core/Crafting/`: `CrafterCatalog` model/parser, `CraftedItem`, `UniqueCrafting`, `ItemImport`,
+- `Launcher.Core/Crafting/`: `CrafterCatalog` model/parser, `CraftedItem`, `UniqueCrafting`, `GemCrafting`, `ItemImport`,
   `CrafterLanguage` (including the bundled `crafter.zh-CN.jsonl` resource, embedded in `Launcher.Core`). The desktop-only
   Gateway loader is `src/Waypoint/CrafterCatalogLoader.cs`; the desktop saved-item store is `src/Waypoint/CraftedItems.cs`.
 - `Launcher.Core/Lab/LabLayout.cs`: `LabSecret`/`LabRoom`/`LabTier`, `LabFeature(s)`, shortest-way and door geometry,

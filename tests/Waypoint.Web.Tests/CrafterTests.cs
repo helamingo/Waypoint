@@ -238,4 +238,33 @@ public sealed class CrafterTests
         Assert.NotNull(WebRuntime.ValidateItemSpec("""{"base":"x","rarity":"rare","extra":1}""", out _));
         Assert.NotNull(WebRuntime.ValidateItemSpec("not json", out _));
     }
+
+    [Fact]
+    public void Item_give_gem_spec_validation_accepts_gems_and_rejects_unsupported_fields()
+    {
+        var gem = new CraftedItem
+        {
+            Base = "Metadata/Items/Gems/SkillGemFireball",
+            Quality = 23,
+            States = ["corrupted"],
+            Gem = new CraftedGem { Level = 21, Variant = 0, Imbued = "Metadata/Items/Gems/SupportGemAddedFireDamage" },
+        };
+        string spec = gem.Spec();
+        var json = JsonNode.Parse(spec)!.AsObject();
+        Assert.Null(json["rarity"]);
+        Assert.Equal(21, (int?)json["gem"]!["level"]);
+        Assert.Equal(23, (int?)json["quality"]);
+        Assert.Equal("Metadata/Items/Gems/SupportGemAddedFireDamage", (string?)json["gem"]!["imbued"]);
+        Assert.Null(WebRuntime.ValidateItemSpec(spec, out var parsed));
+        Assert.NotNull(parsed);
+        Assert.Null(WebRuntime.ValidateItemSpec("""{"base":"Metadata/Items/Gems/SkillGemFireball","gem":{"level":21}}""", out _));
+        Assert.Null(WebRuntime.ValidateItemSpec("""{"base":"Metadata/Items/Gems/SkillGemFireball","quality":0,"states":["mirrored"],"gem":{"level":1,"variant":0}}""", out _));
+        Assert.NotNull(WebRuntime.ValidateItemSpec("""{"base":"Metadata/Items/Gems/SkillGemFireball","rarity":"normal","gem":{"level":21}}""", out _));
+        Assert.NotNull(WebRuntime.ValidateItemSpec("""{"base":"Metadata/Items/Gems/SkillGemFireball","quality":24,"gem":{"level":21}}""", out _));
+        Assert.NotNull(WebRuntime.ValidateItemSpec("""{"base":"Metadata/Items/Gems/SkillGemFireball","mods":[],"gem":{"level":21}}""", out _));
+        Assert.NotNull(WebRuntime.ValidateItemSpec("""{"base":"Metadata/Items/Gems/SkillGemFireball","gem":{"level":0}}""", out _));
+        Assert.NotNull(WebRuntime.ValidateItemSpec("""{"base":"Metadata/Items/Gems/SkillGemFireball","gem":{"variant":-1}}""", out _));
+        Assert.NotNull(WebRuntime.ValidateItemSpec("""{"base":"Metadata/Items/Gems/SkillGemFireball","gem":{"extra":1}}""", out _));
+        Assert.NotNull(WebRuntime.ValidateItemSpec("""{"base":"Metadata/Items/Gems/SkillGemFireball","gem":"x"}""", out _));
+    }
 }

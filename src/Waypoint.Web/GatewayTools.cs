@@ -16,5 +16,7 @@ public sealed record WebItemGiveResult(bool Ok, string Message);
 
 public sealed record WebCraftedItemsResult(IReadOnlyList<CraftedItem> Items, string? Error = null);
 
+public enum WebCraftedStore { Item, Unique, Gem }
+
 public sealed record WebServicePerformance(string Name, int ProcessId, bool Running, double CpuPercent, double MemoryMb,
     int Threads, TimeSpan Uptime, int[] Ports);

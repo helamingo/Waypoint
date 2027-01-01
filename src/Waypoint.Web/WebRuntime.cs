@@ -4630,7 +4630,7 @@ public sealed class WebRuntime : IDisposable
 
     static readonly HashSet<string> ItemSpecKeys = new(StringComparer.Ordinal)
     {
-        "base", "unique", "foulborn", "rarity", "itemLevel", "quality", "qualityType", "identified", "states", "name", "sockets", "mods",
+        "base", "unique", "foulborn", "rarity", "itemLevel", "quality", "qualityType", "identified", "states", "name", "sockets", "mods", "gem",
     };
 
     static readonly HashSet<string> ItemSpecRarities = new(StringComparer.Ordinal) { "normal", "magic", "rare", "unique" };
@@ -4650,6 +4650,35 @@ public sealed class WebRuntime : IDisposable
             if (root["base"] is not JsonValue baseValue || !baseValue.TryGetValue(out string? baseId)
                 || string.IsNullOrWhiteSpace(baseId) || baseId.Length > 512)
                 return L.Text("The crafted item has no valid base.");
+            if (root["states"] is { } states)
+            {
+                if (states is not JsonArray stateArray || stateArray.Count > 32) return L.Text("The crafted item has invalid states.");
+                foreach (var state in stateArray)
+                    if (state is not JsonValue stv || !stv.TryGetValue(out string? stateText)
+                        || string.IsNullOrWhiteSpace(stateText) || stateText.Length > 64)
+                        return L.Text("The crafted item has an invalid state.");
+            }
+            if (root["gem"] is not null)
+            {
+                foreach (var key in root.Select(p => p.Key))
+                    if (key is not ("base" or "quality" or "states" or "gem"))
+                        return L.Text("The crafted item has an unsupported field '{0}'.", key);
+                if (root["quality"] is { } gemQuality
+                    && (gemQuality is not JsonValue gqv || !gqv.TryGetValue(out int gemQualityValue) || gemQualityValue is < 0 or > GemCrafting.CorruptedQuality))
+                    return L.Text("The crafted gem's quality must be between 0 and 23.");
+                if (root["gem"] is not JsonObject gemObject) return L.Text("The crafted gem is invalid.");
+                foreach (var key in gemObject.Select(p => p.Key))
+                    if (key is not ("level" or "variant" or "imbued")) return L.Text("The crafted gem is invalid.");
+                if (gemObject["level"] is { } gemLevel && (gemLevel is not JsonValue glv || !glv.TryGetValue(out int levelValue) || levelValue is < 1 or > 100))
+                    return L.Text("The crafted gem is invalid.");
+                if (gemObject["variant"] is { } gemVariant && (gemVariant is not JsonValue gvv || !gvv.TryGetValue(out int variantValue) || variantValue < 0))
+                    return L.Text("The crafted gem is invalid.");
+                if (gemObject["imbued"] is { } gemImbued && (gemImbued is not JsonValue giv || !giv.TryGetValue(out string? imbued)
+                    || string.IsNullOrWhiteSpace(imbued) || imbued.Length > 512))
+                    return L.Text("The crafted gem is invalid.");
+                item = root;
+                return null;
+            }
             if (root["rarity"] is not JsonValue rarityValue || !rarityValue.TryGetValue(out string? rarity)
                 || !ItemSpecRarities.Contains(rarity))
                 return L.Text("The crafted item has no valid rarity.");
@@ -4673,14 +4702,6 @@ public sealed class WebRuntime : IDisposable
                 return L.Text("The crafted item has an invalid quality type.");
             if (root["sockets"] is { } sockets && (sockets is not JsonValue sv || !sv.TryGetValue(out string? socketText) || socketText.Length > 256))
                 return L.Text("The crafted item has an invalid socket layout.");
-            if (root["states"] is { } states)
-            {
-                if (states is not JsonArray stateArray || stateArray.Count > 32) return L.Text("The crafted item has invalid states.");
-                foreach (var state in stateArray)
-                    if (state is not JsonValue stv || !stv.TryGetValue(out string? stateText)
-                        || string.IsNullOrWhiteSpace(stateText) || stateText.Length > 64)
-                        return L.Text("The crafted item has an invalid state.");
-            }
             if (root["name"] is { } name)
             {
                 if (name is not JsonArray nameArray || nameArray.Count != 2) return L.Text("The crafted item has an invalid rare name.");
@@ -4766,7 +4787,12 @@ public sealed class WebRuntime : IDisposable
         finally { Leave(); }
     }
 
-    string CraftedStoreFile(bool unique) => Path.Combine(SettingsStore.DataDirectory, unique ? "unique-crafted-items.json" : "crafted-items.json");
+    string CraftedStoreFile(WebCraftedStore store) => Path.Combine(SettingsStore.DataDirectory, store switch
+    {
+        WebCraftedStore.Unique => "unique-crafted-items.json",
+        WebCraftedStore.Gem => "gem-crafted-items.json",
+        _ => "crafted-items.json",
+    });
 
     static List<CraftedItem>? ReadCraftedStore(string file, out string? error)
     {
@@ -4792,12 +4818,15 @@ public sealed class WebRuntime : IDisposable
         File.Move(temp, file, overwrite: true);
     }
 
-    /// <summary>The panel's saved crafted items for one tab (unique items or rare/magic items), stored in the panel's own
-    /// data folder (<c>data/crafted-items.json</c> or <c>data/unique-crafted-items.json</c>). Read-only and safe while the
-    /// game or servers run.</summary>
-    public async Task<WebCraftedItemsResult> CraftedItemsAsync(bool unique, CancellationToken cancellation = default)
+    public Task<WebCraftedItemsResult> CraftedItemsAsync(bool unique, CancellationToken cancellation = default) =>
+        CraftedItemsAsync(unique ? WebCraftedStore.Unique : WebCraftedStore.Item, cancellation);
+
+    /// <summary>The panel's saved crafted items for one tab (rare/magic items, unique items or gems), stored in the panel's
+    /// own data folder (<c>data/crafted-items.json</c>, <c>data/unique-crafted-items.json</c> or
+    /// <c>data/gem-crafted-items.json</c>). Read-only and safe while the game or servers run.</summary>
+    public async Task<WebCraftedItemsResult> CraftedItemsAsync(WebCraftedStore store, CancellationToken cancellation = default)
     {
-        string file = CraftedStoreFile(unique);
+        string file = CraftedStoreFile(store);
         await _craftedStoreGate.WaitAsync(cancellation).ConfigureAwait(false);
         try
         {
@@ -4808,9 +4837,12 @@ public sealed class WebRuntime : IDisposable
         finally { _craftedStoreGate.Release(); }
     }
 
+    public Task<WebOperationResult?> SaveCraftedItemAsync(CraftedItem? item, bool unique, string? actor = null, CancellationToken cancellation = default) =>
+        SaveCraftedItemAsync(item, unique ? WebCraftedStore.Unique : WebCraftedStore.Item, actor, cancellation);
+
     /// <summary>Saves (or overwrites by Key) one crafted item in the panel's saved-item library. The item JSON is validated
     /// with the same allowed-field and bounds rules as giving.</summary>
-    public async Task<WebOperationResult?> SaveCraftedItemAsync(CraftedItem? item, bool unique, string? actor = null, CancellationToken cancellation = default)
+    public async Task<WebOperationResult?> SaveCraftedItemAsync(CraftedItem? item, WebCraftedStore store, string? actor = null, CancellationToken cancellation = default)
     {
         if (item is null) return new(false, L.Text("The crafted item is empty."), Snapshot);
         if (ValidateItemSpec(item.Spec(), out _) is { } invalid) return new(false, invalid, Snapshot);
@@ -4820,10 +4852,17 @@ public sealed class WebRuntime : IDisposable
         item.Label = (item.Label ?? "").Trim();
         if (item.Label.Length > 80) item.Label = item.Label[..80];
         string summary = string.IsNullOrWhiteSpace(item.Label)
-            ? (unique ? (item.Foulborn ? $"Foulborn {item.Unique ?? item.Base}" : item.Unique ?? item.Base) : item.Base)
+            ? store switch
+            {
+                WebCraftedStore.Gem => $"{item.Base} (gem, level {item.Gem?.Level ?? 1})",
+                WebCraftedStore.Unique => item.Foulborn ? $"Foulborn {item.Unique ?? item.Base}" : item.Unique ?? item.Base,
+                _ => item.Base,
+            }
             : item.Label;
-        string detail = $"{summary} ({(unique ? "unique" : item.Rarity)}, ilvl {item.ItemLevel}, {item.Mods.Count} mods)";
-        string file = CraftedStoreFile(unique);
+        string detail = store == WebCraftedStore.Gem
+            ? $"{summary} (gem, level {item.Gem?.Level ?? 1}, {item.Quality}% quality)"
+            : $"{summary} ({(store == WebCraftedStore.Unique ? "unique" : item.Rarity)}, ilvl {item.ItemLevel}, {item.Mods.Count} mods)";
+        string file = CraftedStoreFile(store);
         await _craftedStoreGate.WaitAsync(cancellation).ConfigureAwait(false);
         try
         {
@@ -4857,12 +4896,15 @@ public sealed class WebRuntime : IDisposable
         finally { _craftedStoreGate.Release(); }
     }
 
+    public Task<WebOperationResult?> DeleteCraftedItemAsync(bool unique, string? key, string? actor = null, CancellationToken cancellation = default) =>
+        DeleteCraftedItemAsync(unique ? WebCraftedStore.Unique : WebCraftedStore.Item, key, actor, cancellation);
+
     /// <summary>Deletes one saved crafted item by its Key from the panel's data folder.</summary>
-    public async Task<WebOperationResult?> DeleteCraftedItemAsync(bool unique, string? key, string? actor = null, CancellationToken cancellation = default)
+    public async Task<WebOperationResult?> DeleteCraftedItemAsync(WebCraftedStore store, string? key, string? actor = null, CancellationToken cancellation = default)
     {
         if (string.IsNullOrWhiteSpace(key) || key.Length > 64) return new(false, L.Text("The saved item was not found."), Snapshot);
         string user = string.IsNullOrWhiteSpace(actor) ? "web" : actor!;
-        string file = CraftedStoreFile(unique);
+        string file = CraftedStoreFile(store);
         await _craftedStoreGate.WaitAsync(cancellation).ConfigureAwait(false);
         try
         {
@@ -4881,7 +4923,9 @@ public sealed class WebRuntime : IDisposable
                 Audit.Write(user, null, "item:delete", "failed", $"{key}: {e.Message}");
                 return new(false, L.Text("The saved items could not be written: {0}", e.Message), Snapshot);
             }
-            string summary = string.IsNullOrWhiteSpace(removed.Label) ? (unique ? removed.Unique ?? removed.Base : removed.Base) : removed.Label;
+            string summary = string.IsNullOrWhiteSpace(removed.Label)
+                ? (store == WebCraftedStore.Unique ? removed.Unique ?? removed.Base : removed.Base)
+                : removed.Label;
             Audit.Write(user, null, "item:delete", "ok", $"{summary} ({key})");
             return new(true, L.Text("Deleted saved item."), Snapshot);
         }

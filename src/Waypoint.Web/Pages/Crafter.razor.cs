@@ -14,10 +14,14 @@ public partial class Crafter
     static readonly string[] Influences = ["shaper", "elder", "crusader", "redeemer", "hunter", "warlord"];
     static readonly string[] ItemStates = ["corrupted", "mirrored", "split", "synthesised", .. Influences];
 
-    sealed record ModKindChoice(string Label, string Pool, string Section, Func<CraftMod, bool> Filter, string Source = "");
-    sealed record ModChoiceRow(CraftMod Mod, string Text, string Detail, string Tier, string Section, int PoolId, string SearchText);
+    sealed record ModKindChoice(string Label, string Pool, string Section, Func<CraftMod, bool> Filter, string Source = "",
+        CraftEnchanting? Method = null, string Key = "");
+    sealed record ModChoiceRow(CraftMod Mod, string Text, string Detail, string Tier, string Section, int PoolId, string SearchText,
+        CraftEnchanting? Method = null, CraftPassive? Passive = null, double Opacity = 1d);
     sealed record PendingGive(string Spec, string Summary, string Token);
-    sealed record PendingDelete(bool Unique, string Key, string Label, string Token);
+    sealed record PendingDelete(WebCraftedStore Store, string Key, string Label, string Token);
+
+    static readonly string[] GemFilterKeys = ["all", "skill", "support", "transfigured", "vaal", "awakened", "exceptional", "trarthan"];
 
     WebCrafterStatus? _status;
     CrafterCatalog? _catalog;
@@ -27,6 +31,7 @@ public partial class Crafter
     IReadOnlyList<string> _itemClasses = [];
     IReadOnlyList<CraftedItem> _savedUniques = [];
     IReadOnlyList<CraftedItem> _savedItems = [];
+    IReadOnlyList<CraftedItem> _savedGems = [];
     CraftedItem? _savedSelected;
     bool _started;
     bool _loading;
@@ -43,6 +48,8 @@ public partial class Crafter
     string _uniqueSearch = "";
     string _uniqueClass = "";
     string _corruptionSearch = "";
+    string _uniqueMethodSearch = "";
+    int _uniqueMethodIndex;
     CraftUnique? _unique;
     CraftedItem _uniqueItem = new();
     string _mode = "none";
@@ -62,6 +69,16 @@ public partial class Crafter
     string _rowsKey = "";
     IReadOnlyList<ModChoiceRow> _rows = [];
 
+    // Gem crafter state
+    string _gemKind = "all";
+    string _gemSearch = "";
+    string _gemImbueSearch = "";
+    string _gemSavedSearch = "";
+    string _gemPane = "gems";
+    CraftGem? _gem;
+    CraftedItem _gemItem = new();
+    bool _pendingReset;
+
     PendingGive? _pendingGive;
     PendingDelete? _pendingDelete;
 
@@ -75,7 +92,7 @@ public partial class Crafter
     IReadOnlyList<ImportLine> _importLines = [];
 
     // Saved items and clipboard import operations reuse PendingDelete for the delete confirmation.
-    static string DeleteKey(bool unique, string key) => $"{(unique ? "unique" : "item")}|{key}";
+    static string DeleteKey(WebCraftedStore store, string key) => $"{store}|{key}";
 
     string SavedTitle(CraftedItem saved, bool unique)
     {
@@ -96,6 +113,7 @@ public partial class Crafter
         _message = null;
         _pendingGive = null;
         _pendingDelete = null;
+        _pendingReset = false;
         if (unique)
         {
             var match = _catalog.Uniques.FirstOrDefault(u => u.Name == saved.Unique && u.Base == saved.Base);
@@ -112,6 +130,8 @@ public partial class Crafter
             _uniqueItem.UniqueMode = _mode;
             _corruptionId = _mode == "vaal" ? FindChosenCorruption(match, _uniqueItem) : null;
             _corruptionSearch = "";
+            _uniqueMethodSearch = "";
+            _uniqueMethodIndex = 0;
             _tab = "unique";
         }
         else
@@ -134,9 +154,12 @@ public partial class Crafter
         _savedSelected = saved;
     }
 
-    static string? FindChosenCorruption(CraftUnique unique, CraftedItem item) =>
-        item.Mods.Count > unique.Mods.Count && item.Mods[unique.Mods.Count] is { Section: "implicit" } mod && mod.Id.Length > 0
+    string? FindChosenCorruption(CraftUnique unique, CraftedItem item)
+    {
+        int trailingStart = UniqueCrafting.TrailingModStartIndex(unique, item.Mods, item.ItemLevel, _catalog?.Mods);
+        return item.Mods.Skip(trailingStart).FirstOrDefault(m => m.Section == "implicit") is { Id.Length: > 0 } mod
             ? mod.Id : null;
+    }
 
     void NewItem()
     {
@@ -216,14 +239,25 @@ public partial class Crafter
         finally { _importingTranslations = false; }
     }
 
-    async Task SaveCurrentAsync(bool unique)
+    async Task SaveCurrentAsync(WebCraftedStore store)
     {
         _message = null;
         _pendingDelete = null;
-        if (unique && _unique is null) return;
-        if (!unique && _base is null) return;
-        var item = unique ? _uniqueItem : _item;
-        var result = await Runtime.SaveCraftedItemAsync(item, unique, await User() ?? "");
+        _pendingReset = false;
+        if (store == WebCraftedStore.Unique && _unique is null) return;
+        if (store == WebCraftedStore.Item && _base is null) return;
+        if (store == WebCraftedStore.Gem)
+        {
+            if (_gem is null) return;
+            DropStaleImbue(_gemItem);
+        }
+        var item = store switch
+        {
+            WebCraftedStore.Unique => _uniqueItem,
+            WebCraftedStore.Gem => _gemItem,
+            _ => _item,
+        };
+        var result = await Runtime.SaveCraftedItemAsync(item, store, await User() ?? "");
         _messageOk = result?.Ok == true;
         _message = result?.Message ?? L.Text("Another operation is running.");
         if (result?.Ok == true)
@@ -233,15 +267,16 @@ public partial class Crafter
         }
     }
 
-    async Task RequestDeleteSavedAsync(CraftedItem saved, bool unique)
+    async Task RequestDeleteSavedAsync(CraftedItem saved, WebCraftedStore store)
     {
         _pendingGive = null;
+        _pendingReset = false;
         _message = null;
         string user = await User() ?? "";
-        string label = SavedTitle(saved, unique);
-        string key = DeleteKey(unique, saved.Key);
+        string label = store == WebCraftedStore.Gem ? SavedGemTitle(saved) : SavedTitle(saved, store == WebCraftedStore.Unique);
+        string key = DeleteKey(store, saved.Key);
         string token = Confirmations.Create("item:delete", key, user);
-        _pendingDelete = new PendingDelete(unique, saved.Key, label, token);
+        _pendingDelete = new PendingDelete(store, saved.Key, label, token);
     }
 
     void CancelDeleteSaved()
@@ -255,19 +290,307 @@ public partial class Crafter
         if (_pendingDelete is not { } pending) return;
         _pendingDelete = null;
         string user = await User() ?? "";
-        if (!Confirmations.Consume(pending.Token, "item:delete", DeleteKey(pending.Unique, pending.Key), user))
+        if (!Confirmations.Consume(pending.Token, "item:delete", DeleteKey(pending.Store, pending.Key), user))
         {
             Fail(L.Text("The confirmation expired or belongs to another session. Request it again."));
             return;
         }
-        var result = await Runtime.DeleteCraftedItemAsync(pending.Unique, pending.Key, user);
+        var result = await Runtime.DeleteCraftedItemAsync(pending.Store, pending.Key, user);
         _messageOk = result?.Ok == true;
         _message = result?.Message ?? L.Text("Another operation is running.");
         if (result?.Ok == true)
         {
             if (_savedSelected?.Key == pending.Key) _savedSelected = null;
+            if (pending.Store == WebCraftedStore.Gem && _gemItem.Key == pending.Key)
+                _gemItem.Key = Guid.NewGuid().ToString("N");
             await LoadSavedAsync();
         }
+    }
+
+    // ---------------------------------------------------------------------
+    // Gem crafter
+
+    CraftGem? FindGem(CraftedItem item) =>
+        _catalog?.Gems.FirstOrDefault(g => g.Id == item.Base && g.Variant == (item.Gem?.Variant ?? 0));
+
+    string SavedGemTitle(CraftedItem saved)
+    {
+        if (!string.IsNullOrWhiteSpace(saved.Label)) return saved.Label;
+        return FindGem(saved)?.Name ?? saved.Base;
+    }
+
+    string SavedGemDetail(CraftedItem saved)
+    {
+        var gem = FindGem(saved);
+        string gemName = gem?.Name ?? saved.Base;
+        var parts = new List<string>
+        {
+            gemName,
+            L.Text("Level {0}", saved.Gem?.Level ?? 1),
+            saved.Quality > 0 ? L.Text("Quality +{0}%", saved.Quality) : "",
+            GemCrafting.IsCorrupted(saved) ? L.Text("Corrupted") : "",
+            GemCrafting.HasState(saved, "mirrored") ? L.Text("Mirrored") : "",
+            string.IsNullOrWhiteSpace(saved.Gem?.Imbued) || gem?.Support == true ? "" : L.Text("Imbued"),
+            saved.Saved.ToLocalTime().ToString("g", L.Current.Culture),
+        };
+        return string.Join(" · ", parts.Where(s => s.Length > 0));
+    }
+
+    string KindLabel(CraftGem gem) => gem.Kind switch
+    {
+        "ordinary" when GemCrafting.IsTrarthan(gem) => L.Text("Trarthan gem"),
+        "ordinary" => gem.Support ? L.Text("Support gem") : L.Text("Skill gem"),
+        "transfigured" => L.Text("Transfigured gem"),
+        "vaal" => L.Text("Vaal gem"),
+        "awakened" => L.Text("Awakened gem"),
+        "exceptional" => L.Text("Exceptional gem"),
+        "trarthan" => L.Text("Trarthan gem"),
+        _ => gem.Kind,
+    };
+
+    static string GemFilterLabel(string filter) => filter switch
+    {
+        "skill" => L.Text("Skill gems"),
+        "support" => L.Text("Support gems"),
+        "transfigured" => L.Text("Transfigured"),
+        "vaal" => L.Text("Vaal"),
+        "awakened" => L.Text("Awakened"),
+        "exceptional" => L.Text("Exceptional"),
+        "trarthan" => L.Text("Trarthan gems"),
+        _ => L.Text("All gems"),
+    };
+
+    static string GemColorStyle(string colour) => colour switch
+    {
+        "red" => "color:#E05A4F",
+        "green" => "color:#5FBF5F",
+        "blue" => "color:#5F8FE0",
+        "white" => "color:#D8D8D8",
+        _ => "",
+    };
+
+    string GemDetail(CraftGem gem) => $"{KindLabel(gem)} · {L.Text("Level {0}", gem.MaxLevel)}";
+
+    IReadOnlyList<CraftGem> FilteredGems
+    {
+        get
+        {
+            if (_catalog is null) return [];
+            string search = _gemSearch.Trim();
+            return [.. _catalog.Gems
+                .Where(g => GemCrafting.Matches(g, _gemKind, search, g.Name))
+                .OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(g => g.Variant)];
+        }
+    }
+
+    IReadOnlyList<CraftGem> ImbueSupports
+    {
+        get
+        {
+            if (_catalog is null || _gem is { Support: true }) return [];
+            string search = _gemImbueSearch.Trim();
+            return [.. _catalog.Gems
+                .Where(g => g.Imbues && g.Support && GemCrafting.Matches(g, "all", search, g.Name))
+                .OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(g => g.Variant)];
+        }
+    }
+
+    string ImbueHint => _gem is { Support: true }
+        ? L.Text("Only skill gems can be imbued: choose a skill gem on the left to add a support.")
+        : _catalog?.Gems.Any(g => g.Imbues && g.Support) != true
+            ? L.Text("This Gateway lists no imbued supports: update LocalExile to imbue a gem.")
+            : L.Text("A skill gem can have one imbued support. It counts as a level 1 support for this gem, for every skill linked to it in the same item and for a skill the item grants, and does nothing if it cannot support the skill.");
+
+    IReadOnlyList<CraftedItem> FilteredSavedGems
+    {
+        get
+        {
+            string search = _gemSavedSearch.Trim();
+            if (search.Length == 0) return _savedGems;
+            return [.. _savedGems.Where(saved =>
+                SavedGemTitle(saved).Contains(search, StringComparison.OrdinalIgnoreCase)
+                || SavedGemDetail(saved).Contains(search, StringComparison.OrdinalIgnoreCase))];
+        }
+    }
+
+    CraftGem? ImbuedGem(CraftedItem item) =>
+        item.Gem?.Imbued is { } id && _catalog is not null
+            ? _catalog.Gems.FirstOrDefault(g => g.Id == id && g.Imbues && g.Support)
+            : null;
+
+    void DropStaleImbue(CraftedItem item)
+    {
+        if (item.Gem is { Imbued: not null } blank && string.IsNullOrWhiteSpace(blank.Imbued)) blank.Imbued = null;
+        if (_catalog is not null && item.Gem?.Imbued is { } id && !_catalog.Gems.Any(g => g.Id == id && g.Imbues && g.Support))
+        {
+            item.Gem.Imbued = null;
+            _messageOk = false;
+            _message = L.Text("The imbued support is not offered by this Gateway: it was removed from the item.");
+        }
+    }
+
+    void OpenGem(CraftGem gem, CraftedItem? saved)
+    {
+        _gem = gem;
+        _message = null;
+        _pendingGive = null;
+        _pendingDelete = null;
+        _pendingReset = false;
+        if (saved is null)
+        {
+            _gemItem = new CraftedItem
+            {
+                Base = gem.Id,
+                Rarity = "normal",
+                Quality = GemCrafting.Quality,
+                Gem = new CraftedGem { Level = gem.MaxLevel, Variant = gem.Variant },
+            };
+            _savedSelected = null;
+        }
+        else
+        {
+            _gemItem = saved.Copy();
+            _gemItem.Key = saved.Key;
+            _savedSelected = saved;
+        }
+        GemCrafting.Fit(gem, _gemItem);
+        DropStaleImbue(_gemItem);
+    }
+
+    void OpenSavedGem(CraftedItem saved)
+    {
+        if (_catalog is null) return;
+        var gem = FindGem(saved);
+        if (gem is null)
+        {
+            Fail(string.IsNullOrWhiteSpace(saved.Base) ? L.Text("This saved item names no gem.") : L.Text("This Gateway has no gem {0}", saved.Base));
+            return;
+        }
+        OpenGem(gem, saved);
+        _tab = "gem";
+    }
+
+    void NewGemSelection(CraftGem gem)
+    {
+        if (_gem is { } current && current.Id == gem.Id && current.Variant == gem.Variant) return;
+        OpenGem(gem, null);
+    }
+
+    void SetGemPane(string pane)
+    {
+        _gemPane = pane;
+        _pendingGive = null;
+        _pendingReset = false;
+    }
+
+    void AddImbue(CraftGem support)
+    {
+        if (_gem is null) { Fail(L.Text("Choose a gem on the left")); return; }
+        if (_gem.Support || _gemItem.Gem is null || !support.Support || !support.Imbues) return;
+        _gemItem.Gem.Imbued = support.Id;
+        _pendingGive = null;
+        _messageOk = true;
+        _message = L.Text("Imbued {0} on {1}", support.Name, _gem.Name);
+    }
+
+    void RemoveImbue()
+    {
+        if (_gemItem.Gem is null) return;
+        _gemItem.Gem.Imbued = null;
+        _pendingGive = null;
+    }
+
+    void SetGemLevel(ChangeEventArgs e)
+    {
+        if (_gem is null || _gemItem.Gem is null || ParseInt(e.Value) is not int value) return;
+        int max = Math.Max(Math.Max(1, _gem.MaxLevel), _gem.CorruptedLevel);
+        _gemItem.Gem.Level = Math.Clamp(value, 1, max);
+        GemCrafting.Fit(_gem, _gemItem);
+        _pendingGive = null;
+    }
+
+    void SetGemQuality(ChangeEventArgs e)
+    {
+        if (_gem is null || ParseInt(e.Value) is not int value) return;
+        _gemItem.Quality = Math.Clamp(value, 0, GemCrafting.CorruptedQuality);
+        GemCrafting.Fit(_gem, _gemItem);
+        _pendingGive = null;
+    }
+
+    void SetGemCorrupted(bool on)
+    {
+        if (_gem is null) return;
+        if (on) { if (!GemCrafting.IsCorrupted(_gemItem)) _gemItem.States.Add("corrupted"); }
+        else GemCrafting.Uncorrupt(_gem, _gemItem);
+        _pendingGive = null;
+    }
+
+    void SetGemMirrored(bool on)
+    {
+        if (on) { if (!GemCrafting.HasState(_gemItem, "mirrored")) _gemItem.States.Add("mirrored"); }
+        else _gemItem.States.RemoveAll(s => string.Equals(s, "mirrored", StringComparison.OrdinalIgnoreCase));
+        _pendingGive = null;
+    }
+
+    List<string> GemRequirements(CraftGem gem, int level)
+    {
+        if (gem.Requirements.Count == 0) return [];
+        string[] names = [L.Text("Level"), L.Text("Str"), L.Text("Dex"), L.Text("Int")];
+        var at = gem.Requirements[Math.Clamp(level - 1, 0, gem.Requirements.Count - 1)].Take(names.Length).ToArray();
+        return [.. at.Select((value, i) => value > 0 ? $"{names[i]} {value}" : null).OfType<string>()];
+    }
+
+    string GemSummary() => _gem is null ? ""
+        : L.Text("{0} (gem, level {1}, {2}% quality)", _gem.Name, _gemItem.Gem?.Level ?? 1, _gemItem.Quality);
+
+    bool GemIsUnsaved()
+    {
+        if (_gem is null) return false;
+        var saved = _savedGems.FirstOrDefault(i => i.Key == _gemItem.Key)?.Copy();
+        if (saved is not null) GemCrafting.Fit(_gem, saved);
+        return saved is null || saved.Spec() != _gemItem.Spec() || saved.Label != _gemItem.Label;
+    }
+
+    void RequestResetGem()
+    {
+        _pendingGive = null;
+        _pendingDelete = null;
+        _message = null;
+        if (!GemIsUnsaved())
+        {
+            ResetGem();
+            return;
+        }
+        _pendingReset = true;
+    }
+
+    void CancelResetGem()
+    {
+        _pendingReset = false;
+        _message = null;
+    }
+
+    void ConfirmResetGem()
+    {
+        _pendingReset = false;
+        ResetGem();
+    }
+
+    void ResetGem()
+    {
+        _gemSearch = "";
+        _gemImbueSearch = "";
+        _gemSavedSearch = "";
+        _gemKind = "all";
+        _gemPane = "gems";
+        _gem = null;
+        _gemItem = new CraftedItem();
+        _savedSelected = null;
+        _pendingGive = null;
+        _messageOk = true;
+        _message = L.Text("The gem crafter is reset: choose a gem.");
     }
 
     void ToggleImport()
@@ -414,6 +737,7 @@ public partial class Crafter
                 }
                 _hasCustomTranslations = Runtime.HasCustomCrafterTranslations(L.Current.Language);
                 await LoadSavedAsync();
+                if (_gem is not null) DropStaleImbue(_gemItem);
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException
@@ -445,16 +769,24 @@ public partial class Crafter
     {
         try
         {
-            var unique = await Runtime.CraftedItemsAsync(true);
-            var item = await Runtime.CraftedItemsAsync(false);
+            var unique = await Runtime.CraftedItemsAsync(WebCraftedStore.Unique);
+            var item = await Runtime.CraftedItemsAsync(WebCraftedStore.Item);
+            var gem = await Runtime.CraftedItemsAsync(WebCraftedStore.Gem);
             _savedUniques = unique.Items;
             _savedItems = item.Items;
+            _savedGems = gem.Items;
             if (_savedSelected is not null)
             {
-                var saved = (_tab == "unique" ? _savedUniques : _savedItems).FirstOrDefault(i => i.Key == _savedSelected.Key);
+                var saved = (_tab switch
+                {
+                    "unique" => _savedUniques,
+                    "gem" => _savedGems,
+                    _ => _savedItems,
+                }).FirstOrDefault(i => i.Key == _savedSelected.Key);
                 _savedSelected = saved;
             }
-            if (unique.Error is not null || item.Error is not null) Fail(unique.Error ?? item.Error ?? "");
+            string? error = unique.Error ?? item.Error ?? gem.Error;
+            if (error is not null) Fail(error);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
@@ -466,6 +798,7 @@ public partial class Crafter
     {
         _tab = tab;
         _pendingGive = null;
+        _pendingReset = false;
     }
 
     // ---------------------------------------------------------------------
@@ -578,8 +911,11 @@ public partial class Crafter
         _mode = "none";
         _corruptionId = null;
         _corruptionSearch = "";
+        _uniqueMethodSearch = "";
+        _uniqueMethodIndex = 0;
         _pendingGive = null;
         _pendingDelete = null;
+        _pendingReset = false;
         _savedSelected = null;
         _uniqueItem = new CraftedItem
         {
@@ -866,12 +1202,54 @@ public partial class Crafter
 
     void RemoveChosenCorruption()
     {
-        if (_unique is not null && _uniqueItem.Mods.Count > _unique.Mods.Count
-            && _uniqueItem.Mods[_unique.Mods.Count].Section == "implicit")
-            _uniqueItem.Mods.RemoveAt(_unique.Mods.Count);
+        if (_unique is not null)
+        {
+            int trailingStart = UniqueCrafting.TrailingModStartIndex(_unique, _uniqueItem.Mods, _uniqueItem.ItemLevel, _catalog?.Mods);
+            if (_uniqueItem.Mods.Count > trailingStart
+                && _uniqueItem.Mods.FindIndex(trailingStart, m => m.Section == "implicit") is var at and >= 0)
+                _uniqueItem.Mods.RemoveAt(at);
+        }
         _corruptionId = null;
         _pendingGive = null;
     }
+
+    void SetUniqueMethod(ChangeEventArgs e)
+    {
+        if (ParseInt(e.Value) is int value) _uniqueMethodIndex = Math.Max(0, value);
+    }
+
+    IReadOnlyList<EnchantOutcome> UniqueMethodOutcomes(IReadOnlyList<CraftEnchanting> methods, int index)
+    {
+        if (_catalog is null || methods.Count == 0) return [];
+        int clamped = Math.Clamp(index, 0, methods.Count - 1);
+        var display = _display ?? new CrafterLanguage(_catalog);
+        return display.EnchantOutcomes(methods[clamped], _uniqueMethodSearch.Trim());
+    }
+
+    void AddUniqueEnchantment(EnchantOutcome outcome, CraftEnchanting method)
+    {
+        if (_unique is null || _catalog is null) return;
+        int trailingStart = UniqueCrafting.TrailingModStartIndex(_unique, _uniqueItem.Mods, _uniqueItem.ItemLevel, _catalog.Mods);
+        _catalog.AddEnchantment(_uniqueItem.Mods, method, outcome.Passive is { } passive
+            ? new CraftedMod { Id = outcome.Mod.Id, Section = "enchant", Values = [passive.Value] }
+            : CrafterCatalog.NewMod(UniqueBase, outcome.Mod, "enchant"), trailingStart);
+        _pendingGive = null;
+        _messageOk = true;
+        _message = L.Text("Added enchantment {0}", outcome.Text.Replace('\n', ' '));
+    }
+
+    void RemoveUniqueEnchantment(int index)
+    {
+        if (_unique is null || _catalog is null || index < 0 || index >= _uniqueItem.Mods.Count) return;
+        if (_uniqueItem.Mods[index].Section != "enchant") return;
+        _uniqueItem.Mods.RemoveAt(index);
+        int trailingStart = UniqueCrafting.TrailingModStartIndex(_unique, _uniqueItem.Mods, _uniqueItem.ItemLevel, _catalog.Mods);
+        _catalog.RenumberEnchantments(_uniqueItem.Mods, _catalog.Enchantings(UniqueBase, _unique), trailingStart);
+        _pendingGive = null;
+    }
+
+    IReadOnlyList<string> PassiveLines(CraftPassive? passive) =>
+        passive is null ? [] : _display is not null ? _display.PassiveLines(passive) : _catalog?.PassiveLines(passive) ?? [];
 
     string UniqueTitle => _unique is null ? "" : _uniqueItem.Foulborn ? L.Text("Foulborn {0}", _unique.Name) : _unique.Name;
 
@@ -903,12 +1281,9 @@ public partial class Crafter
     {
         if (_catalog is null) return;
         _pendingGive = null;
-        var start = _catalog.NewMods(b);
-        var kept = _item.Mods.Where(m => m.Section == "explicit"
-            && b.Pools.Keys.Any(k => _catalog.Pool(b, k, start).Any(p => p.Id == m.Id))).ToList();
         _base = b;
         _item.Base = b.Id;
-        _item.Mods = [.. start, .. kept];
+        _item.Mods = _catalog.ModsOnBase(b, _item.Mods);
         if (!_catalog.QualitiesOf(b).Any(q => q.Id == _item.QualityType)) _item.QualityType = null;
         if (!b.Quality && _item.QualityType is null) _item.Quality = 0;
         if (b.Sockets == 0) _item.Sockets = null;
@@ -1028,6 +1403,8 @@ public partial class Crafter
             if (_base?.Pools.ContainsKey(influence) == true)
                 kinds.Add(new(L.Text("{0} modifiers", StateName(influence)), influence, "explicit", _ => true));
         if (_base?.Enchants.Count > 0) kinds.Add(new(L.Text("Enchantments"), "enchants", "enchant", _ => true));
+        foreach (var method in _catalog.Enchantings(_base))
+            kinds.Add(new(method.DisplayName, "enchanting", "enchant", _ => true, "", method, "method:" + method.Pool + ":" + method.Name));
         kinds.Add(new(L.Text("Corruption implicits"), "corrupted", "implicit", _ => true));
         kinds.Add(new(L.Text("Eldritch implicits"), "eldritch", "implicit", _ => true));
         foreach (var source in _catalog.Sources)
@@ -1046,6 +1423,18 @@ public partial class Crafter
         var kind = kinds[selectedIndex];
         string[] tokens = _modSearch.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         int level = _item.ItemLevel;
+
+        if (kind.Method is { } method)
+        {
+            var display = _display ?? new CrafterLanguage(_catalog);
+            var enchantRows = display.EnchantOutcomes(method, _modSearch.Trim())
+                .Select(o => new ModChoiceRow(o.Mod, o.Text, o.Detail, "", "enchant", method.Pool, "",
+                    method, o.Passive, o.Opacity))
+                .ToList();
+            _rowsKey = key;
+            _rows = enchantRows;
+            return enchantRows;
+        }
 
         IEnumerable<(CraftMod Mod, int Pool)> mods;
         if (kind.Source.Length > 0)
@@ -1127,7 +1516,18 @@ public partial class Crafter
             Fail(L.Text("The item already has the maximum number of modifiers."));
             return;
         }
-        _item.Mods.Add(CrafterCatalog.NewMod(_base, row.Mod, row.Section));
+        if (row.Method is { } method)
+        {
+            _catalog.AddEnchantment(_item.Mods, method, row.Passive is { } passive
+                ? new CraftedMod { Id = row.Mod.Id, Section = "enchant", Values = [passive.Value] }
+                : CrafterCatalog.NewMod(_base, row.Mod, row.Section));
+            _messageOk = true;
+            _message = L.Text("Added {0}", row.Text.Replace('\n', ' '));
+        }
+        else
+        {
+            _item.Mods.Add(CrafterCatalog.NewMod(_base, row.Mod, row.Section));
+        }
         _pendingGive = null;
     }
 
@@ -1191,6 +1591,7 @@ public partial class Crafter
         var m = _item.Mods[index];
         _item.Mods.RemoveAt(index);
         _item.Mods.Insert(to, m);
+        if (_catalog is not null) _catalog.RenumberEnchantments(_item.Mods, _catalog.Enchantings(_base));
         _pendingGive = null;
     }
 
@@ -1198,6 +1599,7 @@ public partial class Crafter
     {
         if (index < 0 || index >= _item.Mods.Count) return;
         _item.Mods.RemoveAt(index);
+        if (_catalog is not null) _catalog.RenumberEnchantments(_item.Mods, _catalog.Enchantings(_base));
         _pendingGive = null;
     }
 
@@ -1302,7 +1704,9 @@ public partial class Crafter
     async Task CopyCommandAsync(string tab)
     {
         _message = null;
+        _pendingReset = false;
         if (_catalog is null) return;
+        string spec;
         if (tab == "unique")
         {
             if (_unique is null) return;
@@ -1311,9 +1715,20 @@ public partial class Crafter
                 Fail(L.Text("Choose at least one Foulborn replacement first."));
                 return;
             }
+            spec = _uniqueItem.Spec();
         }
-        else if (_base is null) return;
-        string command = "/item_give " + (tab == "unique" ? _uniqueItem.Spec() : _item.Spec());
+        else if (tab == "gem")
+        {
+            if (_gem is null) return;
+            DropStaleImbue(_gemItem);
+            spec = _gemItem.Spec();
+        }
+        else
+        {
+            if (_base is null) return;
+            spec = _item.Spec();
+        }
+        string command = "/item_give " + spec;
         bool copied = false;
         try { copied = await JS.InvokeAsync<bool>("waypointCopy", command); }
         catch (Exception e) when (e is JSException or InvalidOperationException or TaskCanceledException) { }
@@ -1332,6 +1747,7 @@ public partial class Crafter
     async Task RequestGiveAsync(string tab)
     {
         _message = null;
+        _pendingReset = false;
         if (_catalog is null) return;
         string spec;
         string summary;
@@ -1350,6 +1766,13 @@ public partial class Crafter
             }
             spec = _uniqueItem.Spec();
             summary = UniqueSummary();
+        }
+        else if (tab == "gem")
+        {
+            if (_gem is null) return;
+            DropStaleImbue(_gemItem);
+            spec = _gemItem.Spec();
+            summary = GemSummary();
         }
         else
         {

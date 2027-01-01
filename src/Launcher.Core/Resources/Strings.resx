@@ -3089,6 +3089,9 @@ Close the game and anything else using that folder, then try again.</value>
   <data name="Text_23cc97b03f58" xml:space="preserve">
     <value>Account:</value>
   </data>
+  <data name="Text_23ea754df586" xml:space="preserve">
+    <value>Item, unique &amp; gem crafter</value>
+  </data>
   <data name="Text_23f551161f9d" xml:space="preserve">
     <value>The player copies Game.patched.exe and the gateway list into a copy of their own Path of Exile client (Steam layout; standalone players also patch Content.ggpk), adds the hosts line if a name is used, and starts the game only through Game.patched.exe --patching-server {0}:{1}.</value>
   </data>
@@ -9231,6 +9234,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_6cef8efc5471" xml:space="preserve">
     <value>From {0}</value>
   </data>
+  <data name="Text_6ceffa86ad8f" xml:space="preserve">
+    <value>{0} uniques · {1} bases · {2} gems</value>
+  </data>
   <data name="Text_6cfe36081adb" xml:space="preserve">
     <value>View mod</value>
   </data>
@@ -10538,6 +10544,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_7cf77adcf36c" xml:space="preserve">
     <value>Starting the dev host …</value>
+  </data>
+  <data name="Text_7cfe6a124c95" xml:space="preserve">
+    <value>{0} (gem, level {1}, {2}% quality)</value>
   </data>
   <data name="Text_7d014d9df11f" xml:space="preserve">
     <value>When holding Shift while clicking your stash, open directly on your Currency tab.</value>
@@ -12302,6 +12311,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_924d34c99e4e" xml:space="preserve">
     <value>Mark them for loot filters</value>
+  </data>
+  <data name="Text_925b4c89d16c" xml:space="preserve">
+    <value>The crafted gem's quality must be between 0 and 23.</value>
   </data>
   <data name="Text_925f230e18ac" xml:space="preserve">
     <value>Random stack size between these two. A max above an item's max stack just means its max stack (e.g. 20 for a Chaos Orb).</value>
@@ -17810,6 +17822,9 @@ Client: {2}</value>
   <data name="Text_d34451f26f9c" xml:space="preserve">
     <value>Vendor tab asks for a second press</value>
   </data>
+  <data name="Text_d34d554dd7be" xml:space="preserve">
+    <value>Compose any item, unique or gem from the Gateway's item catalog, then copy the /item_give command or give it through the Waypoint Tools mod.</value>
+  </data>
   <data name="Text_d352597ffd8f" xml:space="preserve">
     <value>Load failed</value>
   </data>
@@ -19093,6 +19108,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_e20fabf6c46b" xml:space="preserve">
     <value>Selected league definition: {0}</value>
+  </data>
+  <data name="Text_e2142c28d690" xml:space="preserve">
+    <value>The crafted gem is invalid.</value>
   </data>
   <data name="Text_e21cbdbe5596" xml:space="preserve">
     <value>On LocalExile</value>

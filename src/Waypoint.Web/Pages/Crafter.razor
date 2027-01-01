@@ -8,14 +8,14 @@
 @inject IJSRuntime JS
 @inject PendingConfirmations Confirmations
 
-<PageTitle>Waypoint Web - @L.Text("Item & unique crafter")</PageTitle>
+<PageTitle>Waypoint Web - @L.Text("Item, unique & gem crafter")</PageTitle>
 
 <ToolsTabs />
 
 <div class="row between">
     <div>
-        <h1>@L.Text("Item & unique crafter")</h1>
-        <p class="subtitle">@L.Text("Compose any item or unique from the Gateway's item catalog, then copy the /item_give command or give it through the Waypoint Tools mod.")</p>
+        <h1>@L.Text("Item, unique & gem crafter")</h1>
+        <p class="subtitle">@L.Text("Compose any item, unique or gem from the Gateway's item catalog, then copy the /item_give command or give it through the Waypoint Tools mod.")</p>
     </div>
     <div class="row">
         <button class="secondary" @onclick="() => LoadAsync(true)" disabled="@_loading">@L.Text("Refresh")</button>
@@ -84,6 +84,18 @@
     </div>
 }
 
+@if (_pendingReset)
+{
+    <div class="alert warn">
+        <strong>@L.Text("Reset the crafter")</strong>
+        <p style="margin:6px 0 10px">@L.Text("Start over with an empty gem? The changes to this one are not saved.")</p>
+        <div class="row">
+            <button class="danger" @onclick="ConfirmResetGem" disabled="@_giving">@L.Text("Reset")</button>
+            <button class="secondary" @onclick="CancelResetGem" disabled="@_giving">@L.Text("Cancel")</button>
+        </div>
+    </div>
+}
+
 @if (_catalog is { } catalog)
 {
     <div class="card">
@@ -120,7 +132,8 @@
     <div class="mod-toolbar" style="margin-bottom:12px">
         <button class="@(_tab == "unique" ? "" : "secondary")" @onclick='() => SetTab("unique")' disabled="@_giving">@L.Text("Unique items")</button>
         <button class="@(_tab == "item" ? "" : "secondary")" @onclick='() => SetTab("item")' disabled="@_giving">@L.Text("Rare / magic items")</button>
-        <span class="muted" style="font-size:12px">@L.Text("{0} uniques · {1} bases", catalog.Uniques.Count, catalog.Bases.Count)</span>
+        <button class="@(_tab == "gem" ? "" : "secondary")" @onclick='() => SetTab("gem")' disabled="@_giving">@L.Text("Gems")</button>
+        <span class="muted" style="font-size:12px">@L.Text("{0} uniques · {1} bases · {2} gems", catalog.Uniques.Count, catalog.Bases.Count, catalog.Gems.Count)</span>
     </div>
 
     @if (_tab == "unique")
@@ -173,7 +186,7 @@
                                     <small>@SavedDetail(saved)</small>
                                 </button>
                                 <button class="secondary" title="@L.Text("Delete saved item")" aria-label="@L.Text("Delete saved item")"
-                                        @onclick="() => RequestDeleteSavedAsync(saved, true)" disabled="@_giving">✕</button>
+                                        @onclick="() => RequestDeleteSavedAsync(saved, WebCraftedStore.Unique)" disabled="@_giving">✕</button>
                             </div>
                         }
                     </div>
@@ -189,6 +202,7 @@
                 {
                     var ub = UniqueBase;
                     IReadOnlyList<CraftQuality> uniqueQualityTypes = ub is null ? [] : catalog.QualitiesOf(ub);
+                    var uniqueMethods = catalog.Enchantings(ub, unique);
                     <div class="card">
                         <div class="row between">
                             <div>
@@ -249,9 +263,9 @@
                         <h3 style="margin-top:14px">@L.Text("Modifiers")</h3>
                         <div class="row" style="margin-bottom:8px">
                             <input type="text" maxlength="80" @bind="_uniqueItem.Label" placeholder="@L.Text("Label")" aria-label="@L.Text("Label")" />
-                            <button class="secondary" @onclick='() => SaveCurrentAsync(true)' disabled="@(_giving || Runtime.IsBusy)">@L.Text("Save item")</button>
+                            <button class="secondary" @onclick='() => SaveCurrentAsync(WebCraftedStore.Unique)' disabled="@(_giving || Runtime.IsBusy)">@L.Text("Save item")</button>
                         </div>
-                        @{ int uniqueShown = 0; }
+                        @{ int uniqueShown = 0; int uniqueTrailingStart = UniqueCrafting.TrailingModStartIndex(unique, _uniqueItem.Mods, _uniqueItem.ItemLevel, catalog.Mods); }
                         @for (int index = 0; index < _uniqueItem.Mods.Count; index++)
                         {
                             int mi = index;
@@ -262,11 +276,16 @@
                             var uniqueMod = mi < unique.Mods.Count ? unique.Mods[mi] : null;
                             bool foulbornOn = IsFoulborn(m, mi);
                             int foulbornCount = UniqueCrafting.FoulbornCount(unique, _uniqueItem.Mods);
+                            bool passiveEnchant = catalog.TryPassive(uniqueMethods, m, out var passiveEnchantData);
                             <div class="crafter-mod">
                                 <div class="crafter-mod-head">
                                     <span class="crafter-badge">@UniqueKindOf(mod, m, mi)</span>
                                     <span style="font-weight:600; white-space:pre-line; flex:1">@ModLines(ub, m, mod)</span>
-                                    @if (mi >= unique.Mods.Count && m.Section == "implicit" && m.Id == _corruptionId)
+                                    @if (mi >= uniqueTrailingStart && m.Section == "enchant")
+                                    {
+                                        <button class="secondary" @onclick="() => RemoveUniqueEnchantment(mi)" disabled="@(_giving || Runtime.IsBusy)">@L.Text("Remove")</button>
+                                    }
+                                    else if (mi >= uniqueTrailingStart && m.Section == "implicit" && m.Id == _corruptionId)
                                     {
                                         <button class="secondary" @onclick="RemoveChosenCorruption" disabled="@(_giving || Runtime.IsBusy)">@L.Text("Remove")</button>
                                     }
@@ -303,23 +322,80 @@
                                         </select>
                                     </div>
                                 }
-                                @for (int s = 0; s < mod.Stats.Count; s++)
+                                @if (passiveEnchant)
                                 {
-                                    int si = s;
-                                    var stat = mod.Stats[si];
-                                    int val = si < m.Values.Count ? m.Values[si] : Math.Max(stat.Min, stat.Max);
-                                    var range = UniqueValueRange(mi, mod, si);
-                                    <div class="crafter-stat">
-                                        <span class="muted" title="@stat.Id">@StatLabel(stat)</span>
-                                        <input type="number" step="1" value="@val" @onchange="e => SetUniqueValue(mi, si, e)" aria-label="@stat.Id" />
-                                        <span class="muted">@(range.Min == range.Max ? L.Text("fixed: {0}", range.Min) : $"{range.Min}–{range.Max}")</span>
-                                    </div>
+                                    foreach (string line in PassiveLines(passiveEnchantData))
+                                    {
+                                        <div class="muted" style="font-size:12px;margin-top:2px">@line</div>
+                                    }
+                                }
+                                else
+                                {
+                                    @for (int s = 0; s < mod.Stats.Count; s++)
+                                    {
+                                        int si = s;
+                                        var stat = mod.Stats[si];
+                                        int val = si < m.Values.Count ? m.Values[si] : Math.Max(stat.Min, stat.Max);
+                                        var range = UniqueValueRange(mi, mod, si);
+                                        <div class="crafter-stat">
+                                            <span class="muted" title="@stat.Id">@StatLabel(stat)</span>
+                                            <input type="number" step="1" value="@val" @onchange="e => SetUniqueValue(mi, si, e)" aria-label="@stat.Id" />
+                                            <span class="muted">@(range.Min == range.Max ? L.Text("fixed: {0}", range.Min) : $"{range.Min}–{range.Max}")</span>
+                                        </div>
+                                    }
                                 }
                             </div>
                         }
                         @if (uniqueShown == 0)
                         {
                             <p class="muted">@L.Text("No visible modifiers. Choose a unique on the left.")</p>
+                        }
+
+                        @if (uniqueMethods.Count > 0)
+                        {
+                            int methodIndex = Math.Clamp(_uniqueMethodIndex, 0, uniqueMethods.Count - 1);
+                            var uniqueMethod = uniqueMethods[methodIndex];
+                            var uniqueOutcomes = UniqueMethodOutcomes(uniqueMethods, methodIndex);
+                            var shownOutcomes = uniqueOutcomes.Take(300).ToList();
+                            <div class="card" style="margin-top:12px">
+                                <h3 style="margin-top:0">@L.Text("Enchantments")</h3>
+                                <div class="mod-toolbar">
+                                    <select value="@methodIndex" @onchange="SetUniqueMethod" aria-label="@L.Text("Kind")">
+                                        @for (int methodAt = 0; methodAt < uniqueMethods.Count; methodAt++)
+                                        {
+                                            int mix = methodAt;
+                                            <option value="@mix">@uniqueMethods[mix].DisplayName</option>
+                                        }
+                                    </select>
+                                    <input type="search" @bind="_uniqueMethodSearch" @bind:event="oninput" placeholder="@L.Text("Search modifiers")" aria-label="@L.Text("Search modifiers")" />
+                                </div>
+                                <p class="muted" style="font-size:12px;margin:6px 0">
+                                    @(uniqueOutcomes.Count == 0 ? L.Text("Nothing matches.") : CrafterLanguage.EnchantHint(uniqueOutcomes.Count, catalog.EffectiveMax(uniqueMethod)))
+                                </p>
+                                <div class="crafter-list" style="max-height:30vh">
+                                    @if (shownOutcomes.Count == 0)
+                                    {
+                                        <p class="muted" style="padding:8px">@L.Text("Nothing matches.")</p>
+                                    }
+                                    @foreach (var outcome in shownOutcomes)
+                                    {
+                                        <div class="command-row">
+                                            <div class="command-main">
+                                                <div style="white-space:pre-line">@outcome.Text</div>
+                                                @if (outcome.Detail.Length > 0)
+                                                {
+                                                    <div class="muted" style="font-size:11px">@outcome.Detail</div>
+                                                }
+                                            </div>
+                                            <button class="secondary" @onclick="() => AddUniqueEnchantment(outcome, uniqueMethod)" disabled="@(_giving || Runtime.IsBusy)">@L.Text("Add")</button>
+                                        </div>
+                                    }
+                                </div>
+                                @if (uniqueOutcomes.Count > shownOutcomes.Count)
+                                {
+                                    <p class="muted" style="font-size:12px;margin:6px 0 0">@L.Text("Showing the first 300. Narrow the search to find more.")</p>
+                                }
+                            </div>
                         }
 
                         @if (_mode == "vaal")
@@ -435,7 +511,7 @@
                                     <small>@SavedDetail(saved)</small>
                                 </button>
                                 <button class="secondary" title="@L.Text("Delete saved item")" aria-label="@L.Text("Delete saved item")"
-                                        @onclick="() => RequestDeleteSavedAsync(saved, false)" disabled="@_giving">✕</button>
+                                        @onclick="() => RequestDeleteSavedAsync(saved, WebCraftedStore.Item)" disabled="@_giving">✕</button>
                             </div>
                         }
                     </div>
@@ -498,6 +574,7 @@
                     var counts = AffixCounts();
                     var kinds = ModKinds();
                     int kindIndex = kinds.Count == 0 ? 0 : Math.Clamp(_modKindIndex, 0, kinds.Count - 1);
+                    var pickerMethod = kinds.Count == 0 ? null : kinds[kindIndex].Method;
                     var pickerRows = PickerRows(kinds, kindIndex);
                     var socketError = SocketErrorText;
                     var sockets = SocketCells(_item.Sockets);
@@ -517,7 +594,7 @@
                         </div>
                         <div class="row" style="margin-top:8px; flex-wrap:wrap">
                             <input type="text" maxlength="80" @bind="_item.Label" placeholder="@L.Text("Label")" aria-label="@L.Text("Label")" />
-                            <button class="secondary" @onclick='() => SaveCurrentAsync(false)' disabled="@(_giving || Runtime.IsBusy)">@L.Text("Save item")</button>
+                            <button class="secondary" @onclick='() => SaveCurrentAsync(WebCraftedStore.Item)' disabled="@(_giving || Runtime.IsBusy)">@L.Text("Save item")</button>
                             <button class="secondary" @onclick="NewItem" disabled="@(_giving || Runtime.IsBusy)">@L.Text("New item")</button>
                         </div>
                         <p class="muted" style="font-size:12px">@L.Text("prefixes {0}/{1} · suffixes {2}/{3}", counts.Prefixes, AffixLimit, counts.Suffixes, AffixLimit)</p>
@@ -618,10 +695,14 @@
                                 }
                             </select>
                             <input type="search" @bind="_modSearch" @bind:event="oninput" placeholder="@L.Text("Search modifiers")" aria-label="@L.Text("Search modifiers")" />
-                            <label class="check-row"><input type="checkbox" @bind="_bestTiers" /> @L.Text("Best tiers only")</label>
-                            <label class="check-row"><input type="checkbox" @bind="_anyLevel" /> @L.Text("Any item level")</label>
+                            <label class="check-row"><input type="checkbox" @bind="_bestTiers" disabled="@(pickerMethod is not null)" /> @L.Text("Best tiers only")</label>
+                            <label class="check-row"><input type="checkbox" @bind="_anyLevel" disabled="@(pickerMethod is not null)" /> @L.Text("Any item level")</label>
                         </div>
-                        <p class="muted" style="font-size:12px">@L.Text("{0} modifiers shown", pickerRows.Count)</p>
+                        <p class="muted" style="font-size:12px">
+                            @(pickerMethod is { } pickerEnchantMethod
+                                ? (pickerRows.Count == 0 ? L.Text("Nothing matches.") : CrafterLanguage.EnchantHint(pickerRows.Count, catalog.EffectiveMax(pickerEnchantMethod)))
+                                : L.Text("{0} modifiers shown", pickerRows.Count))
+                        </p>
                         <div class="crafter-list" style="max-height:32vh">
                             @if (pickerRows.Count == 0)
                             {
@@ -629,9 +710,15 @@
                             }
                             @foreach (var row in pickerRows)
                             {
-                                <div class="command-row">
+                                <div class="command-row" style="@(row.Opacity < 1 ? "opacity:0.55" : "")">
                                     <div class="command-main">
-                                        <div><span class="crafter-badge">@row.Tier</span> <span style="white-space:pre-line">@row.Text</span></div>
+                                        <div>
+                                            @if (row.Tier.Length > 0)
+                                            {
+                                                <span class="crafter-badge">@row.Tier</span>
+                                            }
+                                            <span style="white-space:pre-line">@row.Text</span>
+                                        </div>
                                         <div class="muted mono" style="font-size:11px">@row.Detail</div>
                                     </div>
                                     <button class="secondary" @onclick="() => AddItemMod(row)" disabled="@(_giving || Runtime.IsBusy)">@L.Text("Add")</button>
@@ -644,6 +731,7 @@
                         {
                             <p class="muted">@L.Text("No modifiers yet.")</p>
                         }
+                        @{ var itemEnchantMethods = catalog.Enchantings(b); }
                         @for (int index = 0; index < _item.Mods.Count; index++)
                         {
                             int mi = index;
@@ -653,6 +741,7 @@
                             int poolId = PoolOf(mod, m.Section);
                             var tiers = poolId >= 0 ? catalog.Tiers(poolId, mod) : [];
                             int tierIndex = tiers.ToList().FindIndex(t => t.Id == mod.Id);
+                            bool passiveEnchant = catalog.TryPassive(itemEnchantMethods, m, out var passiveEnchantData);
                             <div class="crafter-mod" style="@(clash ? "border-color:var(--danger,#e05555)" : "")">
                                 <div class="crafter-mod-head">
                                     <span class="crafter-badge">@ItemKindOf(mod, m)</span>
@@ -686,31 +775,41 @@
                                 {
                                     <div style="color:#e05555;font-size:12px;margin-top:4px">@L.Text("Another modifier of the same group is on the item: the game would not roll both.")</div>
                                 }
-                                @for (int s = 0; s < mod.Stats.Count; s++)
+                                @if (passiveEnchant)
                                 {
-                                    int si = s;
-                                    var stat = mod.Stats[si];
-                                    int val = si < m.Values.Count ? m.Values[si] : Math.Max(stat.Min, stat.Max);
-                                    var range = CrafterCatalog.Range(b, m, mod, si);
-                                    if (b.Cluster is { } themed && themed.Passives == mod.Id && stat.Id == CrafterCatalog.ThemeStat && themed.Themes.Count > 0)
+                                    foreach (string line in PassiveLines(passiveEnchantData))
                                     {
-                                        <div class="crafter-stat">
-                                            <span class="muted">@L.Text("Small passives grant")</span>
-                                            <select value="@val" @onchange="e => SetThemeValue(mi, si, e)" style="grid-column: span 2">
-                                                @foreach (var theme in themed.Themes)
-                                                {
-                                                    <option value="@theme.Value">@ThemeOptionLabel(theme)</option>
-                                                }
-                                            </select>
-                                        </div>
+                                        <div class="muted" style="font-size:12px;margin-top:2px">@line</div>
                                     }
-                                    else
+                                }
+                                else
+                                {
+                                    @for (int s = 0; s < mod.Stats.Count; s++)
                                     {
-                                        <div class="crafter-stat">
-                                            <span class="muted" title="@stat.Id">@StatLabel(stat)</span>
-                                            <input type="number" step="1" value="@val" @onchange="e => SetItemValue(mi, si, e)" aria-label="@stat.Id" />
-                                            <span class="muted">@(range.Min == range.Max ? L.Text("fixed: {0}", range.Max) : $"{Math.Min(range.Min, range.Max)}–{Math.Max(range.Min, range.Max)}")</span>
-                                        </div>
+                                        int si = s;
+                                        var stat = mod.Stats[si];
+                                        int val = si < m.Values.Count ? m.Values[si] : Math.Max(stat.Min, stat.Max);
+                                        var range = CrafterCatalog.Range(b, m, mod, si);
+                                        if (b.Cluster is { } themed && themed.Passives == mod.Id && stat.Id == CrafterCatalog.ThemeStat && themed.Themes.Count > 0)
+                                        {
+                                            <div class="crafter-stat">
+                                                <span class="muted">@L.Text("Small passives grant")</span>
+                                                <select value="@val" @onchange="e => SetThemeValue(mi, si, e)" style="grid-column: span 2">
+                                                    @foreach (var theme in themed.Themes)
+                                                    {
+                                                        <option value="@theme.Value">@ThemeOptionLabel(theme)</option>
+                                                    }
+                                                </select>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="crafter-stat">
+                                                <span class="muted" title="@stat.Id">@StatLabel(stat)</span>
+                                                <input type="number" step="1" value="@val" @onchange="e => SetItemValue(mi, si, e)" aria-label="@stat.Id" />
+                                                <span class="muted">@(range.Min == range.Max ? L.Text("fixed: {0}", range.Max) : $"{Math.Min(range.Min, range.Max)}–{Math.Max(range.Min, range.Max)}")</span>
+                                            </div>
+                                        }
                                     }
                                 }
                             </div>
@@ -772,6 +871,219 @@
                         {
                             var pmod = catalog.Mods[pm.Id];
                             <div class="crafter-lines">@ModLines(b, pm, pmod)</div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    @if (_tab == "gem")
+    {
+        var gems = FilteredGems;
+        var savedGems = FilteredSavedGems;
+        var supports = ImbueSupports;
+        var imbued = ImbuedGem(_gemItem);
+        <div class="crafter-grid">
+            <div class="card">
+                <div class="row" style="margin-bottom:8px; flex-wrap:wrap">
+                    <button class="@(_gemPane == "gems" ? "" : "secondary")" @onclick='() => SetGemPane("gems")' disabled="@_giving">@L.Text("Gems")</button>
+                    <button class="@(_gemPane == "imbue" ? "" : "secondary")" @onclick='() => SetGemPane("imbue")' disabled="@_giving">@L.Text("Imbued support")</button>
+                    <button class="@(_gemPane == "saved" ? "" : "secondary")" @onclick='() => SetGemPane("saved")' disabled="@_giving">@L.Text("Saved")</button>
+                </div>
+                @if (_gemPane == "gems")
+                {
+                    @if (catalog.Gems.Count == 0)
+                    {
+                        <div class="alert warn">@L.Text("This Gateway does not list gems yet: update LocalExile and build the Gateway again.")</div>
+                    }
+                    <div class="mod-toolbar">
+                        <select @bind="_gemKind" aria-label="@L.Text("Kind")">
+                            @foreach (string filter in GemFilterKeys)
+                            {
+                                <option value="@filter">@GemFilterLabel(filter)</option>
+                            }
+                        </select>
+                        <input type="search" @bind="_gemSearch" @bind:event="oninput" placeholder="@L.Text("Search gems")" aria-label="@L.Text("Search gems")" />
+                    </div>
+                    <p class="muted" style="font-size:12px;margin:6px 0">@L.Text("{0} shown", gems.Count)</p>
+                    <div class="crafter-list">
+                        @if (gems.Count == 0)
+                        {
+                            <p class="muted" style="padding:8px">@L.Text("Nothing matches.")</p>
+                        }
+                        @foreach (var g in gems.Take(300))
+                        {
+                            <button class="crafter-row @(_gem is { } chosen && chosen.Id == g.Id && chosen.Variant == g.Variant ? "selected" : "")"
+                                    @onclick="() => NewGemSelection(g)">
+                                <strong style="@GemColorStyle(g.Colour)">@g.Name</strong>
+                                <small>@GemDetail(g)</small>
+                            </button>
+                        }
+                        @if (gems.Count > 300)
+                        {
+                            <p class="muted" style="padding:8px">@L.Text("Showing the first 300. Narrow the search to find more.")</p>
+                        }
+                    </div>
+                }
+                else if (_gemPane == "imbue")
+                {
+                    <p class="muted" style="font-size:12px;margin-top:0">@ImbueHint</p>
+                    <input type="search" @bind="_gemImbueSearch" @bind:event="oninput" placeholder="@L.Text("Search supports")" aria-label="@L.Text("Search supports")"
+                           disabled="@(_gem is { Support: true })" style="width:100%" />
+                    <div class="crafter-list" style="margin-top:6px">
+                        @if (supports.Count == 0)
+                        {
+                            <p class="muted" style="padding:8px">@L.Text("Nothing matches.")</p>
+                        }
+                        @foreach (var support in supports.Take(300))
+                        {
+                            <div class="command-row">
+                                <div class="command-main">
+                                    <strong style="@GemColorStyle(support.Colour)">@support.Name</strong>
+                                    <div class="muted" style="font-size:11px">@GemDetail(support)</div>
+                                </div>
+                                <button class="secondary" @onclick="() => AddImbue(support)" disabled="@(_gem is null || _giving || Runtime.IsBusy)"
+                                        title="@L.Text("Imbue this support on the gem")">@L.Text("Add")</button>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="row" style="margin-bottom:6px; flex-wrap:wrap">
+                        <button class="secondary" @onclick="RequestResetGem" disabled="@(_giving || Runtime.IsBusy)">@L.Text("New gem")</button>
+                    </div>
+                    <input type="search" @bind="_gemSavedSearch" @bind:event="oninput" placeholder="@L.Text("Search saved gems")" aria-label="@L.Text("Search saved gems")" style="width:100%" />
+                    @if (_savedGems.Count == 0)
+                    {
+                        <p class="muted" style="font-size:12px">@L.Text("No saved gems yet. Make one and press Save.")</p>
+                    }
+                    else if (savedGems.Count == 0)
+                    {
+                        <p class="muted" style="padding:8px">@L.Text("Nothing matches.")</p>
+                    }
+                    else
+                    {
+                        <div class="crafter-saved-list" style="margin-top:6px">
+                            @foreach (var saved in savedGems)
+                            {
+                                <div class="crafter-saved-row">
+                                    <button class="crafter-row @(_savedSelected?.Key == saved.Key ? "selected" : "")" @onclick="() => OpenSavedGem(saved)">
+                                        <strong style="@GemColorStyle(FindGem(saved)?.Colour ?? "")">@SavedGemTitle(saved)</strong>
+                                        <small>@SavedGemDetail(saved)</small>
+                                    </button>
+                                    <button class="secondary" title="@L.Text("Delete saved item")" aria-label="@L.Text("Delete saved item")"
+                                            @onclick="() => RequestDeleteSavedAsync(saved, WebCraftedStore.Gem)" disabled="@_giving">✕</button>
+                                </div>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+
+            <div>
+                @if (_gem is not { } gem)
+                {
+                    <div class="card"><p class="muted">@L.Text("Choose a gem on the left")</p></div>
+                }
+                else
+                {
+                    int level = _gemItem.Gem?.Level ?? 1;
+                    int maxLevel = Math.Max(Math.Max(1, gem.MaxLevel), gem.CorruptedLevel);
+                    int maxQuality = GemCrafting.CorruptedQuality;
+                    var requirements = GemRequirements(gem, level);
+                    <div class="card">
+                        <div class="row between">
+                            <div>
+                                <h2 style="margin-bottom:2px; @GemColorStyle(gem.Colour)">@gem.Name</h2>
+                                <p class="muted" style="margin:0">@KindLabel(gem)</p>
+                            </div>
+                            <button class="secondary" @onclick="RequestResetGem" disabled="@(_giving || Runtime.IsBusy)">@L.Text("Reset")</button>
+                        </div>
+                        <div class="form-grid" style="margin-top:8px">
+                            <div>
+                                <label>@L.Text("Level")</label>
+                                <div class="row">
+                                    <input type="range" min="1" max="@maxLevel" value="@level" @onchange="SetGemLevel" style="flex:1" />
+                                    <input type="number" min="1" max="@maxLevel" value="@level" @onchange="SetGemLevel" style="width:70px" />
+                                </div>
+                            </div>
+                            <div>
+                                <label>@L.Text("Quality")</label>
+                                <div class="row">
+                                    <input type="range" min="0" max="@maxQuality" value="@_gemItem.Quality" @onchange="SetGemQuality" style="flex:1" />
+                                    <input type="number" min="0" max="@maxQuality" value="@_gemItem.Quality" @onchange="SetGemQuality" style="width:70px" />
+                                </div>
+                            </div>
+                        </div>
+                        <p class="muted" style="font-size:12px">
+                            @(gem.CorruptedLevel > gem.MaxLevel
+                                ? L.Text("Level {0} and quality above {1}% only exist on corrupted gems", gem.MaxLevel + 1, GemCrafting.Quality)
+                                : L.Text("Quality above {0}% only exists on corrupted gems", GemCrafting.Quality))
+                        </p>
+                        <div class="row" style="margin-top:8px">
+                            <label class="check-row">
+                                <input type="checkbox" checked="@GemCrafting.IsCorrupted(_gemItem)" disabled="@(GemCrafting.AlwaysCorrupted(gem))"
+                                       @onchange="e => SetGemCorrupted(e.Value is true)" />
+                                @L.Text("Corrupted")
+                            </label>
+                            <label class="check-row">
+                                <input type="checkbox" checked="@GemCrafting.HasState(_gemItem, "mirrored")"
+                                       @onchange="e => SetGemMirrored(e.Value is true)" />
+                                @L.Text("Mirrored")
+                            </label>
+                        </div>
+                        @if (!gem.Support)
+                        {
+                            <h3 style="margin-top:14px">@L.Text("Imbued support")</h3>
+                            <div class="row between">
+                                <span>@(imbued is { } support ? L.Text("{0} (imbued)", support.Name) : L.Text("None: add one on the left under Imbued support"))</span>
+                                @if (imbued is not null)
+                                {
+                                    <button class="secondary" @onclick="RemoveImbue" disabled="@(_giving || Runtime.IsBusy)"
+                                            title="@L.Text("Remove the imbued support")">@L.Text("Remove")</button>
+                                }
+                            </div>
+                        }
+                        <div class="row" style="margin-top:14px; flex-wrap:wrap">
+                            <input type="text" maxlength="80" @bind="_gemItem.Label" placeholder="@L.Text("Label in the saved list (optional)")" aria-label="@L.Text("Label")" />
+                            <button class="secondary" @onclick='() => SaveCurrentAsync(WebCraftedStore.Gem)' disabled="@(_giving || Runtime.IsBusy)">@L.Text("Save")</button>
+                        </div>
+                        <div class="crafter-actions">
+                            <button @onclick='() => RequestGiveAsync("gem")' disabled="@(_giving || Runtime.IsBusy)">@L.Text("Give item…")</button>
+                            <button class="secondary" @onclick='() => CopyCommandAsync("gem")' disabled="@(_giving || Runtime.IsBusy)">@L.Text("Copy /item_give command")</button>
+                        </div>
+                    </div>
+
+                    <div class="crafter-preview" style="margin-top:12px">
+                        <div class="crafter-preview-title" style="@GemColorStyle(gem.Colour)">@gem.Name</div>
+                        <div class="crafter-preview-title" style="@($"{GemColorStyle(gem.Colour)};font-size:14px")">@KindLabel(gem)</div>
+                        <div>@(level >= gem.MaxLevel ? L.Text("Level: {0} (Max)", level) : L.Text("Level: {0}", level))</div>
+                        @if (_gemItem.Quality > 0)
+                        {
+                            <div>@L.Text("Quality: +{0}%", _gemItem.Quality)</div>
+                        }
+                        <hr style="border:0;border-top:1px solid var(--border-row);margin:10px 24px" />
+                        @if (requirements.Count > 0)
+                        {
+                            <div>@L.Text("Requires {0}", string.Join(", ", requirements))</div>
+                        }
+                        @if (imbued is { } previewSupport)
+                        {
+                            <div>@L.Text("Imbued support: {0}", previewSupport.Name)</div>
+                        }
+                        @if (GemCrafting.HasState(_gemItem, "mirrored") || GemCrafting.IsCorrupted(_gemItem))
+                        {
+                            <hr style="border:0;border-top:1px solid var(--border-row);margin:10px 24px" />
+                            @if (GemCrafting.HasState(_gemItem, "mirrored"))
+                            {
+                                <div>@L.Text("Mirrored")</div>
+                            }
+                            @if (GemCrafting.IsCorrupted(_gemItem))
+                            {
+                                <div style="color:#E05A4F">@L.Text("Corrupted")</div>
+                            }
                         }
                     </div>
                 }

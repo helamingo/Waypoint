@@ -3089,6 +3089,9 @@
   <data name="Text_23cc97b03f58" xml:space="preserve">
     <value>Аккаунт:</value>
   </data>
+  <data name="Text_23ea754df586" xml:space="preserve">
+    <value>Конструктор предметов, уникальных предметов и камней</value>
+  </data>
   <data name="Text_23f551161f9d" xml:space="preserve">
     <value>Игрок копирует Game.patched.exe и gateway-лист в копию своего клиента Path of Exile (раскладка Steam; standalone-игроки также патчат Content.ggpk), при использовании имени добавляет строку в hosts и запускает игру только через Game.patched.exe --patching-server {0}:{1}.</value>
   </data>
@@ -9231,6 +9234,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_6cef8efc5471" xml:space="preserve">
     <value>Из {0}</value>
   </data>
+  <data name="Text_6ceffa86ad8f" xml:space="preserve">
+    <value>Уникальных предметов: {0} · баз: {1} · камней: {2}</value>
+  </data>
   <data name="Text_6cfe36081adb" xml:space="preserve">
     <value>Открыть мод</value>
   </data>
@@ -10538,6 +10544,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_7cf77adcf36c" xml:space="preserve">
     <value>Запуск dev host …</value>
+  </data>
+  <data name="Text_7cfe6a124c95" xml:space="preserve">
+    <value>{0} (камень, ур. {1}, {2}% качества)</value>
   </data>
   <data name="Text_7d014d9df11f" xml:space="preserve">
     <value>При щелчке по тайнику с зажатой Shift открывать сразу секцию валюты.</value>
@@ -12302,6 +12311,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_924d34c99e4e" xml:space="preserve">
     <value>Метка для фильтров добычи</value>
+  </data>
+  <data name="Text_925b4c89d16c" xml:space="preserve">
+    <value>Качество созданного камня должно быть от 0 до 23.</value>
   </data>
   <data name="Text_925f230e18ac" xml:space="preserve">
     <value>Случайный размер стопки в этом диапазоне в пределах максимума предмета (например, 20 для сферы хаоса).</value>
@@ -17810,6 +17822,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_d34451f26f9c" xml:space="preserve">
     <value>Подтверждать продажу секции повторным нажатием</value>
   </data>
+  <data name="Text_d34d554dd7be" xml:space="preserve">
+    <value>Соберите любой предмет, уникальный предмет или камень из каталога Gateway, затем скопируйте команду /item_give или выдайте его через мод Waypoint Tools.</value>
+  </data>
   <data name="Text_d352597ffd8f" xml:space="preserve">
     <value>Ошибка загрузки</value>
   </data>
@@ -19093,6 +19108,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_e20fabf6c46b" xml:space="preserve">
     <value>Определение выбранной лиги: {0}</value>
+  </data>
+  <data name="Text_e2142c28d690" xml:space="preserve">
+    <value>Созданный камень недействителен.</value>
   </data>
   <data name="Text_e21cbdbe5596" xml:space="preserve">
     <value>В LocalExile</value>

@@ -825,8 +825,17 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   from release notes or `CHANGELOG.md`, loaded on demand from installed folder or official/custom repository).
   `WebRuntime.ModCommandsFor`/`ModChangelogMarkdownAsync` back the UI; lab E2E verified commands/search/copy on QoL and
   expandable changelog details with no browser errors.
-- Still-open parity items to pick up next: gem crafter + enchanting UI, Bug reports page, Logs clear-all, GitHub token /
-  other settings, source-checkout Versions management.
+- **Gem crafter and enchanting parity** was added to `/crafter`: a third **Gems** tab with the Gateway gem catalog
+  (kind/search list, level/quality limits, auto-corruption, mirrored state, imbued support pane, live preview, save/copy/
+  give, reset confirmation, `gem-crafted-items.json` saved list), and Gateway `enchanting` methods for both unique and
+  rare/magic crafters (method picker, outcomes/passive rows, add/replace rules, passive stat lines, remove/move
+  renumbering, base-change enchantment rules via `ModsOnBase`). `GemCrafting` moved into `Launcher.Core/Crafting` so the
+  Web and desktop crafters share it; `WebRuntime` validates gem specs (quality 0–23, unsupported field rejection) and
+  stored crafted items by `WebCraftedStore` (`Item`/`Unique`/`Gem`). Lab E2E verified gem selection, quality-23
+  auto-corruption, saved gem save/delete, imbue pane, item Instilling Orb addition and unique anointment addition with no
+  browser exceptions.
+- Still-open parity items to pick up next: Bug reports page, Logs clear-all, GitHub token / other settings,
+  source-checkout Versions management.
   Desktop-only by design for the remote panel: launching the local game client, local LECE proxy/import-patch/depot-
   asset client tooling, local client folder linking/Steam region-lock dialogs, and local map viewer/loot-filter file
   editing.
