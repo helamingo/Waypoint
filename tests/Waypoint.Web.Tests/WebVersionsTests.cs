@@ -214,9 +214,56 @@ public sealed class WebVersionsTests
             Assert.True(confirmation.ForkTrustRequired);
             Assert.Equal(7, confirmation.PullNumber);
             Assert.Equal("Fork feature", confirmation.PullTitle);
+            Assert.False(confirmation.PullOriginUnverified);
             Assert.Empty(actions);
         }
         finally { Directory.SetCurrentDirectory(previous); }
+    }
+
+    [Fact]
+    public async Task Switch_guards_pull_request_whose_origin_could_not_be_verified()
+    {
+        using var fixture = new GitFixture();
+        var (runtime, previous, _) = CreateRuntime(fixture);
+        var oldUpstream = Git.UpstreamUrl;
+        Git.UpstreamUrl = fixture.Upstream.Replace('\\', '/');
+        using var _ = runtime;
+        try
+        {
+            runtime.VersionPullsOverride = _ => throw new HttpRequestException("GitHub unavailable");
+            var request = new WebVersionSwitchRequest(WebVersionSwitchKind.PullRequest, PullNumber: 7);
+            var first = await runtime.SwitchVersionAsync(request);
+            Assert.False(first.Ok);
+            Assert.True(first.NeedsConfirmation);
+            var confirmation = Assert.IsType<WebVersionConfirmation>(first.Confirmation);
+            Assert.True(confirmation.PullOriginUnverified);
+            Assert.False(confirmation.ForkTrustRequired);
+            Assert.Equal(7, confirmation.PullNumber);
+            Assert.Null(confirmation.PullTitle);
+            Assert.Null(confirmation.PullSource);
+            Assert.Equal("main", GitFixture.RunGit(fixture.Repo, "branch", "--show-current"));
+
+            // Consent for a fork is not consent for an unknown origin.
+            var forkOnly = await runtime.SwitchVersionAsync(request with { AllowForkPull = true });
+            Assert.False(forkOnly.Ok);
+            Assert.True(forkOnly.NeedsConfirmation);
+            Assert.True(Assert.IsType<WebVersionConfirmation>(forkOnly.Confirmation).PullOriginUnverified);
+
+            var switched = await runtime.SwitchVersionAsync(request with { AllowUnverifiedPull = true });
+            Assert.True(switched.Ok, switched.Message);
+            Assert.Equal("pr/7", GitFixture.RunGit(fixture.Repo, "branch", "--show-current"));
+            Assert.True(new WebSettingsStore(fixture.Data).IsPullRequestTrusted(7));
+
+            // Once trusted, GitHub being unavailable no longer blocks the same pull request.
+            var again = await runtime.SwitchVersionAsync(request);
+            Assert.True(again.Ok, again.Message);
+            Assert.False(again.NeedsConfirmation);
+        }
+        finally
+        {
+            Git.UpstreamUrl = oldUpstream;
+            Directory.SetCurrentDirectory(previous);
+        }
     }
 
     [Fact]

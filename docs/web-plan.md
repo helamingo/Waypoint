@@ -863,8 +863,9 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   changes, launcher stashes, branches and open GitHub pull requests (search, Fetch, Update, Back to main, branch/PR
   switching, switch-by-number). Shared `Git`/`PullRequests` (moved into `Launcher.Core`) run all git operations under
   the checkout lock. Switch/update use server-side `PendingConfirmations` one-time tokens for uncommitted changes
-  (stashed and restorable), running servers/game (stopped first), and fork pull requests (trusted once and stored in
-  `WebSettingsStore.TrustedPullRequests`); the backend backs up saves first, rolls back a fresh stash when git refuses,
+  (stashed and restorable), running servers/game (stopped first), and fork pull requests or pull requests whose origin
+  could not be read from GitHub (trusted once and stored in `WebSettingsStore.TrustedPullRequests`; fork consent does
+  not bypass an unverified-origin prompt); the backend backs up saves first, rolls back a fresh stash when git refuses,
   optionally starts fresh saves after switching, and audits `versions:fetch`/`versions:switch`/`versions:restore-stash`
   /`versions:cleanup`. The page also offers closed-PR branch cleanup, **Build checkout**, **Reload game data**,
   build identity and clearable git output; the nav entry appears only for source checkouts and release installs show a

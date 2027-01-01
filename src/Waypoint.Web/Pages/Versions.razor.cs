@@ -172,6 +172,7 @@ public partial class Versions
             AllowStash = confirmation.StashChanges,
             AllowStopServers = confirmation.StopServers,
             AllowForkPull = confirmation.ForkTrustRequired,
+            AllowUnverifiedPull = confirmation.PullOriginUnverified,
         };
         await StartSwitchAsync(confirmed);
     }
@@ -376,7 +377,7 @@ public partial class Versions
 
     string ConfirmSwitchLabel(WebVersionSwitchRequest request, WebVersionConfirmation confirmation)
     {
-        if (confirmation.ForkTrustRequired && confirmation.PullNumber is int number)
+        if ((confirmation.ForkTrustRequired || confirmation.PullOriginUnverified) && confirmation.PullNumber is int number)
             return L.Text("Switch to #{0}", number);
         if (confirmation.StopServers)
             return confirmation.Update ? L.Text("Stop and update") : L.Text("Stop and switch");

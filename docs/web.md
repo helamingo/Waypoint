@@ -450,7 +450,8 @@ view keeps **Monitoring** highlighted, with the matching sub-tab active inside t
   search, **Fetch**, **Update**, **Back to main**, branch/PR switching and switch-by-number. Switching and updating share
   desktop Waypoint's guards: one-time confirmation for uncommitted changes (stashed before switching and offered back
   via **Restore stashed changes**), running servers/game (stopped first), and fork pull requests (trusted once and
-  remembered in `web-settings.json`), automatic save backup before git changes, rollback of freshly stashed changes if
+  remembered in `web-settings.json`) as well as pull requests whose origin could not be read from GitHub (for example
+  closed PRs or GitHub/rate-limit failures), which are also treated as untrusted, automatic save backup before git changes, rollback of freshly stashed changes if
   git refuses, optional **Start with fresh saves after the next switch**, and cleanup of local closed-PR branches. The
   page also shows the build identity, **Build checkout**, **Reload game data** (when the Gateway is ready) and a clearable
   git output pane. Git mutations run under the shared checkout lock and audit `versions:fetch`, `versions:switch`,

@@ -15,6 +15,7 @@ public sealed record WebVersionSwitchRequest(
     bool AllowStash = false,
     bool AllowStopServers = false,
     bool AllowForkPull = false,
+    bool AllowUnverifiedPull = false,
     bool FreshSaves = false);
 
 public sealed record WebVersionConfirmation(
@@ -25,6 +26,7 @@ public sealed record WebVersionConfirmation(
     bool StopServers,
     bool GameRunning,
     bool ForkTrustRequired,
+    bool PullOriginUnverified,
     int? PullNumber,
     string? PullTitle,
     string? PullSource);
@@ -301,6 +303,7 @@ public sealed partial class WebRuntime
             }
 
             PullRequest? pull = null;
+            string? pullLookupError = null;
             if (pullNumber is int number)
             {
                 try
@@ -308,9 +311,18 @@ public sealed partial class WebRuntime
                     pull = (await ReadVersionPullsAsync(false).ConfigureAwait(false))
                         .FirstOrDefault(p => p.Number == number);
                 }
-                catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException or IOException) { }
+                catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException or IOException)
+                {
+                    pullLookupError = e.Message;
+                }
             }
-            bool forkTrustRequired = pull is { FromFork: true } && !_webSettings.IsPullRequestTrusted(pull.Number);
+            if (pullLookupError is not null && pullNumber is int failedNumber)
+                VersionNote($"pull request #{failedNumber}: {pullLookupError}");
+            var trust = pullNumber is int lookupNumber
+                ? PullRequests.TrustState(pull, _webSettings.IsPullRequestTrusted(lookupNumber))
+                : PullRequestTrust.Trusted;
+            bool forkTrustRequired = trust == PullRequestTrust.Fork;
+            bool unverifiedTrustRequired = trust == PullRequestTrust.Unverified;
 
             var changes = await Git.ChangesAsync().ConfigureAwait(false);
             var inspection = VersionInspectOverride is { } inspect
@@ -326,14 +338,15 @@ public sealed partial class WebRuntime
             var state = inspection.Snapshot;
             bool running = state.HasServers || state.GameRunning || DirectServersRunning;
             bool stashNeeded = changes.Count > 0;
-            bool farmNeeds = forkTrustRequired && !request.AllowForkPull;
+            bool trustNeeds = (forkTrustRequired && !request.AllowForkPull)
+                || (unverifiedTrustRequired && !request.AllowUnverifiedPull);
             bool stashNeeds = stashNeeded && !request.AllowStash;
             bool stopNeeds = running && !request.AllowStopServers;
-            if (farmNeeds || stashNeeds || stopNeeds)
+            if (trustNeeds || stashNeeds || stopNeeds)
             {
                 var confirmation = new WebVersionConfirmation(
                     targetLabel ?? "", update, stashNeeded, changes, running, state.GameRunning,
-                    forkTrustRequired, pull?.Number ?? pullNumber, pull?.Title, pull?.Source);
+                    forkTrustRequired, unverifiedTrustRequired, pull?.Number ?? pullNumber, pull?.Title, pull?.Source);
                 return new(false, true, "", confirmation, VersionOutput);
             }
 
@@ -402,8 +415,8 @@ public sealed partial class WebRuntime
                 return new(false, false, error, Output: VersionOutput);
             }
 
-            if (forkTrustRequired && pull is { FromFork: true })
-                _webSettings.TrustPullRequest(pull.Number);
+            if (pullNumber is int trustedNumber && (forkTrustRequired || unverifiedTrustRequired))
+                _webSettings.TrustPullRequest(trustedNumber);
 
             string message = update ? L.Text("{0} is up to date.", targetLabel) : L.Text("Switched to {0}.", targetLabel);
             if (!update && request.FreshSaves)

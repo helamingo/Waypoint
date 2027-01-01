@@ -28,6 +28,11 @@
             <strong>@L.Text("#{0} comes from a fork", prNumber)</strong>
             <p style="margin:6px 0 10px; white-space:pre-line">@L.Text("\"{0}\" comes from {1}: its code is not the LocalExile maintainers'.\n\nSwitching to it builds and runs that code on this computer with your rights, live.ps1 and the other scripts included. Run it only if you trust its author or have read the changes (Open on GitHub).", confirmation.PullTitle ?? "", confirmation.PullSource ?? "")</p>
         }
+        @if (confirmation.PullOriginUnverified && confirmation.PullNumber is int unverifiedNumber)
+        {
+            <strong>@L.Text("Pull request #{0} could not be verified", unverifiedNumber)</strong>
+            <p style="margin:6px 0 10px">@L.Text("The origin of pull request #{0} could not be read from GitHub: it may not be open any more, or GitHub could not be reached. Switching to it builds and runs its code on this computer with your rights, live.ps1 and the other scripts included. Run it only if you trust its author or have read the changes (Open on GitHub).", unverifiedNumber)</p>
+        }
         @if (confirmation.StashChanges)
         {
             <strong>@L.Text("Uncommitted changes")</strong>
