@@ -196,3 +196,17 @@ code { background: var(--code-bg); padding: 2px 5px; border-radius: 4px; }
 .import-row.mod { color: var(--good-text); }
 .import-row.unmatched { color: #d24a4a; background: rgba(210, 74, 74, .12); }
 .import-row.skipped { opacity: .55; }
+
+.structured-wide { grid-template-columns: minmax(200px, 1fr) minmax(300px, 1.6fr); }
+.structured-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.structured-label { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.structured-desc { font-weight: 400; font-size: 12px; line-height: 1.4; }
+.structured-error { color: var(--alert-error-text); font-size: 12px; line-height: 1.35; }
+.structured-row { display: flex; gap: 6px; align-items: center; min-width: 0; flex-wrap: wrap; }
+.structured-row > input[type=text], .structured-row > select, .structured-row > div { min-width: 0; }
+.structured-row > input[type=text], .structured-row > select { flex: 1; }
+.structured-field > input[type=text], .structured-field > select, .structured-field > textarea { width: 100%; box-sizing: border-box; }
+.structured-row .structured-field { flex: 1; margin: 0; }
+.setting-group { border-left: 2px solid var(--border); padding-left: 10px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+.structured-list { display: flex; flex-direction: column; gap: 6px; }
+.structured-list-row, .structured-map-row { align-items: flex-start; padding: 6px; border: 1px solid var(--setting-border); border-radius: 6px; }

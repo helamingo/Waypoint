@@ -445,7 +445,12 @@ the Admin role server-side and show an access-denied page otherwise.
   Mods with a separate client-side part (LECE/`nativeClient`) install only their server half here; the full client pack
   on **Players & network** bundles their client halves for players. The Gateway watches `Mods/Binaries/` and
   loaded/unloaded the test mod live.
-- **Modules** – module catalog, shared settings editor (`data/modules/<id>.json`).
+- **Modules** - module catalog, shared settings editor (`data/modules/<id>.json`). The shared `SettingsForm` renders
+  structured editors for composite declarations: **range** (min/max pair with numeric/step validation), **group**
+  (recursively nested fields with `When` visibility and labels), **list** (add/edit/remove typed items), **map**
+  (key/value rows with option-restricted or free keys), plus bool/number/integer/text/choice/choices controls. Inline
+  validation errors block saving; reset-to-defaults replaces all values; unknown stored keys are still preserved by
+  `ModSettingsForm.Values`.
 - **Leagues** – league list, visibility, create a new league from a reusable template (name, description, module
   choices), module choices (`data/league-modules.json`), per-league settings (`data/leagues/<name>.json`).
 - **Backups** (Admin only) - backup list, back up now, restore saves/mod choices and delete; destructive actions

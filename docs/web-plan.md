@@ -203,9 +203,15 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       calls `LocalExile stop` and waits up to 15 s for the launcher to exit; Start/restart stops a running launcher first.
       Later verified live on the Linux lab release install and the Windows server-only fixture.
 - [x] SettingsForm: "Show advanced settings" toggle; `When` conditions evaluated against current inputs before
-      showing a setting; shared read/validation path used by save; complex range/list/map/group still edited as JSON
-      textareas with validation. Re-verified module/league save after the change, mod settings save on fixture mod.
-- [ ] Optional: structured editors for group/list/map/range instead of raw JSON textareas.
+      showing a setting; shared read/validation path used by save. Re-verified module/league save after the change,
+      mod settings save on fixture mod.
+- [x] Structured editors for composite settings (`StructuredSetting.razor`): range min/max inputs, recursive groups
+      with nested labels/`When` visibility, lists with add/edit/remove typed items, and maps with key/value rows
+      (fixed-option selects or free keys, duplicate/empty key protection). Primitive nested fields use the shared
+      validation rules; inline errors block Save; fallback JSON remains for option-less `choices`. Browser E2E with
+      temporary composite declarations on the Game module verified rendering without complex textareas, invalid range
+      blocking save, add/edit/remove list and map rows, nested group edits, saved `data/modules/Game.json` values and
+      restored the fixture afterwards.
 - [ ] Check source checkout `live.ps1` start/stop/restart behavior on a real prepared setup (the disposable
       `LocalExile-copy` has no client/keys and the lab repo is a release, so source-server startup cannot complete);
       port handling/confirmations are covered by code/tests.
@@ -601,8 +607,8 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   `feat/shared-core` base branch.
 - `LoginModel` returns the same generic error for wrong credentials and displays remaining lockout time; audit log
   records failed and locked attempts without passwords.
-- `SettingsForm` validates per declaration; complex settings remain JSON textareas (optional structured editors remain
-  future work). `WebRuntime.RegisterAccountAsync` creates accounts through GameServer.Host on source checkouts and stops
+- `SettingsForm` validates per declaration and renders structured controls for range/group/list/map; option-less
+  `choices` still fall back to a JSON textarea. `WebRuntime.RegisterAccountAsync` creates accounts through GameServer.Host on source checkouts and stops
   the temporary host after registration; release installs use `LocalExile account create` via the adapter.
 - `WebLogHub.Write` writes `logs/waypoint-web.log` relative to repo root; directory creation is repeated each write.
 - `RunLiveAsync` for source `live.ps1` supports Start servers (`-NoClient`) and Stop all (`-Stop`), passes

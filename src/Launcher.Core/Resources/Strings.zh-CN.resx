@@ -8410,6 +8410,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_6239659db3d9" xml:space="preserve">
     <value>正在切换到 {0}…</value>
   </data>
+  <data name="Text_623aab552720" xml:space="preserve">
+    <value>无法在此编辑此设置类型。</value>
+  </data>
   <data name="Text_624578943f62" xml:space="preserve">
     <value>每阶额外金币</value>
   </data>
@@ -8810,6 +8813,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_663d6ece3e67" xml:space="preserve">
     <value>{0} / {1} 个已安装模组</value>
+  </data>
+  <data name="Text_663ea1bfffe5" xml:space="preserve">
+    <value>至</value>
   </data>
   <data name="Text_6659c4ca6420" xml:space="preserve">
     <value>钉锤</value>
@@ -17450,6 +17456,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_ca895d35b3b0" xml:space="preserve">
     <value>此驱动器可用空间为 {0:0.#} GB；LocalExile 及其客户端约需 {1:0} GB。</value>
   </data>
+  <data name="Text_caa56f1da367" xml:space="preserve">
+    <value>键必须唯一。</value>
+  </data>
   <data name="Text_cae662172fd4" xml:space="preserve">
     <value>基础模式</value>
   </data>
@@ -18584,6 +18593,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_d85ae3b4c048" xml:space="preserve">
     <value>穿越</value>
   </data>
+  <data name="Text_d862be75af28" xml:space="preserve">
+    <value>请为新条目输入键。</value>
+  </data>
   <data name="Text_d869e1c9fe5a" xml:space="preserve">
     <value>已取消退出。请在停止服务前关闭游戏。</value>
   </data>
@@ -18993,6 +19005,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_dd0bfd26dd0e" xml:space="preserve">
     <value>Game client removed. Choose a new client and run Prepare LocalExile.</value>
+  </data>
+  <data name="Text_dd0d6a3bffc8" xml:space="preserve">
+    <value>没有更多可用条目。</value>
   </data>
   <data name="Text_dd0db4b4df47" xml:space="preserve">
     <value>经典模式按原赛季的物品类型限制和权重选择词缀</value>
@@ -21586,6 +21601,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_fad198a3ed81" xml:space="preserve">
     <value>打开 Waypoint 的数据文件夹</value>
+  </data>
+  <data name="Text_fad8b09f2bdd" xml:space="preserve">
+    <value>项目 {0}</value>
   </data>
   <data name="Text_fae75018276a" xml:space="preserve">
     <value>Refresh catalog</value>

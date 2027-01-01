@@ -19,7 +19,7 @@
     {
         if ((!setting.Advanced || _showAdvanced) && IsVisible(setting))
         {
-            <div class="setting-card">
+            <div class="setting-card @(IsStructured(setting) ? "structured-wide" : "")">
                 <div class="setting-text">
                     <strong>@L.Text(setting.Title)@(setting.DisplayUnit.Length > 0 ? $" ({L.Text(setting.DisplayUnit)})" : "")</strong>
                     @if (!string.IsNullOrWhiteSpace(setting.Description))
@@ -63,8 +63,13 @@
                                 }
                             </div>
                             break;
+                        case "range" or "list" or "map" or "group":
+                            <StructuredSetting Setting="setting" Value="@CurrentJson(setting)"
+                                               ValueChanged="@(v => SetStructured(setting, v))"
+                                               ErrorChanged="@(e => SetStructuredError(setting, e))" ShowHeader="false" />
+                            break;
                         default:
-                            <textarea rows="@(setting.Type == "group" ? 6 : 4)" spellcheck="false" @onchange="@(e => SetText(setting, e))">@_text.GetValueOrDefault(setting.Name)</textarea>
+                            <textarea rows="4" spellcheck="false" @onchange="@(e => SetText(setting, e))">@_text.GetValueOrDefault(setting.Name)</textarea>
                             break;
                     }
                 </div>
@@ -82,6 +87,27 @@
     readonly Dictionary<string, bool> _bools = new(StringComparer.Ordinal);
     readonly Dictionary<string, int> _choice = new(StringComparer.Ordinal);
     readonly Dictionary<string, HashSet<int>> _choices = new(StringComparer.Ordinal);
+    readonly Dictionary<string, string?> _structuredErrors = new(StringComparer.Ordinal);
+
+    static bool IsStructured(ModSetting setting) => setting.Type is "range" or "list" or "map" or "group";
+
+    JsonNode? CurrentJson(ModSetting setting)
+    {
+        try { return JsonNode.Parse(_text.GetValueOrDefault(setting.Name) ?? "null"); }
+        catch (JsonException) { return null; }
+    }
+
+    void SetStructured(ModSetting setting, JsonNode? value)
+    {
+        _text[setting.Name] = value?.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) ?? "null";
+        _structuredErrors.Remove(setting.Name);
+    }
+
+    void SetStructuredError(ModSetting setting, string? error)
+    {
+        if (string.IsNullOrEmpty(error)) _structuredErrors.Remove(setting.Name);
+        else _structuredErrors[setting.Name] = error;
+    }
 
     protected override void OnParametersSet()
     {
@@ -92,6 +118,7 @@
         _bools.Clear();
         _choice.Clear();
         _choices.Clear();
+        _structuredErrors.Clear();
         if (_form is null) return;
         foreach (var setting in _form.Settings)
         {
@@ -197,6 +224,11 @@
         values = [];
         error = null;
         if (_form is null) { error = L.Text("No settings loaded."); return false; }
+        if (!defaults && _structuredErrors.Values.FirstOrDefault(e => !string.IsNullOrWhiteSpace(e)) is { } structuredError)
+        {
+            error = structuredError;
+            return false;
+        }
         try
         {
             var edited = new Dictionary<string, JsonNode?>(StringComparer.Ordinal);

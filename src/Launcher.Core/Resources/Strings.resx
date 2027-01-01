@@ -8410,6 +8410,9 @@ Waypoint will create a backup first. Equipped gear, flasks, sockets/gems, passiv
   <data name="Text_6239659db3d9" xml:space="preserve">
     <value>Switching to {0} …</value>
   </data>
+  <data name="Text_623aab552720" xml:space="preserve">
+    <value>This setting type is not editable here.</value>
+  </data>
   <data name="Text_624578943f62" xml:space="preserve">
     <value>Extra gold per rank</value>
   </data>
@@ -8810,6 +8813,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_663d6ece3e67" xml:space="preserve">
     <value>{0} of {1} installed mods</value>
+  </data>
+  <data name="Text_663ea1bfffe5" xml:space="preserve">
+    <value>to</value>
   </data>
   <data name="Text_6659c4ca6420" xml:space="preserve">
     <value>Mace</value>
@@ -17450,6 +17456,9 @@ Client: {2}</value>
   <data name="Text_ca895d35b3b0" xml:space="preserve">
     <value>{0:0.#} GB free on this drive; LocalExile with its client needs about {1:0} GB.</value>
   </data>
+  <data name="Text_caa56f1da367" xml:space="preserve">
+    <value>Keys must be unique.</value>
+  </data>
   <data name="Text_cae662172fd4" xml:space="preserve">
     <value>base</value>
   </data>
@@ -18584,6 +18593,9 @@ Client: {2}</value>
   <data name="Text_d85ae3b4c048" xml:space="preserve">
     <value>Incursion</value>
   </data>
+  <data name="Text_d862be75af28" xml:space="preserve">
+    <value>Enter a key for the new entry.</value>
+  </data>
   <data name="Text_d869e1c9fe5a" xml:space="preserve">
     <value>Exit cancelled. Close the game before stopping services.</value>
   </data>
@@ -18993,6 +19005,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_dd0bfd26dd0e" xml:space="preserve">
     <value>Game client removed. Choose a new client and run Prepare LocalExile.</value>
+  </data>
+  <data name="Text_dd0d6a3bffc8" xml:space="preserve">
+    <value>No more entries are available.</value>
   </data>
   <data name="Text_dd0db4b4df47" xml:space="preserve">
     <value>Classic: the league's modifiers for the item's kind, by the league's weights</value>
@@ -21586,6 +21601,9 @@ Mods at backup: </value>
   </data>
   <data name="Text_fad198a3ed81" xml:space="preserve">
     <value>Open Waypoint's data folder</value>
+  </data>
+  <data name="Text_fad8b09f2bdd" xml:space="preserve">
+    <value>Item {0}</value>
   </data>
   <data name="Text_fae75018276a" xml:space="preserve">
     <value>Refresh catalog</value>

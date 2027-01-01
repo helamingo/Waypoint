@@ -1,0 +1,532 @@
+@using System.Globalization
+@using System.Text.Json
+@using System.Text.Json.Nodes
+@using Launcher.Core
+
+<div class="structured-field">
+    @if (ShowHeader)
+    {
+        <label class="structured-label">
+            <span>@(LabelOverride ?? L.Text(Setting.Title))@(Setting.DisplayUnit.Length > 0 ? $" ({L.Text(Setting.DisplayUnit)})" : "")</span>
+            @if (!string.IsNullOrWhiteSpace(Setting.Description))
+            {
+                <span class="muted structured-desc">@L.Text(Setting.Description)</span>
+            }
+        </label>
+    }
+    @switch (Setting.Type)
+    {
+        case "bool":
+            <label class="check-row">
+                <input type="checkbox" checked="@_bool" @onchange="SetBoolAsync" />
+                <span>@(LabelOverride ?? L.Text(Setting.Title))</span>
+            </label>
+            break;
+        case "choice" when Setting.Options.Count > 0:
+            <select value="@_choice" @onchange="SetChoiceAsync">
+                @for (int i = 0; i < Setting.Options.Count; i++)
+                {
+                    int index = i;
+                    <option value="@index" selected="@(_choice == index)">@L.Text(Setting.Options[index].Label)</option>
+                }
+            </select>
+            break;
+        case "choices" when Setting.Options.Count > 0:
+            <div class="check-list">
+                @for (int i = 0; i < Setting.Options.Count; i++)
+                {
+                    int index = i;
+                    bool on = _choices.Contains(index);
+                    <label class="check-row">
+                        <input type="checkbox" checked="@on" @onchange="@(e => SetChoiceItemAsync(index, e))" />
+                        <span>@L.Text(Setting.Options[index].Label)</span>
+                    </label>
+                }
+            </div>
+            break;
+        case "range":
+            <div class="structured-row">
+                <input type="text" inputmode="decimal" aria-label="@L.Text("Minimum")" value="@_rangeLow" @onchange="@(e => SetRangeAsync(true, e))" />
+                <span class="muted">@L.Text("to")</span>
+                <input type="text" inputmode="decimal" aria-label="@L.Text("Maximum")" value="@_rangeHigh" @onchange="@(e => SetRangeAsync(false, e))" />
+            </div>
+            break;
+        case "group":
+            @foreach (var child in VisibleChildren())
+            {
+                var item = child;
+                <div class="setting-group">
+                    <StructuredSetting Setting="item" Value="@ChildValue(item)" ValueChanged="@(v => ChildChangedAsync(item, v))"
+                                       ErrorChanged="@(e => ChildErrorChanged(item, e))" />
+                </div>
+            }
+            break;
+        case "list" when Setting.Item is { } listItem:
+            <div class="structured-list">
+                @for (int i = 0; i < _items.Count; i++)
+                {
+                    var entry = _items[i];
+                    int number = i + 1;
+                    var itemSetting = listItem;
+                    <div class="structured-row structured-list-row" @key="entry.Key">
+                        <div style="flex:1; min-width:0">
+                            <StructuredSetting Setting="itemSetting" Value="@entry.Value" LabelOverride="@L.Text("Item {0}", number)"
+                                               ValueChanged="@(v => ItemChangedAsync(entry, v))" ErrorChanged="@(e => ItemErrorChanged(entry, e))" />
+                        </div>
+                        <button type="button" class="secondary" @onclick="() => RemoveItemAsync(entry)" disabled="@_busy">@L.Text("Remove")</button>
+                    </div>
+                }
+                <button type="button" class="secondary" @onclick="AddItemAsync" disabled="@_busy">@L.Text("Add item")</button>
+            </div>
+            break;
+        case "map" when Setting.Value is { } valueSetting:
+            <div class="structured-list">
+                @foreach (var entry in _map)
+                {
+                    var item = entry;
+                    var valueTemplate = valueSetting;
+                    <div class="structured-row structured-map-row" @key="item.Key">
+                        @if (Setting.Options.Count > 0)
+                        {
+                            <select aria-label="@L.Text("Key")" value="@item.Name" @onchange="@(e => MapKeyChangedAsync(item, e.Value?.ToString() ?? ""))">
+                                @foreach (var option in Setting.Options)
+                                {
+                                    string key = ModSettingsForm.Show(option.Value);
+                                    <option value="@key" selected="@(item.Name == key)">@L.Text(option.Label)</option>
+                                }
+                            </select>
+                        }
+                        else
+                        {
+                            <input type="text" aria-label="@L.Text("Key")" value="@item.Name" placeholder="@L.Text("Key")" @onchange="@(e => MapKeyChangedAsync(item, e.Value?.ToString() ?? ""))" />
+                        }
+                        <div style="flex:1; min-width:0">
+                            <StructuredSetting Setting="valueTemplate" Value="@item.Value" LabelOverride="@L.Text("Value")"
+                                               ValueChanged="@(v => MapValueChangedAsync(item, v))" ErrorChanged="@(e => MapErrorChanged(item, e))" />
+                        </div>
+                        <button type="button" class="secondary" @onclick="() => RemoveMapEntryAsync(item)" disabled="@_busy">@L.Text("Remove")</button>
+                    </div>
+                }
+                <button type="button" class="secondary" @onclick="AddMapEntryAsync" disabled="@_busy">@L.Text("Add entry")</button>
+            </div>
+            break;
+        case "choices":
+        case "integer":
+        case "number":
+        case "text":
+        case "choice":
+            @if (Setting.Type == "choices")
+            {
+                <textarea rows="3" spellcheck="false" @onchange="TextChangedAsync">@_text</textarea>
+            }
+            else
+            {
+                <input type="text" value="@_text" @onchange="TextChangedAsync" />
+            }
+            break;
+        default:
+            <div class="muted">@L.Text("This setting type is not editable here.")</div>
+            break;
+    }
+    @if (!string.IsNullOrEmpty(_error))
+    {
+        <div class="structured-error">@_error</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ModSetting Setting { get; set; } = default!;
+    [Parameter] public JsonNode? Value { get; set; }
+    [Parameter] public EventCallback<JsonNode?> ValueChanged { get; set; }
+    [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
+    [Parameter] public bool ShowHeader { get; set; } = true;
+    [Parameter] public string? LabelOverride { get; set; }
+
+    sealed class ListEntry(Guid key, JsonNode? value)
+    {
+        public Guid Key { get; } = key;
+        public JsonNode? Value { get; set; } = value;
+    }
+
+    sealed class MapEntry(Guid key, string name, JsonNode? value)
+    {
+        public Guid Key { get; } = key;
+        public string Name { get; set; } = name;
+        public JsonNode? Value { get; set; } = value;
+    }
+
+    JsonNode? _value;
+    bool _loaded;
+    bool _busy;
+    string? _error;
+    bool _bool;
+    int _choice;
+    readonly HashSet<int> _choices = [];
+    string _text = "";
+    string _rangeLow = "";
+    string _rangeHigh = "";
+    readonly List<ListEntry> _items = [];
+    readonly List<MapEntry> _map = [];
+    readonly Dictionary<Guid, string?> _itemErrors = [];
+    readonly Dictionary<Guid, string?> _mapErrors = [];
+    readonly Dictionary<string, string?> _childErrors = new(StringComparer.Ordinal);
+
+    protected override void OnParametersSet()
+    {
+        if (_loaded && JsonNode.DeepEquals(_value, Value)) return;
+        _loaded = true;
+        LoadFrom(Value);
+    }
+
+    void LoadFrom(JsonNode? value)
+    {
+        _value = value?.DeepClone();
+        _error = null;
+        _bool = false;
+        _choice = 0;
+        _choices.Clear();
+        _text = "";
+        _rangeLow = _rangeHigh = "";
+        _items.Clear();
+        _map.Clear();
+        _itemErrors.Clear();
+        _mapErrors.Clear();
+        _childErrors.Clear();
+        switch (Setting.Type)
+        {
+            case "bool":
+                _bool = _value is JsonValue boolValue && boolValue.TryGetValue(out bool flag) && flag;
+                break;
+            case "integer":
+            case "number":
+            case "text":
+                _text = ModSettingsForm.Show(_value, Setting);
+                break;
+            case "choice":
+                if (Setting.Options.Count > 0)
+                {
+                    _choice = 0;
+                    for (int i = 0; i < Setting.Options.Count; i++)
+                        if (ModSettingsForm.Equal(Setting.Options[i].Value, _value)) { _choice = i; break; }
+                }
+                else
+                {
+                    _text = ModSettingsForm.Show(_value, Setting);
+                }
+                break;
+            case "choices":
+                if (Setting.Options.Count > 0)
+                {
+                    var selected = _value as JsonArray;
+                    if (selected is not null)
+                        for (int i = 0; i < Setting.Options.Count; i++)
+                            if (selected.Any(v => ModSettingsForm.Equal(v, Setting.Options[i].Value))) _choices.Add(i);
+                }
+                else
+                {
+                    _text = _value?.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) ?? "null";
+                }
+                break;
+            case "range":
+                if (_value is JsonArray { Count: 2 } pair)
+                {
+                    _rangeLow = ModSettingsForm.Show(pair[0], Setting);
+                    _rangeHigh = ModSettingsForm.Show(pair[1], Setting);
+                }
+                break;
+            case "list":
+                if (_value is JsonArray list)
+                    foreach (var item in list) _items.Add(new(Guid.NewGuid(), item?.DeepClone()));
+                break;
+            case "map":
+                if (_value is JsonObject map)
+                    foreach (var entry in map) _map.Add(new(Guid.NewGuid(), entry.Key, entry.Value?.DeepClone()));
+                break;
+            case "group":
+                if (_value is not JsonObject)
+                    _value = new JsonObject((Setting.Children ?? []).Select(c => KeyValuePair.Create(c.Name, DefaultValue(c))));
+                break;
+        }
+    }
+
+    async Task CommitAsync(JsonNode? node)
+    {
+        _value = node?.DeepClone();
+        await ValueChanged.InvokeAsync(node?.DeepClone());
+        string? combined = _childErrors.Values.FirstOrDefault(e => !string.IsNullOrEmpty(e))
+            ?? _itemErrors.Values.FirstOrDefault(e => !string.IsNullOrEmpty(e))
+            ?? _mapErrors.Values.FirstOrDefault(e => !string.IsNullOrEmpty(e));
+        _error = combined;
+        await ErrorChanged.InvokeAsync(combined);
+    }
+
+    async Task FailAsync(string? error)
+    {
+        _error = error;
+        await ErrorChanged.InvokeAsync(error);
+    }
+
+    async Task SetBoolAsync(ChangeEventArgs e)
+    {
+        _bool = e.Value is true;
+        var node = JsonValue.Create(_bool);
+        var error = ModSettingsForm.Validate(Setting, node);
+        if (error is not null) await FailAsync(error);
+        else await CommitAsync(node);
+    }
+
+    async Task SetChoiceAsync(ChangeEventArgs e)
+    {
+        if (!int.TryParse(e.Value?.ToString(), out int index) || index < 0 || index >= Setting.Options.Count) return;
+        _choice = index;
+        var node = Setting.Options[index].Value?.DeepClone();
+        var error = ModSettingsForm.Validate(Setting, node);
+        if (error is not null) await FailAsync(error);
+        else await CommitAsync(node);
+    }
+
+    async Task SetChoiceItemAsync(int index, ChangeEventArgs e)
+    {
+        if (e.Value is true) _choices.Add(index); else _choices.Remove(index);
+        var node = new JsonArray(Setting.Options.Where((_, i) => _choices.Contains(i)).Select(o => o.Value?.DeepClone()).ToArray());
+        var error = ModSettingsForm.Validate(Setting, node);
+        if (error is not null) await FailAsync(error);
+        else await CommitAsync(node);
+    }
+
+    async Task TextChangedAsync(ChangeEventArgs e)
+    {
+        string text = e.Value?.ToString() ?? "";
+        _text = text;
+        JsonNode? node;
+        string? error;
+        if (Setting.Type == "choices")
+        {
+            try { node = JsonNode.Parse(text); }
+            catch (JsonException)
+            {
+                await FailAsync(L.Text("{0}: invalid JSON", L.Text(Setting.Title)));
+                return;
+            }
+            error = ModSettingsForm.Validate(Setting, node);
+            if (error is not null) { await FailAsync(error); return; }
+        }
+        else if (Setting.Type is "integer" or "number" or "text" or "choice")
+        {
+            node = ModSettingsForm.Read(Setting, text, out error);
+            if (error is not null) { await FailAsync(error); return; }
+        }
+        else return;
+        await CommitAsync(node);
+    }
+
+    async Task SetRangeAsync(bool low, ChangeEventArgs e)
+    {
+        string text = e.Value?.ToString() ?? "";
+        if (low) _rangeLow = text; else _rangeHigh = text;
+        if (!TryNumber(_rangeLow, out double first)) { await FailAsync(L.Text("{0}: not a number", L.Text(Setting.Title))); return; }
+        if (!TryNumber(_rangeHigh, out double second)) { await FailAsync(L.Text("{0}: not a number", L.Text(Setting.Title))); return; }
+        var node = new JsonArray(JsonValue.Create(first), JsonValue.Create(second));
+        var error = ModSettingsForm.Validate(Setting, node);
+        if (error is not null) { await FailAsync(error); return; }
+        await CommitAsync(node);
+    }
+
+    static bool TryNumber(string text, out double number) =>
+        double.TryParse(text.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out number) && double.IsFinite(number);
+
+    JsonNode? ChildValue(ModSetting child) =>
+        (_value as JsonObject)?[child.Name]?.DeepClone() ?? DefaultValue(child);
+
+    IEnumerable<ModSetting> VisibleChildren()
+    {
+        if (Setting.Children is null) yield break;
+        var current = _value as JsonObject ?? new JsonObject();
+        foreach (var child in Setting.Children)
+        {
+            bool visible = true;
+            if (child.When is { Count: > 0 } when)
+            {
+                foreach (var (name, expected) in when)
+                {
+                    if (!current.TryGetPropertyValue(name, out var value) || !ModSettingsForm.Equal(value, expected)) { visible = false; break; }
+                }
+            }
+            if (visible) yield return child;
+        }
+    }
+
+    async Task ChildChangedAsync(ModSetting child, JsonNode? value)
+    {
+        var next = (_value as JsonObject)?.DeepClone().AsObject() ?? new JsonObject();
+        next[child.Name] = value?.DeepClone();
+        var error = ModSettingsForm.Validate(Setting, next);
+        if (error is not null) { await FailAsync(error); return; }
+        await CommitAsync(next);
+    }
+
+    void ChildErrorChanged(ModSetting child, string? error)
+    {
+        _childErrors[child.Name] = error;
+        RaiseCombinedError();
+    }
+
+    async Task AddItemAsync()
+    {
+        if (_busy || Setting.Item is not { } item) return;
+        _busy = true;
+        try
+        {
+            var value = DefaultValue(item);
+            var next = BuildList().Append(value?.DeepClone()).ToArray();
+            var node = new JsonArray(next);
+            var error = ModSettingsForm.Validate(Setting, node);
+            if (error is not null) { await FailAsync(error); return; }
+            _items.Add(new(Guid.NewGuid(), value));
+            await CommitAsync(node);
+        }
+        finally { _busy = false; }
+    }
+
+    async Task ItemChangedAsync(ListEntry entry, JsonNode? value)
+    {
+        entry.Value = value?.DeepClone();
+        var node = new JsonArray(BuildList().ToArray());
+        var error = ModSettingsForm.Validate(Setting, node);
+        if (error is not null) { await FailAsync(error); return; }
+        await CommitAsync(node);
+    }
+
+    void ItemErrorChanged(ListEntry entry, string? error)
+    {
+        _itemErrors[entry.Key] = error;
+        RaiseCombinedError();
+    }
+
+    async Task RemoveItemAsync(ListEntry entry)
+    {
+        if (_busy) return;
+        _busy = true;
+        try
+        {
+            var nextItems = _items.Where(i => i.Key != entry.Key).ToList();
+            var node = new JsonArray(nextItems.Select(i => i.Value?.DeepClone()).ToArray());
+            var error = ModSettingsForm.Validate(Setting, node);
+            if (error is not null) { await FailAsync(error); return; }
+            _items.Remove(entry);
+            _itemErrors.Remove(entry.Key);
+            await CommitAsync(node);
+        }
+        finally { _busy = false; }
+    }
+
+    List<JsonNode?> BuildList() => _items.Select(i => i.Value?.DeepClone()).ToList();
+
+    async Task AddMapEntryAsync()
+    {
+        if (_busy || Setting.Value is not { } valueSetting) return;
+        _busy = true;
+        try
+        {
+            string name = "";
+            if (Setting.Options.Count > 0)
+            {
+                var used = _map.Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
+                var free = Setting.Options.FirstOrDefault(o => !used.Contains(ModSettingsForm.Show(o.Value)));
+                if (free.Value is null) { await FailAsync(L.Text("No more entries are available.")); return; }
+                name = ModSettingsForm.Show(free.Value);
+            }
+            var entry = new MapEntry(Guid.NewGuid(), name, DefaultValue(valueSetting));
+            _map.Add(entry);
+            if (name.Length == 0)
+            {
+                await FailAsync(L.Text("Enter a key for the new entry."));
+                return;
+            }
+            await CommitMapAsync();
+        }
+        finally { _busy = false; }
+    }
+
+    async Task MapKeyChangedAsync(MapEntry entry, string name)
+    {
+        string previous = entry.Name;
+        entry.Name = name;
+        if (name.Length == 0) { await FailAsync(L.Text("Enter a key for the new entry.")); return; }
+        if (_map.Any(other => other.Key != entry.Key && string.Equals(other.Name, name, StringComparison.Ordinal)))
+        {
+            entry.Name = previous;
+            await FailAsync(L.Text("Keys must be unique."));
+            return;
+        }
+        await CommitMapAsync();
+    }
+
+    async Task MapValueChangedAsync(MapEntry entry, JsonNode? value)
+    {
+        entry.Value = value?.DeepClone();
+        await CommitMapAsync();
+    }
+
+    void MapErrorChanged(MapEntry entry, string? error)
+    {
+        _mapErrors[entry.Key] = error;
+        RaiseCombinedError();
+    }
+
+    async Task RemoveMapEntryAsync(MapEntry entry)
+    {
+        if (_busy) return;
+        _busy = true;
+        try
+        {
+            var next = BuildMapObject().Where(p => !string.Equals(p.Key, entry.Name, StringComparison.Ordinal)).ToList();
+            var node = new JsonObject(next);
+            var error = ModSettingsForm.Validate(Setting, node);
+            if (error is not null) { await FailAsync(error); return; }
+            _map.Remove(entry);
+            _mapErrors.Remove(entry.Key);
+            await CommitAsync(node);
+        }
+        finally { _busy = false; }
+    }
+
+    List<KeyValuePair<string, JsonNode?>> BuildMapObject() =>
+        [.. _map.Select(e => KeyValuePair.Create(e.Name, e.Value?.DeepClone()))];
+
+    async Task CommitMapAsync()
+    {
+        if (_map.Any(e => e.Name.Length == 0)) { await FailAsync(L.Text("Enter a key for the new entry.")); return; }
+        var node = new JsonObject(BuildMapObject());
+        var error = ModSettingsForm.Validate(Setting, node);
+        if (error is not null) { await FailAsync(error); return; }
+        await CommitAsync(node);
+    }
+
+    void RaiseCombinedError()
+    {
+        string? error = _childErrors.Values.FirstOrDefault(e => !string.IsNullOrEmpty(e))
+            ?? _itemErrors.Values.FirstOrDefault(e => !string.IsNullOrEmpty(e))
+            ?? _mapErrors.Values.FirstOrDefault(e => !string.IsNullOrEmpty(e));
+        _ = FailAsync(error);
+    }
+
+    static JsonNode? DefaultValue(ModSetting setting)
+    {
+        if (setting.Default is not null) return setting.Default.DeepClone();
+        return setting.Type switch
+        {
+            "bool" => JsonValue.Create(false),
+            "integer" => JsonValue.Create((int)Math.Ceiling(setting.Min ?? 0)),
+            "number" => JsonValue.Create(setting.Min ?? 0),
+            "text" => JsonValue.Create(""),
+            "choice" => setting.Options.FirstOrDefault().Value?.DeepClone(),
+            "choices" => new JsonArray(),
+            "range" => new JsonArray(JsonValue.Create(setting.Min ?? 0), JsonValue.Create(setting.Max ?? setting.Min ?? 0)),
+            "list" => new JsonArray(),
+            "map" => new JsonObject(),
+            "group" => new JsonObject((setting.Children ?? []).Select(c => KeyValuePair.Create(c.Name, DefaultValue(c)))),
+            _ => null,
+        };
+    }
+}

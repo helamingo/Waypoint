@@ -8410,6 +8410,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_6239659db3d9" xml:space="preserve">
     <value>Переключение на {0} …</value>
   </data>
+  <data name="Text_623aab552720" xml:space="preserve">
+    <value>Этот тип настройки нельзя редактировать здесь.</value>
+  </data>
   <data name="Text_624578943f62" xml:space="preserve">
     <value>Дополнительное золото за ранг</value>
   </data>
@@ -8810,6 +8813,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_663d6ece3e67" xml:space="preserve">
     <value>Установленных модов: {0} из {1}</value>
+  </data>
+  <data name="Text_663ea1bfffe5" xml:space="preserve">
+    <value>до</value>
   </data>
   <data name="Text_6659c4ca6420" xml:space="preserve">
     <value>Булава</value>
@@ -17450,6 +17456,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_ca895d35b3b0" xml:space="preserve">
     <value>Свободно на этом диске: {0:0.#} ГБ; LocalExile с клиентом нужно около {1:0} ГБ.</value>
   </data>
+  <data name="Text_caa56f1da367" xml:space="preserve">
+    <value>Ключи должны быть уникальными.</value>
+  </data>
   <data name="Text_cae662172fd4" xml:space="preserve">
     <value>Базовый режим</value>
   </data>
@@ -18584,6 +18593,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_d85ae3b4c048" xml:space="preserve">
     <value>Вмешательство</value>
   </data>
+  <data name="Text_d862be75af28" xml:space="preserve">
+    <value>Введите ключ для новой записи.</value>
+  </data>
   <data name="Text_d869e1c9fe5a" xml:space="preserve">
     <value>Выход отменён. Закройте игру перед остановкой служб.</value>
   </data>
@@ -18993,6 +19005,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_dd0bfd26dd0e" xml:space="preserve">
     <value>Игровой клиент удалён. Выберите новый клиент и запустите «Подготовить LocalExile».</value>
+  </data>
+  <data name="Text_dd0d6a3bffc8" xml:space="preserve">
+    <value>Доступных записей больше нет.</value>
   </data>
   <data name="Text_dd0db4b4df47" xml:space="preserve">
     <value>Классический режим — свойства для этого типа предмета с весами лиги</value>
@@ -21586,6 +21601,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_fad198a3ed81" xml:space="preserve">
     <value>Открыть папку данных Waypoint</value>
+  </data>
+  <data name="Text_fad8b09f2bdd" xml:space="preserve">
+    <value>Элемент {0}</value>
   </data>
   <data name="Text_fae75018276a" xml:space="preserve">
     <value>Обновить каталог</value>
