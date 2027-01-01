@@ -691,10 +691,11 @@ to a user.
   remembers the head it fetched last (`refs/launcher/pr/<n>`), so commits a force-push left behind are not taken for
   the player's.
 - Every switch has the same guards, in this order. A pull request from a fork (or a deleted one) asks once, with the
-  author's repository named: its code, `live.ps1` and the scripts included, runs on this computer with the player's
-  rights. The agreed ones are kept in the settings. Uncommitted changes (the ignored `data\` and `Client\` are not
-  any) are listed and stashed as `launcher: <branch> before switching to <target>`; going back to that branch offers
-  them back, and **Restore stashed changes** next to the branch's name does it later. Running servers or a running game
+  author's repository named; one whose origin could not be read from GitHub (not in the open list, or GitHub
+  unavailable) also asks once, because it might be from a fork: its code, `live.ps1` and the scripts included, runs on
+  this computer with the player's rights. The agreed ones are kept in the settings. Uncommitted changes (the ignored
+  `data\` and `Client\` are not any) are listed and stashed as `launcher: <branch> before switching to <target>`; going
+  back to that branch offers them back, and **Restore stashed changes** next to the branch's name does it later. Running servers or a running game
   are stopped first (`live.ps1 -Stop` and the dev host), or a watched Gateway would rebuild halfway through. When the
   stop fails, most often because the checkout's version is older than the launcher hooks and its `live.ps1` has no
   `-Stop`, the switch asks before going on with the servers running: switching to a version that has `-Stop` is the way
@@ -704,7 +705,7 @@ to a user.
   asks). **Start with fresh saves after the next switch** then moves the saves aside and starts an empty database, for that
   one switch; they stay in the operation's folder under Waypoint's data folder, and in the backup.
 - A pull request that is not in the open list can be reached by number: type it in the search box, on the pull requests'
-  list, and **Switch to #n** appears. The same guards apply, and the fork question, because its author is not known.
+  list, and **Switch to #n** appears. The same guards apply, and the origin question, because its author is not known.
 - git, `live.ps1` and the adapter's operations never run at once: a switch takes the same lock as a `live.ps1` run, and the
   status strip says which one runs. After a switch the header's branch and the setup checks are read again, and the launcher offers Play,
   which builds the new version (`live.ps1` regenerates the game data the version's manifest changed).

@@ -290,15 +290,26 @@ public partial class VersionsTab : UserControl
         var owner = Window.GetWindow(this);
         if (_shared.IsLiveRunning) { SayBusy(); return; }
 
-        if (pull is { FromFork: true } && !_shared.Settings.TrustedPullRequests.Contains(pull.Number))
+        if (Git.PullRequestOf(target) is int number)
         {
-            if (!Dialog.Ask(owner, DialogKind.Warning, L.Text("#{0} comes from a fork", pull.Number),
-                    L.Text("\"{0}\" comes from {1}: its code is not the LocalExile maintainers'.\n\n" +
-                    "Switching to it builds and runs that code on this computer with your rights, live.ps1 and the other " +
-                    "scripts included. Run it only if you trust its author or have read the changes (Open on GitHub).", pull.Title, L.Text(pull.Source)),
-                    L.Text("Switch to #{0}", pull.Number), cancelByDefault: true)) return;
-            _shared.Settings.TrustedPullRequests.Add(pull.Number);
-            _shared.Settings.Save();
+            var trust = PullRequests.TrustState(pull, _shared.Settings.TrustedPullRequests.Contains(number));
+            if (trust != PullRequestTrust.Trusted)
+            {
+                bool fork = trust == PullRequestTrust.Fork && pull is not null;
+                string title = fork ? L.Text("#{0} comes from a fork", number)
+                    : L.Text("Pull request #{0} could not be verified", number);
+                string body = fork
+                    ? L.Text("\"{0}\" comes from {1}: its code is not the LocalExile maintainers'.\n\n" +
+                        "Switching to it builds and runs that code on this computer with your rights, live.ps1 and the other " +
+                        "scripts included. Run it only if you trust its author or have read the changes (Open on GitHub).",
+                        pull!.Title, L.Text(pull.Source))
+                    : L.Text("The origin of pull request #{0} could not be read from GitHub: it may not be open any more, or " +
+                        "GitHub could not be reached. Switching to it builds and runs its code on this computer with your rights, " +
+                        "live.ps1 and the other scripts included. Run it only if you trust its author or have read the changes (Open on GitHub).", number);
+                if (!Dialog.Ask(owner, DialogKind.Warning, title, body, L.Text("Switch to #{0}", number), cancelByDefault: true)) return;
+                _shared.Settings.TrustedPullRequests.Add(number);
+                _shared.Settings.Save();
+            }
         }
 
         var changes = await Git.ChangesAsync();

@@ -512,6 +512,9 @@
   <data name="Text_06d3f0957dc8" xml:space="preserve">
     <value>显示和命令</value>
   </data>
+  <data name="Text_06deba2a0270" xml:space="preserve">
+    <value>无法验证 pull request #{0}</value>
+  </data>
   <data name="Text_06df3090f91c" xml:space="preserve">
     <value>瓦尔侧区宝箱（终点容器）：1/N</value>
   </data>
@@ -7517,6 +7520,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_65adefc6be0b" xml:space="preserve">
     <value>掉落惊喜装备时在聊天中列出触发的效果类别。</value>
+  </data>
+  <data name="Text_65ae099b4b50" xml:space="preserve">
+    <value>无法从 GitHub 读取 pull request #{0} 的来源：它可能已不再开放，或无法连接 GitHub。切换后会以你的权限在此计算机上构建并运行其代码，包括 live.ps1 和其他脚本。仅当你信任作者或已阅读改动时才继续（Open on GitHub）。</value>
   </data>
   <data name="Text_65b87b52cd62" xml:space="preserve">
     <value>制图师摆锤：掉落所需怪物等级</value>

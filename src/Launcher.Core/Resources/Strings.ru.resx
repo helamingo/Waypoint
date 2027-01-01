@@ -512,6 +512,9 @@
   <data name="Text_06d3f0957dc8" xml:space="preserve">
     <value>Отображение и команды</value>
   </data>
+  <data name="Text_06deba2a0270" xml:space="preserve">
+    <value>Не удалось проверить pull request #{0}</value>
+  </data>
   <data name="Text_06df3090f91c" xml:space="preserve">
     <value>Сундуки побочных областей ваал (сосуд в конце) — 1 из</value>
   </data>
@@ -7517,6 +7520,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_65adefc6be0b" xml:space="preserve">
     <value>В чате перечисляются категории эффектов необычной находки.</value>
+  </data>
+  <data name="Text_65ae099b4b50" xml:space="preserve">
+    <value>Не удалось прочитать источник pull request #{0} из GitHub: возможно, он больше не открыт или GitHub недоступен. Переключение соберёт и запустит его код на этом компьютере с вашими правами, включая live.ps1 и другие скрипты. Продолжайте только если доверяете автору или прочитали изменения (Open on GitHub).</value>
   </data>
   <data name="Text_65b87b52cd62" xml:space="preserve">
     <value>Маятник картографа — минимальный уровень монстра</value>
