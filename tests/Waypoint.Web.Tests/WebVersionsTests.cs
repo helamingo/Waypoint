@@ -302,8 +302,38 @@ public sealed class WebVersionsTests
             };
             var fresh = await runtime.SwitchVersionAsync(new WebVersionSwitchRequest(WebVersionSwitchKind.Branch, Branch: "feature", AllowStopServers: true, FreshSaves: true));
             Assert.True(fresh.Ok, fresh.Message);
+            Assert.False(fresh.FreshSavesFailed);
             Assert.Equal(["Backup", "Backup", "FreshSaves"], actions);
             Assert.Equal("feature", GitFixture.RunGit(fixture.Repo, "branch", "--show-current"));
+        }
+        finally { Directory.SetCurrentDirectory(previous); }
+    }
+
+    [Fact]
+    public async Task Fresh_saves_failure_is_reported_after_a_successful_switch()
+    {
+        using var fixture = new GitFixture();
+        var (runtime, previous, actions) = CreateRuntime(fixture);
+        using var _ = runtime;
+        try
+        {
+            runtime.VersionAdapterOverride = (action, _) =>
+            {
+                actions.Add(action);
+                return Task.FromResult(action == "FreshSaves"
+                    ? new BridgeResult(false, "saves busy", GitFixture.Snapshot(fixture.Repo))
+                    : new BridgeResult(true, action + " ok", GitFixture.Snapshot(fixture.Repo)));
+            };
+            var result = await runtime.SwitchVersionAsync(
+                new WebVersionSwitchRequest(WebVersionSwitchKind.Branch, Branch: "feature", FreshSaves: true));
+            Assert.True(result.Ok, result.Message);
+            Assert.False(result.NeedsConfirmation);
+            Assert.True(result.FreshSavesFailed);
+            Assert.Contains("Switched to feature.", result.Message);
+            Assert.Contains("Start with fresh saves failed: saves busy", result.Message);
+            Assert.Equal(["Backup", "FreshSaves"], actions);
+            Assert.Equal("feature", GitFixture.RunGit(fixture.Repo, "branch", "--show-current"));
+            Assert.Contains("Start with fresh saves failed: saves busy", runtime.VersionOutput);
         }
         finally { Directory.SetCurrentDirectory(previous); }
     }

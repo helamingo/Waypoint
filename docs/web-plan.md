@@ -866,8 +866,10 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   (stashed and restorable), running servers/game (stopped first), and fork pull requests or pull requests whose origin
   could not be read from GitHub (trusted once and stored in `WebSettingsStore.TrustedPullRequests`; fork consent does
   not bypass an unverified-origin prompt); the backend backs up saves first, rolls back a fresh stash when git refuses,
-  optionally starts fresh saves after switching, and audits `versions:fetch`/`versions:switch`/`versions:restore-stash`
-  /`versions:cleanup`. The page also offers closed-PR branch cleanup, **Build checkout**, **Reload game data**,
+  optionally starts fresh saves after switching (a fresh-saves failure is returned separately so the switch stays
+  reported as done while the page keeps the checkbox selected and shows the error), and audits
+  `versions:fetch`/`versions:switch`/`versions:restore-stash`/`versions:cleanup`. The page also offers closed-PR branch
+  cleanup, **Build checkout**, **Reload game data**,
   build identity and clearable git output; the nav entry appears only for source checkouts and release installs show a
   clear unsupported message. Unit tests cover git-backed branch listing, guard confirmations, stash/restore, backup/stop/
   fresh-saves orchestration, trusted fork PR switching, stale branch cleanup, settings round-trip and unsupported

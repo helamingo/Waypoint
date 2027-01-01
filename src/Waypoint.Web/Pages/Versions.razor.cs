@@ -143,11 +143,11 @@ public partial class Versions
             }
             else
             {
-                _messageOk = result.Ok;
+                _messageOk = result.Ok && !result.FreshSavesFailed;
                 _message = result.Message;
                 await ReadSnapshotAsync(false);
                 _output = Runtime.VersionOutput;
-                if (result.Ok && effective.Kind != WebVersionSwitchKind.Update && effective.FreshSaves) _freshSaves = false;
+                if (result.Ok && !result.FreshSavesFailed && effective.Kind != WebVersionSwitchKind.Update && effective.FreshSaves) _freshSaves = false;
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)

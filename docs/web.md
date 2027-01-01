@@ -452,7 +452,8 @@ view keeps **Monitoring** highlighted, with the matching sub-tab active inside t
   via **Restore stashed changes**), running servers/game (stopped first), and fork pull requests (trusted once and
   remembered in `web-settings.json`) as well as pull requests whose origin could not be read from GitHub (for example
   closed PRs or GitHub/rate-limit failures), which are also treated as untrusted, automatic save backup before git changes, rollback of freshly stashed changes if
-  git refuses, optional **Start with fresh saves after the next switch**, and cleanup of local closed-PR branches. The
+  git refuses, optional **Start with fresh saves after the next switch** (if starting fresh fails, the switch is still
+  reported and the checkbox stays selected while the error is shown), and cleanup of local closed-PR branches. The
   page also shows the build identity, **Build checkout**, **Reload game data** (when the Gateway is ready) and a clearable
   git output pane. Git mutations run under the shared checkout lock and audit `versions:fetch`, `versions:switch`,
   `versions:restore-stash` and `versions:cleanup`; no GitHub token is needed for public reads.

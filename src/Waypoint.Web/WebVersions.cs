@@ -36,7 +36,8 @@ public sealed record WebVersionSwitchResult(
     bool NeedsConfirmation,
     string Message,
     WebVersionConfirmation? Confirmation = null,
-    string Output = "");
+    string Output = "",
+    bool FreshSavesFailed = false);
 
 public sealed record WebVersionActionResult(bool Ok, string Message, string Output = "");
 
@@ -419,11 +420,15 @@ public sealed partial class WebRuntime
                 _webSettings.TrustPullRequest(trustedNumber);
 
             string message = update ? L.Text("{0} is up to date.", targetLabel) : L.Text("Switched to {0}.", targetLabel);
+            bool freshSavesFailed = false;
             if (!update && request.FreshSaves)
             {
                 var fresh = await RunVersionAdapterActionAsync("FreshSaves", ct).ConfigureAwait(false);
                 if (!fresh.Ok)
+                {
+                    freshSavesFailed = true;
                     message += " " + L.Text("Start with fresh saves failed: {0}", fresh.Message ?? "");
+                }
             }
             try
             {
@@ -431,9 +436,9 @@ public sealed partial class WebRuntime
                 if (refreshed.Snapshot is not null) Snapshot = refreshed.Snapshot;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or JsonException) { }
-            Audit.Write(user, null, "versions:switch", "ok", targetLabel ?? "");
+            Audit.Write(user, null, "versions:switch", "ok", freshSavesFailed ? $"{targetLabel}: fresh saves failed" : targetLabel ?? "");
             VersionNote(message);
-            return new(true, false, message, Output: VersionOutput);
+            return new(true, false, message, Output: VersionOutput, FreshSavesFailed: freshSavesFailed);
         }
         catch (OperationCanceledException)
         {
