@@ -45,6 +45,8 @@ public sealed class WebHostTests
             Assert.Equal(HttpStatusCode.Redirect, protectedPack.StatusCode);
             var protectedClientPack = await anonymous.GetAsync("/connect/client-pack.zip");
             Assert.Equal(HttpStatusCode.Redirect, protectedClientPack.StatusCode);
+            var protectedAuditExport = await anonymous.GetAsync("/audit/export?format=csv");
+            Assert.Equal(HttpStatusCode.Redirect, protectedAuditExport.StatusCode);
             var protectedUpload = await anonymous.GetAsync("/install/upload");
             Assert.Equal(HttpStatusCode.Redirect, protectedUpload.StatusCode);
             var protectedPob = await anonymous.GetAsync("/pob");
@@ -98,6 +100,23 @@ public sealed class WebHostTests
             var download = await client.GetAsync("/logs/download/Gateway");
             Assert.Equal(HttpStatusCode.OK, download.StatusCode);
             Assert.Contains("gateway log line", await download.Content.ReadAsStringAsync());
+
+            var auditCsv = await client.GetAsync("/audit/export?format=csv&q=login&result=ok");
+            Assert.Equal(HttpStatusCode.OK, auditCsv.StatusCode);
+            Assert.Equal("text/csv", auditCsv.Content.Headers.ContentType?.MediaType);
+            string auditCsvText = await auditCsv.Content.ReadAsStringAsync();
+            Assert.Contains("at,user,ip,action,result,detail", auditCsvText);
+            Assert.Contains(",admin,", auditCsvText);
+            Assert.Contains(",login,ok,", auditCsvText);
+            Assert.DoesNotContain(",logout,", auditCsvText);
+            var auditJsonl = await client.GetAsync("/audit/export?format=jsonl");
+            Assert.Equal(HttpStatusCode.OK, auditJsonl.StatusCode);
+            Assert.Equal("application/x-ndjson", auditJsonl.Content.Headers.ContentType?.MediaType);
+            Assert.Contains("\"action\":\"login\"", await auditJsonl.Content.ReadAsStringAsync());
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/audit/export?format=xml")).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/audit/export?format=csv&from=not-a-date")).StatusCode);
+            var recent = new AuditLog(data.Path).ReadRecent();
+            Assert.Contains(recent, e => e.Action == "audit:export" && e.Result == "ok" && e.User == "admin");
 
             using (var crossOrigin = new HttpRequestMessage(HttpMethod.Post, "/_blazor/negotiate?negotiateVersion=1"))
             {
@@ -206,6 +225,9 @@ public sealed class WebHostTests
                 var download = await viewer.GetAsync("/logs/download/Gateway");
                 Assert.Equal(HttpStatusCode.Redirect, download.StatusCode);
                 Assert.Contains("/Login", download.Headers.Location?.OriginalString);
+                var auditExport = await viewer.GetAsync("/audit/export?format=csv");
+                Assert.Equal(HttpStatusCode.Redirect, auditExport.StatusCode);
+                Assert.Contains("/Login", auditExport.Headers.Location?.OriginalString);
                 var upload = await viewer.GetAsync("/mods/upload");
                 Assert.Equal(HttpStatusCode.Redirect, upload.StatusCode);
                 Assert.Contains("/Login", upload.Headers.Location?.OriginalString);

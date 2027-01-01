@@ -71,6 +71,24 @@ public sealed class AuditLog
         }
     }
 
+    /// <summary>Every parsed entry across the monthly files, newest first.</summary>
+    public IReadOnlyList<AuditEntry> ReadAll()
+    {
+        lock (_lock)
+        {
+            var entries = new List<AuditEntry>();
+            foreach (string file in FilesNewestFirst())
+            {
+                string[] lines;
+                try { lines = File.ReadAllLines(file); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
+                for (int i = lines.Length - 1; i >= 0; i--)
+                    if (TryParse(lines[i], out AuditEntry entry)) entries.Add(entry);
+            }
+            return entries;
+        }
+    }
+
     public AuditLogStats Stats()
     {
         lock (_lock)

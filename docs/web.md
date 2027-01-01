@@ -339,7 +339,12 @@ the Admin role server-side and show an access-denied page otherwise.
   `AuditLog.Write` when no explicit address is supplied; login/logout/setup pass it explicitly). **Retention** previews
   and, after a server-side one-time confirmation, permanently removes entries older than the chosen number of days
   (1-3650; entries from the last day are always kept), deletes emptied monthly files and records `audit:prune` itself.
-  Retention deletes are atomic per affected file and keep the remaining audit lines untouched.
+  Retention deletes are atomic per affected file and keep the remaining audit lines untouched. **Export CSV** and
+  **Export JSONL** download every matching entry across all monthly files (not only the loaded 1,000), using the
+  current search, result and From/To filters; CSV has a UTF-8 BOM, ISO-8601 UTC timestamps, quoted escaped fields and
+  formula-injection neutralising (`'` prefix before `= + - @`), JSONL writes one object per line in the audit file shape
+  (`at`, `user`, `ip`, `action`, `result`, `detail`). The endpoint is Admin only, rejects invalid formats/dates with 400
+  and is audited as `audit:export`.
 - **Bug reports** – lists and edits the managed checkout's local bug reports from `<repo>/bug-reports/*.json` (or
   `LOCALEXILE_BUG_REPORTS_DIR`) through the shared `Launcher.Core.BugReports` store: compose a new report (environment,
   server version/commit, client version, OS and active mods), edit summary/category/description, preview the exact PoB

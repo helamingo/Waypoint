@@ -11634,6 +11634,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_86f127a1785d" xml:space="preserve">
     <value>无法启动 tar。</value>
   </data>
+  <data name="Text_87000e5f335c" xml:space="preserve">
+    <value>导出 JSONL</value>
+  </data>
   <data name="Text_8703b1f43ea7" xml:space="preserve">
     <value>无本地更改</value>
   </data>
@@ -12602,6 +12605,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_91f18585d513" xml:space="preserve">
     <value>没有 Steam 手机应用时：下载工具会在自己的窗口中询问密码和 Steam 令牌验证码。Waypoint 两者都不会接触。</value>
+  </data>
+  <data name="Text_91f71c14c8d6" xml:space="preserve">
+    <value>导出 CSV</value>
   </data>
   <data name="Text_91fee2bbf7e9" xml:space="preserve">
     <value>头像和头像框掉落权重倍率</value>
@@ -16483,6 +16489,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   </data>
   <data name="Text_bceec93e2a34" xml:space="preserve">
     <value>传送快捷键无需传送卷轴</value>
+  </data>
+  <data name="Text_bd0477387083" xml:space="preserve">
+    <value>导出所有符合筛选条件的审计条目</value>
   </data>
   <data name="Text_bd0a6d79fcb3" xml:space="preserve">
     <value>咒语最多有两条词缀（模组新增）</value>

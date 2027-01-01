@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.Authentication;
@@ -137,6 +138,21 @@ public static class WebHost
             });
             return Results.File(path, "application/zip", archive.FileName ?? "localexile-backup.zip");
         }).RequireAuthorization("Admin");
+        app.MapGet("/audit/export", (HttpContext context, AuditLog audit, string? format, string? q, string? result, string? from, string? to) =>
+        {
+            string fmt = (format ?? "csv").Trim().ToLowerInvariant();
+            if (fmt is not ("csv" or "jsonl"))
+                return Results.Text("Unsupported audit export format.", "text/plain; charset=utf-8", statusCode: StatusCodes.Status400BadRequest);
+            DateTime? fromDate = ParseAuditDate(from, out bool fromOk), toDate = ParseAuditDate(to, out bool toOk);
+            if (!fromOk || !toOk)
+                return Results.Text("Invalid audit export date.", "text/plain; charset=utf-8", statusCode: StatusCodes.Status400BadRequest);
+            var entries = WebAuditExport.Filter(audit.ReadAll(), q, result, fromDate, toDate);
+            string user = context.User.Identity?.Name ?? "web";
+            audit.Write(user, null, "audit:export", "ok", $"{fmt}, {entries.Count} entries");
+            byte[] bytes = fmt == "csv" ? WebAuditExport.Csv(entries) : WebAuditExport.JsonLines(entries);
+            string name = $"waypoint-audit-{DateTime.UtcNow:yyyyMMdd-HHmmss}.{(fmt == "csv" ? "csv" : "jsonl")}";
+            return Results.File(bytes, fmt == "csv" ? "text/csv; charset=utf-8" : "application/x-ndjson; charset=utf-8", name);
+        }).RequireAuthorization("Admin");
         app.MapGet("/logs/download/{source}", (string source, WebRuntime web) =>
         {
             var item = web.Logs.Sources.FirstOrDefault(s => s.Name.Equals(source, StringComparison.OrdinalIgnoreCase) && s.File is not null);
@@ -179,5 +195,14 @@ public static class WebHost
 
         runtime.Logs.Write($"Waypoint Web starting for {options.RepoPath}; listening on {options.ListenUrl}");
         return app;
+    }
+
+    static DateTime? ParseAuditDate(string? value, out bool valid)
+    {
+        valid = true;
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        if (DateTime.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)) return date;
+        valid = false;
+        return null;
     }
 }

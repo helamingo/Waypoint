@@ -645,6 +645,13 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   Clear/Clear all refresh the view. Unit tests cover tokens, severity thresholds and aliases; browser E2E on a fixture
   log verifies initial lines/severity styling, search, level filter, combined empty result, reset, and live appended
   lines staying filtered.
+- [x] Audit log export: `/audit` adds **Export CSV** and **Export JSONL** links carrying the current search, result and
+  From/To filters; the Admin-only `/audit/export` endpoint reads all monthly audit files via `AuditLog.ReadAll`, filters
+  with shared `WebAuditExport.Filter` (also used by the page), writes CSV (UTF-8 BOM, ISO-8601 UTC, quoting and
+  formula neutralising) or JSONL in the audit file shape, rejects bad format/date with 400, audits `audit:export` and
+  never exposes a generic file endpoint. Unit tests cover filtering, CSV escaping/formula neutralisation and JSONL;
+  host tests cover anonymous/viewer refusal, admin downloads and invalid requests; browser E2E verifies filtered CSV
+  and date-filtered CSV/JSONL exports and the `audit:export` entry.
 - [ ] Remaining optional/future features: desktop-only game tools (map viewer, loot filter editor).
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.

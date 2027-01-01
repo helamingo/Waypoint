@@ -11634,6 +11634,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_86f127a1785d" xml:space="preserve">
     <value>Не удалось запустить tar.</value>
   </data>
+  <data name="Text_87000e5f335c" xml:space="preserve">
+    <value>Экспорт JSONL</value>
+  </data>
   <data name="Text_8703b1f43ea7" xml:space="preserve">
     <value>нет локальных изменений</value>
   </data>
@@ -12602,6 +12605,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_91f18585d513" xml:space="preserve">
     <value>Без мобильного приложения Steam: программа загрузки запросит пароль и код Steam Guard в собственном окне. Waypoint не видит ни то, ни другое.</value>
+  </data>
+  <data name="Text_91f71c14c8d6" xml:space="preserve">
+    <value>Экспорт CSV</value>
   </data>
   <data name="Text_91fee2bbf7e9" xml:space="preserve">
     <value>Множитель веса портретов и рамок</value>
@@ -16483,6 +16489,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_bceec93e2a34" xml:space="preserve">
     <value>Клавиша портала без свитка</value>
+  </data>
+  <data name="Text_bd0477387083" xml:space="preserve">
+    <value>Экспортирует все записи аудита, подходящие под фильтры</value>
   </data>
   <data name="Text_bd0a6d79fcb3" xml:space="preserve">
     <value>До двух свойств на обереге (добавлено модом)</value>

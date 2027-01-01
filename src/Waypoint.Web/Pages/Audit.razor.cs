@@ -49,20 +49,17 @@ public partial class Audit
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Order(StringComparer.OrdinalIgnoreCase)];
 
-    IReadOnlyList<AuditEntry> FilteredEntries()
+    IReadOnlyList<AuditEntry> FilteredEntries() =>
+        WebAuditExport.Filter(_entries, _search, _result, _from, _to);
+
+    string ExportUrl(string format)
     {
-        IEnumerable<AuditEntry> query = _entries;
-        if (!string.IsNullOrWhiteSpace(_result))
-            query = query.Where(e => string.Equals(e.Result, _result, StringComparison.OrdinalIgnoreCase));
-        if (_from is { } fromDate) query = query.Where(e => e.At.LocalDateTime.Date >= fromDate.Date);
-        if (_to is { } toDate) query = query.Where(e => e.At.LocalDateTime.Date <= toDate.Date);
-        string q = _search.Trim();
-        if (q.Length > 0)
-        {
-            bool Has(string? value) => value?.Contains(q, StringComparison.OrdinalIgnoreCase) == true;
-            query = query.Where(e => Has(e.User) || Has(e.RemoteIp) || Has(e.Action) || Has(e.Result) || Has(e.Detail));
-        }
-        return [.. query];
+        var parts = new List<string> { "format=" + Uri.EscapeDataString(format) };
+        if (!string.IsNullOrWhiteSpace(_search)) parts.Add("q=" + Uri.EscapeDataString(_search.Trim()));
+        if (!string.IsNullOrWhiteSpace(_result)) parts.Add("result=" + Uri.EscapeDataString(_result));
+        if (_from is { } from) parts.Add("from=" + from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        if (_to is { } to) parts.Add("to=" + to.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        return "/audit/export?" + string.Join("&", parts);
     }
 
     string StatsText => L.Text("{0} file(s), {1} KB", _stats.Files, (_stats.Bytes / 1024.0).ToString("0.#", CultureInfo.InvariantCulture));

@@ -12,6 +12,8 @@
         <p class="subtitle">@L.Text("User actions and administrative operations recorded by the panel")</p>
     </div>
     <div class="row">
+        <a id="audit-export-csv" class="button secondary" href="@ExportUrl("csv")" title="@L.Text("Exports all matching audit entries")">@L.Text("Export CSV")</a>
+        <a id="audit-export-jsonl" class="button secondary" href="@ExportUrl("jsonl")" title="@L.Text("Exports all matching audit entries")">@L.Text("Export JSONL")</a>
         <button class="secondary" @onclick="Load" disabled="@_busy">@L.Text("Refresh")</button>
     </div>
 </div>
