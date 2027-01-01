@@ -44,6 +44,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Capture.Tests.py failed' }
       - name: Translations
         run: python tools/missing-translations.py
+      - name: Razor translations
+        run: python tools/check-razor-translations.py
 
   linux-mod-files:
     runs-on: ubuntu-latest

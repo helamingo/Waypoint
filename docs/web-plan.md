@@ -151,8 +151,11 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       `dotnet test Waypoint.slnx` pass on Windows (923 existing + 35 Web tests, 2 existing skips); `Waypoint.Linux.slnx` builds.
 - [x] Check `dotnet publish -c Release -r win-x64 --self-contained false` and `-r linux-x64`: both succeed and carry
       app.css and blazor.server.js under `wwwroot`. The published Windows exe served Login/CSS/Blazor JS and allowed
-      login on a temp data folder. Linux published binary was built but not executed (no Linux host in this session).
-- [ ] Add CI job for Web build/tests on Windows and Linux (only when upstreaming; in fork run locally/own CI).
+      login on a temp data folder. The Linux publish was later executed on the lab host (HTTPS panel, browser E2E, release
+      install, server-only start/stop).
+- [x] CI coverage: the existing Windows and Linux workflows build both solutions and run the Web tests through
+  `Waypoint.slnx` / `Waypoint.Linux.slnx`; the Windows job also runs `missing-translations.py` and
+  `check-razor-translations.py`. (A dedicated fork-branch CI trigger is still only configured for `main`/PRs.)
 - [x] Run existing desktop checks after shared changes (`CheckoutLock` in `Launcher.Core`, `Shared`): `dotnet build
       Waypoint.slnx`, `dotnet test Waypoint.slnx` (923 existing + 35 Web, 2 existing skips), `dotnet build
       Waypoint.Linux.slnx`, `Launcher.Checks` (331 checks) all pass. Adapter PowerShell suite was not rerun because
@@ -189,15 +192,16 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 - [x] Release-install control code fixed: `LocalExile.exe run --no-client --no-update-check --json` stays alive, so
       start now runs it as a tracked background process, waits for the `ready` JSON event (streams output), and Stop all
       calls `LocalExile stop` and waits up to 15 s for the launcher to exit; Start/restart stops a running launcher first.
-      Still needs a live test against a real release install (not available in this session).
+      Later verified live on the Linux lab release install and the Windows server-only fixture.
 - [x] SettingsForm: "Show advanced settings" toggle; `When` conditions evaluated against current inputs before
       showing a setting; shared read/validation path used by save; complex range/list/map/group still edited as JSON
       textareas with validation. Re-verified module/league save after the change, mod settings save on fixture mod.
 - [ ] Optional: structured editors for group/list/map/range instead of raw JSON textareas.
-- [ ] Check source checkout `live.ps1` start/stop/restart behavior on a real prepared setup (this session's checkout has
-      no client/keys/data, so starting servers cannot complete); port handling/confirmations are covered by code/tests.
-- [ ] Cross-platform verification on Linux: app builds for linux-x64 and Waypoint.Linux solution builds on Windows,
-      but no Linux runtime/host is available here to execute the published binary or systemd unit.
+- [ ] Check source checkout `live.ps1` start/stop/restart behavior on a real prepared setup (the disposable
+      `LocalExile-copy` has no client/keys and the lab repo is a release, so source-server startup cannot complete);
+      port handling/confirmations are covered by code/tests.
+- [x] Cross-platform verification: Windows and Linux solutions build warning-free and run their tests; the published
+      Linux `Waypoint.Web` binary, release install and server-only start/stop were executed on the lab host.
 - [ ] Optional: add `--no-client`/server start behavior test fixture once a prepared checkout is available.
 - [x] Cross-process checkout lock: `Launcher.Core.CheckoutLock` (hashed temp lock file, FileShare.None) acquired by
       desktop `Shared.RunLiveAsync`/`RunExclusiveAsync` and by `WebRuntime.OperateAsync`/`RunLiveAsync`; read-only
@@ -526,8 +530,8 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       safely (no CDN passthrough).
 - [ ] Verify Steam sign-in/fetch end-to-end on a real Steam account (QR approval + ~70 GB download) and full
       `LocalExile setup` with a real client (needs a prepared server with the client).
-- [ ] Verify Linux runtime of `Waypoint.Web` binary, release extraction/run under Linux, and systemd unit on a real
-      Linux host.
+- [x] Verify Linux runtime of the published `Waypoint.Web` binary and release extraction/run under Linux on the lab host.
+- [ ] Verify the sample systemd unit (`packaging/web/waypoint-web.service`) on a real Linux host.
 
 ### Phase D вЂ” Docs, packaging, localization
 
@@ -538,8 +542,8 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       `WAYPOINT_WEB_URL`/`WAYPOINT_WEB_USER`/`WAYPOINT_WEB_PASSWORD`, no secrets in repo). Runs login, Blazor Refresh,
       main pages and logout; verified against the local panel.
 - [ ] Update `docs/launcher.md` section map when adding Web project and docs/roadmap if upstreaming later.
-- [ ] Localization: current web UI is English; if upstreaming, route strings through `L.Text` and add ru/zh-CN
-      catalogs (`tools/missing-translations.py`). Fork-only can stay English until requested.
+- [x] Localization: Web pages, runtime messages and confirmations use `L.Text` with English, Russian and Simplified
+      Chinese catalogs; both `tools/missing-translations.py` and `tools/check-razor-translations.py` pass and run in CI.
 - [ ] README/docs links; no secrets/logs/binaries in git.
 
 ### Phase E вЂ” LAN HTTPS verification
@@ -558,10 +562,11 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 
 ### Later / optional
 
-- [ ] Custom mod repositories and mod-zip upload, true in-place mod updates, mod README/changelog/versions pages,
-      desktop-only game tools (map viewer, loot filter editor), sending console commands to the game, Versions/git,
-      source-checkout setup guide, multi-user roles, TOTP 2FA, backup download/upload, replacing a kept Steam client
-      version from the web UI (only remove current client is exposed; kept copies are not managed).
+- [x] Custom mod repositories, mod-zip/folder upload, true in-place mod updates, mod commands/changelog/versions UI,
+      source-checkout Versions management with guarded switching/build/reload, and shared Logs/Bug reports/Settings.
+- [ ] Remaining optional/future features: desktop-only game tools (map viewer, loot filter editor), sending console
+      commands to the game, source-checkout setup guide, multi-user roles, TOTP 2FA, backup download/upload, replacing a
+      kept Steam client version from the web UI (only remove current client is exposed; kept copies are not managed).
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.
 

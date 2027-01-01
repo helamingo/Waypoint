@@ -477,9 +477,9 @@ the same catalogs, and the selected language is applied before the first page re
 All web pages (Overview, Install & setup, Players & network, Tools & dependencies, Logs, Bug reports, Mods, Modules,
 Leagues, Backups, Accounts, Versions, Settings, Settings forms, error/confirmation blocks), runtime result messages, progress/Busy labels and the standalone
 pages use `L.Text`, with English, Russian and Simplified Chinese catalog entries checked by
-`python tools/missing-translations.py`; raw diagnostic/error output coming from the adapter, tools or logs stays in its
-original language. Run `python tools/check-razor-translations.py` for `.razor` / `.cshtml` sources, since
-`missing-translations.py` scans `.cs` only.
+`python tools/missing-translations.py` and `python tools/check-razor-translations.py` (the latter covers `.razor` /
+`.cshtml` sources, since `missing-translations.py` scans `.cs` only); both run in CI. Raw diagnostic/error output coming
+from the adapter, tools or logs stays in its original language.
 
 ## Shared code with desktop Waypoint
 
@@ -515,8 +515,9 @@ python tools/update-translation.py --source "Back to panel" --ru "Вернуть
 ```
 
 For a batch of new strings, create a UTF-8 JSON file mapping each English source to every language and run
-`python tools/add-translations.py batch.json`; `tools/missing-translations.py` (also run by CI) shows any
-`L.Text` source in `.cs` that lacks a catalog entry. Keep placeholders such as `{0}` unchanged and never put passwords,
+`python tools/add-translations.py batch.json`; `tools/missing-translations.py` and `tools/check-razor-translations.py`
+(both run by CI) show any `L.Text` source in `.cs` or Razor markup that lacks a catalog entry. Keep placeholders such as
+`{0}` unchanged and never put passwords,
 tokens or file contents into catalogs. `Strings*.resx` are UTF-8 XML; do not edit the `.resx` files with a non-UTF-8
 Windows tool, and encode punctuation explicitly (`…`, `·`, `—`) rather than saving mojibake sequences.
 
