@@ -584,6 +584,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   <data name="Text_06d3f0957dc8" xml:space="preserve">
     <value>Presentation &amp; Commands</value>
   </data>
+  <data name="Text_06deba2a0270" xml:space="preserve">
+    <value>Pull request #{0} could not be verified</value>
+  </data>
   <data name="Text_06df3090f91c" xml:space="preserve">
     <value>Vaal side area chests (the vessel at the end): 1 in</value>
   </data>
@@ -8651,6 +8654,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_65adefc6be0b" xml:space="preserve">
     <value>A chat line when an exciting item drops, naming which effects it got (not what they are).</value>
+  </data>
+  <data name="Text_65ae099b4b50" xml:space="preserve">
+    <value>The origin of pull request #{0} could not be read from GitHub: it may not be open any more, or GitHub could not be reached. Switching to it builds and runs its code on this computer with your rights, live.ps1 and the other scripts included. Run it only if you trust its author or have read the changes (Open on GitHub).</value>
   </data>
   <data name="Text_65b87b52cd62" xml:space="preserve">
     <value>Cartographer's Pendulum: monster level it drops from</value>

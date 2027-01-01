@@ -104,6 +104,18 @@ public class VersionsTests
     }
 
     [Fact]
+    public void A_pull_request_needs_trust_when_its_origin_is_a_fork_or_unknown()
+    {
+        var upstream = new PullRequest(403, "Mods", "Wrathen", false, DateTimeOffset.Now, "LocalExile/LocalExile", false, "");
+        var fork = upstream with { FromFork = true, Source = "someone/LocalExile" };
+        Assert.Equal(PullRequestTrust.Trusted, PullRequests.TrustState(upstream, false));
+        Assert.Equal(PullRequestTrust.Fork, PullRequests.TrustState(fork, false));
+        Assert.Equal(PullRequestTrust.Trusted, PullRequests.TrustState(fork, true));
+        Assert.Equal(PullRequestTrust.Unverified, PullRequests.TrustState(null, false));
+        Assert.Equal(PullRequestTrust.Trusted, PullRequests.TrustState(null, true));
+    }
+
+    [Fact]
     public void Ages_read_in_minutes_hours_days_then_as_a_date()
     {
         var now = new DateTimeOffset(2026, 10, 30, 12, 0, 0, TimeSpan.Zero);
