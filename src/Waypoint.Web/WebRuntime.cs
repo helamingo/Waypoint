@@ -1860,7 +1860,9 @@ public sealed partial class WebRuntime : IDisposable
         if (!await EnterAsync(L.Text("Inspect")).ConfigureAwait(false)) return null;
         try
         {
-            var result = await _client.RunAsync(Settings, "Inspect", cancellation: cancellation).ConfigureAwait(false);
+            var result = RefreshInspectOverride is { } inspect
+                ? await inspect(cancellation).ConfigureAwait(false)
+                : await _client.RunAsync(Settings, "Inspect", cancellation: cancellation).ConfigureAwait(false);
             if (result.Snapshot is not null) Snapshot = result.Snapshot;
             InspectError = result.Ok ? null : result.Message;
             return new(result.Ok, result.Message, result.Snapshot);
@@ -1876,6 +1878,9 @@ public sealed partial class WebRuntime : IDisposable
 
     /// <summary>Test hook replacing the adapter process for operation orchestration tests.</summary>
     internal Func<string, string, CancellationToken, Task<BridgeResult>>? AdapterRunOverride { get; set; }
+
+    /// <summary>Test hook replacing the Inspect adapter call of RefreshAsync.</summary>
+    internal Func<CancellationToken, Task<BridgeResult>>? RefreshInspectOverride { get; set; }
 
     public async Task<WebOperationResult?> OperateAsync(string action, string title, ModRequest? mod = null, string? backupId = null,
         AccountRequest? account = null, AccountDataRequest? accountData = null, CancellationToken cancellation = default, string? actor = null,

@@ -1,5 +1,6 @@
 @page "/backups"
 @attribute [Authorize(Roles = "Admin")]
+@using System.Globalization
 @using System.Text.Json
 @using Launcher.Core
 @using Microsoft.AspNetCore.Components.Authorization
@@ -89,15 +90,49 @@ else
             </div>
         </div>
     }
+
+    <div class="card">
+        <h2>@L.Text("Backup retention")</h2>
+        <p class="muted" style="margin-top:0">@L.Text("Keep the newest backups and remove older ones from this server. Preview first; removal needs a second confirmation and cannot be undone.")</p>
+        <div class="row">
+            <label for="backup-keep" style="margin:0">@L.Text("Keep newest")</label>
+            <input id="backup-keep" type="number" min="1" max="1000" @bind="_keep" style="width:110px" disabled="@Runtime.IsBusy" />
+            <button id="backup-retention-preview" class="secondary" @onclick="PreviewRetention" disabled="@Runtime.IsBusy">@L.Text("Preview removal")</button>
+        </div>
+        @if (_retentionPending is { } retention)
+        {
+            <div class="alert warn" id="backup-retention-alert" style="margin-top:10px">
+                <strong>@L.Text("Remove {0} old backup(s)?", retention.Plan.Remove.Count)</strong>
+                <p style="margin:6px 0 10px">@L.Text("Keeping the newest {0} backup(s) of {1}. {2} older backup(s) ({3:0.#} MB) will be removed from this server. This cannot be undone.", retention.Plan.Keep, retention.Plan.Total, retention.Plan.Remove.Count, retention.Plan.BytesFreed / 1e6)</p>
+                <ul style="margin:0 0 10px 18px; padding:0">
+                    @foreach (var old in retention.Plan.Remove.Take(10))
+                    {
+                        <li>@old.CreatedUtc.ToLocalTime().ToString("g") — @($"{old.Bytes / 1024d:N0} KB") — @old.Id</li>
+                    }
+                </ul>
+                @if (retention.Plan.Remove.Count > 10)
+                {
+                    <p class="muted">@L.Text("and {0} more…", retention.Plan.Remove.Count - 10)</p>
+                }
+                <div class="row">
+                    <button id="backup-retention-confirm" class="danger" @onclick="ConfirmRetention" disabled="@Runtime.IsBusy">@L.Text("Remove old backups")</button>
+                    <button class="secondary" @onclick="CancelRetention" disabled="@Runtime.IsBusy">@L.Text("Cancel")</button>
+                </div>
+            </div>
+        }
+    </div>
 }
 
 @code {
     enum ConfirmKind { RestoreSaves, RestoreMods, Delete }
     sealed record PendingBackup(string Token, ConfirmKind Kind, SaveBackup Backup, string Title, string Message, string ActionLabel);
+    sealed record PendingRetention(WebBackupRetentionPlan Plan, string Token, string Target);
 
     SaveBackup[] _backups = [];
     SaveBackup? _selected;
     PendingBackup? _pending;
+    PendingRetention? _retentionPending;
+    int _keep = 5;
     string? _message;
     bool _messageOk;
 
@@ -134,18 +169,67 @@ else
     {
         _selected = backup;
         _pending = null;
+        _retentionPending = null;
         _message = null;
     }
 
     async Task BackUpNow()
     {
         _pending = null;
+        _retentionPending = null;
         var result = await Runtime.BackupAsync(actor: await UserName());
         ApplyResult(result, L.Text("Backup created."));
     }
 
+    async Task PreviewRetention()
+    {
+        if (Runtime.IsBusy) return;
+        _message = null;
+        _pending = null;
+        _retentionPending = null;
+        try
+        {
+            var plan = Runtime.PlanBackupRetention(_keep);
+            if (plan.Remove.Count == 0)
+            {
+                _messageOk = true;
+                _message = L.Text("Nothing to remove: keeping the newest {0} backup(s) of {1}.", plan.Keep, plan.Total);
+                return;
+            }
+            string user = await UserName();
+            _retentionPending = new(plan, Confirmations.Create("backups:prune", plan.Target, user), plan.Target);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            FailRetention(e.Message);
+        }
+    }
+
+    void FailRetention(string text)
+    {
+        _messageOk = false;
+        _message = text;
+    }
+
+    void CancelRetention() => _retentionPending = null;
+
+    async Task ConfirmRetention()
+    {
+        if (_retentionPending is not { } pending) return;
+        _retentionPending = null;
+        string user = await UserName();
+        if (!Confirmations.Consume(pending.Token, "backups:prune", pending.Target, user))
+        {
+            FailRetention(L.Text("The confirmation expired or belongs to another session. Request it again."));
+            return;
+        }
+        var result = await Runtime.PruneBackupsAsync(pending.Plan.Keep, pending.Plan.RemoveIds, actor: user);
+        ApplyResult(result, L.Text("Old backups removed."));
+    }
+
     async Task Request(ConfirmKind kind, SaveBackup backup)
     {
+        _retentionPending = null;
         string user = await UserName();
         string action = "backup:" + kind;
         string token = Confirmations.Create(action, backup.Id, user);

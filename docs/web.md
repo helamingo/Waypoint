@@ -490,7 +490,11 @@ the Admin role server-side and show an access-denied page otherwise.
   (100 MB archive, 4 MB metadata, 256 MB per database), both SQLite files pass `PRAGMA integrity_check`, metadata is
   validated and its `SaveDatabase`/`AuthDatabase`/`Repository` rewritten for this installation, then the files are
   installed atomically under a new backup ID. Current saves are never changed; the uploaded backup is restored
-  separately and the upload is audited `backups:upload`.
+  separately and the upload is audited `backups:upload`. **Backup retention** keeps the newest 1–1000 backups: the
+  page previews the older backups and bytes that would be removed, then after a one-time confirmation deletes exactly
+  that previewed list through the adapter's validated `DeleteBackup` under one busy/locked operation, audited as
+  `backups:prune`. If a backup was added or removed since the preview, nothing is deleted and the page asks to preview
+  again; the newest backup is never removed by retention.
 - **Accounts** – accounts/characters from the save database, create, rename, set password, delete; changes are
   read-only while the game or LocalExile services run.
 - **Settings** – panel preferences concentrated in one place: **GitHub** personal access token (status and observed API

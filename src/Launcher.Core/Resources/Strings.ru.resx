@@ -632,6 +632,9 @@
   <data name="Text_073b8cce21dd" xml:space="preserve">
     <value>Клиентская часть LECE отсутствует в Client/Mods. Переустановите мод, чтобы восстановить её.</value>
   </data>
+  <data name="Text_074cb82d3b7c" xml:space="preserve">
+    <value>и ещё {0}…</value>
+  </data>
   <data name="Text_07607d609f9a" xml:space="preserve">
     <value>Освещение</value>
   </data>
@@ -1417,6 +1420,9 @@
   </data>
   <data name="Text_1032820e8274" xml:space="preserve">
     <value>нераспознанная папка клиента ({0})</value>
+  </data>
+  <data name="Text_10373e71b008" xml:space="preserve">
+    <value>Остаются {0} самых новых резервных копий из {1}. {2} старых копий ({3:0.#} МБ) будут удалены с этого сервера. Это действие необратимо.</value>
   </data>
   <data name="Text_10384cde3c85" xml:space="preserve">
     <value>Выберите и проверьте рабочую папку, чтобы увидеть её моды.</value>
@@ -2462,6 +2468,9 @@
   </data>
   <data name="Text_1b8ad1f49a08" xml:space="preserve">
     <value>Потусторонняя перегрузка — прирост ранга</value>
+  </data>
+  <data name="Text_1b8e916f053b" xml:space="preserve">
+    <value>Оставьте от {0} до {1} резервных копий.</value>
   </data>
   <data name="Text_1ba5c69cdbbd" xml:space="preserve">
     <value>Настройки модуля сохранены.</value>
@@ -3699,6 +3708,9 @@
   <data name="Text_2964c4cc2db4" xml:space="preserve">
     <value>Паук</value>
   </data>
+  <data name="Text_29690e424b45" xml:space="preserve">
+    <value>Нет резервных копий для удаления.</value>
+  </data>
   <data name="Text_296b553d0aef" xml:space="preserve">
     <value>Копий каждого невидимого эффекта (доступны всегда)</value>
   </data>
@@ -3887,6 +3899,9 @@
   </data>
   <data name="Text_2b8aa99b9734" xml:space="preserve">
     <value>Украшения мастеров доступны всегда.</value>
+  </data>
+  <data name="Text_2bb27baba5e4" xml:space="preserve">
+    <value>Хранение резервных копий</value>
   </data>
   <data name="Text_2bbadbe8dd6d" xml:space="preserve">
     <value>Также предметы с влиянием</value>
@@ -7415,6 +7430,9 @@
   <data name="Text_553decbc612d" xml:space="preserve">
     <value>Обновить LocalExile до {0}?</value>
   </data>
+  <data name="Text_553e04eb2c74" xml:space="preserve">
+    <value>Оставить новых</value>
+  </data>
   <data name="Text_5543a365d0d7" xml:space="preserve">
     <value>Отдельно для каждого персонажа</value>
   </data>
@@ -7848,6 +7866,9 @@
   </data>
   <data name="Text_5a3cca36459a" xml:space="preserve">
     <value>Изменяет количество тауматургической пыли от распыления и соответствующих встреч на картах.</value>
+  </data>
+  <data name="Text_5a50f0b2720d" xml:space="preserve">
+    <value>Удалено старых резервных копий: {0}.</value>
   </data>
   <data name="Text_5a56864947f6" xml:space="preserve">
     <value>Ни одна лига</value>
@@ -9357,6 +9378,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_6b7729e02b6f" xml:space="preserve">
     <value>Подготовка инструмента загрузки…</value>
   </data>
+  <data name="Text_6b81bd926023" xml:space="preserve">
+    <value>Предпросмотр удаления</value>
+  </data>
   <data name="Text_6b8471643e7d" xml:space="preserve">
     <value>Отложенные изменения</value>
   </data>
@@ -10343,6 +10367,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_77dc2a655f8e" xml:space="preserve">
     <value>Цветок</value>
+  </data>
+  <data name="Text_77dfbce2bab3" xml:space="preserve">
+    <value>Удалить {0} старых резервных копий?</value>
   </data>
   <data name="Text_77e12b304e8c" xml:space="preserve">
     <value>Предметы полубога, Звезда Рэкласта и Талисман победителя. В обычной игре они не выпадали.</value>
@@ -12573,6 +12600,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_9181eb9207d3" xml:space="preserve">
     <value>Редкие предметы</value>
   </data>
+  <data name="Text_9186d7edb1c8" xml:space="preserve">
+    <value>Список резервных копий изменился. Повторите предпросмотр хранения.</value>
+  </data>
   <data name="Text_9189afb0e678" xml:space="preserve">
     <value>Удалить «{0}» из сохранённых?</value>
   </data>
@@ -14315,6 +14345,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_a3dc8f59f7b2" xml:space="preserve">
     <value>Папка Client должна быть отдельной копией внутри этой установки, а не ссылкой на другую папку.</value>
   </data>
+  <data name="Text_a3ddae3411da" xml:space="preserve">
+    <value>Удалять нечего: оставлены {0} самых новых резервных копий из {1}.</value>
+  </data>
   <data name="Text_a3e04c490cd0" xml:space="preserve">
     <value>В строке лабиринта нет числа {0}.</value>
   </data>
@@ -15346,6 +15379,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_afe3c1947d3b" xml:space="preserve">
     <value>Союз</value>
   </data>
+  <data name="Text_afed328b464d" xml:space="preserve">
+    <value>Старые резервные копии удалены.</value>
+  </data>
   <data name="Text_aff4d384c57a" xml:space="preserve">
     <value>Порт Patch relay (эта панель, публичный)</value>
   </data>
@@ -15884,6 +15920,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_b69b1c4de212" xml:space="preserve">
     <value>Если выключено, мод не добавляет ауры вам, приспешникам, питомцам, тотемам, ловушкам и минам. Пока контент мода применён, ауры остаются на вкладке украшений.</value>
+  </data>
+  <data name="Text_b6a4fb2fe897" xml:space="preserve">
+    <value>Удалить старые резервные копии</value>
   </data>
   <data name="Text_b6aefbdc998a" xml:space="preserve">
     <value>Используется: </value>
@@ -16549,6 +16588,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_bd86b64d0ec4" xml:space="preserve">
     <value>Особые эффекты уникальных поясов.</value>
+  </data>
+  <data name="Text_bd8dddf5058d" xml:space="preserve">
+    <value>Оставляйте самые новые резервные копии, а старые удаляйте с этого сервера. Сначала предпросмотр; удаление требует второго подтверждения и необратимо.</value>
   </data>
   <data name="Text_bd9ef81d5863" xml:space="preserve">
     <value>Архив LECE содержит небезопасный путь: {0}.</value>
@@ -19789,6 +19831,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_e373b6df7709" xml:space="preserve">
     <value>Подсказка не показывает альтернативное качество. Аномальные камни отмечены влиянием Создателя, искривлённые — Древнего, фантомные — Крестоносца. Обновите камни в инвентаре через /legacy gems.</value>
+  </data>
+  <data name="Text_e3782782dbf6" xml:space="preserve">
+    <value>Удаление старых резервных копий</value>
   </data>
   <data name="Text_e37a4b0d8c93" xml:space="preserve">
     <value>Включает окна зависимостей и совместимости перед установкой, вкладку «Совместимость», уведомления о конфликтах, команды модов и раскрываемые списки изменений.</value>

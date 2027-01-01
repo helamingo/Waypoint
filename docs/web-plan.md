@@ -652,6 +652,13 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   never exposes a generic file endpoint. Unit tests cover filtering, CSV escaping/formula neutralisation and JSONL;
   host tests cover anonymous/viewer refusal, admin downloads and invalid requests; browser E2E verifies filtered CSV
   and date-filtered CSV/JSONL exports and the `audit:export` entry.
+- [x] Backup retention on `/backups`: `WebBackupRetention.Plan` keeps the newest 1-1000 backups and lists older ones
+  and bytes to free; `WebRuntime.PlanBackupRetention`/`PruneBackupsAsync` verify the previewed ID list, delete each
+  backup through the adapter's validated `DeleteBackup` under one busy/locked operation, stop and audit
+  `backups:prune` on failure/cancel, and refuse when the catalog changed since preview. The page shows **Backup
+  retention** with keep count, preview alert (IDs/sizes) and one-time confirmation. Unit tests cover planning/order/
+  validation, expected-ID mismatch, success/failure/cancel orchestration and audit; browser E2E on a fixture with four
+  backups verifies preview, file removal keeping newest two, audit entry and the nothing-to-remove message.
 - [ ] Remaining optional/future features: desktop-only game tools (map viewer, loot filter editor).
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.

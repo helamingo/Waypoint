@@ -632,6 +632,9 @@
   <data name="Text_073b8cce21dd" xml:space="preserve">
     <value>Client/Mods 中缺少 LECE 客户端部分。请重新安装此模组以恢复。</value>
   </data>
+  <data name="Text_074cb82d3b7c" xml:space="preserve">
+    <value>以及另外 {0} 个…</value>
+  </data>
   <data name="Text_07607d609f9a" xml:space="preserve">
     <value>照明</value>
   </data>
@@ -1417,6 +1420,9 @@
   </data>
   <data name="Text_1032820e8274" xml:space="preserve">
     <value>unrecognized client folder ({0})</value>
+  </data>
+  <data name="Text_10373e71b008" xml:space="preserve">
+    <value>将保留 {1} 个备份中最新的 {0} 个。{2} 个较旧的备份（{3:0.#} MB）将从此服务器删除。此操作无法撤销。</value>
   </data>
   <data name="Text_10384cde3c85" xml:space="preserve">
     <value>请选择并检查一个工作区以查看其模组。</value>
@@ -2462,6 +2468,9 @@
   </data>
   <data name="Text_1b8ad1f49a08" xml:space="preserve">
     <value>异能超载：提升阶级数</value>
+  </data>
+  <data name="Text_1b8e916f053b" xml:space="preserve">
+    <value>保留的备份数量必须在 {0} 到 {1} 之间。</value>
   </data>
   <data name="Text_1ba5c69cdbbd" xml:space="preserve">
     <value>Module settings saved.</value>
@@ -3699,6 +3708,9 @@
   <data name="Text_2964c4cc2db4" xml:space="preserve">
     <value>蜘蛛</value>
   </data>
+  <data name="Text_29690e424b45" xml:space="preserve">
+    <value>没有需要删除的备份。</value>
+  </data>
   <data name="Text_296b553d0aef" xml:space="preserve">
     <value>每种隐形特效的份数（始终拥有）</value>
   </data>
@@ -3887,6 +3899,9 @@
   </data>
   <data name="Text_2b8aa99b9734" xml:space="preserve">
     <value>始终拥有大师的装饰物。</value>
+  </data>
+  <data name="Text_2bb27baba5e4" xml:space="preserve">
+    <value>备份保留</value>
   </data>
   <data name="Text_2bbadbe8dd6d" xml:space="preserve">
     <value>也适用于势力物品</value>
@@ -7415,6 +7430,9 @@
   <data name="Text_553decbc612d" xml:space="preserve">
     <value>要将 LocalExile 更新到 {0} 吗？</value>
   </data>
+  <data name="Text_553e04eb2c74" xml:space="preserve">
+    <value>保留最新</value>
+  </data>
   <data name="Text_5543a365d0d7" xml:space="preserve">
     <value>每个角色独立</value>
   </data>
@@ -7848,6 +7866,9 @@
   </data>
   <data name="Text_5a3cca36459a" xml:space="preserve">
     <value>调整祛魔和地图魔尘遭遇产出的奇术魔尘数量。</value>
+  </data>
+  <data name="Text_5a50f0b2720d" xml:space="preserve">
+    <value>已删除 {0} 个旧备份。</value>
   </data>
   <data name="Text_5a56864947f6" xml:space="preserve">
     <value>无联盟</value>
@@ -9357,6 +9378,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_6b7729e02b6f" xml:space="preserve">
     <value>正在准备下载工具…</value>
   </data>
+  <data name="Text_6b81bd926023" xml:space="preserve">
+    <value>预览删除</value>
+  </data>
   <data name="Text_6b8471643e7d" xml:space="preserve">
     <value>贮藏的更改</value>
   </data>
@@ -10343,6 +10367,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_77dc2a655f8e" xml:space="preserve">
     <value>花朵</value>
+  </data>
+  <data name="Text_77dfbce2bab3" xml:space="preserve">
+    <value>删除 {0} 个旧备份？</value>
   </data>
   <data name="Text_77e12b304e8c" xml:space="preserve">
     <value>半神系列、瓦尔克拉斯之星和胜者护符。这些物品在原版中从不掉落。</value>
@@ -12573,6 +12600,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_9181eb9207d3" xml:space="preserve">
     <value>稀有物品</value>
   </data>
+  <data name="Text_9186d7edb1c8" xml:space="preserve">
+    <value>备份列表已发生变化。请重新预览保留操作。</value>
+  </data>
   <data name="Text_9189afb0e678" xml:space="preserve">
     <value>要从已保存的物品中删除 {0} 吗？</value>
   </data>
@@ -14315,6 +14345,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_a3dc8f59f7b2" xml:space="preserve">
     <value>Client 必须是此源码副本中独立的实体文件夹，而不是指向其他文件夹的链接。</value>
   </data>
+  <data name="Text_a3ddae3411da" xml:space="preserve">
+    <value>没有需要删除的备份：已保留 {1} 个备份中最新的 {0} 个。</value>
+  </data>
   <data name="Text_a3e04c490cd0" xml:space="preserve">
     <value>迷宫数据行缺少数字 {0}。</value>
   </data>
@@ -15346,6 +15379,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_afe3c1947d3b" xml:space="preserve">
     <value>联盟</value>
   </data>
+  <data name="Text_afed328b464d" xml:space="preserve">
+    <value>旧备份已删除。</value>
+  </data>
   <data name="Text_aff4d384c57a" xml:space="preserve">
     <value>Patch relay port (this panel, public)</value>
   </data>
@@ -15884,6 +15920,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   </data>
   <data name="Text_b69b1c4de212" xml:space="preserve">
     <value>关闭后，你和召唤物、宠物、图腾、陷阱及地雷不再获得此模组的光环。只要模组内容仍生效，全身光环外观就会保留在外观页。</value>
+  </data>
+  <data name="Text_b6a4fb2fe897" xml:space="preserve">
+    <value>删除旧备份</value>
   </data>
   <data name="Text_b6aefbdc998a" xml:space="preserve">
     <value>正在使用：</value>
@@ -16549,6 +16588,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   </data>
   <data name="Text_bd86b64d0ec4" xml:space="preserve">
     <value>传奇腰带的特殊效果。</value>
+  </data>
+  <data name="Text_bd8dddf5058d" xml:space="preserve">
+    <value>保留最新的备份并从本服务器删除较旧的备份。请先预览；删除需要再次确认且无法撤销。</value>
   </data>
   <data name="Text_bd9ef81d5863" xml:space="preserve">
     <value>LECE 压缩包包含不安全的路径：{0}。</value>
@@ -19789,6 +19831,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_e373b6df7709" xml:space="preserve">
     <value>宝石提示无法显示替代品质，故以势力区分。异常对应塑界者，相异对应裂界者，幻影对应圣战者。用 /legacy gems 更新背包中已有的宝石。</value>
+  </data>
+  <data name="Text_e3782782dbf6" xml:space="preserve">
+    <value>清理旧备份</value>
   </data>
   <data name="Text_e37a4b0d8c93" xml:space="preserve">
     <value>启用安装前依赖/兼容性提示、兼容性选项卡、冲突提醒、模组命令以及可展开的版本更新日志。</value>

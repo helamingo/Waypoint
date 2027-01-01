@@ -632,6 +632,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   <data name="Text_073b8cce21dd" xml:space="preserve">
     <value>LECE client half is missing from Client/Mods. Reinstall this mod to restore it.</value>
   </data>
+  <data name="Text_074cb82d3b7c" xml:space="preserve">
+    <value>and {0} more…</value>
+  </data>
   <data name="Text_07607d609f9a" xml:space="preserve">
     <value>Lighting</value>
   </data>
@@ -1417,6 +1420,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   </data>
   <data name="Text_1032820e8274" xml:space="preserve">
     <value>unrecognized client folder ({0})</value>
+  </data>
+  <data name="Text_10373e71b008" xml:space="preserve">
+    <value>Keeping the newest {0} backup(s) of {1}. {2} older backup(s) ({3:0.#} MB) will be removed from this server. This cannot be undone.</value>
   </data>
   <data name="Text_10384cde3c85" xml:space="preserve">
     <value>Choose and check a workspace to see its mods.</value>
@@ -2462,6 +2468,9 @@ Close the game and anything else using that folder, then try again.</value>
   </data>
   <data name="Text_1b8ad1f49a08" xml:space="preserve">
     <value>Eldritch Overclock: tiers gained</value>
+  </data>
+  <data name="Text_1b8e916f053b" xml:space="preserve">
+    <value>Keep between {0} and {1} backups.</value>
   </data>
   <data name="Text_1ba5c69cdbbd" xml:space="preserve">
     <value>Module settings saved.</value>
@@ -3699,6 +3708,9 @@ Change location above to choose somewhere else.</value>
   <data name="Text_2964c4cc2db4" xml:space="preserve">
     <value>Spider</value>
   </data>
+  <data name="Text_29690e424b45" xml:space="preserve">
+    <value>No backups to remove.</value>
+  </data>
   <data name="Text_296b553d0aef" xml:space="preserve">
     <value>Copies of each invisible effect (always owned)</value>
   </data>
@@ -3887,6 +3899,9 @@ Change location above to choose somewhere else.</value>
   </data>
   <data name="Text_2b8aa99b9734" xml:space="preserve">
     <value>The masters' decorations are always yours.</value>
+  </data>
+  <data name="Text_2bb27baba5e4" xml:space="preserve">
+    <value>Backup retention</value>
   </data>
   <data name="Text_2bbadbe8dd6d" xml:space="preserve">
     <value>Also influenced items</value>
@@ -7415,6 +7430,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_553decbc612d" xml:space="preserve">
     <value>Update LocalExile to {0}?</value>
   </data>
+  <data name="Text_553e04eb2c74" xml:space="preserve">
+    <value>Keep newest</value>
+  </data>
   <data name="Text_5543a365d0d7" xml:space="preserve">
     <value>Each character</value>
   </data>
@@ -7848,6 +7866,9 @@ Current saves are unchanged. This backup will no longer be available to restore.
   </data>
   <data name="Text_5a3cca36459a" xml:space="preserve">
     <value>Scales the amount of Thaumaturgic Dust gained from disenchanting and map dust encounters.</value>
+  </data>
+  <data name="Text_5a50f0b2720d" xml:space="preserve">
+    <value>Removed {0} old backup(s).</value>
   </data>
   <data name="Text_5a56864947f6" xml:space="preserve">
     <value>No leagues</value>
@@ -9357,6 +9378,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_6b7729e02b6f" xml:space="preserve">
     <value>Preparing download tool…</value>
   </data>
+  <data name="Text_6b81bd926023" xml:space="preserve">
+    <value>Preview removal</value>
+  </data>
   <data name="Text_6b8471643e7d" xml:space="preserve">
     <value>Stashed changes</value>
   </data>
@@ -10343,6 +10367,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_77dc2a655f8e" xml:space="preserve">
     <value>Flower</value>
+  </data>
+  <data name="Text_77dfbce2bab3" xml:space="preserve">
+    <value>Remove {0} old backup(s)?</value>
   </data>
   <data name="Text_77e12b304e8c" xml:space="preserve">
     <value>Demigod's items, Star of Wraeclast, Talisman of the Victor. The real game never dropped these.</value>
@@ -12573,6 +12600,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_9181eb9207d3" xml:space="preserve">
     <value>Rare items</value>
   </data>
+  <data name="Text_9186d7edb1c8" xml:space="preserve">
+    <value>The backup list changed. Preview retention again.</value>
+  </data>
   <data name="Text_9189afb0e678" xml:space="preserve">
     <value>Delete {0} from the saved items?</value>
   </data>
@@ -14315,6 +14345,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   <data name="Text_a3dc8f59f7b2" xml:space="preserve">
     <value>Client must be a separate physical copy in this checkout, not a link to another folder.</value>
   </data>
+  <data name="Text_a3ddae3411da" xml:space="preserve">
+    <value>Nothing to remove: keeping the newest {0} backup(s) of {1}.</value>
+  </data>
   <data name="Text_a3e04c490cd0" xml:space="preserve">
     <value>Labyrinth line has no number {0}.</value>
   </data>
@@ -15346,6 +15379,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   <data name="Text_afe3c1947d3b" xml:space="preserve">
     <value>Alliance</value>
   </data>
+  <data name="Text_afed328b464d" xml:space="preserve">
+    <value>Old backups removed.</value>
+  </data>
   <data name="Text_aff4d384c57a" xml:space="preserve">
     <value>Patch relay port (this panel, public)</value>
   </data>
@@ -15884,6 +15920,9 @@ Waypoint will create a save backup first, then create the character with all imp
   </data>
   <data name="Text_b69b1c4de212" xml:space="preserve">
     <value>Off: no auras on minions, pets, totems, traps, mines or you from this mod (the Body Aura cosmetics stay in the Cosmetics tab while the mod's content is applied).</value>
+  </data>
+  <data name="Text_b6a4fb2fe897" xml:space="preserve">
+    <value>Remove old backups</value>
   </data>
   <data name="Text_b6aefbdc998a" xml:space="preserve">
     <value>Using: </value>
@@ -16549,6 +16588,9 @@ Only the summary, category, description, environment/area info, PoB code, and re
   </data>
   <data name="Text_bd86b64d0ec4" xml:space="preserve">
     <value>Special effects of unique belts.</value>
+  </data>
+  <data name="Text_bd8dddf5058d" xml:space="preserve">
+    <value>Keep the newest backups and remove older ones from this server. Preview first; removal needs a second confirmation and cannot be undone.</value>
   </data>
   <data name="Text_bd9ef81d5863" xml:space="preserve">
     <value>The LECE archive holds an unsafe path, {0}.</value>
@@ -19789,6 +19831,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_e373b6df7709" xml:space="preserve">
     <value>The gem's tooltip cannot show its alternate quality, so the gem carries an influence to tell it apart: Anomalous is Shaper, Divergent is Elder, Phantasmal is Crusader. Type /legacy gems to update gems you already have in your backpack.</value>
+  </data>
+  <data name="Text_e3782782dbf6" xml:space="preserve">
+    <value>Prune old backups</value>
   </data>
   <data name="Text_e37a4b0d8c93" xml:space="preserve">
     <value>Enable pre-install dependency/compatibility prompts, the Compatibility tab, conflict notices, mod commands, and expandable version changelogs.</value>
