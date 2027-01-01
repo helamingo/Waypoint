@@ -225,6 +225,21 @@ else
     }
 }
 
+@if (_status is { IsRelease: false, IsCheckout: false })
+{
+    <div class="card">
+        <h2>@L.Text("Source checkout")</h2>
+        <p>@L.Text("For developers: clone LocalExile with git into a new empty folder, then start Waypoint.Web with --repo for that folder to manage it. A source checkout needs Git, the .NET 10 SDK, Python 3, Node.js, PowerShell 7 on Linux and a prepared game client.")</p>
+        <label for="source-folder">@L.Text("New source folder on this server")</label>
+        <div class="row">
+            <input id="source-folder" type="text" style="flex:1; min-width:260px" @bind="_sourceFolder"
+                   placeholder="/home/user/LocalExile or D:\LocalExile" disabled="@Runtime.IsBusy" />
+            <button class="secondary" @onclick="CloneSourceCheckout" disabled="@Runtime.IsBusy">@L.Text("Clone LocalExile")</button>
+        </div>
+        <p class="muted" style="margin:6px 0 0">@L.Text("The folder must be new or empty. The panel does not switch to the new checkout by itself; restart Waypoint.Web with --repo for that folder.")</p>
+    </div>
+}
+
 @if (_status is { IsRelease: true } release)
 {
     @if (!release.ServerOnly.Enabled)
@@ -630,6 +645,7 @@ else
     bool _started;
     ClientSearchResult? _found;
     string _clientFolder = "";
+    string _sourceFolder = "";
     string _steamBuild = "";
     string _accountName = "";
     string _password = "";
@@ -847,6 +863,15 @@ else
 
     static string SteamBuildLabel(ListedBuild build, IReadOnlyList<ListedBuild> offered) =>
         offered.Count(b => b.Version == build.Version) > 1 ? $"{build.Version} ? {build.Name}" : build.Version;
+
+    async Task CloneSourceCheckout()
+    {
+        _message = null;
+        var result = await Runtime.CloneSourceCheckoutAsync(_sourceFolder, actor: await UserName());
+        ApplyResult(result, result?.Message ?? L.Text("Another operation is already running."));
+        if (result?.Ok == true) _sourceFolder = "";
+        await ReloadStatusAsync();
+    }
 
     async Task DownloadSteam()
     {

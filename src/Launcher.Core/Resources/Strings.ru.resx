@@ -1529,6 +1529,9 @@
   <data name="Text_1175aba1aac6" xml:space="preserve">
     <value>Обмен валюты и торговые заявки.</value>
   </data>
+  <data name="Text_117cf6f1af5c" xml:space="preserve">
+    <value>Введите путь к папке для новой рабочей копии исходников.</value>
+  </data>
   <data name="Text_1180f832c808" xml:space="preserve">
     <value>Не удалось сохранить настройки: </value>
   </data>
@@ -3386,6 +3389,9 @@
   <data name="Text_263e3f3b41c8" xml:space="preserve">
     <value>Загружено {0} / {1}</value>
   </data>
+  <data name="Text_26452f5c76bb" xml:space="preserve">
+    <value>Папка должна быть новой или пустой. Панель не переключается на новую рабочую копию автоматически; перезапустите Waypoint.Web с --repo для этой папки.</value>
+  </data>
   <data name="Text_2649e082d9a2" xml:space="preserve">
     <value>Запись</value>
   </data>
@@ -4480,6 +4486,9 @@
   <data name="Text_32afaa784333" xml:space="preserve">
     <value>Разделённый</value>
   </data>
+  <data name="Text_32b678602cf2" xml:space="preserve">
+    <value>Клонирование LocalExile…</value>
+  </data>
   <data name="Text_32d3c13fa9c6" xml:space="preserve">
     <value>Игрок входит под своим аккаунтом и выбирает локальный gateway. Никогда не запускайте эту копию через официальный лаунчер или Steam Play: они могут обновить и заменить патченные файлы.</value>
   </data>
@@ -4590,6 +4599,9 @@
   </data>
   <data name="Text_34259945fd9d" xml:space="preserve">
     <value>Одна из указанного числа подходящих находок получает одно собственное свойство.</value>
+  </data>
+  <data name="Text_343821c0b16e" xml:space="preserve">
+    <value>В этой папке уже есть LocalExile.</value>
   </data>
   <data name="Text_3439aebb10f8" xml:space="preserve">
     <value>Особых собственных свойств за раз</value>
@@ -11259,6 +11271,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_83650853054e" xml:space="preserve">
     <value>Имя пользователя должно состоять из 2–64 букв, цифр, точек, дефисов или подчёркиваний.</value>
   </data>
+  <data name="Text_836ad0528ed0" xml:space="preserve">
+    <value>Недопустимый путь к папке: {0}</value>
+  </data>
   <data name="Text_8374df636073" xml:space="preserve">
     <value>Тайники контрабандистов и их добыча.</value>
   </data>
@@ -12796,6 +12811,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_94f14913db82" xml:space="preserve">
     <value>Закройте Path of Exile перед изменением LECE.</value>
   </data>
+  <data name="Text_94f2016a6f74" xml:space="preserve">
+    <value>LocalExile склонирован в {0}. Запустите Waypoint.Web с --repo {0}, чтобы управлять им.</value>
+  </data>
   <data name="Text_94f32e28c84c" xml:space="preserve">
     <value>Потусторонняя перегрузка — 1 из N потусторонних боссов</value>
   </data>
@@ -14165,6 +14183,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_a3986c49db0d" xml:space="preserve">
     <value>PowerShell 7 выполняет скрипты сборки и настройки LocalExile</value>
   </data>
+  <data name="Text_a399ae2d33d3" xml:space="preserve">
+    <value>Клонировать исходники LocalExile</value>
+  </data>
   <data name="Text_a3aa09c05cf6" xml:space="preserve">
     <value>Описание в игре</value>
   </data>
@@ -15474,6 +15495,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_b3186b1c4aae" xml:space="preserve">
     <value>Редкость предметов</value>
   </data>
+  <data name="Text_b318759931c9" xml:space="preserve">
+    <value>Новая папка исходников на этом сервере</value>
+  </data>
   <data name="Text_b3193200f2e7" xml:space="preserve">
     <value>При включении золото с монстров, из сундуков, ларцов и встреч сразу попадает в тайник с уведомлением, минуя землю. Переключение — /qol autogold [on|off].</value>
   </data>
@@ -15848,6 +15872,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_b7ba5c1d1a1a" xml:space="preserve">
     <value>▶  Играть</value>
+  </data>
+  <data name="Text_b7c38eff673e" xml:space="preserve">
+    <value>Клонирование отменено; неполная рабочая копия удалена.</value>
   </data>
   <data name="Text_b7ca5de6b407" xml:space="preserve">
     <value>Бездна</value>
@@ -19586,6 +19613,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_e31139ff9030" xml:space="preserve">
     <value>Нельзя изменить собственную роль.</value>
   </data>
+  <data name="Text_e312b8af706f" xml:space="preserve">
+    <value>Выберите новую папку вне текущей рабочей копии и папки данных панели.</value>
+  </data>
   <data name="Text_e32580c1ae57" xml:space="preserve">
     <value>Полная копия включает персонажей, прогресс и все секции личных, привязанных к аккаунту гильдейских и торговых тайников (включая лоты, выручку и историю продаж). Общее хранилище гильдии не копируется. Пустой аккаунт содержит только новые данные входа.</value>
   </data>
@@ -19831,6 +19861,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_e5ff9cc64a8e" xml:space="preserve">
     <value>Самоцвет</value>
+  </data>
+  <data name="Text_e601b56d089d" xml:space="preserve">
+    <value>Для разработчиков: склонируйте LocalExile через git в новую пустую папку, затем запустите Waypoint.Web с --repo для этой папки. Для работы с исходниками нужны Git, .NET 10 SDK, Python 3, Node.js, PowerShell 7 в Linux и подготовленный игровой клиент.</value>
   </data>
   <data name="Text_e6024c22b8bb" xml:space="preserve">
     <value>Ожидание игрового клиента выбранной копии.</value>
@@ -21313,6 +21346,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_f697466c2285" xml:space="preserve">
     <value>Прилив</value>
+  </data>
+  <data name="Text_f69a3b8882c7" xml:space="preserve">
+    <value>Клонировать LocalExile</value>
   </data>
   <data name="Text_f69dee092bca" xml:space="preserve">
     <value>Готовый клиент</value>

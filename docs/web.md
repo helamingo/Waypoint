@@ -285,7 +285,11 @@ the Admin role server-side and show an access-denied page otherwise.
 
 - **Install & setup** – status of the managed folder, LocalExile release install/update, game client (server folder or
   Steam download with QR sign-in), first account and `LocalExile setup` for release installs, and **server-only mode**
-  (import/upload prepared files and start servers without a game client on the server). Kept clients in `Clients/`
+  (import/upload prepared files and start servers without a game client on the server). For an empty folder it also
+  offers the **Source checkout** guide: pick a new/empty folder outside the current checkout and panel data folder,
+  clone `LocalExile/LocalExile` with git (progress/cancel output), and receive the prerequisites (Git, .NET 10 SDK,
+  Python 3, Node.js, PowerShell 7 on Linux, prepared client) plus the `--repo <folder>` command to start managing the
+  new checkout; the panel never switches folders by itself. Audited as `source:clone`. Kept clients in `Clients/`
   are listed with their version/name, layout/size and half-way warning; Admin can **Use this client** (swap it into
   `Client/`, setting the current whole client aside in `Clients/`) or **Delete this copy** after a server-side
   confirmation, both refused while the game or servers run and audited `client:kept-use`/`client:kept-delete`.

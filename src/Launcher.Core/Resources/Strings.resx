@@ -1529,6 +1529,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   <data name="Text_1175aba1aac6" xml:space="preserve">
     <value>Currency exchange and trade orders.</value>
   </data>
+  <data name="Text_117cf6f1af5c" xml:space="preserve">
+    <value>Enter a folder path for the new source checkout.</value>
+  </data>
   <data name="Text_1180f832c808" xml:space="preserve">
     <value>Could not save preferences: </value>
   </data>
@@ -3386,6 +3389,9 @@ Close the game and anything else using that folder, then try again.</value>
   <data name="Text_263e3f3b41c8" xml:space="preserve">
     <value>Downloaded {0} / {1}</value>
   </data>
+  <data name="Text_26452f5c76bb" xml:space="preserve">
+    <value>The folder must be new or empty. The panel does not switch to the new checkout by itself; restart Waypoint.Web with --repo for that folder.</value>
+  </data>
   <data name="Text_2649e082d9a2" xml:space="preserve">
     <value>Entry</value>
   </data>
@@ -4480,6 +4486,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_32afaa784333" xml:space="preserve">
     <value>Split</value>
   </data>
+  <data name="Text_32b678602cf2" xml:space="preserve">
+    <value>Cloning LocalExile…</value>
+  </data>
   <data name="Text_32d3c13fa9c6" xml:space="preserve">
     <value>The player signs in with their account and selects the local gateway. Never launch this copy through the official launcher or Steam Play; it can update and replace the patched files.</value>
   </data>
@@ -4590,6 +4599,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_34259945fd9d" xml:space="preserve">
     <value>The chance of one unique implicit, as 1 in this many drops.</value>
+  </data>
+  <data name="Text_343821c0b16e" xml:space="preserve">
+    <value>This folder already has LocalExile.</value>
   </data>
   <data name="Text_3439aebb10f8" xml:space="preserve">
     <value>Custom implicits per roll</value>
@@ -11259,6 +11271,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_83650853054e" xml:space="preserve">
     <value>User name must be 2-64 characters of letters, digits, dot, dash or underscore.</value>
   </data>
+  <data name="Text_836ad0528ed0" xml:space="preserve">
+    <value>The folder path is not valid: {0}</value>
+  </data>
   <data name="Text_8374df636073" xml:space="preserve">
     <value>Smuggler’s Caches and their loot.</value>
   </data>
@@ -12796,6 +12811,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_94f14913db82" xml:space="preserve">
     <value>Close Path of Exile before changing LECE.</value>
   </data>
+  <data name="Text_94f2016a6f74" xml:space="preserve">
+    <value>LocalExile cloned into {0}. Start Waypoint.Web with --repo {0} to manage it.</value>
+  </data>
   <data name="Text_94f32e28c84c" xml:space="preserve">
     <value>Eldritch Overclock: 1 in this many Eldritch bosses</value>
   </data>
@@ -14165,6 +14183,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   <data name="Text_a3986c49db0d" xml:space="preserve">
     <value>PowerShell 7 runs LocalExile's build and setup scripts</value>
   </data>
+  <data name="Text_a399ae2d33d3" xml:space="preserve">
+    <value>Clone source checkout</value>
+  </data>
   <data name="Text_a3aa09c05cf6" xml:space="preserve">
     <value>Description shown in game</value>
   </data>
@@ -15474,6 +15495,9 @@ Waypoint will create a save backup first, then create the character with all imp
   <data name="Text_b3186b1c4aae" xml:space="preserve">
     <value>Item Rarity</value>
   </data>
+  <data name="Text_b318759931c9" xml:space="preserve">
+    <value>New source folder on this server</value>
+  </data>
   <data name="Text_b3193200f2e7" xml:space="preserve">
     <value>When on, gold never drops on the ground; any gold spawned from kills, chests, strongboxes, or encounters is collected directly into your stash with the gold popup. Can also be toggled with /qol autogold [on|off].</value>
   </data>
@@ -15848,6 +15872,9 @@ Waypoint will create a save backup first, then create the character with all imp
   </data>
   <data name="Text_b7ba5c1d1a1a" xml:space="preserve">
     <value>▶  Play</value>
+  </data>
+  <data name="Text_b7c38eff673e" xml:space="preserve">
+    <value>Clone cancelled; the partial checkout was removed.</value>
   </data>
   <data name="Text_b7ca5de6b407" xml:space="preserve">
     <value>Abyss</value>
@@ -19586,6 +19613,9 @@ Your previous character state was backed up before applying. Start the servers a
   <data name="Text_e31139ff9030" xml:space="preserve">
     <value>You cannot change your own role.</value>
   </data>
+  <data name="Text_e312b8af706f" xml:space="preserve">
+    <value>Choose a new folder outside the current checkout and the panel data folder.</value>
+  </data>
   <data name="Text_e32580c1ae57" xml:space="preserve">
     <value>Full copy includes characters, progress and all personal, account-specific guild, and merchant stash tabs (including listings, earnings and sale history). Shared guild storage is not copied. Start empty creates only a new login.</value>
   </data>
@@ -19831,6 +19861,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_e5ff9cc64a8e" xml:space="preserve">
     <value>Jewel</value>
+  </data>
+  <data name="Text_e601b56d089d" xml:space="preserve">
+    <value>For developers: clone LocalExile with git into a new empty folder, then start Waypoint.Web with --repo for that folder to manage it. A source checkout needs Git, the .NET 10 SDK, Python 3, Node.js, PowerShell 7 on Linux and a prepared game client.</value>
   </data>
   <data name="Text_e6024c22b8bb" xml:space="preserve">
     <value>Waiting for the selected game client.</value>
@@ -21313,6 +21346,9 @@ Mods at backup: </value>
   </data>
   <data name="Text_f697466c2285" xml:space="preserve">
     <value>Tide</value>
+  </data>
+  <data name="Text_f69a3b8882c7" xml:space="preserve">
+    <value>Clone LocalExile</value>
   </data>
   <data name="Text_f69dee092bca" xml:space="preserve">
     <value>Prepared client</value>

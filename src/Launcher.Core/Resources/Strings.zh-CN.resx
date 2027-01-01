@@ -1529,6 +1529,9 @@
   <data name="Text_1175aba1aac6" xml:space="preserve">
     <value>通货兑换与交易订单。</value>
   </data>
+  <data name="Text_117cf6f1af5c" xml:space="preserve">
+    <value>请输入新源码检出的文件夹路径。</value>
+  </data>
   <data name="Text_1180f832c808" xml:space="preserve">
     <value>无法保存首选项：</value>
   </data>
@@ -3386,6 +3389,9 @@
   <data name="Text_263e3f3b41c8" xml:space="preserve">
     <value>已下载 {0} / {1}</value>
   </data>
+  <data name="Text_26452f5c76bb" xml:space="preserve">
+    <value>文件夹必须是新的或空的。面板不会自动切换到新的检出；请使用 --repo 指向该文件夹重新启动 Waypoint.Web。</value>
+  </data>
   <data name="Text_2649e082d9a2" xml:space="preserve">
     <value>条目</value>
   </data>
@@ -4480,6 +4486,9 @@
   <data name="Text_32afaa784333" xml:space="preserve">
     <value>分化</value>
   </data>
+  <data name="Text_32b678602cf2" xml:space="preserve">
+    <value>正在克隆 LocalExile…</value>
+  </data>
   <data name="Text_32d3c13fa9c6" xml:space="preserve">
     <value>The player signs in with their account and selects the local gateway. Never launch this copy through the official launcher or Steam Play; it can update and replace the patched files.</value>
   </data>
@@ -4590,6 +4599,9 @@
   </data>
   <data name="Text_34259945fd9d" xml:space="preserve">
     <value>每 N 次掉落平均出现一次一条传奇固定词缀。</value>
+  </data>
+  <data name="Text_343821c0b16e" xml:space="preserve">
+    <value>此文件夹已有 LocalExile。</value>
   </data>
   <data name="Text_3439aebb10f8" xml:space="preserve">
     <value>每次生成的自定义固定词缀数</value>
@@ -11259,6 +11271,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_83650853054e" xml:space="preserve">
     <value>用户名必须为 2-64 个字母、数字、点、连字符或下划线。</value>
   </data>
+  <data name="Text_836ad0528ed0" xml:space="preserve">
+    <value>文件夹路径无效：{0}</value>
+  </data>
   <data name="Text_8374df636073" xml:space="preserve">
     <value>走私者藏匿处及其战利品。</value>
   </data>
@@ -12796,6 +12811,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_94f14913db82" xml:space="preserve">
     <value>更改 LECE 前请先关闭 Path of Exile。</value>
   </data>
+  <data name="Text_94f2016a6f74" xml:space="preserve">
+    <value>LocalExile 已克隆到 {0}。使用 --repo {0} 启动 Waypoint.Web 以管理它。</value>
+  </data>
   <data name="Text_94f32e28c84c" xml:space="preserve">
     <value>异能超载：异能首领掉率 1/N</value>
   </data>
@@ -14165,6 +14183,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_a3986c49db0d" xml:space="preserve">
     <value>PowerShell 7 用于运行 LocalExile 的构建和安装脚本</value>
   </data>
+  <data name="Text_a399ae2d33d3" xml:space="preserve">
+    <value>克隆源码检出</value>
+  </data>
   <data name="Text_a3aa09c05cf6" xml:space="preserve">
     <value>游戏中显示的描述</value>
   </data>
@@ -15474,6 +15495,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   <data name="Text_b3186b1c4aae" xml:space="preserve">
     <value>物品稀有度</value>
   </data>
+  <data name="Text_b318759931c9" xml:space="preserve">
+    <value>此服务器上的新源码文件夹</value>
+  </data>
   <data name="Text_b3193200f2e7" xml:space="preserve">
     <value>开启后，击杀、宝箱、保险箱或遭遇产生的金币直接存入仓库并弹出金币提示，不落地。可用 /qol autogold [on|off] 切换。</value>
   </data>
@@ -15848,6 +15872,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   </data>
   <data name="Text_b7ba5c1d1a1a" xml:space="preserve">
     <value>▶  开始游戏</value>
+  </data>
+  <data name="Text_b7c38eff673e" xml:space="preserve">
+    <value>克隆已取消；未完成的检出已删除。</value>
   </data>
   <data name="Text_b7ca5de6b407" xml:space="preserve">
     <value>深渊</value>
@@ -19586,6 +19613,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_e31139ff9030" xml:space="preserve">
     <value>无法更改自己的角色。</value>
   </data>
+  <data name="Text_e312b8af706f" xml:space="preserve">
+    <value>请选择当前检出和面板数据文件夹之外的新文件夹。</value>
+  </data>
   <data name="Text_e32580c1ae57" xml:space="preserve">
     <value>“完整复制”包括角色、进度以及所有个人、账号专属公会和商人仓库页（包括上架物品、收益和销售记录）。不会复制共享公会仓库。“从空白开始”仅创建新的登录账号。</value>
   </data>
@@ -19831,6 +19861,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_e5ff9cc64a8e" xml:space="preserve">
     <value>珠宝</value>
+  </data>
+  <data name="Text_e601b56d089d" xml:space="preserve">
+    <value>面向开发者：使用 git 将 LocalExile 克隆到新的空文件夹，然后用 --repo 指向该文件夹启动 Waypoint.Web 进行管理。源码检出需要 Git、.NET 10 SDK、Python 3、Node.js、Linux 上的 PowerShell 7 以及准备好的游戏客户端。</value>
   </data>
   <data name="Text_e6024c22b8bb" xml:space="preserve">
     <value>正在等待所选的游戏客户端。</value>
@@ -21313,6 +21346,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_f697466c2285" xml:space="preserve">
     <value>潮汐</value>
+  </data>
+  <data name="Text_f69a3b8882c7" xml:space="preserve">
+    <value>克隆 LocalExile</value>
   </data>
   <data name="Text_f69dee092bca" xml:space="preserve">
     <value>已准备的客户端</value>
