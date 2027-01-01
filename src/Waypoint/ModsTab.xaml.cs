@@ -23,7 +23,11 @@ public partial class ModsTab : UserControl
     ModBrowser _browser = null!;
     ModEntry[] _entries = [];
     IReadOnlyDictionary<string, BrowseItem> _offers = new Dictionary<string, BrowseItem>();
-    bool _busy, _filling;
+    bool _busy, _filling, _gateBusy;
+    readonly System.Windows.Media.Effects.BlurEffect _gateBlur = new() { Radius = 10 };
+    readonly CancellationTokenSource _gateCts = new();
+    bool _compatSubscribed, _compatExpanded;
+    Task? _refreshingClient;
     ModSort _sort = ModSort.Name, _browseSort = ModSort.Name;
     bool _descending, _browseDescending;
     // The mod whose page is open (a repository's listing, the installed mod, or both), and the page it was opened from.
@@ -60,7 +64,11 @@ public partial class ModsTab : UserControl
         OutputView.Attach(shared);
         // A release cannot build, and live status needs the client bridge it does not have.
         if (Repo.IsInstall) BuildAllItem.Visibility = CheckModsItem.Visibility = Visibility.Collapsed;
-        shared.Workspace.Changed += () => Dispatcher.BeginInvoke(Render);
+        shared.Workspace.Changed += () => Dispatcher.BeginInvoke(() =>
+        {
+            Render();
+            _ = RefreshClientAsync();
+        });
         _browser.JobsChanged += () => Dispatcher.BeginInvoke(Render);
         _browser.IconsChanged += () => Dispatcher.BeginInvoke(Render);
         NativeModsLaunch.StateChanged += () => Dispatcher.BeginInvoke(Render);
@@ -75,6 +83,25 @@ public partial class ModsTab : UserControl
             FillSources();
             Render();
         };
+        Loaded += (_, _) =>
+        {
+            SubscribeCompatibility();
+            if (_shared is not null)
+            {
+                RenderCompatibilityBar();
+                Filter();
+            }
+        };
+        Unloaded += (_, _) =>
+        {
+            UnsubscribeCompatibility();
+            if (Window.GetWindow(this) is null)
+            {
+                try { _gateCts.Cancel(); }
+                catch (ObjectDisposedException) { }
+            }
+        };
+        SubscribeCompatibility();
         IsVisibleChanged += async (_, e) =>
         {
             if (!(bool)e.NewValue) return;
@@ -96,8 +123,13 @@ public partial class ModsTab : UserControl
 
     async Task RefreshClientAsync()
     {
-        await ModBrowser.RefreshClientVersionAsync();
-        Render();
+        if (_refreshingClient is { IsCompleted: false }) return;
+        var previous = Repo.ClientVersion;
+        var task = ModBrowser.RefreshClientVersionAsync();
+        _refreshingClient = task;
+        await task;
+        if (_shared is not null && !Equals(previous, Repo.ClientVersion))
+            Render();
     }
 
     internal void RefreshAdvancedModdingUi()
@@ -105,10 +137,122 @@ public partial class ModsTab : UserControl
         if (_shared is not null) Render();
     }
 
+    // ---- Unified Mods Gate ----
+
+    void UpdateModsGate()
+    {
+        if (_shared is null) return;
+        bool enabled = ModsGate.IsEnabled(_shared);
+        bool unlocked = enabled && !_gateBusy;
+        bool wasFilling = _filling;
+        _filling = true;
+        ModsMasterToggle.IsChecked = enabled;
+        _filling = wasFilling;
+        ModsMasterToggle.IsEnabled = !_gateBusy && !_busy;
+        ModsGateOverlay.Visibility = unlocked ? Visibility.Collapsed : Visibility.Visible;
+        ModsContent.Effect = unlocked ? null : _gateBlur;
+        ModsContent.IsHitTestVisible = unlocked;
+        ModsContent.IsEnabled = unlocked;
+        ModsContent.Opacity = unlocked ? 1.0 : 0.45;
+        if (!unlocked && PageOpen) ClosePage(this, new RoutedEventArgs());
+    }
+
+    async void EnableModsClicked(object sender, RoutedEventArgs e)
+    {
+        if (_shared is null || _gateBusy) return;
+        _gateBusy = true;
+        bool finished = false;
+        EnableModsButton.IsEnabled = false;
+        ModsMasterToggle.IsEnabled = false;
+        ModsGateProgress.Visibility = Visibility.Visible;
+        ModsGateStatus.Foreground = Theme.Brush("Shell.TextSecondary");
+        ModsGateStatus.Text = L.Text("Enabling Mods…");
+        ModsGateStatus.Visibility = Visibility.Visible;
+        try
+        {
+            var result = await ModsGate.EnableModsAsync(
+                _shared,
+                text => Dispatcher.BeginInvoke(() =>
+                {
+                    if (!finished) ModsGateStatus.Text = text;
+                }),
+                _gateCts.Token);
+            finished = true;
+            if (_gateCts.IsCancellationRequested || !IsLoaded) return;
+            if (!result.Succeeded)
+            {
+                ModsGateStatus.Foreground = Theme.Brush("Shell.Error");
+                ModsGateStatus.Text = result.Error ?? L.Text("Could not enable Mods.");
+                return;
+            }
+            ModsGateStatus.Text = "";
+            ModsGateStatus.Visibility = Visibility.Collapsed;
+            FillSources();
+            if (result.Warnings is { Count: > 0 } warnings && Owner is { } owner)
+                Dialog.Tell(owner, DialogKind.Info, L.Text("Mods enabled"), string.Join("\n", warnings));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException
+            or InvalidDataException or InvalidOperationException or System.Text.Json.JsonException
+            or OperationCanceledException)
+        {
+            finished = true;
+            if (_gateCts.IsCancellationRequested || !IsLoaded) return;
+            ModsGateStatus.Foreground = Theme.Brush("Shell.Error");
+            ModsGateStatus.Text = L.Describe(ex.Message);
+        }
+        finally
+        {
+            finished = true;
+            _gateBusy = false;
+            if (IsLoaded)
+            {
+                ModsGateProgress.Visibility = Visibility.Collapsed;
+                EnableModsButton.IsEnabled = true;
+                Render();
+            }
+        }
+    }
+
+    async void MasterModsToggled(object sender, RoutedEventArgs e)
+    {
+        if (_filling || _gateBusy || _shared is null) return;
+        bool targetEnabled = ModsMasterToggle.IsChecked == true;
+        if (targetEnabled)
+        {
+            EnableModsClicked(sender, e);
+            return;
+        }
+        _gateBusy = true;
+        ModsMasterToggle.IsEnabled = false;
+        try
+        {
+            var result = await ModsGate.DisableModsAsync(_shared, _gateCts.Token);
+            if (_gateCts.IsCancellationRequested || !IsLoaded) return;
+            if (!result.Succeeded && Owner is { } owner)
+                Dialog.Tell(
+                    owner,
+                    DialogKind.Warning,
+                    L.Text("Mods"),
+                    result.Error ?? L.Text("Could not disable Mods."));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
+            or OperationCanceledException)
+        {
+            if (!_gateCts.IsCancellationRequested && IsLoaded && Owner is { } owner)
+                Dialog.Tell(owner, DialogKind.Warning, L.Text("Mods"), L.Describe(ex.Message));
+        }
+        finally
+        {
+            _gateBusy = false;
+            if (IsLoaded) Render();
+        }
+    }
+
     // ---- Lists ----
 
     void Render()
     {
+        UpdateModsGate();
         var state = State;
         bool supported = state?.ModEnvironment is { Supported: true };
         string notice = "";
@@ -139,9 +283,95 @@ public partial class ModsTab : UserControl
         CheckModsItem.IsEnabled = canUse && gateway?.Status == "Ready" && state!.GameRunning;
         OpenModsButton.IsEnabled = supported && Directory.Exists(state!.ModEnvironment!.Folder) && ModCatalog.Physical(state.ModEnvironment.Folder);
         AutoBackupItem.IsChecked = _shared.Settings.AutomaticBackups;
+        if (!supported)
+            _shared.ModCompatibility.Clear();
+        else if (!_busy)
+            _ = _browser.RequestCompatibilityCheck(_entries, force: false);
+        RenderCompatibilityBar();
         Filter();
         ShowBrowse();
         if (PageOpen) RefreshPage();
+    }
+
+    void SubscribeCompatibility()
+    {
+        if (_shared is null || _compatSubscribed) return;
+        _shared.ModCompatibility.Changed += OnCompatibilityChanged;
+        _compatSubscribed = true;
+    }
+
+    void UnsubscribeCompatibility()
+    {
+        if (_shared is null || !_compatSubscribed) return;
+        _shared.ModCompatibility.Changed -= OnCompatibilityChanged;
+        _compatSubscribed = false;
+    }
+
+    void OnCompatibilityChanged(ModLoadoutCheckReport? report) =>
+        _ = Dispatcher.InvokeAsync(() =>
+        {
+            if (_shared is null || !_compatSubscribed) return;
+            RenderCompatibilityBar();
+            Filter();
+        });
+
+    void RenderCompatibilityBar()
+    {
+        var state = State;
+        bool supported = state?.ModEnvironment is { Supported: true };
+        if (!supported)
+        {
+            CompatibilityBar.Visibility = Visibility.Collapsed;
+            return;
+        }
+        CompatibilityBar.Visibility = Visibility.Visible;
+        string root = !string.IsNullOrWhiteSpace(state!.Root) ? state.Root : Environment.CurrentDirectory;
+        var report = _shared.ModCompatibility.CurrentForRoot(root);
+        bool checking = _shared.ModCompatibility.IsChecking;
+        bool hasEnabled = _entries.Any(e => e.Enabled);
+        var view = ModsText.LoadoutCompatibility(report, checking, hasEnabled);
+
+        CompatibilityHeadline.Text = view.Headline;
+        CompatibilityProgress.Visibility = view.State == LoadoutCompatState.Checking ? Visibility.Visible : Visibility.Collapsed;
+        var (iconKind, brushKey) = view.State switch
+        {
+            LoadoutCompatState.Checking => (MaterialDesignThemes.Wpf.PackIconKind.Refresh, "Shell.Accent"),
+            LoadoutCompatState.Clean => (MaterialDesignThemes.Wpf.PackIconKind.CheckCircleOutline, "Shell.Good"),
+            LoadoutCompatState.Warning => (MaterialDesignThemes.Wpf.PackIconKind.AlertOutline, "Shell.Warning"),
+            LoadoutCompatState.Error => (MaterialDesignThemes.Wpf.PackIconKind.AlertCircleOutline, "Shell.Error"),
+            _ => (MaterialDesignThemes.Wpf.PackIconKind.ShieldCheckOutline, "Shell.TextSecondary"),
+        };
+        CompatibilityIcon.Kind = iconKind;
+        CompatibilityIcon.SetResourceReference(Control.ForegroundProperty, brushKey);
+
+        CompatibilityBadge.Visibility = view.ShowBadge ? Visibility.Visible : Visibility.Collapsed;
+        if (view.ShowBadge)
+        {
+            string badgeBrush = report is { ErrorCount: > 0 } ? "Shell.Error" : "Shell.Warning";
+            CompatibilityBadge.SetResourceReference(Border.BorderBrushProperty, badgeBrush);
+            CompatibilityBadgeText.Text = view.BadgeText;
+            CompatibilityBadgeText.SetResourceReference(TextBlock.ForegroundProperty, badgeBrush);
+        }
+
+        if (!view.CanExpand) _compatExpanded = false;
+        CompatibilityToggleButton.Visibility = view.CanExpand ? Visibility.Visible : Visibility.Collapsed;
+        CompatibilityToggleButton.Content = _compatExpanded ? L.Text("Hide details") : L.Text("Details");
+        CompatibilityDetailsText.Text = view.DetailsText;
+        CompatibilityDetailsPanel.Visibility = view.CanExpand && _compatExpanded ? Visibility.Visible : Visibility.Collapsed;
+        CompatibilityRecheckButton.IsEnabled = !checking && !_busy;
+    }
+
+    void ToggleCompatibilityDetails(object sender, RoutedEventArgs e)
+    {
+        _compatExpanded = !_compatExpanded;
+        RenderCompatibilityBar();
+    }
+
+    void RecheckCompatibility(object sender, RoutedEventArgs e)
+    {
+        if (_shared is null || State?.ModEnvironment is not { Supported: true } || _busy) return;
+        _ = _browser.RequestCompatibilityCheck(_entries, force: true);
+        RenderCompatibilityBar();
     }
 
     /// <summary>Whether a mod operation can start: a checkout with a mod host, no live session, no conflicts. Several can
@@ -160,9 +390,20 @@ public partial class ModsTab : UserControl
     void Filter()
     {
         string text = Search.Text.Trim();
-        var failures = GatewayMods.LoadErrors(State);
+        var state = State;
+        var failures = GatewayMods.LoadErrors(state);
+        ModLoadoutCheckReport? compatReport = state?.ModEnvironment is { Supported: true }
+            ? _shared.ModCompatibility.CurrentForRoot(!string.IsNullOrWhiteSpace(state.Root) ? state.Root : Environment.CurrentDirectory)
+            : null;
         bool nativeDisabled = !_browser.NativeModsEnabled;
-        var rows = ModSorting.Sort(_entries.Select(e => new InstalledRow(e, _offers.GetValueOrDefault(e.Id)) { SourceProblem = _browser.SourceProblem(e.Id), Job = _browser.Job(e.Id), LoadError = failures.GetValueOrDefault(e.Id, ""), NativeModsDisabled = nativeDisabled })
+        var rows = ModSorting.Sort(_entries.Select(e => new InstalledRow(e, _offers.GetValueOrDefault(e.Id))
+        {
+            SourceProblem = _browser.SourceProblem(e.Id),
+            Job = _browser.Job(e.Id),
+            LoadError = failures.GetValueOrDefault(e.Id, ""),
+            NativeModsDisabled = nativeDisabled,
+            CompatibilityFindings = compatReport?.ForMod(e.Id) ?? [],
+        })
             .Where(r => r.SearchText.Contains(text, StringComparison.OrdinalIgnoreCase)), _sort, _descending).ToList();
         ShowHeadings();
         int updates = _entries.Count(e => _offers.GetValueOrDefault(e.Id)?.Offer == ModOffer.Update);
@@ -258,6 +499,14 @@ public partial class ModsTab : UserControl
             if (Repo.IsInstall == false && entry.Fingerprint.Length > 0 && CanUse && State?.Services.FirstOrDefault(s => s.Name == "Gateway") is { Status: "Ready" } && State.GameRunning)
                 Add(L.Text("Reload mod"), "Reload", () => _ = _shared.Workspace.OperateAsync("ReloadMod", L.Text("Reload mod"), mod: new(entry.Id)));
             if (entry.Project.Length > 0 && !Repo.IsInstall) Add(L.Text("Build mod"), "Hammer", () => _ = BuildAsync(entry), CanUse && _browser.Job(entry.Id) is null);
+            if (DepotAssetLaunchUi.HasMissingDepotAssetsFast(Environment.CurrentDirectory, entry))
+                Add(L.Text("Download Steam assets…"), "DownloadOutline", () =>
+                {
+                    var depotReq = DepotAssetLaunchUi.TryBuildDownloadRequest(Environment.CurrentDirectory, entry);
+                    if (depotReq is null) { Render(); return; }
+                    if (DepotAssetDownloadWindow.ShowForMod(Owner, Environment.CurrentDirectory, depotReq, line => _shared.Logs.Write(line)))
+                        Render();
+                }, CanUse);
             menu.Items.Add(new Separator());
             Add(L.Text("Uninstall"), "TrashCanOutline", () => _ = UninstallAsync(entry), CanUse && _browser.Job(entry.Id) is null);
         }
@@ -864,6 +1113,8 @@ public partial class ModsTab : UserControl
         {
             var result = await _browser.InstallAsync(item, ConfirmNativeAudit, (req, report) => EnsureLeceForModAsync(req, report));
             if (result is { Ok: false, Cancelled: false }) { ShowLog(true); return false; }
+            if (result is { Ok: true })
+                DepotAssetLaunchUi.PromptAfterInstall(Owner, Environment.CurrentDirectory, item.Listing.Id, item.Title, line => _shared.Logs.Write(line));
             return result is { Ok: true };
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException

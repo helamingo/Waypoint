@@ -123,7 +123,7 @@ work from, beside a source checkout. It has no `live.ps1`, source or git, so `Re
   client control bridge or Frida. Nothing can read the replies.
 - **Tools** offers the item crafter as on a source copy. Its window reads the release Gateway's assembly before asking it for
   the `crafter` mode ([below](#tools-the-item-crafter)), so a release older than the hook says so instead of starting a server.
-  The unique crafter uses the same hook and the same Waypoint Tools mod for **Give item**.
+  The unique crafter uses the same hook and the same Waypoint Tools mod for **Give item**; the gem crafter does too.
 
 Waypoint drives it only through `LocalExile.exe --json` (`LocalExileTool`), one JSON event per line:
 
@@ -397,10 +397,12 @@ follows the system's display language; [localization.md](localization.md)).
 Ctrl+1 to Ctrl+9 and Ctrl+Tab choose a section, F5 inspects the checkout again, and Ctrl+Shift+R restores the default
 appearance.
 
-Questions and notices are Waypoint's own message boxes (`Dialog.cs`), in its look and theme, never Windows'
-MessageBox: the kind's icon, a title, the text, details such as a list of files in a scrolling box, and buttons named
-after what they do ("Stash and switch", not OK). Enter presses the main one, Esc or closing the box cancels; a risky
-question (a fork's pull request) has Cancel as its default.
+Questions and notices are Waypoint's own message boxes (`Dialog.cs`, sized via `DialogBounds.cs`), in its look and theme,
+never Windows' MessageBox: the kind's icon, a title, the text, details such as a list of files in a scrolling box, and
+buttons named after what they do ("Stash and switch", not OK). Dialogs cap their width and height to ~85% of the active
+monitor's working area and scroll the message body vertically when content is tall so action buttons stay visible above
+the taskbar. Enter presses the main one, Esc or closing the box cancels; a risky question (a fork's pull request) has
+Cancel as its default.
 
 ## Simple and Advanced modes
 
@@ -562,7 +564,7 @@ A link to a section Simple mode's list lacks (a log, from a failure) shows that 
 | Logs | every server's `logs\live-*.log` with its `.err`, the walk-map recorder, the dev host, the client's `Client\logs\Client.txt`, the launcher's own lines, and "All errors" from all of them | follows each file twice a second; a file `live.ps1` recreates starts over; a large file from its last 512 KB |
 | Accounts | the accounts and their characters, searchable; registering an account; creating a character; creating, duplicating, renaming, setting a password and deleting with everything stopped | the list and those changes are the adapter's (`QueryAccounts`, `Register`, `ManageAccount`, powered natively by `AccountStore.cs` with `AccountData.py` fallback when run standalone; [account-management.md](account-management.md)); Register and Create go through the server's dev account service (`GameServer.Host`, its `Agents/docs/dev-server.md`): `register`, `create_character`; Waypoint builds and starts it when needed |
 | Console | the Gateway's chat commands for the character in game, with suggestions, usages, pinned lines and history | the server's client control bridge (`scripts/dev/client_control.py --stdio`); the lists come from the built Gateway (`GameServer.Gateway commands` and `values`) |
-| Tools | tools for the game itself, each in its own window: the map viewer, the item crafter, the unique crafter, the Path of Building importer, the lab layout, the loot filter editor | the server's item crafter hook (its `Agents/docs/dev/item-crafter.md`): `GameServer.Gateway crafter`, and items given through the Waypoint Tools mod; read-only `data/client.db` (and `data/world.db`) for the Path of Building importer; the Gateway's `labyrinth <yyyy-mm-dd>` mode for the lab layout; nothing from the server for the loot filter. The map viewer and Path of Building importer cards re-check game-data availability off the UI thread when Tools opens, after setup/updates, and when Gateway or Auth starts or stops listening (`ToolsAvailability`) |
+| Tools | tools for the game itself, each in its own window: the map viewer, the item crafter, the unique crafter, the gem crafter, the Path of Building importer, the lab layout, the loot filter editor | the server's item crafter hook (its `Agents/docs/dev/item-crafter.md`): `GameServer.Gateway crafter`, and items given through the Waypoint Tools mod; read-only `data/client.db` (and `data/world.db`) for the Path of Building importer; the Gateway's `labyrinth <yyyy-mm-dd>` mode for the lab layout; nothing from the server for the loot filter. The map viewer and Path of Building importer cards re-check game-data availability off the UI thread when Tools opens, after setup/updates, and when Gateway or Auth starts or stops listening (`ToolsAvailability`) |
 | Settings | the appearance, the language, what closing the window does, updates, the checkout and its local launch profile (Advanced mode only) | saved as chosen; `Settings.cs` |
 
 ### No longer reached
@@ -749,13 +751,13 @@ does is the folder's own to say (`ClientLocator.RunsSteamFiles`: its list names 
 3.29.3b runs none, and the guide then says to update LocalExile or choose a standalone client. Steam files that are another
 build's than their executable (a game update that did not finish) are warned about, not refused: LocalExile has the last word.
 An Epic install, and a Steam one without its index, is listed struck out, so a player sees why theirs was passed over.
-**Browse…** takes any folder. `PathOfExile.exe` has no version
+**Browse…** takes any folder. **Import archive…** accepts a local `.zip` archive of a standalone or Steam client (root or single wrapper folder), verifies the game executable's SHA-256 (and `Bundles2/_.index.bin` for Steam) before extracting anything, and strips untrusted prepared executables (`Game.patched.exe`) and internal `.waypoint-*` markers. `PathOfExile.exe` has no version
 resource, so a build is recognized by its SHA-256 (`ClientLocator`), and the list shows it beside the size. A build the folder's
 LocalExile cannot use is refused with the reason ([Game client builds](#game-client-builds)); one Waypoint does not know is warned
 about before a 70 GB copy, but not refused. For a new folder the guide sets up what the client fits: the newest LocalExile when a
 3.29.3c client was found, and only when the player has nothing but 3.29.3b, the last LocalExile made for it (release v0.1.0-beta,
 or a source copy on its own branch `waypoint-3.29.3b` at the head of the server's `3.29.3b` branch), with the quiet note below.
-**Set up the rest now** goes on without a client. The guide itself never downloads the game: without a client, **Finish setup** on a release's Play page can get one from Steam, and so can **Game client…** in the sidebar's folder list on a source copy ([The game client from Steam](#the-game-client-from-steam)); the guide's note names the one that applies, and only where it holds (`ClientVersions.FirstDownload`; for a source copy, a list that names a build Steam can deliver).
+**Set up the rest now** goes on without a client. On a new release install where Steam can deliver the build, the Client page also offers **Download Path of Exile … from Steam** alongside using a local folder or archive; if Steam reports the game is not available on that account (not in the library or region-locked), the Run page shows recovery buttons (**Add Path of Exile to Steam Library…**, **Switch Steam account**, and **Use a local client…**). Without a client, **Finish setup** on a release's Play page can get one from Steam, and so can **Game client…** in the sidebar's folder list on a source copy ([The game client from Steam](#the-game-client-from-steam)); the guide's note names the one that applies, and only where it holds (`ClientVersions.FirstDownload`; for a source copy, a list that names a build Steam can deliver).
 
 ### Game client builds
 
@@ -928,7 +930,13 @@ gets one with the user's own Steam account, for a release and for a source copy.
   - **A client of another folder** (**Use this client…**, in use there or kept) is asked about first, and only when the
     LocalExile of the folder in use runs it (`RunsHere`: a build it lists, a client from Steam with the index listed for
     it); otherwise the line under the list names the versions it runs. **Browse for a client…**, beside the download,
-    takes a folder that is in no list the same way.
+    takes a folder that is in no list the same way. **Import archive…**, beside it, inspects a local `.zip` client archive
+    (`ClientArchiveImport`)—with **Stop** cancelling inspection while hashing—verifies its executable (and Steam
+    `Bundles2/_.index.bin`) SHA-256 hashes before extraction, extracts into `.waypoint-imported-client`, preserves
+    `config.json`, sets aside any previous client in `Clients\`, and prepares the imported client.
+  - **When Steam reports the game is not available** (`SteamOutcome.NotAvailable`: not in the account's Steam library or
+    region-locked), the window explains the regional restriction and shows inline recovery buttons: **Switch Steam account**,
+    **Browse for a client…**, and **Import archive…**.
   - **The question** (`TakeAsync`) names both ends, "This client" and "The folder in use", says what becomes of the
     client in use (a copy "is kept, not deleted": it goes to `Clients\`; a link is removed and the folder it leads to is
     not changed), and gives the ways there are. Enter is Cancel.
@@ -1113,6 +1121,16 @@ install for them.
 
 ### Mods
 
+Mods are **off by default** on fresh LocalExile folders (`Settings.ModsEnabled`, scoped per folder). While Mods are off,
+the **Mods** section shows a blurred preview behind an **Enable Mods** overlay card and launches pass `Game_MODS=0` with
+LECE deactivated. Clicking **Enable Mods** (or flipping the master **Mods** toggle in the header) installs the latest
+LECE build if missing or broken, activates LECE, and installs recommended starter mods (`gm-commands`, `overlay`,
+`bug-reporter`, skipping any already installed or not yet published). Turning the master toggle **off** deactivates LECE
+and sets `Game_MODS=0` while
+leaving all installed mods and `mod-state.txt` untouched. Existing folders that already had LECE enabled or enabled mods
+in `mod-state.txt` migrate automatically to enabled on first run (server-only mod installs without LECE on disk keep
+working without requiring LECE).
+
 Official mod names, summaries and setting labels follow Settings → Language in Browse, My Mods and mod details.
 Installed mods also use those display names in league controls and mod dialogs. A mod description or setting without an
 entry in Waypoint's language catalog is shown as supplied by the mod. The names of saved settings stay the same.
@@ -1166,6 +1184,13 @@ or Accounts: it blocks only a start, and the message names it. **Update** and
 **Update all** appear when the confirmed repository has a newer version. The ⋮ menu holds the rarer tools: Install from folder…,
 Build all mods, Check live status (Python with Frida), Gateway log, the operation log, and the backup choice.
 
+A **Loadout compatibility** bar sits above the **My Mods** list and checks enabled mods in the background without
+loading mod assemblies into Waypoint: static server ABI against the checkout's server binaries, static LECE client ABI
+against `LocalExile.Client.Sdk.dll`, cross-mod conflicts/overlaps/dependencies, client and LECE SDK version ranges, and
+an optional Gateway script dry-run (`check-mods`) when the checkout's Gateway supports it and `.cs` scripts are enabled.
+The bar displays the current status, an error/warning count badge, expandable details, and per-mod badges and tooltips on
+affected rows. **Re-check** forces a fresh check and bypasses cached dry-run results.
+
 **Browse** opens on **All mods**. Each row has a small **Official**, **Community** or **Custom** badge.
 The picker can narrow the list to the official repository, the community catalogue or a repository you added.
 When a repository you added also appears in the catalogue, All mods shows its own listing once per mod and channel.
@@ -1179,7 +1204,7 @@ silently, and a 404 after publication drops cached install authority). Its [serv
 [invalid cases](../tests/Waypoint.Tests/Catalogue/rejections.json) mirror LocalExile/Archives under catalogue/examples/.
 Run the Archives fixture comparison when updating them. Listings remain separate by repository ID and mod ID.
 The Versions tab shows the latest listed release. The optional `leceV1` section adds dual-side mods to the server
-list in newer launchers. Search for **LECE** to find them. **Requires LECE** indicates a mandatory client component.
+list in newer launchers. Search for **LECE** to find them.
 
 Community installs ask for third-party trust and verify the ZIP digest before extraction. Waypoint checks that the
 staged client component matches the listing. Undeclared client components and RawAccess requests are blocked.
@@ -1624,6 +1649,10 @@ checkout, and its own log goes with its window), and the errors behind "Could no
 Sessions follow one another in the file; at 1 MB it is set aside as `waypoint.1.log`, and two older files are kept. Every
 line is redacted as a report is before it is written. On the launcher's log, **Open file** opens it.
 
+**Clear** empties the selected log view and resets its error count; **Clear all** asks for confirmation first (with Cancel as
+the default) and empties every log view, including "All errors" (and is a no-op when no log lines are buffered). Neither
+changes the log files on disk.
+
 **Diagnostic report** builds the report a user gives when someone asks for their logs (`SupportReport`): the versions,
 the LocalExile release or source checkout, the services, what is missing, the recent operations, the end of Waypoint's
 log on disk and the newest lines of every server log and the game's, with paths, account and character names and
@@ -1632,6 +1661,31 @@ clipboard; **Save as a file** writes it to `reports\waypoint-report-<date>-<time
 file, ready to attach or drag into a chat; **Open log folder** shows the log files themselves. Nothing is sent by
 Waypoint. The same report opens from three places: the lifebuoy button in the window's header (Windows, in Simple and
 Advanced mode), the **Diagnostic report** button on an operation's failure dialog, and this section's button.
+
+### Bug reports
+
+**Bug reports** is a standalone sidebar tab (`BugReportsTab`, visible in both Simple and Advanced modes on Windows WPF
+and Linux Avalonia) to review, edit, save, delete, and optionally submit bug reports (`BugReportStore`,
+`BugReportRedactor`, `BugReportRelayClient`). The bug icon button (`BugOutline`) in the window's header and the **Bug
+reports** button in the Logs section switch directly to this tab. Each report shows its 4-character alphanumeric short
+code (`#xxxx`) beside its timestamp and source.
+
+- **Local store.** Reports are stored as UTF-8 (no BOM, LF) JSON files under `<localExileRoot>/bug-reports/*.json`, or
+  the directory set by `LOCALEXILE_BUG_REPORTS_DIR`. The store rejects symlinks and reparse points, bounds reads and
+  writes to 256 KiB per file, skips corrupt files without blocking valid ones, writes atomically via a temporary file,
+  and keeps at most 100 reports (`BugReportLimits.RetentionCap`), pruning the oldest non-Draft reports before Drafts.
+- **Standalone creation.** **New report** creates a local Draft pre-populated with the active LocalExile server version,
+  source commit, detected Path of Exile client version, OS, and enabled mods.
+- **Opt-in upload and redaction.** Nothing is uploaded automatically. Before previewing or uploading, `BugReportRedactor`
+  scrubs credentials, tokens, JWTs, emails, IPv4/IPv6 addresses, private account/character names, and user/checkout paths
+  across summary, description, environment, area, and diagnostic fields while leaving PoB share codes intact. **Send**
+  (or **Retry** on a failed report) shows an explicit confirmation dialog naming the resolved relay endpoint before
+  posting a single attempt (10 s timeout, no auto-retry, no redirects). Successful submissions record the validated
+  GitHub issue number and URL and unlock **Open issue**.
+- **Relay configuration.** When unset, uploads target the default Cloudflare Worker relay
+  (`https://localexile-bug-relay.localexile.workers.dev/v1/reports`). Set `Settings.BugRelayUrl` in `settings.json` or
+  the `LOCALEXILE_BUG_RELAY_URL` environment variable (which takes precedence) to point at a custom HTTPS or loopback
+  relay, or set either to `off`, `disabled`, `none`, `false`, or `0` for local-only mode.
 
 ### Console
 
@@ -1683,6 +1737,9 @@ write and gives it to the character in game.
   shows its tier (T1 the best),
   its range as the game words it, its affix name and the item level it needs; **Best tier only** keeps the best tier for
   the item level of each group, **Above item level** also lists those that need more. Double-click, Enter or **+** adds one.
+  A base that can be enchanted has a kind per method the catalog names (Instilling Orb, Anointment (Oils), Tempering Orb, Harvest …).
+  An item has the enchantments of one method, one of them unless the catalog says more (`max`): a new one replaces the
+  oldest, or another method's. Anointment (Oils) on an amulet lists the passives, with what each grants and its three oils.
 - The item (middle): rarity, item level, quality, sockets as `/sockets` takes them (shown as coloured, linked circles;
   empty for what a new item gets), the states and influences, a rare's name from the game's two word lists (or random),
   and the modifiers. Each modifier has its kind, a tier list to change tier, its line with the current values, a slider
@@ -1711,7 +1768,15 @@ write and gives it to the character in game.
   the values are the ones that give the line's numbers (outside the tier's range only when no tier gives them).
   The base's own enchantments go on as on a new item, each with what the item's lines say: a cluster jewel's passive
   count ("Adds 10 Passive Skills"), its socket count and its theme ("Added Small Passive Skills grant: …"), whose
-  notables are then found among that theme's affixes. Other enchantments and lines no modifier words are left out. Uniques are refused: the
+  notables are then found among that theme's affixes. Enchantments are read too: a passive's "Allocates" line takes the passive, and
+  the other enchantments are matched only to the pools of one of the base's other enchanting methods (the one that words most lines
+  up to its Max, then with the values nearest the ranges; none beside passives; the game's "(enchant)" lines and PoB's {enchant}). A
+  line that is left out says why in the import list: a repeat of an enchantment the item already has, one past the method's Max or
+  the pool, a passive the Gateway does not have, a line of another method (an item has the enchantments of one method), or a line
+  no modifier words. A catalyst's quality is read as the item's quality type (PoB's Catalyst and CatalystQuality; the first Catalyst
+  line stands, a later one is skipped; the game's "Quality (…): +20%" replaces an earlier plain Quality line), and the
+  raised values of a plain game copy (Ctrl+C, with no headers and no ranges) are matched back to their rolls: the detailed copy
+  (Ctrl+Alt+C) shows the rolls themselves, which are not raised again. Uniques are refused: the
   crafter makes normal, magic and rare items. `ItemImport.cs`, `ItemImportWindow`.
 - **Give item** gives the item to the character in game, into the main inventory, through the Waypoint Tools mod
   (LocalExile-Mods' `waypoint-tools`, `WaypointToolsMod.cs`), the same on a source copy and a release; it needs no other
@@ -1764,10 +1829,12 @@ without `unique` lines shows an empty unique list.
   rolled ones when chosen; each of them can be picked from a list of everything the unique can have, with a search box
   above long lists; **Reroll modifiers** rolls them again, keeping a Foulborn replacement and the chosen corruption
   implicit. Precursor's Emblem can have the same modifier more than once; the list leaves out what the others on the
-  ring rule out (a second +1 to a maximum, or Intimidate beside +1 to maximum Endurance Charges).
+  ring rule out (a second +1 to a maximum, or Intimidate beside +1 to maximum Endurance Charges). Uniques whose roll pool
+  grows at a higher item level (e.g. Watcher's Eye: 2 modifiers below ilvl 86, 3 at ilvl 86+) automatically add or trim
+  rolled modifier slots when item level crosses that threshold while preserving existing picks and corruption implicits.
 - **Corruption** (center): **None**, **Vaal corruption** or **Volatile Vaal Orb**, never both:
-  - **Vaal corruption** chooses one corruption implicit from the base's corrupted pool on the **Corruption implicits**
-    page. It is added alongside the unique's existing implicits (choosing another replaces it), and the item is marked
+  - **Vaal corruption** chooses one corruption implicit from the base's corrupted pool: under **Add modifiers** (left),
+    kind **Corruption implicits**. It is added alongside the unique's existing implicits (choosing another replaces it), and the item is marked
     Corrupted.
   - **Volatile Vaal Orb** is offered only when the server says the unique can take that orb. Selecting it marks the item
     Corrupted with no chosen corruption implicit, rolls a surviving result the way the server does, and expands each
@@ -1779,10 +1846,41 @@ without `unique` lines shows an empty unique list.
   Foulborn works alongside Vaal corruption and Volatile Vaal Orb; **Give item** and **Copy** require at least one
   Foulborn replacement when the item is marked Foulborn.
 - **Quality** has the same list of types on rings, amulets, belts and maps as in the item crafter.
+- **Add modifiers** (left) has one list for what the unique can take: a **Kind** box with each enchanting method the
+  catalog names for the unique's base (Anointment (Oils), Instilling Orb …) and, when the base has any, **Corruption
+  implicits**; then a search, and the rows of the kind. Double-click, Enter or **+** adds the selected row: an enchantment
+  is added as in the item crafter (its method's Max applies), a corruption implicit as **Vaal corruption** above. The
+  kind chosen stays when another unique is chosen and has it too. The Blight uniques take Anointment (Oils), a Cowl two
+  passives and Stranglegasp four. Corruption, Foulborn and **Reroll modifiers** keep the enchantments.
 - **Preview** (right) shows the unique in its game colour with its base, item level, quality, implicits, explicits,
   Foulborn replacements and corruption. **Save** stores uniques in `unique-crafted-items.json` beside Waypoint's
   settings, separate from item crafter saved items; **Give item** and **Copy** send the same `/item_give` JSON with the
   additive `unique` and `foulborn` fields. **Reset** starts over.
+
+### Tools: the gem crafter
+
+**Open gem crafter** opens a window for making any gem LocalExile knows: skill and support gems, transfigured, Vaal,
+Awakened, exceptional and Trarthan gems. It reads the Gateway's additive `gem` catalog lines and gives the gem through
+the same Waypoint Tools mod as the other crafters. A Gateway without `gem` lines shows an empty gem list.
+
+- **Gems** (left): a kind box (all, skill, support, transfigured, Vaal, Awakened, exceptional, Trarthan) and a search
+  box; choosing a gem starts it at its maximum level and quality 20%, uncorrupted (a Vaal gem is corrupted).
+- **Level** goes up to the gem's corrupted maximum (21 for most gems), **quality** up to 23%. Raising either above the
+  uncorrupted limits (level above the maximum, quality above 20%) marks the gem Corrupted. **Corrupted** can be unticked
+  to uncorrupt it, which brings the level and quality back to the limits; a Vaal gem stays corrupted.
+- **Mirrored** is a state the gem can carry.
+- **Imbued support** (left): a skill gem takes one support, which counts as a level 1 support for that gem, every skill
+  linked to it in the same item and a skill the item grants, and does nothing if it cannot support the skill. Supports that can be imbued are listed there; a support gem has none. A
+  Gateway whose catalog marks no support as imbuable says so there. A saved gem whose imbued support the Gateway no longer
+  lists as imbuable loses it when opened, and the status line says so.
+- **Save** keeps the gem in the saved gems file (`gem-crafted-items.json`, beside the unique crafter's file);
+  **Give item** and **Copy** send it as `/item_give` with a `gem` object (level, variant, imbued support). The **Saved**
+  tab lists the saved gems with a search; a saved gem can be opened, duplicated and deleted. A saved file of any of the three
+  crafters (items, uniques, gems) that is not a readable list (a file holding only `null` is not one) is kept beside it as `<name>.bad` (`.bad2`, `.bad3` … when one is
+  already there: an earlier copy is never overwritten, and a file with the same content is not copied twice) before a new one is written, and the crafter's window says so when it
+  opens; when the copy cannot be made, or the file cannot be read at all, it says that the next save replaces the file. An entry
+  without a key, or with another's, gets its own. **Reset** starts over with an empty crafter and
+  asks first when the gem has unsaved changes.
 
 ### Tools: the Path of Building importer
 
@@ -2046,23 +2144,28 @@ When a monitored server or the client stops, Waypoint checks the current workspa
 
 ### LECE (LocalExile Client Extender)
 
-**Settings → LECE (LocalExile Client Extender)** manages the optional, opt-in LECE client extender for Path of Exile
-**3.29.3c** and **3.29.3d**. It is **off by default** for every LocalExile folder and never modifies stock `Client/Game.exe`,
-`Client/Content.ggpk` or `Client/Bundles2/`.
+LECE (LocalExile Client Extender) for Path of Exile **3.29.3c** and **3.29.3d** is enabled and disabled through the
+unified **Mods** gate in the **Mods** section, while LECE maintenance and load-mode controls live in **Settings →
+LECE (LocalExile Client Extender)**. It is **off by default** for every fresh LocalExile folder and never modifies
+stock `Client/Game.exe`, `Client/Content.ggpk` or `Client/Bundles2/`.
 
-- **Install & update:** **Install / Update from GitHub** downloads the latest `win-x64` bundle from
-  `LocalExile/LocalExile-ClientExtender`, checks its SHA-256, and deploys `Client/LocalExile.ClientHost.dll` and
-  `Client/nativemods-host/` (plus `addresses/`). **Import local zip…** and **Import dist folder…** accept a local release zip
-  or `dist/win-x64/` folder. A linked `Client` folder is refused.
-- **Modes & opt-in toggle:** **Proxy (`version.dll`)** (recommended) works on Windows, Linux/Proton (Waypoint appends
-  `version=n,b` to `WINEDLLOVERRIDES`), release installs and source checkouts. **Import patch (`.nmimp`)** reversibly adds a
-  single PE32+ import entry to `Client/Game.patched.exe` on source checkouts (disabled on release installs because
-  `LocalExile.exe` validates `Game.patched.exe` length on startup). Turning the opt-in toggle **off** parks
-  `Client/version.dll` as `version.dll.disabled` or unpatches `.nmimp` back to exact original bytes so launches stay vanilla.
-- **Dual-side mods:** Mods whose `mod.json` declares `nativeClient` show a **LECE** / **Requires LECE** badge
-  (with a warning icon when the extender is off). Installing or enabling a mod with `nativeClient.required: true` while LECE
-  is not installed or disabled prompts the user to install and enable LECE first before allowing the mod to be installed or
-  enabled. When LECE is already installed and enabled and an enabled or incoming mod's `nativeClient.sdkVersionRange`
+- **Install & update:** Enabling Mods downloads the latest `win-x64` bundle from
+  `LocalExile/LocalExile-ClientExtender` when LECE is missing or broken (intact installs are activated without being
+  auto-updated), checks its SHA-256, and deploys `Client/LocalExile.ClientHost.dll` and `Client/nativemods-host/` (plus
+  `addresses/`). When Mods are enabled, **Settings → LECE (LocalExile Client Extender)** provides **Install / Update**,
+  **Import local zip…**, **Import dist folder…**, and **Verify** (uninstall is not exposed in Settings; turning the
+  **Mods** master toggle off deactivates LECE without deleting installed files). A linked `Client` folder is refused.
+- **Modes & master toggle:** **Proxy (`version.dll`)** (recommended) works on Windows, Linux/Proton (Waypoint appends
+  `version=n,b` to `WINEDLLOVERRIDES`), release installs and source checkouts. **Import patch (`.nmimp`)** reversibly
+  adds a single PE32+ import entry to `Client/Game.patched.exe` on source checkouts (disabled on release installs
+  because `LocalExile.exe` validates `Game.patched.exe` length on startup). Turning the **Mods** master toggle **off**
+  parks `Client/version.dll` as `version.dll.disabled` or unpatches `.nmimp` back to exact original bytes and passes
+  `Game_MODS=0` so launches stay vanilla.
+- **Dual-side mods:** Mods whose `mod.json` declares `nativeClient` can be found by searching **LECE** (and show a
+  warning icon if their client payload is missing). Installing or enabling a mod with `nativeClient.required: true`
+  while LECE is not installed or disabled prompts the user to install and enable LECE first before allowing the mod to
+  be installed or enabled. When LECE is already installed and enabled and an enabled or incoming mod's
+  `nativeClient.sdkVersionRange`
   requires a newer LECE SDK version, Waypoint checks for updates. DAT, sprite, text and animation patches and action
   aliases also require the LECE cache bridge. Waypoint checks the actual bridge entry point even when the SDK version
   matches, including after unpacking a mod whose listing omitted these details. Waypoint automatically queries
@@ -2081,7 +2184,7 @@ When a monitored server or the client stops, Waypoint checks the current workspa
   payloads stay out of the cache until restored. Changes to the client build, stock game data or LECE bridge also
   trigger a refresh. LECE reads standalone `Content.ggpk`, Steam
   `Bundles2/_.index.bin` or loose `Data/*.datc64` files. If a rebuild fails, Waypoint removes stale data and warns
-  at launch. Install or update LECE in Settings if the runtime lacks cache support. Server-only mods work without LECE.
+  at launch. Update LECE in Settings if the runtime lacks cache support. Server-only mods work without LECE.
   An update whose `mod.json` no longer declares
   `nativeClient` moves the earlier `Client/Mods/<id>/` to `Mods/.replaced/` and drops it from the ledger and the cache.
   Turning a mod off in My Mods (or `/mod_disable` in game, from the next launch) also turns its client half off: `enabled`
@@ -2093,6 +2196,7 @@ When a monitored server or the client stops, Waypoint checks the current workspa
   confirmations), and deploys it into `Client/Mods/<id>/` with its ledger entry and `.merged-cache/` rebuild. When LECE is
   enabled and a built dual-side mod is missing its client half in `Client/Mods/<id>/`, My Mods flags it with a warning and
   offers **Build** (or **Reinstall** for release mods), and pre-launch preflight logs a non-blocking warning.
+- **Targeted Steam depot assets (`nativeClient.depotAssets`):** Dual-side mods may declare game assets to extract on demand from specific historical Steam depot manifests without bundling copyrighted assets or downloading a full client. Each entry in `mod.json` under `nativeClient.depotAssets` specifies `appId`, `depotId`, `manifestId`, `container` (`"bundles2"` for Path of Exile 3.11.2+ `Bundles2/_.index.bin` + `*.bundle.bin`, or `"ggpk"` for pre-3.11.2 `Content.ggpk`), `sourcePath`, `targetPath`, mandatory `sha256`, and optional `estimatedBytes` and `optional` (`false` by default). Waypoint enforces mandatory SHA-256 verification before writing any bytes to the content-addressed local cache at `<DataLocation>/depot-assets/<sha256>` (LRU-capped at 2 GiB, with `<DataLocation>/depot-assets/chunks/` LRU-capped at 512 MiB) or deploying (via hardlink or copy) into `Client/Mods/<id>/files/<targetPath>` (or `files.off/` when parked). Already-cached files are restored silently with zero network access on install, update, and pre-launch checks. When files are missing, Waypoint shows an explicit opt-in consent dialog listing the mod, file count, estimated size, and `App / Depot / Manifest` sources before making any Steam connection; clicking **Cancel** leaves the mod installed without those assets (and **Download Steam assets…** remains available in the mod's menu). Targeted chunk downloads use a separate SteamKit2 login (QR code or username/password + Steam Guard, with opt-in session persistence in `<DataLocation>/steam-chunk-auth.dat` encrypted via Windows DPAPI or mode `0600` on Linux/macOS), independent of `DepotDownloader`. Before launching the game, Waypoint checks enabled mods for missing required (`optional: false`) depot assets and offers **Download now**, **Launch anyway**, or **Cancel**.
 - **Launch environment:** When opted in, Waypoint passes `LECE_HOST_DIR`/`NATIVEMODS_HOST_DIR`, `LECE_ADDRESSES_DIR`/`NATIVEMODS_ADDRESSES_DIR`,
   `LECE_MODS_DIR`/`NATIVEMODS_MODS_DIR`, `LECE_LOG_PATH`/`NATIVEMODS_LOG_PATH` (converted to `Z:\...` on Linux/Proton) and `WINEDLLOVERRIDES=version=n,b`
   (in proxy mode) to `live.ps1` and `LocalExile.exe --json`. When opted out, those variables are stripped.
@@ -2106,11 +2210,11 @@ When a monitored server or the client stops, Waypoint checks the current workspa
 | `ServiceMonitor.cs` | the services, found by WMI every two seconds, sampled every second |
 | `Shell.xaml`, `Theme.cs`, `ThemePalette.cs`, `WaypointArtwork.cs`, `WindowFrame.cs`, `SnapCaption.cs`, `MainWindow.xaml` | the look: Material Design's controls restyled, the palette and the `Shell.*` colours, the emblem, the sidebar, header and status strip |
 | `ChristmasTheme.cs`, `ChristmasPalette.cs`, `ChristmasSnowOverlay.cs`, `ChristmasFrostOverlay.cs`, `ChristmasLogoEffect.cs` | the Windows-only Christmas theme overlay: toggle state and adaptive VSync heartbeat, Light/Dark holiday palettes, falling snow, fairy lights and card snow caps, and the frozen emblem |
-| `Dialog.cs`, `DialogWindow.xaml`, `FormWindow.cs` | the message boxes; the dialogs with fields (the first start's checkout chooser, the close choice, the diagnostic preview) |
+| `Dialog.cs`, `DialogWindow.xaml`, `FormWindow.cs`, `src/Launcher.Core/DialogBounds.cs` | the message boxes (work-area-bounded and scrollable); the dialogs with fields (the first start's checkout chooser, the close choice, the diagnostic preview) |
 | `AppearanceDialog.cs`, `ColorPickerDialog.cs`, `AccountActionDialog.cs`, `WindowBehaviorChoices.cs` | the appearance, an account change, the close choices |
 | `Workspace.cs`, `OutputPanel.xaml` | the app's side of the adapter: the last inspection, the operations and their output |
 | `SetupTab`, `ModsTab`, `BackupsTab`, `SettingsTab` | those sections |
-| `ToolsTab`, `ItemCrafterWindow`, `UniqueCrafterWindow`, `CrafterCatalog.cs`, `UniqueCrafting.cs`, `CraftedItems.cs`, `ItemImport.cs`, `ItemImportWindow`, `src/Launcher.Core/WaypointToolsMod.cs` | the Tools section; the item crafter and unique crafter, the Gateway's crafter data and the game's wording of modifiers, Volatile Vaal ranges, the saved items, importing an item copied from Path of Building or the game, giving it through the Waypoint Tools mod |
+| `ToolsTab`, `ItemCrafterWindow`, `UniqueCrafterWindow`, `GemCrafterWindow`, `CrafterCatalog.cs`, `UniqueCrafting.cs`, `GemCrafting.cs`, `CraftedItems.cs`, `ItemImport.cs`, `ItemImportWindow`, `src/Launcher.Core/WaypointToolsMod.cs` | the Tools section; the item crafter, unique crafter and gem crafter, the Gateway's crafter data and the game's wording of modifiers, Volatile Vaal ranges, the saved items, importing an item copied from Path of Building or the game, giving it through the Waypoint Tools mod |
 | `Loc.cs`, `src/Launcher.Core/Localization.cs`, `src/Launcher.Core/Resources/` | interface text in XAML and code, the languages (`L.Languages`) and their catalogs |
 | `src/Launcher.Core/` | the adapter's client (`RuntimeClient.cs`, `BridgeScripts.cs`), the mods, backups, accounts, setup guidance, checkout discovery, diagnostics, the single instance |
 | `scripts/` | the adapter: `RuntimeBridge.ps1` and its parts, `SaveBackup.py`, `AccountData.py` |
@@ -2126,7 +2230,7 @@ When a monitored server or the client stops, Waypoint checks the current workspa
 | `SetupChecks.cs`, `Settings.cs` | the setup checks, the per-user settings |
 | `SetupWizard.xaml`, `PortCheck.cs` | the setup guide; what holds a server's port, and the question about it |
 | `src/Launcher.Core/LocalExileBuilds.cs` | the client builds a LocalExile folder runs, asked of that LocalExile (`builds`, or a checkout's `ClientBuilds.cs`) |
-| `ClientVersionsWindow.cs`, `SteamSignInWindow.cs`, `src/Launcher.Core/SteamDownload.cs`, `ClientVersions.cs`, `CheckoutIgnores.cs` | a folder's game client from Steam: the window, the QR sign-in, the tool and its lines, the versions a folder holds and the switch |
+| `ClientVersionsWindow.cs`, `SteamSignInWindow.cs`, `src/Launcher.Core/SteamDownload.cs`, `ClientVersions.cs`, `ClientArchiveImport.cs`, `CheckoutIgnores.cs` | a folder's game client from Steam or a local `.zip` archive: the window, the QR sign-in, the tool and its lines, archive verification/extraction, the versions a folder holds and the switch |
 | `src/Launcher.Core/OwnClient.cs` | a release whose client is a link to the user's game folder: LocalExile's warning, and the copy on the user's word |
 | `src/Launcher.Core/SetupGuide.cs`, `ClientLocator.cs`, `ClientCopy.cs` | the guide's engine: tools that can be stopped, the prerequisites, the steps, finding a client, the resumable copy |
 | `src/Launcher.Core/SwitchToSource.cs` | moving from a release to a source copy: what the choices will do, the older version (`TestedCommit`), Frida, removing the release |

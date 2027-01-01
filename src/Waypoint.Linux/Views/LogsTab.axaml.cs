@@ -11,7 +11,7 @@ partial class LogsTab : UserControl
 {
     Shared _shared = null!;
     ObservableCollection<LogLine> _shown = [];
-    bool _following;
+    bool _following, _clearingAll;
     /// <summary>The most lines shown; past it the view starts again from the newest <see cref="ShownAfterTrim"/> (removing
     /// the oldest one by one would move every line each time).</summary>
     const int ShownMax = 6000, ShownAfterTrim = 5000;
@@ -34,7 +34,11 @@ partial class LogsTab : UserControl
         Lines.ItemsSource = _shown;
         SourceList.ItemsSource = shared.Logs.Sources;
         SourceList.SelectedItem = shared.Logs.Sources.First(s => s.Name == "Gateway");
-        shared.Logs.Appended += (source, lines, restarted) => Dispatcher.UIThread.Post(() => Appended(source, lines, restarted));
+        shared.Logs.Appended += (source, lines, restarted) =>
+        {
+            var clearVersion = source.ClearVersion;
+            Dispatcher.UIThread.Post(() => Appended(source, lines, restarted, clearVersion));
+        };
         L.Current.PropertyChanged += (_, _) =>
         {
             foreach (var source in shared.Logs.Sources) source.DisplayChanged();
@@ -59,8 +63,12 @@ partial class LogsTab : UserControl
         OpenFileButton.Content = L.Text("Open file");
         ClearButton.Content = L.Text("Clear");
         ToolTip.SetTip(ClearButton, L.Text("Clears the view; the file is not changed"));
+        ClearAllButton.Content = L.Text("Clear all");
+        ToolTip.SetTip(ClearAllButton, L.Text("Clears every log view; the files are not changed"));
         ReportButton.Content = L.Text("Diagnostic report");
         ToolTip.SetTip(ReportButton, L.Text("A redacted report for a bug: previewed first, copied only when you ask"));
+        BugReportsButton.Content = L.Text("Bug reports");
+        ToolTip.SetTip(BugReportsButton, L.Text("Bug reports: review, edit, or submit local bug reports"));
     }
 
     /// <summary>Selects a source by name (a service's row on the Control section).</summary>
@@ -69,10 +77,10 @@ partial class LogsTab : UserControl
         if (_shared?.Logs.Sources.FirstOrDefault(s => s.Name == source) is { } found) SourceList.SelectedItem = found;
     }
 
-    void Appended(LogSource source, IReadOnlyList<LogLine> lines, bool restarted)
+    void Appended(LogSource source, IReadOnlyList<LogLine> lines, bool restarted, long clearVersion)
     {
         source.DisplayChanged();
-        if (source != Selected) return;
+        if (clearVersion != source.ClearVersion || source != Selected) return;
         if (restarted) { Rebuild(); return; }
         var matching = lines.Where(Matches).ToList();
         if (matching.Count > 1000) { Rebuild(); return; }
@@ -145,11 +153,39 @@ partial class LogsTab : UserControl
         DiagnosticPreviewDialog.Show(ViewTools.Owner(this), _shared);
     }
 
+    public event Action? OpenBugReportsRequested;
+
+    void BugReportsClicked(object? sender, RoutedEventArgs e)
+    {
+        if (OpenBugReportsRequested is not null) OpenBugReportsRequested();
+        else BugReportsWindow.Open(ViewTools.Owner(this), _shared);
+    }
+
     void Clear(object? sender, RoutedEventArgs e)
     {
         if (Selected is not { } source) return;
         _shared.Logs.Clear(source);
         source.DisplayChanged();
         Rebuild();
+    }
+
+    void ClearAll(object? sender, RoutedEventArgs e)
+    {
+        if (_shared is null || _clearingAll || !_shared.Logs.HasAnyLines()) return;
+        _clearingAll = true;
+        try
+        {
+            if (!Dialog.Ask(ViewTools.Owner(this), DialogKind.Warning,
+                    L.Text("Clear all logs"),
+                    L.Text("Clear every log view in Waypoint? Log files on disk are not changed."),
+                    L.Text("Clear all"),
+                    L.Text("Cancel"),
+                    cancelByDefault: true))
+                return;
+            _shared.Logs.ClearAll();
+            foreach (var source in _shared.Logs.Sources) source.DisplayChanged();
+            Rebuild();
+        }
+        finally { _clearingAll = false; }
     }
 }
