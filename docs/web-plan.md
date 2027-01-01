@@ -581,9 +581,15 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   pages/endpoints enforce Admin server-side and render an access-denied page. Unit tests cover RFC vectors, base32,
   roles/last-admin guard, TOTP replay/recovery/disable, two-factor login and viewer restrictions; local browser E2E
   verifies `/users` add/role change, viewer nav/access-denied/security and TOTP setup/wrong-code/valid login.
+- [x] Backup download and upload: `/backups/download/{id}` streams a zip (`backup.json` + save DBs) with temporary
+  cleanup and `backups:download` audit; `/backups/upload` validates a confirmed archive (root-only whitelist, size caps,
+  SQLite integrity, metadata rewrite for the target installation), atomically adds it under a new backup ID without
+  touching current saves, audits `backups:upload`, and redirects back to the selected backup. Unit tests cover valid
+  split-database import/rewrite, download+reimport, and invalid/extra/traversal/layout/metadata/SQLite rejection;
+  local browser E2E downloads a real backup and uploads/downloads a portable fixture archive.
 - [ ] Remaining optional/future features: desktop-only game tools (map viewer, loot filter editor), sending console
-      commands to the game, source-checkout setup guide, backup download/upload, replacing a
-      kept Steam client version from the web UI (only remove current client is exposed; kept copies are not managed).
+      commands to the game, source-checkout setup guide, replacing a kept Steam client version from the web UI (only
+      remove current client is exposed; kept copies are not managed).
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.
 

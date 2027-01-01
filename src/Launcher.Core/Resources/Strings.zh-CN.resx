@@ -773,6 +773,12 @@
   <data name="Text_094cf73986c8" xml:space="preserve">
     <value>迁移你的角色</value>
   </data>
+  <data name="Text_095a42c7e8c0" xml:space="preserve">
+    <value>所选备份中没有数据库文件。</value>
+  </data>
+  <data name="Text_0971d818528c" xml:space="preserve">
+    <value>备份 {0} 已添加到历史记录。</value>
+  </data>
   <data name="Text_097392f51d9a" xml:space="preserve">
     <value>无已验证的发布版本</value>
   </data>
@@ -1702,6 +1708,9 @@
   </data>
   <data name="Text_138115c1bfde" xml:space="preserve">
     <value>瓦尔污染：在“添加词缀”中、类型为“已污染固定词缀”的列表里选一个已污染固定词缀；隐藏词缀保留。</value>
+  </data>
+  <data name="Text_13823b4dd4ee" xml:space="preserve">
+    <value>仅上传你信任的备份归档文件。归档文件在出现在列表前会验证（SQLite 完整性和元数据）。</value>
   </data>
   <data name="Text_1399abee99aa" xml:space="preserve">
     <value>关闭模组，但不删除已安装的模组或已保存的选择。</value>
@@ -3708,6 +3717,9 @@
   <data name="Text_29afb2ccf55f" xml:space="preserve">
     <value>最后通牒试炼、遭遇战及奖励。</value>
   </data>
+  <data name="Text_29bfbc46aed1" xml:space="preserve">
+    <value>归档文件解压后超过允许大小。</value>
+  </data>
   <data name="Text_29e3aac6aeaa" xml:space="preserve">
     <value>开启本项或自动移除隐藏掉落时，自动存仓只拾取当前过滤器显示的通货、碎片、圣甲虫和命运卡，隐藏物品留给自动移除功能处理。</value>
   </data>
@@ -3878,6 +3890,9 @@
   </data>
   <data name="Text_2bf6b86144e2" xml:space="preserve">
     <value>请关闭游戏并停止服务以创建此联盟。表单中的草稿会保留。</value>
+  </data>
+  <data name="Text_2c087ec40685" xml:space="preserve">
+    <value>请选择备份归档文件。</value>
   </data>
   <data name="Text_2c14157e57d9" xml:space="preserve">
     <value>战利品吸附半径</value>
@@ -5480,6 +5495,9 @@
   <data name="Text_3e7962d21cc5" xml:space="preserve">
     <value>法杖</value>
   </data>
+  <data name="Text_3e7e2f9ffd2b" xml:space="preserve">
+    <value>上传备份</value>
+  </data>
   <data name="Text_3e84d6ada160" xml:space="preserve">
     <value>未安装 · {0}</value>
   </data>
@@ -6478,6 +6496,9 @@
   </data>
   <data name="Text_4acf982b71f1" xml:space="preserve">
     <value>瓦尔</value>
+  </data>
+  <data name="Text_4adf202db9a6" xml:space="preserve">
+    <value>备份包含无效的 SQLite 数据库。</value>
   </data>
   <data name="Text_4ae48be410cc" xml:space="preserve">
     <value>用 /letrade 打开浏览器</value>
@@ -7774,6 +7795,9 @@
   <data name="Text_5a58604e6245" xml:space="preserve">
     <value>{0}（缺失）</value>
   </data>
+  <data name="Text_5a5e1fad76a9" xml:space="preserve">
+    <value>返回备份</value>
+  </data>
   <data name="Text_5a624ed29811" xml:space="preserve">
     <value>加载 / 刷新列表</value>
   </data>
@@ -7992,6 +8016,9 @@
   </data>
   <data name="Text_5db68a3522e0" xml:space="preserve">
     <value>瓦尔共振器：摧毁物品几率（%）</value>
+  </data>
+  <data name="Text_5dbb3305a68e" xml:space="preserve">
+    <value>备份已添加到历史记录。</value>
   </data>
   <data name="Text_5dca45bb8160" xml:space="preserve">
     <value>此过滤器已不存在。</value>
@@ -9269,6 +9296,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_6bd535c6d1a6" xml:space="preserve">
     <value>地图中除巅峰和超级首领外的传奇怪物。</value>
+  </data>
+  <data name="Text_6bd5902b4a8e" xml:space="preserve">
+    <value>备份已上传并添加到历史记录。</value>
   </data>
   <data name="Text_6be36ca49ee8" xml:space="preserve">
     <value>缺失</value>
@@ -11562,6 +11592,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_87f63863e23c" xml:space="preserve">
     <value>回收次数/秒，时间占比 %</value>
   </data>
+  <data name="Text_880ca5201728" xml:space="preserve">
+    <value>将备份归档文件添加到此安装的备份历史记录。当前存档不会改变；请在“备份”页面单独恢复。</value>
+  </data>
   <data name="Text_88143002dc1b" xml:space="preserve">
     <value>服务器阶段</value>
   </data>
@@ -11630,6 +11663,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_889cb7596e7f" xml:space="preserve">
     <value>选择颜色…</value>
+  </data>
+  <data name="Text_88a064178afe" xml:space="preserve">
+    <value>归档文件包含意外条目：{0}</value>
   </data>
   <data name="Text_88a76b91f116" xml:space="preserve">
     <value>{0} 已导入。</value>
@@ -13136,6 +13172,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_990c09b02baf" xml:space="preserve">
     <value>LocalExile {0} 已发布；当前为 {1}。你的角色、密钥和游戏客户端都会保留。</value>
   </data>
+  <data name="Text_990f26f83aab" xml:space="preserve">
+    <value>备份归档文件为空或大于 100 MB。</value>
+  </data>
   <data name="Text_9911506e3f56" xml:space="preserve">
     <value>Reading the official mod catalog…</value>
   </data>
@@ -13669,6 +13708,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_9ef610d83ca7" xml:space="preserve">
     <value>只要不超过物品的前缀和后缀上限，已存储的前缀可替换后缀，后缀也可替换前缀。</value>
+  </data>
+  <data name="Text_9ef751411c65" xml:space="preserve">
+    <value>归档条目过大：{0}</value>
   </data>
   <data name="Text_9f0600e5de05" xml:space="preserve">
     <value>残酷不灭之火</value>
@@ -14653,6 +14695,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_a9f5a597b5df" xml:space="preserve">
     <value>Looking up the latest Node.js release…</value>
   </data>
+  <data name="Text_aa0916bf3f54" xml:space="preserve">
+    <value>Waypoint Web - 上传备份归档文件</value>
+  </data>
   <data name="Text_aa0afa21e6e0" xml:space="preserve">
     <value>权重：2 条传奇固定词缀</value>
   </data>
@@ -15570,6 +15615,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   <data name="Text_b577118ab9ed" xml:space="preserve">
     <value>限同类传奇装备的词缀</value>
   </data>
+  <data name="Text_b577b9b2f59c" xml:space="preserve">
+    <value>备份元数据无效。</value>
+  </data>
   <data name="Text_b588f80b6484" xml:space="preserve">
     <value>打开失败阶段的日志</value>
   </data>
@@ -15771,6 +15819,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   <data name="Text_b7ef99f143b7" xml:space="preserve">
     <value>玩法模块 · {0}</value>
   </data>
+  <data name="Text_b7f8f2b062a2" xml:space="preserve">
+    <value>请选择此安装的备份。</value>
+  </data>
   <data name="Text_b7fa801b17d9" xml:space="preserve">
     <value>Turn off server-only mode</value>
   </data>
@@ -15845,6 +15896,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   </data>
   <data name="Text_b8940e7f11a7" xml:space="preserve">
     <value>腐化地图怪物：1/N</value>
+  </data>
+  <data name="Text_b8950dfecaa8" xml:space="preserve">
+    <value>归档文件中没有 backup.json。</value>
   </data>
   <data name="Text_b8a3e777e90f" xml:space="preserve">
     <value>正在为你的存档制作一致的副本并进行检查。原始文件不会更改。</value>
@@ -16501,6 +16555,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   </data>
   <data name="Text_c0074e738438" xml:space="preserve">
     <value>卡兰德的魔镜</value>
+  </data>
+  <data name="Text_c00faa3a7565" xml:space="preserve">
+    <value>备份归档文件 (.zip)</value>
   </data>
   <data name="Text_c02af3329071" xml:space="preserve">
     <value>重命名账号</value>
@@ -17651,6 +17708,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_cdf2825435f5" xml:space="preserve">
     <value>区分室内和室外</value>
   </data>
+  <data name="Text_cdf3166e6c0f" xml:space="preserve">
+    <value>备份归档文件大于 100 MB。</value>
+  </data>
   <data name="Text_cdff85e2b4ed" xml:space="preserve">
     <value>迷宫宝箱</value>
   </data>
@@ -18652,6 +18712,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_d9f345c0dcf2" xml:space="preserve">
     <value>播放弹窗音效</value>
+  </data>
+  <data name="Text_d9f38027fa2e" xml:space="preserve">
+    <value>所选备份包含意外文件。</value>
   </data>
   <data name="Text_d9fe67c04cb0" xml:space="preserve">
     <value>异界尊师</value>
@@ -20498,6 +20561,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_eed280808c40" xml:space="preserve">
     <value>光柱颜色</value>
   </data>
+  <data name="Text_eed49c0d94c4" xml:space="preserve">
+    <value>归档文件必须包含 saves.db，或同时包含 characters.db 和 auth.db。</value>
+  </data>
   <data name="Text_eed88b3afe90" xml:space="preserve">
     <value>森林</value>
   </data>
@@ -20947,6 +21013,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_f4063d1b2a07" xml:space="preserve">
     <value>打开控制台</value>
   </data>
+  <data name="Text_f41316736047" xml:space="preserve">
+    <value>上传备份归档文件</value>
+  </data>
   <data name="Text_f418537ab654" xml:space="preserve">
     <value>颜色和字体首选项有助于提高可读性。重要状态也会保留其文字或符号。</value>
   </data>
@@ -21082,6 +21151,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_f57fa4ab0ce7" xml:space="preserve">
     <value>文件夹和工具</value>
+  </data>
+  <data name="Text_f57ff898c6b8" xml:space="preserve">
+    <value>归档文件包含重复条目：{0}</value>
   </data>
   <data name="Text_f583b117633d" xml:space="preserve">
     <value>This module has no settings declaration to edit here.</value>

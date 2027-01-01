@@ -6,6 +6,8 @@
 @inject WebRuntime Runtime
 @inject AuthenticationStateProvider Auth
 @inject PendingConfirmations Confirmations
+@inject NavigationManager Navigation
+@using Microsoft.AspNetCore.WebUtilities
 @implements IDisposable
 
 <PageTitle>Waypoint Web - @L.Text("Backups")</PageTitle>
@@ -16,6 +18,7 @@
         <p class="subtitle">@L.Text("Consistent save backups; destructive actions need a second confirmation")</p>
     </div>
     <div class="row">
+        <a class="button secondary" href="/backups/upload">@L.Text("Upload backup")</a>
         <button class="secondary" @onclick="Reload" disabled="@Runtime.IsBusy">@L.Text("Refresh")</button>
         <button @onclick="() => _ = BackUpNow()" disabled="@(Runtime.IsBusy || Runtime.Snapshot is null)">@L.Text("Back up now")</button>
     </div>
@@ -67,6 +70,7 @@ else
                 <dt>@L.Text("Mod choices")</dt><dd>@(selected.HasModChoices ? L.Text("recorded") : L.Text("not recorded"))</dd>
             </dl>
             <div class="row" style="margin-top:14px">
+                <a class="button secondary" href="/backups/download/@Uri.EscapeDataString(selected.Id)">@L.Text("Download")</a>
                 <button class="secondary" @onclick="() => Request(ConfirmKind.RestoreSaves, selected)" disabled="@Runtime.IsBusy">@L.Text("Restore saves…")</button>
                 <button class="secondary" @onclick="() => Request(ConfirmKind.RestoreMods, selected)" disabled="@(Runtime.IsBusy || !selected.HasModChoices)">@L.Text("Restore mod choices…")</button>
                 <button class="danger" @onclick="() => Request(ConfirmKind.Delete, selected)" disabled="@Runtime.IsBusy">@L.Text("Delete…")</button>
@@ -101,6 +105,13 @@ else
     {
         Runtime.Changed += OnChanged;
         await LoadAsync();
+        var query = QueryHelpers.ParseQuery(Navigation.ToAbsoluteUri(Navigation.Uri).Query);
+        if (query.TryGetValue("uploaded", out var uploaded) && uploaded.ToString() is { Length: > 0 } uploadedId)
+        {
+            _selected = _backups.FirstOrDefault(b => b.Id == uploadedId) ?? _selected;
+            _messageOk = true;
+            _message = L.Text("Backup uploaded and added to the history.");
+        }
     }
 
     void OnChanged() => _ = InvokeAsync(StateHasChanged);

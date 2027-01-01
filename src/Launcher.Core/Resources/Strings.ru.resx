@@ -773,6 +773,12 @@
   <data name="Text_094cf73986c8" xml:space="preserve">
     <value>Перенос персонажей</value>
   </data>
+  <data name="Text_095a42c7e8c0" xml:space="preserve">
+    <value>В выбранной резервной копии нет файлов баз данных.</value>
+  </data>
+  <data name="Text_0971d818528c" xml:space="preserve">
+    <value>Резервная копия {0} добавлена в историю.</value>
+  </data>
   <data name="Text_097392f51d9a" xml:space="preserve">
     <value>Нет подтверждённого релиза</value>
   </data>
@@ -1702,6 +1708,9 @@
   </data>
   <data name="Text_138115c1bfde" xml:space="preserve">
     <value>Осквернение Ваала: выберите одно осквернённое собственное свойство в «Добавить свойства», тип «Осквернённые собственные свойства»; скрытые свойства сохраняются.</value>
+  </data>
+  <data name="Text_13823b4dd4ee" xml:space="preserve">
+    <value>Загружайте только доверенные архивы резервных копий. Перед появлением в списке архив проверяется (целостность SQLite и метаданные).</value>
   </data>
   <data name="Text_1399abee99aa" xml:space="preserve">
     <value>Отключить моды без удаления установленных модов и сохранённых настроек.</value>
@@ -3708,6 +3717,9 @@
   <data name="Text_29afb2ccf55f" xml:space="preserve">
     <value>Испытания, сражения и награды Ультиматума.</value>
   </data>
+  <data name="Text_29bfbc46aed1" xml:space="preserve">
+    <value>Распакованный архив превышает допустимый размер.</value>
+  </data>
   <data name="Text_29e3aac6aeaa" xml:space="preserve">
     <value>При включении этой настройки или автоудаления скрытой добычи в тайник автоматически попадают лишь видимые в текущем фильтре валюта, фрагменты, скарабеи и гадальные карты. Скрытое остаётся для удаления.</value>
   </data>
@@ -3878,6 +3890,9 @@
   </data>
   <data name="Text_2bf6b86144e2" xml:space="preserve">
     <value>Закройте игру и остановите службы, чтобы создать лигу. Черновик сохранён в форме.</value>
+  </data>
+  <data name="Text_2c087ec40685" xml:space="preserve">
+    <value>Выберите архив резервной копии.</value>
   </data>
   <data name="Text_2c14157e57d9" xml:space="preserve">
     <value>Радиус притягивания добычи</value>
@@ -5480,6 +5495,9 @@
   <data name="Text_3e7962d21cc5" xml:space="preserve">
     <value>Жезл</value>
   </data>
+  <data name="Text_3e7e2f9ffd2b" xml:space="preserve">
+    <value>Загрузить резервную копию</value>
+  </data>
   <data name="Text_3e84d6ada160" xml:space="preserve">
     <value>Не установлен · {0}</value>
   </data>
@@ -6478,6 +6496,9 @@
   </data>
   <data name="Text_4acf982b71f1" xml:space="preserve">
     <value>Ваал</value>
+  </data>
+  <data name="Text_4adf202db9a6" xml:space="preserve">
+    <value>Резервная копия содержит некорректную базу данных SQLite.</value>
   </data>
   <data name="Text_4ae48be410cc" xml:space="preserve">
     <value>Открывать браузер командой /letrade</value>
@@ -7774,6 +7795,9 @@
   <data name="Text_5a58604e6245" xml:space="preserve">
     <value>{0} (отсутствует)</value>
   </data>
+  <data name="Text_5a5e1fad76a9" xml:space="preserve">
+    <value>Назад к резервным копиям</value>
+  </data>
   <data name="Text_5a624ed29811" xml:space="preserve">
     <value>Загрузить / обновить список</value>
   </data>
@@ -7992,6 +8016,9 @@
   </data>
   <data name="Text_5db68a3522e0" xml:space="preserve">
     <value>Резонатор ваал — шанс уничтожения предмета (%)</value>
+  </data>
+  <data name="Text_5dbb3305a68e" xml:space="preserve">
+    <value>Резервная копия добавлена в историю.</value>
   </data>
   <data name="Text_5dca45bb8160" xml:space="preserve">
     <value>Этого фильтра больше нет.</value>
@@ -9269,6 +9296,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_6bd535c6d1a6" xml:space="preserve">
     <value>Уникальные монстры на картах, кроме высших и убер-боссов.</value>
+  </data>
+  <data name="Text_6bd5902b4a8e" xml:space="preserve">
+    <value>Резервная копия загружена и добавлена в историю.</value>
   </data>
   <data name="Text_6be36ca49ee8" xml:space="preserve">
     <value>Отсутствует</value>
@@ -11562,6 +11592,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_87f63863e23c" xml:space="preserve">
     <value>сборок/с, % времени</value>
   </data>
+  <data name="Text_880ca5201728" xml:space="preserve">
+    <value>Добавляет архив резервной копии в историю резервных копий этого сервера. Текущие сохранения не изменяются; восстановите копию отдельно на странице «Резервные копии».</value>
+  </data>
   <data name="Text_88143002dc1b" xml:space="preserve">
     <value>Фазы сервера</value>
   </data>
@@ -11630,6 +11663,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_889cb7596e7f" xml:space="preserve">
     <value>Выбрать цвет…</value>
+  </data>
+  <data name="Text_88a064178afe" xml:space="preserve">
+    <value>Архив содержит неожиданный элемент: {0}</value>
   </data>
   <data name="Text_88a76b91f116" xml:space="preserve">
     <value>{0} импортирована.</value>
@@ -13136,6 +13172,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_990c09b02baf" xml:space="preserve">
     <value>Вышел LocalExile {0}; у вас {1}. Персонажи, ключи и клиент игры сохранятся.</value>
   </data>
+  <data name="Text_990f26f83aab" xml:space="preserve">
+    <value>Архив резервной копии пуст или больше 100 МБ.</value>
+  </data>
   <data name="Text_9911506e3f56" xml:space="preserve">
     <value>Чтение официального каталога модов…</value>
   </data>
@@ -13669,6 +13708,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_9ef610d83ca7" xml:space="preserve">
     <value>Сохранённый префикс может заменить суффикс и наоборот, если не превышены пределы префиксов и суффиксов предмета.</value>
+  </data>
+  <data name="Text_9ef751411c65" xml:space="preserve">
+    <value>Элемент архива слишком большой: {0}</value>
   </data>
   <data name="Text_9f0600e5de05" xml:space="preserve">
     <value>Всепламень (Беспощадный режим)</value>
@@ -14653,6 +14695,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_a9f5a597b5df" xml:space="preserve">
     <value>Поиск последнего релиза Node.js…</value>
   </data>
+  <data name="Text_aa0916bf3f54" xml:space="preserve">
+    <value>Waypoint Web - Загрузить архив резервной копии</value>
+  </data>
   <data name="Text_aa0afa21e6e0" xml:space="preserve">
     <value>Вес двух уникальных собственных свойств</value>
   </data>
@@ -15570,6 +15615,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_b577118ab9ed" xml:space="preserve">
     <value>Только свойства уникальных предметов того же типа</value>
   </data>
+  <data name="Text_b577b9b2f59c" xml:space="preserve">
+    <value>Метаданные резервной копии некорректны.</value>
+  </data>
   <data name="Text_b588f80b6484" xml:space="preserve">
     <value>Журнал сбойного этапа</value>
   </data>
@@ -15771,6 +15819,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_b7ef99f143b7" xml:space="preserve">
     <value>Игровой модуль · {0}</value>
   </data>
+  <data name="Text_b7f8f2b062a2" xml:space="preserve">
+    <value>Выберите резервную копию этого сервера.</value>
+  </data>
   <data name="Text_b7fa801b17d9" xml:space="preserve">
     <value>Выключить режим server-only</value>
   </data>
@@ -15845,6 +15896,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_b8940e7f11a7" xml:space="preserve">
     <value>Монстры осквернённых карт — 1 из</value>
+  </data>
+  <data name="Text_b8950dfecaa8" xml:space="preserve">
+    <value>В архиве отсутствует backup.json.</value>
   </data>
   <data name="Text_b8a3e777e90f" xml:space="preserve">
     <value>Создание согласованной копии сохранений и её проверка. Оригиналы не меняются.</value>
@@ -16501,6 +16555,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_c0074e738438" xml:space="preserve">
     <value>Зеркало Каландры</value>
+  </data>
+  <data name="Text_c00faa3a7565" xml:space="preserve">
+    <value>Архив резервной копии (.zip)</value>
   </data>
   <data name="Text_c02af3329071" xml:space="preserve">
     <value>Переименовать аккаунт</value>
@@ -17651,6 +17708,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_cdf2825435f5" xml:space="preserve">
     <value>Учитывать открытые и закрытые области</value>
   </data>
+  <data name="Text_cdf3166e6c0f" xml:space="preserve">
+    <value>Архив резервной копии больше 100 МБ.</value>
+  </data>
   <data name="Text_cdff85e2b4ed" xml:space="preserve">
     <value>Сундуки Лабиринта</value>
   </data>
@@ -18652,6 +18712,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_d9f345c0dcf2" xml:space="preserve">
     <value>Воспроизводить звуки уведомлений</value>
+  </data>
+  <data name="Text_d9f38027fa2e" xml:space="preserve">
+    <value>Выбранная резервная копия содержит неожиданный файл.</value>
   </data>
   <data name="Text_d9fe67c04cb0" xml:space="preserve">
     <value>Древний</value>
@@ -20498,6 +20561,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_eed280808c40" xml:space="preserve">
     <value>Цвет луча</value>
   </data>
+  <data name="Text_eed49c0d94c4" xml:space="preserve">
+    <value>Архив должен содержать saves.db либо одновременно characters.db и auth.db.</value>
+  </data>
   <data name="Text_eed88b3afe90" xml:space="preserve">
     <value>Лес</value>
   </data>
@@ -20947,6 +21013,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_f4063d1b2a07" xml:space="preserve">
     <value>Открыть консоль</value>
   </data>
+  <data name="Text_f41316736047" xml:space="preserve">
+    <value>Загрузить архив резервной копии</value>
+  </data>
   <data name="Text_f418537ab654" xml:space="preserve">
     <value>Параметры цвета и шрифта помогают подобрать удобный вид. Важные состояния также обозначаются текстом или символами.</value>
   </data>
@@ -21082,6 +21151,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_f57fa4ab0ce7" xml:space="preserve">
     <value>Папки и программы</value>
+  </data>
+  <data name="Text_f57ff898c6b8" xml:space="preserve">
+    <value>Архив содержит повторяющийся элемент: {0}</value>
   </data>
   <data name="Text_f583b117633d" xml:space="preserve">
     <value>У этого модуля нет объявления настроек для редактирования здесь.</value>

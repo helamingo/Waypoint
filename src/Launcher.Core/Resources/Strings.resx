@@ -773,6 +773,12 @@ Your saves were backed up before applying. Start the servers and log in to play.
   <data name="Text_094cf73986c8" xml:space="preserve">
     <value>Bring your characters</value>
   </data>
+  <data name="Text_095a42c7e8c0" xml:space="preserve">
+    <value>The selected backup has no database files.</value>
+  </data>
+  <data name="Text_0971d818528c" xml:space="preserve">
+    <value>Backup {0} added to the history.</value>
+  </data>
   <data name="Text_097392f51d9a" xml:space="preserve">
     <value>No verified release</value>
   </data>
@@ -1702,6 +1708,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   </data>
   <data name="Text_138115c1bfde" xml:space="preserve">
     <value>Vaal corruption: pick one corruption implicit under Add modifiers, kind Corruption implicits; hidden modifiers are kept.</value>
+  </data>
+  <data name="Text_13823b4dd4ee" xml:space="preserve">
+    <value>Only upload backup archives you trust. The archive is validated (SQLite integrity and metadata) before it appears in the list.</value>
   </data>
   <data name="Text_1399abee99aa" xml:space="preserve">
     <value>Turn Mods off without deleting installed mods or saved selections.</value>
@@ -3708,6 +3717,9 @@ Change location above to choose somewhere else.</value>
   <data name="Text_29afb2ccf55f" xml:space="preserve">
     <value>Ultimatum trials, encounters and rewards.</value>
   </data>
+  <data name="Text_29bfbc46aed1" xml:space="preserve">
+    <value>The archive expands beyond the allowed size.</value>
+  </data>
   <data name="Text_29e3aac6aeaa" xml:space="preserve">
     <value>When on (or whenever auto-remove hidden loot is on), auto-stash only picks up currency, fragments, scarabs, and divination cards shown by your active loot filter, leaving hidden items for auto-remove to cull.</value>
   </data>
@@ -3878,6 +3890,9 @@ Change location above to choose somewhere else.</value>
   </data>
   <data name="Text_2bf6b86144e2" xml:space="preserve">
     <value>Close the game and stop services to create this league. Your draft is kept.</value>
+  </data>
+  <data name="Text_2c087ec40685" xml:space="preserve">
+    <value>Choose a backup archive.</value>
   </data>
   <data name="Text_2c14157e57d9" xml:space="preserve">
     <value>Loot Magnet Radius (Cells)</value>
@@ -5480,6 +5495,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_3e7962d21cc5" xml:space="preserve">
     <value>Wand</value>
   </data>
+  <data name="Text_3e7e2f9ffd2b" xml:space="preserve">
+    <value>Upload backup</value>
+  </data>
   <data name="Text_3e84d6ada160" xml:space="preserve">
     <value>Not installed · {0}</value>
   </data>
@@ -6478,6 +6496,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_4acf982b71f1" xml:space="preserve">
     <value>Vaal</value>
+  </data>
+  <data name="Text_4adf202db9a6" xml:space="preserve">
+    <value>The backup contains an invalid SQLite database.</value>
   </data>
   <data name="Text_4ae48be410cc" xml:space="preserve">
     <value>/letrade opens the browser</value>
@@ -7774,6 +7795,9 @@ Current saves are unchanged. This backup will no longer be available to restore.
   <data name="Text_5a58604e6245" xml:space="preserve">
     <value>{0} (missing)</value>
   </data>
+  <data name="Text_5a5e1fad76a9" xml:space="preserve">
+    <value>Back to Backups</value>
+  </data>
   <data name="Text_5a624ed29811" xml:space="preserve">
     <value>Load / refresh list</value>
   </data>
@@ -7992,6 +8016,9 @@ Current saves are unchanged. This backup will no longer be available to restore.
   </data>
   <data name="Text_5db68a3522e0" xml:space="preserve">
     <value>Vaal Resonator: chance to destroy the item (%)</value>
+  </data>
+  <data name="Text_5dbb3305a68e" xml:space="preserve">
+    <value>Backup added to the history.</value>
   </data>
   <data name="Text_5dca45bb8160" xml:space="preserve">
     <value>This filter is gone.</value>
@@ -9269,6 +9296,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_6bd535c6d1a6" xml:space="preserve">
     <value>Unique monsters in maps that are not pinnacle or uber bosses.</value>
+  </data>
+  <data name="Text_6bd5902b4a8e" xml:space="preserve">
+    <value>Backup uploaded and added to the history.</value>
   </data>
   <data name="Text_6be36ca49ee8" xml:space="preserve">
     <value>Missing</value>
@@ -11562,6 +11592,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_87f63863e23c" xml:space="preserve">
     <value>collections/s, % time</value>
   </data>
+  <data name="Text_880ca5201728" xml:space="preserve">
+    <value>Adds a backup archive to this installation's backup history. Current saves are not changed; restore it separately from Backups.</value>
+  </data>
   <data name="Text_88143002dc1b" xml:space="preserve">
     <value>Server phases</value>
   </data>
@@ -11630,6 +11663,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_889cb7596e7f" xml:space="preserve">
     <value>Choose color…</value>
+  </data>
+  <data name="Text_88a064178afe" xml:space="preserve">
+    <value>The archive contains an unexpected entry: {0}</value>
   </data>
   <data name="Text_88a76b91f116" xml:space="preserve">
     <value>{0} is imported.</value>
@@ -13136,6 +13172,9 @@ Dependencies: {3}
   <data name="Text_990c09b02baf" xml:space="preserve">
     <value>LocalExile {0} is out; you have {1}. Your characters, keys and game client are kept.</value>
   </data>
+  <data name="Text_990f26f83aab" xml:space="preserve">
+    <value>The backup archive is empty or larger than 100 MB.</value>
+  </data>
   <data name="Text_9911506e3f56" xml:space="preserve">
     <value>Reading the official mod catalog…</value>
   </data>
@@ -13669,6 +13708,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   </data>
   <data name="Text_9ef610d83ca7" xml:space="preserve">
     <value>A stored prefix may replace a suffix (or a suffix a prefix) while the item stays within its prefix and suffix caps.</value>
+  </data>
+  <data name="Text_9ef751411c65" xml:space="preserve">
+    <value>The archive entry is too large: {0}</value>
   </data>
   <data name="Text_9f0600e5de05" xml:space="preserve">
     <value>Ruthless Allflame</value>
@@ -14653,6 +14695,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   <data name="Text_a9f5a597b5df" xml:space="preserve">
     <value>Looking up the latest Node.js release…</value>
   </data>
+  <data name="Text_aa0916bf3f54" xml:space="preserve">
+    <value>Waypoint Web - Upload backup archive</value>
+  </data>
   <data name="Text_aa0afa21e6e0" xml:space="preserve">
     <value>Weight: two unique implicits</value>
   </data>
@@ -15570,6 +15615,9 @@ Waypoint will create a save backup first, then create the character with all imp
   <data name="Text_b577118ab9ed" xml:space="preserve">
     <value>Sanity: only modifiers of uniques of the same kind of item</value>
   </data>
+  <data name="Text_b577b9b2f59c" xml:space="preserve">
+    <value>The backup metadata is invalid.</value>
+  </data>
   <data name="Text_b588f80b6484" xml:space="preserve">
     <value>Open failed stage log</value>
   </data>
@@ -15771,6 +15819,9 @@ Waypoint will create a save backup first, then create the character with all imp
   <data name="Text_b7ef99f143b7" xml:space="preserve">
     <value>Gameplay module · {0}</value>
   </data>
+  <data name="Text_b7f8f2b062a2" xml:space="preserve">
+    <value>Select a backup from this installation.</value>
+  </data>
   <data name="Text_b7fa801b17d9" xml:space="preserve">
     <value>Turn off server-only mode</value>
   </data>
@@ -15845,6 +15896,9 @@ Waypoint will create a save backup first, then create the character with all imp
   </data>
   <data name="Text_b8940e7f11a7" xml:space="preserve">
     <value>Monsters in corrupted maps: 1 in</value>
+  </data>
+  <data name="Text_b8950dfecaa8" xml:space="preserve">
+    <value>The archive has no backup.json.</value>
   </data>
   <data name="Text_b8a3e777e90f" xml:space="preserve">
     <value>Making a consistent copy of your saves and checking it. The originals are not changed.</value>
@@ -16501,6 +16555,9 @@ Only the summary, category, description, environment/area info, PoB code, and re
   </data>
   <data name="Text_c0074e738438" xml:space="preserve">
     <value>Mirror of Kalandra</value>
+  </data>
+  <data name="Text_c00faa3a7565" xml:space="preserve">
+    <value>Backup archive (.zip)</value>
   </data>
   <data name="Text_c02af3329071" xml:space="preserve">
     <value>Rename account</value>
@@ -17651,6 +17708,9 @@ Client: {2}</value>
   <data name="Text_cdf2825435f5" xml:space="preserve">
     <value>Respect indoor vs. outdoor areas</value>
   </data>
+  <data name="Text_cdf3166e6c0f" xml:space="preserve">
+    <value>The backup archive is larger than 100 MB.</value>
+  </data>
   <data name="Text_cdff85e2b4ed" xml:space="preserve">
     <value>Labyrinth chests</value>
   </data>
@@ -18652,6 +18712,9 @@ Client: {2}</value>
   </data>
   <data name="Text_d9f345c0dcf2" xml:space="preserve">
     <value>Play their sounds</value>
+  </data>
+  <data name="Text_d9f38027fa2e" xml:space="preserve">
+    <value>The selected backup contains an unexpected file.</value>
   </data>
   <data name="Text_d9fe67c04cb0" xml:space="preserve">
     <value>Elder</value>
@@ -20498,6 +20561,9 @@ Your previous character state was backed up before applying. Start the servers a
   <data name="Text_eed280808c40" xml:space="preserve">
     <value>Beam color / 光柱颜色</value>
   </data>
+  <data name="Text_eed49c0d94c4" xml:space="preserve">
+    <value>The archive must contain saves.db or both characters.db and auth.db.</value>
+  </data>
   <data name="Text_eed88b3afe90" xml:space="preserve">
     <value>Forest</value>
   </data>
@@ -20947,6 +21013,9 @@ The client must be a version this LocalExile runs. Or choose Game client in the 
   <data name="Text_f4063d1b2a07" xml:space="preserve">
     <value>Open console</value>
   </data>
+  <data name="Text_f41316736047" xml:space="preserve">
+    <value>Upload backup archive</value>
+  </data>
   <data name="Text_f418537ab654" xml:space="preserve">
     <value>Color and font preferences can help readability. Important states also keep their text or symbols.</value>
   </data>
@@ -21082,6 +21151,9 @@ Mods at backup: </value>
   </data>
   <data name="Text_f57fa4ab0ce7" xml:space="preserve">
     <value>Folders and tools</value>
+  </data>
+  <data name="Text_f57ff898c6b8" xml:space="preserve">
+    <value>The archive contains duplicate entry: {0}</value>
   </data>
   <data name="Text_f583b117633d" xml:space="preserve">
     <value>This module has no settings declaration to edit here.</value>

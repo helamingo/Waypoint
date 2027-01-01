@@ -123,6 +123,20 @@ public static class WebHost
         app.UseAntiforgery();
         app.MapStaticAssets();
 
+        app.MapGet("/backups/download/{id}", (string id, HttpContext context, WebRuntime web) =>
+        {
+            string user = context.User.Identity?.Name ?? "web";
+            var archive = web.PrepareBackupDownload(id, user);
+            if (!archive.Ok || archive.Path is null)
+                return Results.Text(archive.Message, "text/plain; charset=utf-8", statusCode: StatusCodes.Status404NotFound);
+            string path = archive.Path;
+            context.Response.OnCompleted(() =>
+            {
+                WebRuntime.DeleteDownloadedFile(path);
+                return Task.CompletedTask;
+            });
+            return Results.File(path, "application/zip", archive.FileName ?? "localexile-backup.zip");
+        }).RequireAuthorization("Admin");
         app.MapGet("/logs/download/{source}", (string source, WebRuntime web) =>
         {
             var item = web.Logs.Sources.FirstOrDefault(s => s.Name.Equals(source, StringComparison.OrdinalIgnoreCase) && s.File is not null);

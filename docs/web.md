@@ -448,8 +448,16 @@ the Admin role server-side and show an access-denied page otherwise.
 - **Modules** – module catalog, shared settings editor (`data/modules/<id>.json`).
 - **Leagues** – league list, visibility, create a new league from a reusable template (name, description, module
   choices), module choices (`data/league-modules.json`), per-league settings (`data/leagues/<name>.json`).
-- **Backups** – backup list, back up now, restore saves/mod choices and delete; destructive actions require a
-  one-time confirmation token.
+- **Backups** (Admin only) - backup list, back up now, restore saves/mod choices and delete; destructive actions
+  require a one-time confirmation token. A selected backup can be downloaded as a zip archive (`backup.json` plus
+  `saves.db`, or `characters.db` with `auth.db`) from `/backups/download/{id}` (audited `backups:download`; temporary
+  archives are deleted after the response). **Upload backup** (`/backups/upload`) adds a trusted portable archive to
+  the current installation's backup history after a server-side confirmation: entries are restricted to
+  `backup.json`/`saves.db`/`characters.db`/`auth.db` at the archive root (no paths/traversal), size limits are enforced
+  (100 MB archive, 4 MB metadata, 256 MB per database), both SQLite files pass `PRAGMA integrity_check`, metadata is
+  validated and its `SaveDatabase`/`AuthDatabase`/`Repository` rewritten for this installation, then the files are
+  installed atomically under a new backup ID. Current saves are never changed; the uploaded backup is restored
+  separately and the upload is audited `backups:upload`.
 - **Accounts** – accounts/characters from the save database, create, rename, set password, delete; changes are
   read-only while the game or LocalExile services run.
 - **Settings** – panel preferences concentrated in one place: **GitHub** personal access token (status and observed API
