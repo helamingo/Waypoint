@@ -863,7 +863,8 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   changes, launcher stashes, branches and open GitHub pull requests (search, Fetch, Update, Back to main, branch/PR
   switching, switch-by-number). Shared `Git`/`PullRequests` (moved into `Launcher.Core`) run all git operations under
   the checkout lock. Switch/update use server-side `PendingConfirmations` one-time tokens for uncommitted changes
-  (stashed and restorable), running servers/game (stopped first), and fork pull requests or pull requests whose origin
+  (stashed and restorable, with a desktop-style prompt to restore them when switching back), running servers/game
+  (stopped first), and fork pull requests or pull requests whose origin
   could not be read from GitHub (trusted once and stored in `WebSettingsStore.TrustedPullRequests`; fork consent does
   not bypass an unverified-origin prompt); the backend backs up saves first, rolls back a fresh stash when git refuses,
   optionally starts fresh saves after switching (a fresh-saves failure is returned separately so the switch stays

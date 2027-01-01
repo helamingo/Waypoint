@@ -53,6 +53,18 @@
     </div>
 }
 
+@if (_restorePrompt is { } promptStash && _snapshot?.Current == promptStash.Branch)
+{
+    <div class="alert warn">
+        <strong>@L.Text("Stashed changes")</strong>
+        <p style="margin:6px 0 10px">@L.Text("You stashed changes when you left {0}. Restore them now?", promptStash.Branch)</p>
+        <div class="row">
+            <button @onclick="() => RestoreStashAsync(promptStash)" disabled="@_busy">@L.Text("Restore")</button>
+            <button class="secondary" @onclick="DismissRestorePrompt" disabled="@_busy">@L.Text("Not now")</button>
+        </div>
+    </div>
+}
+
 @if (_pendingCleanup is not null && _pendingCleanupToken is not null)
 {
     <div class="alert warn">

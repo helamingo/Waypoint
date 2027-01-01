@@ -24,6 +24,7 @@ public partial class Versions
     string? _pendingSwitchToken;
     List<string>? _pendingCleanup;
     string? _pendingCleanupToken;
+    LauncherStash? _restorePrompt;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -128,6 +129,7 @@ public partial class Versions
         if (_busy) return;
         _busy = true;
         _message = null;
+        _restorePrompt = null;
         ClearPending();
         try
         {
@@ -147,6 +149,8 @@ public partial class Versions
                 _message = result.Message;
                 await ReadSnapshotAsync(false);
                 _output = Runtime.VersionOutput;
+                if (result.Ok && effective.Kind != WebVersionSwitchKind.Update && _snapshot?.Current is { } currentBranch)
+                    _restorePrompt = _snapshot.Stashes.FirstOrDefault(s => s.Branch == currentBranch);
                 if (result.Ok && !result.FreshSavesFailed && effective.Kind != WebVersionSwitchKind.Update && effective.FreshSaves) _freshSaves = false;
             }
         }
@@ -178,11 +182,14 @@ public partial class Versions
         await StartSwitchAsync(confirmed);
     }
 
+    void DismissRestorePrompt() => _restorePrompt = null;
+
     async Task RestoreStashAsync(LauncherStash stash)
     {
         if (_busy) return;
         _busy = true;
         _message = null;
+        _restorePrompt = null;
         ClearPending();
         try
         {
