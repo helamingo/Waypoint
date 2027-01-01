@@ -684,7 +684,13 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   copies and deletes a filter with confirmation. A second E2E on `LocalExile-copy` verifies invalid filter rejection,
   custom filter conversion/export, and re-importing a generated NeverSink-based filter as a second editable library
   filter.
-- [ ] Remaining optional/future features: desktop-only map viewer; optional loot-filter sound playback.
+- [x] Loot filter sound preview: **Play** on a rule posts to Admin-only `/lootfilter/sound?id=...`, which uses shared
+  `FilterEditor.SoundAsync`/`FilterSounds` to decode the checkout's `Client/FMOD/Desktop/ItemFilter.bank` once with the
+  pinned vgmstream build into `<data>/loot-filter/` and returns `audio/wav`; invalid ids give 404, missing checkout/bank
+  or download errors give 400, and the page plays the WAV at the rule's volume with `waypointPlaySound` (errors shown
+  under the rule). Unit tests cover invalid sound ids; host tests cover anonymous/viewer refusal; browser E2E with a
+  disposable checkout holding the bank verifies the WAV endpoint, 404, direct JS playback and the Play button.
+- [ ] Remaining optional/future features: desktop-only map viewer; optional custom sound-file management.
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.
 

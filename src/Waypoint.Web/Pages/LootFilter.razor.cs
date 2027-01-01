@@ -5,6 +5,7 @@ using Launcher.Core.LootFilter;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.JSInterop;
 
 namespace Waypoint.Web.Pages;
 
@@ -29,6 +30,7 @@ public partial class LootFilter
     EditorItem? _itemResult;
     string _importText = "";
     string _importName = "";
+    string? _soundNote;
     string? _writtenFile;
     string? _deleteToken;
     string? _deleteTarget;
@@ -388,6 +390,22 @@ public partial class LootFilter
     {
         _ruleId = rule.Id;
         _search = "";
+    }
+
+    async Task PlaySoundAsync(EditorRule rule)
+    {
+        if (rule.Look.Sound is not { Length: > 0 } sound) return;
+        _soundNote = null;
+        try
+        {
+            string error = await JS.InvokeAsync<string>("waypointPlaySound",
+                "/lootfilter/sound?id=" + Uri.EscapeDataString(sound), rule.Look.Volume);
+            if (!string.IsNullOrEmpty(error)) _soundNote = L.Text("Alert sounds are not available: {0}", error);
+        }
+        catch (Exception e) when (e is JSException or InvalidOperationException or TaskCanceledException)
+        {
+            _soundNote = L.Text("Alert sounds are not available: {0}", e.Message);
+        }
     }
 
     Task ImportPastedAsync() => ImportAsync(_importText, string.IsNullOrWhiteSpace(_importName) ? "Imported" : _importName);

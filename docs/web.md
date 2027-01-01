@@ -398,7 +398,12 @@ the Admin role server-side and show an access-denied page otherwise.
   item tables), and **Save to file** into `<data>/loot-filter/export` plus **Download filter** (`/lootfilter/download?name=...`,
   Admin only, limited to a plain `.filter` file in that folder, audited `lootfilter:download`). Filters live in the
   panel data folder; put the downloaded `.filter` in the game's filter folder yourself. The Blazor circuit accepts
-  messages up to 9 MB so a pasted filter fits. Sound playback is not offered on this page yet.
+  messages up to 9 MB so a pasted filter fits. **Play** next to the rule's sound asks the Admin-only
+  `/lootfilter/sound?id=...` endpoint for the WAV: the shared `FilterSounds` decodes the checkout client's
+  `Client/FMOD/Desktop/ItemFilter.bank` once with the pinned vgmstream build into `<data>/loot-filter/` and the browser
+  plays it at the rule's volume; invalid ids return 404 and a missing checkout/bank or download failure returns 400 with
+  the reason shown under the rule. Standalone clients with the bank inside `Content.ggpk` and the player's own custom
+  sound files are not supported by this page yet.
 - **Item, unique & gem crafter** – composes items from the Gateway's `GameServer.Gateway crafter` catalog (cached per
   build; the first read takes tens of seconds while the Gateway loads its data and mods). The **Unique items** tab
   searches the 1475 uniques by name, base or class, rolls random modifier pools, lets you pick a corruption implicit for
@@ -561,8 +566,8 @@ the Admin role server-side and show an access-denied page otherwise.
 Not included in this version: launching the game client from the browser (the panel controls the servers; the client is
 started locally) and the desktop-only map viewer. Sending console commands needs the panel
 and the running client on the same machine (Python with Frida), because the client control bridge attaches to the local
-game process. The loot filter page covers editing, own rules, item checking, importing and exporting filters; sound
-playback stays desktop-only for now.
+game process. The loot filter page covers editing, own rules, item checking, importing, sound preview and exporting
+filters; the map viewer and the player's own custom sound files stay desktop-only for now.
 
 ## Language and translations
 

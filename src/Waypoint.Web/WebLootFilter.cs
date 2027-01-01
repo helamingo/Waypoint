@@ -87,6 +87,12 @@ public sealed partial class WebRuntime
         finally { _lootFilterGate.Release(); }
     }
 
+    public async Task<string?> LootFilterSoundPathAsync(string? id, CancellationToken cancellation = default)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return null;
+        return await WithLootFilterAsync(editor => editor.SoundAsync(id.Trim()), cancellation).ConfigureAwait(false);
+    }
+
     public async Task<IReadOnlyList<EditorDrop>> PreviewLootFilterAsync(string preset, int count, int areaLevel, int seed)
     {
         await _lootFilterGate.WaitAsync().ConfigureAwait(false);

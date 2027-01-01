@@ -6,6 +6,7 @@
 @inject WebRuntime Runtime
 @inject AuthenticationStateProvider Auth
 @inject PendingConfirmations Confirmations
+@inject IJSRuntime JS
 
 <PageTitle>Waypoint Web - @L.Text("Loot filter")</PageTitle>
 
@@ -201,7 +202,10 @@
                     </div>
                     <div>
                         <label for="lf-volume">@L.Text("Volume")</label>
-                        <input id="lf-volume" type="number" min="0" max="300" value="@rule.Look.Volume" @onchange="e => VolumeChanged(rule, e)" disabled="@_busy" />
+                        <div class="row" style="flex-wrap:nowrap">
+                            <input id="lf-volume" type="number" min="0" max="300" value="@rule.Look.Volume" @onchange="e => VolumeChanged(rule, e)" disabled="@_busy" />
+                            <button id="lf-play-sound" class="secondary" @onclick="() => PlaySoundAsync(rule)" disabled="@(_busy || rule.Look.Sound is null)">@L.Text("Play")</button>
+                        </div>
                     </div>
                     <div>
                         <label for="lf-icon-color">@L.Text("Icon color")</label>
@@ -246,6 +250,11 @@
                         </label>
                     </div>
                 </div>
+
+                @if (_soundNote is { Length: > 0 })
+                {
+                    <div class="alert warn" id="lf-sound-note" style="margin-top:8px">@_soundNote</div>
+                }
 
                 @if (rule.Numbers.Count > 0)
                 {

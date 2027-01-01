@@ -49,6 +49,8 @@ public sealed class WebHostTests
             Assert.Equal(HttpStatusCode.Redirect, protectedAuditExport.StatusCode);
             var protectedLootFilter = await anonymous.GetAsync("/lootfilter/download?name=test.filter");
             Assert.Equal(HttpStatusCode.Redirect, protectedLootFilter.StatusCode);
+            var protectedSound = await anonymous.GetAsync("/lootfilter/sound?id=6");
+            Assert.Equal(HttpStatusCode.Redirect, protectedSound.StatusCode);
             var protectedUpload = await anonymous.GetAsync("/install/upload");
             Assert.Equal(HttpStatusCode.Redirect, protectedUpload.StatusCode);
             var protectedPob = await anonymous.GetAsync("/pob");
@@ -233,6 +235,9 @@ public sealed class WebHostTests
                 var lootFilterDownload = await viewer.GetAsync("/lootfilter/download?name=test.filter");
                 Assert.Equal(HttpStatusCode.Redirect, lootFilterDownload.StatusCode);
                 Assert.Contains("/Login", lootFilterDownload.Headers.Location?.OriginalString);
+                var lootFilterSound = await viewer.GetAsync("/lootfilter/sound?id=6");
+                Assert.Equal(HttpStatusCode.Redirect, lootFilterSound.StatusCode);
+                Assert.Contains("/Login", lootFilterSound.Headers.Location?.OriginalString);
                 var upload = await viewer.GetAsync("/mods/upload");
                 Assert.Equal(HttpStatusCode.Redirect, upload.StatusCode);
                 Assert.Contains("/Login", upload.Headers.Location?.OriginalString);

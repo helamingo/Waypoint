@@ -164,6 +164,20 @@ public static class WebHost
             web.Audit.Write(user, null, "lootfilter:download", "ok", Path.GetFileName(path));
             return Results.File(path, "text/plain; charset=utf-8", Path.GetFileName(path));
         }).RequireAuthorization("Admin");
+        app.MapGet("/lootfilter/sound", async (WebRuntime web, string? id) =>
+        {
+            try
+            {
+                string? path = await web.LootFilterSoundPathAsync(id);
+                if (path is null || !File.Exists(path)) return Results.NotFound();
+                return Results.File(path, "audio/wav");
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException
+                or HttpRequestException or TaskCanceledException or ArgumentException or System.ComponentModel.Win32Exception)
+            {
+                return Results.Text(e.Message, "text/plain; charset=utf-8", statusCode: StatusCodes.Status400BadRequest);
+            }
+        }).RequireAuthorization("Admin");
         app.MapGet("/logs/download/{source}", (string source, WebRuntime web) =>
         {
             var item = web.Logs.Sources.FirstOrDefault(s => s.Name.Equals(source, StringComparison.OrdinalIgnoreCase) && s.File is not null);
