@@ -107,6 +107,58 @@ public sealed class AdminUserStoreTests
         Assert.Null(reloaded.TotpSecret);
     }
 
+    [Fact]
+    public void Changing_own_password_checks_the_current_password_and_bumps_the_security_stamp()
+    {
+        using var temp = new TempDirectory();
+        var store = new AdminUserStore(temp.Path);
+        store.Add("admin", "first password 123");
+        string oldStamp = store.Verify("admin", "first password 123")!.SecurityStamp;
+
+        Assert.Equal(PasswordChangeResult.WrongPassword, store.ChangeOwnPassword("admin", "", "second password 456"));
+        Assert.Equal(PasswordChangeResult.WrongPassword, store.ChangeOwnPassword("admin", "wrong password", "second password 456"));
+        Assert.Equal(PasswordChangeResult.UserNotFound, store.ChangeOwnPassword("missing", "first password 123", "second password 456"));
+        Assert.Throws<ArgumentException>(() => store.ChangeOwnPassword("admin", "first password 123", "short"));
+        Assert.NotNull(store.Verify("admin", "first password 123"));
+
+        Assert.Equal(PasswordChangeResult.Changed, store.ChangeOwnPassword("admin", "first password 123", "second password 456"));
+        Assert.Null(store.Verify("admin", "first password 123"));
+        var changed = store.Verify("admin", "second password 456");
+        Assert.NotNull(changed);
+        Assert.NotEqual(oldStamp, changed!.SecurityStamp);
+        Assert.False(store.IsValidSession("admin", oldStamp));
+        Assert.True(store.IsValidSession("admin", changed.SecurityStamp));
+        Assert.DoesNotContain("second password 456", File.ReadAllText(Path.Combine(temp.Path, "users.json")));
+
+        var reloaded = new AdminUserStore(temp.Path);
+        Assert.NotNull(reloaded.Verify("admin", "second password 456"));
+        Assert.Equal(PasswordChangeResult.Changed, reloaded.ChangeOwnPassword("ADMIN", "second password 456", "third password 789"));
+    }
+
+    [Fact]
+    public void Administrator_password_reset_sets_a_new_password_and_invalidates_existing_sessions()
+    {
+        using var temp = new TempDirectory();
+        var store = new AdminUserStore(temp.Path);
+        store.Add("admin", "correct horse battery");
+        store.Add("viewer", "viewer password 123", AdminUserStore.ViewerRole);
+        string oldStamp = store.Verify("viewer", "viewer password 123")!.SecurityStamp;
+
+        Assert.Throws<ArgumentException>(() => store.SetPassword("viewer", "short"));
+        Assert.False(store.SetPassword("missing", "new viewer password 456"));
+        Assert.NotNull(store.Verify("viewer", "viewer password 123"));
+
+        Assert.True(store.SetPassword("VIEWER", "new viewer password 456"));
+        Assert.Null(store.Verify("viewer", "viewer password 123"));
+        var reset = store.Verify("viewer", "new viewer password 456");
+        Assert.NotNull(reset);
+        Assert.Equal(["Viewer"], reset!.Roles);
+        Assert.NotEqual(oldStamp, reset.SecurityStamp);
+        Assert.False(store.IsValidSession("viewer", oldStamp));
+        Assert.NotNull(store.Verify("admin", "correct horse battery"));
+        Assert.DoesNotContain("new viewer password 456", File.ReadAllText(Path.Combine(temp.Path, "users.json")));
+    }
+
     [Theory]
     [InlineData("x", "123456789012")]
     [InlineData("bad name", "123456789012")]

@@ -1184,6 +1184,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   <data name="Text_0dab9fc65338" xml:space="preserve">
     <value>server-only mode uses a zero root hash for Steam-layout clients</value>
   </data>
+  <data name="Text_0db09aff61b4" xml:space="preserve">
+    <value>Set password for {0}</value>
+  </data>
   <data name="Text_0db447646dd1" xml:space="preserve">
     <value>The game's "Challenge Complete!" banner for a hideout (and a cosmetic when the toast is off)</value>
   </data>
@@ -5600,6 +5603,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_3f9bab3a3f0b" xml:space="preserve">
     <value>You can stop at any point: what is finished stays finished, and the guide continues from there next time. Setup never changes your own Path of Exile install.</value>
   </data>
+  <data name="Text_3f9c991f63a9" xml:space="preserve">
+    <value>Change password</value>
+  </data>
   <data name="Text_3fa059ee5bd6" xml:space="preserve">
     <value>Keep Waypoint within reach?</value>
   </data>
@@ -9393,6 +9399,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_6c39802f6448" xml:space="preserve">
     <value>Unknown server: {0}</value>
   </data>
+  <data name="Text_6c533be6df35" xml:space="preserve">
+    <value>A user with this name already exists. Set a new password for that user instead.</value>
+  </data>
   <data name="Text_6c59c4b75081" xml:space="preserve">
     <value>Phrecia ascendancies' nodes</value>
   </data>
@@ -9893,6 +9902,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_72eb431f6eef" xml:space="preserve">
     <value>One of the 13, as likely as each drops elsewhere (Screams of the Desiccated and The Sands of Time the rarest).</value>
+  </data>
+  <data name="Text_72ed2bd767ce" xml:space="preserve">
+    <value>Current password</value>
   </data>
   <data name="Text_72ee43fadd93" xml:space="preserve">
     <value>The crafted item has an invalid state.</value>
@@ -11648,6 +11660,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_87c6ff9afacd" xml:space="preserve">
     <value>Checking tools…</value>
+  </data>
+  <data name="Text_87cfd274eca8" xml:space="preserve">
+    <value>Choose a new password of at least 12 characters. Changing it signs you out of all sessions, including this one.</value>
   </data>
   <data name="Text_87dc0fc6cd94" xml:space="preserve">
     <value>Minimum area level for Emporium drops</value>
@@ -13545,6 +13560,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   <data name="Text_9c5499b7d628" xml:space="preserve">
     <value>The update failed: {0}</value>
   </data>
+  <data name="Text_9c56c8f50ad4" xml:space="preserve">
+    <value>Password changed. Sign in with your new password.</value>
+  </data>
   <data name="Text_9c586a082eff" xml:space="preserve">
     <value>The item gets the Legacy mark, and the loot filters show it with an orange border and an orange beam (needs content/legacymarker.json applied).</value>
   </data>
@@ -13901,6 +13919,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   <data name="Text_a00d3472d319" xml:space="preserve">
     <value>The archive is not a supported Path of Exile client.</value>
   </data>
+  <data name="Text_a00d85d3595e" xml:space="preserve">
+    <value>The password must be at least 12 characters.</value>
+  </data>
   <data name="Text_a01017bcc8cb" xml:space="preserve">
     <value>This Gateway has no modifier {0}</value>
   </data>
@@ -13951,6 +13972,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   </data>
   <data name="Text_a056ceb49e90" xml:space="preserve">
     <value>ZIP archives</value>
+  </data>
+  <data name="Text_a0578ffd3b3d" xml:space="preserve">
+    <value>Password for {0} set. Their existing sessions were signed out.</value>
   </data>
   <data name="Text_a064ac31b052" xml:space="preserve">
     <value>This LocalExile revision does not support mods.</value>
@@ -14533,6 +14557,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   </data>
   <data name="Text_a6e52537f08e" xml:space="preserve">
     <value>When you get one</value>
+  </data>
+  <data name="Text_a6fd9dea9f88" xml:space="preserve">
+    <value>Setting a new password signs {0} out of all sessions. They must sign in again with the new password.</value>
   </data>
   <data name="Text_a6ff57377eb3" xml:space="preserve">
     <value>The report was saved locally with Failed status so you can retry later.
@@ -20674,6 +20701,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_ee80fc3f5cc0" xml:space="preserve">
     <value>No save database exists yet. Create your first account to initialize LocalExile.</value>
+  </data>
+  <data name="Text_ee8bbaeb39c1" xml:space="preserve">
+    <value>Change your own password on the Security page.</value>
   </data>
   <data name="Text_ee97abb1dcc8" xml:space="preserve">
     <value>{0} is ready to play.</value>

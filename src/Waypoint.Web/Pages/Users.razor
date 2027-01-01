@@ -55,8 +55,31 @@
         </div>
         <button @onclick="AddAsync" disabled="@_busy">@L.Text("Add user")</button>
     </div>
-    <p class="muted" style="font-size:12px; margin:8px 0 0">@L.Text("Admins control servers, files, mods and settings. Viewers can only see monitoring and read-only tools.")</p>
+    <p class="muted" style="font-size:12px; margin:8px 0 0">@L.Text("Admins control servers, files, mods and settings. Viewers can only see monitoring and read-only tools.") @L.Text("Change your own password on the Security page.") <a href="/security">@L.Text("Security")</a></p>
 </div>
+
+@if (_passwordTarget is not null)
+{
+    <div class="card">
+        <div class="row between">
+            <h2>@L.Text("Set password for {0}", _passwordTarget)</h2>
+            <button class="secondary" @onclick="CancelSetPassword" disabled="@_busy">@L.Text("Cancel")</button>
+        </div>
+        <p class="muted">@L.Text("Setting a new password signs {0} out of all sessions. They must sign in again with the new password.", _passwordTarget)</p>
+        <div class="row" style="flex-wrap:wrap; align-items:flex-end">
+            <div>
+                <label for="reset-password">@L.Text("New password")</label>
+                <input id="reset-password" type="password" @bind="_resetPassword" autocomplete="new-password" disabled="@_busy" />
+            </div>
+            <div>
+                <label for="reset-password-repeat">@L.Text("Repeat password")</label>
+                <input id="reset-password-repeat" type="password" @bind="_resetPasswordRepeat" autocomplete="new-password" disabled="@_busy" />
+            </div>
+            <button id="reset-password-submit" @onclick="SetPasswordAsync" disabled="@_busy">@L.Text("Set password")</button>
+        </div>
+        <p class="muted" style="font-size:12px; margin:8px 0 0">@L.Text("The password must be at least 12 characters.")</p>
+    </div>
+}
 
 <div class="card">
     <h2>@L.Text("Accounts")</h2>
@@ -88,7 +111,11 @@
                         </select>
                     </td>
                     <td><span class="badge @(item.TwoFactorEnabled ? "good" : "warn")">@(item.TwoFactorEnabled ? L.Text("Enabled") : L.Text("Disabled"))</span></td>
-                    <td style="text-align:right">
+                    <td style="text-align:right; white-space:nowrap">
+                        @if (!string.Equals(item.UserName, _self, StringComparison.OrdinalIgnoreCase))
+                        {
+                            <button class="secondary" @onclick="() => BeginSetPassword(item.UserName)" disabled="@_busy">@L.Text("Set password…")</button>
+                        }
                         <button class="danger" @onclick="() => RequestRemove(item.UserName)" disabled="@(_busy || string.Equals(item.UserName, _self, StringComparison.OrdinalIgnoreCase))">@L.Text("Remove")</button>
                     </td>
                 </tr>
@@ -106,6 +133,9 @@
     string _newRole = AdminUserStore.ViewerRole;
     string? _pendingRemove;
     string? _pendingToken;
+    string? _passwordTarget;
+    string _resetPassword = "";
+    string _resetPasswordRepeat = "";
     bool _busy;
     string? _message;
     bool _messageOk;
@@ -149,6 +179,11 @@
         try
         {
             string name = _newUserName.Trim();
+            if (_users.Any(u => string.Equals(u.UserName, name, StringComparison.OrdinalIgnoreCase)))
+            {
+                Fail(L.Text("A user with this name already exists. Set a new password for that user instead."));
+                return;
+            }
             if (_newPassword != _newPasswordRepeat)
             {
                 Fail(L.Text("The passwords do not match."));
@@ -199,6 +234,57 @@
             Runtime.Audit.Write(_self ?? "web", null, "users:role", "failed", $"{userName}: {e.Message}");
             Fail(e.Message);
             Reload();
+        }
+        finally { _busy = false; }
+    }
+
+    void BeginSetPassword(string userName)
+    {
+        if (_busy) return;
+        _message = null;
+        _pendingRemove = null;
+        _pendingToken = null;
+        _passwordTarget = userName;
+        _resetPassword = "";
+        _resetPasswordRepeat = "";
+    }
+
+    void CancelSetPassword()
+    {
+        _passwordTarget = null;
+        _resetPassword = "";
+        _resetPasswordRepeat = "";
+        _message = null;
+    }
+
+    async Task SetPasswordAsync()
+    {
+        if (_busy || _passwordTarget is not { } target) return;
+        _busy = true;
+        _message = null;
+        try
+        {
+            if (_resetPassword != _resetPasswordRepeat)
+            {
+                Fail(L.Text("The passwords do not match."));
+                return;
+            }
+            if (!Store.SetPassword(target, _resetPassword))
+            {
+                Fail(L.Text("The account was not found."));
+                return;
+            }
+            Runtime.Audit.Write(await User(), null, "users:password", "ok", target);
+            _passwordTarget = null;
+            _resetPassword = "";
+            _resetPasswordRepeat = "";
+            Reload();
+            Succeed(L.Text("Password for {0} set. Their existing sessions were signed out.", target));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        {
+            Runtime.Audit.Write(_self ?? "web", null, "users:password", "failed", $"{target}: {e.Message}");
+            Fail(e.Message);
         }
         finally { _busy = false; }
     }

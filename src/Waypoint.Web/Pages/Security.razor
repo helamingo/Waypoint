@@ -3,6 +3,7 @@
 @inject AdminUserStore Users
 @inject WebRuntime Runtime
 @inject AuthenticationStateProvider Auth
+@inject NavigationManager Navigation
 
 <PageTitle>Waypoint Web - @L.Text("Security")</PageTitle>
 
@@ -63,6 +64,29 @@
     </div>
 }
 
+@if (_user is not null)
+{
+    <div class="card">
+        <h2>@L.Text("Change password")</h2>
+        <p class="muted">@L.Text("Choose a new password of at least 12 characters. Changing it signs you out of all sessions, including this one.")</p>
+        <div class="row" style="flex-wrap:wrap; align-items:flex-end">
+            <div>
+                <label for="current-password">@L.Text("Current password")</label>
+                <input id="current-password" type="password" autocomplete="current-password" @bind="_currentPassword" disabled="@_busy" />
+            </div>
+            <div>
+                <label for="new-password">@L.Text("New password")</label>
+                <input id="new-password" type="password" autocomplete="new-password" @bind="_newPassword" disabled="@_busy" />
+            </div>
+            <div>
+                <label for="new-password-repeat">@L.Text("Repeat password")</label>
+                <input id="new-password-repeat" type="password" autocomplete="new-password" @bind="_newPasswordRepeat" disabled="@_busy" />
+            </div>
+            <button id="change-password" @onclick="ChangePasswordAsync" disabled="@_busy">@L.Text("Change password")</button>
+        </div>
+    </div>
+}
+
 @code {
     string? _user;
     TotpState _totp = new(false, 0);
@@ -70,6 +94,9 @@
     IReadOnlyList<string> _setupCodes = [];
     string _setupCode = "";
     string _disablePassword = "";
+    string _currentPassword = "";
+    string _newPassword = "";
+    string _newPasswordRepeat = "";
     bool _busy;
     string? _message;
     bool _messageOk;
@@ -140,6 +167,45 @@
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
         {
+            Fail(e.Message);
+        }
+        finally { _busy = false; }
+    }
+
+    async Task ChangePasswordAsync()
+    {
+        if (_busy || _user is null) return;
+        _busy = true;
+        _message = null;
+        try
+        {
+            if (_newPassword != _newPasswordRepeat)
+            {
+                Fail(L.Text("The passwords do not match."));
+                return;
+            }
+            var result = Users.ChangeOwnPassword(_user, _currentPassword, _newPassword);
+            if (result == PasswordChangeResult.WrongPassword)
+            {
+                Runtime.Audit.Write(_user, null, "account:password", "failed", "incorrect password");
+                Fail(L.Text("Incorrect password."));
+                return;
+            }
+            if (result == PasswordChangeResult.UserNotFound)
+            {
+                Runtime.Audit.Write(_user, null, "account:password", "failed", "account not found");
+                Fail(L.Text("The account was not found."));
+                return;
+            }
+            Runtime.Audit.Write(_user, null, "account:password", "ok", "changed");
+            _currentPassword = "";
+            _newPassword = "";
+            _newPasswordRepeat = "";
+            Navigation.NavigateTo("/Login?changed=1", forceLoad: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        {
+            Runtime.Audit.Write(_user, null, "account:password", "failed", e.Message);
             Fail(e.Message);
         }
         finally { _busy = false; }

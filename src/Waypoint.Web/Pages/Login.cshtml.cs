@@ -38,6 +38,7 @@ public sealed class LoginModel : PageModel
     public string? Error { get; private set; }
     public bool HasUsers => users.HasUsers;
     public bool NeedsTwoFactor { get; private set; }
+    public bool PasswordChanged => Request.Query["changed"] == "1";
 
     string RemoteIp => HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 

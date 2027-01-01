@@ -494,13 +494,18 @@ the Admin role server-side and show an access-denied page otherwise.
   logged or audited; saved/clear actions audit `settings:github-token` with only saved/cleared/failure status.
 - **Users** (Admin only) – local users with **Admin** (full control) or **Viewer** (monitoring, read-only Tools,
   own Security page) roles; add a user with password confirmation, change roles or remove another user after a
-  server-side one-time confirmation. Self-demotion/removal and removing/demoting the last administrator are refused;
-  role changes bump the security stamp and invalidate old sessions; audited as `users:add`, `users:role`, `users:remove`.
+  server-side one-time confirmation. Adding an existing user name is refused; use **Set password…** on that user's row
+  instead (new password plus confirmation, at least 12 characters), which bumps the security stamp, signs that user out
+  of all sessions and is audited as `users:password`. Self-demotion/removal and removing/demoting the last administrator
+  are refused; role changes bump the security stamp and invalidate old sessions; audited as `users:add`, `users:role`,
+  `users:remove`.
 - **Security** (any signed-in user) – enable TOTP two-factor authentication (SHA-1, 6 digits, 30 s, ±1 step clock
   skew) with a generated secret key, `otpauth://` setup link and eight one-time recovery codes; the authenticator code
   must be verified before enabling. Enabling/disabling is audited as `account:totp-enable`/`account:totp-disable`;
   disabling requires the current password. Recovery codes are stored only as PBKDF2 hashes and consumed on use; TOTP
-  codes cannot be replayed within the accepted time steps.
+  codes cannot be replayed within the accepted time steps. **Change password** asks for the current password and a new
+  password (at least 12 characters, entered twice), bumps the security stamp so all sessions sign out, redirects to the
+  sign-in page with a notice and is audited as `account:password`.
 - **Versions** (source checkout only; hidden for release installs) - the checkout's current branch or pull request,
   comparison with LocalExile, uncommitted changes, launcher stashes, branches and open pull requests from GitHub with
   search, **Fetch**, **Update**, **Back to main**, branch/PR switching and switch-by-number. Switching and updating share

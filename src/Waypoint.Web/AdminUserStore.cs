@@ -9,6 +9,7 @@ public sealed record StoredUser(string UserName, string PasswordHash, string[] R
     string? TotpSecret = null, string[]? RecoveryCodeHashes = null, bool TotpEnabled = false, long TotpLastStep = -1);
 public sealed record UserSummary(string UserName, string[] Roles, bool TwoFactorEnabled);
 public sealed record TotpState(bool Enabled, int RecoveryCodes);
+public enum PasswordChangeResult { Changed, UserNotFound, WrongPassword }
 
 /// <summary>Local accounts for the web panel, kept beside its own data, never in the checkout.</summary>
 public sealed class AdminUserStore
@@ -80,7 +81,7 @@ public sealed class AdminUserStore
         ValidateRole(role);
         lock (_lock)
         {
-            var user = new StoredUser(userName, "", [role], Convert.ToHexString(RandomNumberGenerator.GetBytes(16)));
+            var user = new StoredUser(userName, "", [role], NewSecurityStamp());
             user = user with { PasswordHash = _hasher.HashPassword(user, password) };
             var previous = _users;
             var next = new List<StoredUser>(_users);
@@ -106,7 +107,50 @@ public sealed class AdminUserStore
                 throw new InvalidOperationException(L.Text("At least one administrator is required."));
             var previous = _users;
             var next = new List<StoredUser>(_users);
-            next[index] = user with { Roles = [role], SecurityStamp = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)) };
+            next[index] = user with { Roles = [role], SecurityStamp = NewSecurityStamp() };
+            _users = next;
+            try { Save(); }
+            catch { _users = previous; throw; }
+            return true;
+        }
+    }
+
+    /// <summary>Sets a new password for a user after checking the current one. The security stamp changes, so existing
+    /// cookies of that user stop being valid.</summary>
+    public PasswordChangeResult ChangeOwnPassword(string userName, string? currentPassword, string newPassword)
+    {
+        ValidatePassword(newPassword);
+        lock (_lock)
+        {
+            int index = _users.FindIndex(u => u.UserName.Equals(userName, StringComparison.OrdinalIgnoreCase));
+            if (index < 0) return PasswordChangeResult.UserNotFound;
+            var user = _users[index];
+            if (string.IsNullOrEmpty(currentPassword)
+                || _hasher.VerifyHashedPassword(user, user.PasswordHash, currentPassword) == PasswordVerificationResult.Failed)
+                return PasswordChangeResult.WrongPassword;
+            var previous = _users;
+            var next = new List<StoredUser>(_users);
+            next[index] = user with { PasswordHash = _hasher.HashPassword(user, newPassword), SecurityStamp = NewSecurityStamp() };
+            _users = next;
+            try { Save(); }
+            catch { _users = previous; throw; }
+            return PasswordChangeResult.Changed;
+        }
+    }
+
+    /// <summary>Sets a new password for another user (administrator reset) without asking for the old one. The security
+    /// stamp changes, so that user's existing sessions stop being valid. False when the user does not exist.</summary>
+    public bool SetPassword(string userName, string newPassword)
+    {
+        ValidatePassword(newPassword);
+        lock (_lock)
+        {
+            int index = _users.FindIndex(u => u.UserName.Equals(userName, StringComparison.OrdinalIgnoreCase));
+            if (index < 0) return false;
+            var user = _users[index];
+            var previous = _users;
+            var next = new List<StoredUser>(_users);
+            next[index] = user with { PasswordHash = _hasher.HashPassword(user, newPassword), SecurityStamp = NewSecurityStamp() };
             _users = next;
             try { Save(); }
             catch { _users = previous; throw; }
@@ -256,6 +300,13 @@ public sealed class AdminUserStore
     {
         if (!System.Text.RegularExpressions.Regex.IsMatch(userName, @"\A[A-Za-z0-9][A-Za-z0-9_.-]{1,63}\z"))
             throw new ArgumentException(L.Text("User name must be 2-64 characters of letters, digits, dot, dash or underscore."));
+        ValidatePassword(password);
+    }
+
+    public static void ValidatePassword(string password)
+    {
         if (password.Length < 12) throw new ArgumentException(L.Text("Password must be at least 12 characters."));
     }
+
+    static string NewSecurityStamp() => Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
 }

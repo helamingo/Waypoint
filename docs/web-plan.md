@@ -622,6 +622,14 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   commands. Unit tests run a fake Python bridge on source/missing/release cases (shared bridge tests run on Windows and
   Linux); browser E2E against a fake bridge checkout sends `/item`, reads `game:status` and handles `/fail`/hint/clear,
   and verifies no send card on a release fixture.
+- [x] Password management for panel accounts: `AdminUserStore.ChangeOwnPassword` (verifies the current password,
+  enforces 12+ characters, bumps the security stamp) and `SetPassword` (administrator reset, also bumps the stamp).
+  `/security` adds **Change password** which redirects to `/Login?changed=1` with a notice, so the old cookie is
+  invalidated and the user signs in again with the new password; `/users` adds **Set password…** for other users and
+  refuses adding an existing user name, with audit `account:password` / `users:password`. Unit tests cover wrong
+  current password, password policy, reset, stamp/session invalidation, roles and no plaintext in `users.json`; browser
+  E2E verifies wrong current password, self change + old password rejection + new login, duplicate add refusal, admin
+  reset, and viewer old/new password with the read-only landing page.
 - [ ] Remaining optional/future features: desktop-only game tools (map viewer, loot filter editor).
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.
