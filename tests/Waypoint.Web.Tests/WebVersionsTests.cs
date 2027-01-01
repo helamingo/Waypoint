@@ -359,6 +359,149 @@ public sealed class WebVersionsTests
     }
 
     [Fact]
+    public async Task Operation_gate_rejects_another_switch_and_recovers()
+    {
+        using var fixture = new GitFixture();
+        var (runtime, previous, actions) = CreateRuntime(fixture);
+        using var _ = runtime;
+        try
+        {
+            Assert.True(await runtime.EnterAsync("Test hold"));
+            Assert.True(runtime.IsBusy);
+            Assert.Equal("Test hold", runtime.BusyWith);
+            var blocked = await runtime.SwitchVersionAsync(new WebVersionSwitchRequest(WebVersionSwitchKind.Branch, Branch: "feature"));
+            Assert.False(blocked.Ok);
+            Assert.Contains("Another operation is running.", blocked.Message);
+            Assert.Empty(actions);
+            Assert.Equal("main", GitFixture.RunGit(fixture.Repo, "branch", "--show-current"));
+
+            runtime.Leave();
+            Assert.False(runtime.IsBusy);
+            Assert.Null(runtime.BusyWith);
+            var switched = await runtime.SwitchVersionAsync(new WebVersionSwitchRequest(WebVersionSwitchKind.Branch, Branch: "feature"));
+            Assert.True(switched.Ok, switched.Message);
+            Assert.Equal("feature", GitFixture.RunGit(fixture.Repo, "branch", "--show-current"));
+        }
+        finally
+        {
+            if (runtime.IsBusy) runtime.Leave();
+            Directory.SetCurrentDirectory(previous);
+        }
+    }
+
+    [Fact]
+    public async Task Running_switch_serializes_other_operations_and_clears_busy_state()
+    {
+        using var fixture = new GitFixture();
+        var (runtime, previous, actions) = CreateRuntime(fixture);
+        using var _ = runtime;
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task<WebVersionSwitchResult>? first = null;
+        try
+        {
+            runtime.VersionAdapterOverride = async (action, _) =>
+            {
+                actions.Add(action);
+                if (action == "Backup")
+                {
+                    entered.TrySetResult();
+                    await release.Task.ConfigureAwait(false);
+                }
+                return new BridgeResult(true, action + " ok", GitFixture.Snapshot(fixture.Repo));
+            };
+            first = runtime.SwitchVersionAsync(new WebVersionSwitchRequest(WebVersionSwitchKind.Branch, Branch: "feature"));
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.True(runtime.IsBusy);
+            Assert.Equal("Switch checkout", runtime.BusyWith);
+            Assert.True(runtime.CanCancel);
+
+            var blocked = await runtime.SwitchVersionAsync(new WebVersionSwitchRequest(WebVersionSwitchKind.Branch, Branch: "main"));
+            Assert.False(blocked.Ok);
+            Assert.Contains("Another Waypoint instance is using this checkout.", blocked.Message);
+            Assert.Equal("main", GitFixture.RunGit(fixture.Repo, "branch", "--show-current"));
+
+            release.TrySetResult();
+            var done = await first.WaitAsync(TimeSpan.FromSeconds(10));
+            first = null;
+            Assert.True(done.Ok, done.Message);
+            Assert.False(runtime.IsBusy);
+            Assert.Null(runtime.BusyWith);
+            Assert.False(runtime.CanCancel);
+            Assert.Equal("feature", GitFixture.RunGit(fixture.Repo, "branch", "--show-current"));
+            Assert.Equal(["Backup"], actions);
+        }
+        finally
+        {
+            release.TrySetResult();
+            if (first is not null) await first.WaitAsync(TimeSpan.FromSeconds(10));
+            Directory.SetCurrentDirectory(previous);
+        }
+    }
+
+    [Fact]
+    public async Task Cancelling_running_switch_releases_gate_and_leaves_checkout_unchanged()
+    {
+        using var fixture = new GitFixture();
+        var (runtime, previous, actions) = CreateRuntime(fixture);
+        using var _ = runtime;
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            runtime.VersionAdapterOverride = async (action, cancellation) =>
+            {
+                actions.Add(action);
+                if (action == "Backup")
+                {
+                    entered.TrySetResult();
+                    await Task.Delay(Timeout.Infinite, cancellation).ConfigureAwait(false);
+                }
+                return new BridgeResult(true, action + " ok", GitFixture.Snapshot(fixture.Repo));
+            };
+            var running = runtime.SwitchVersionAsync(new WebVersionSwitchRequest(WebVersionSwitchKind.Branch, Branch: "feature"));
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.True(runtime.CanCancel);
+            runtime.CancelCurrent();
+            var result = await running.WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.False(result.Ok);
+            Assert.Equal("The switch was cancelled.", result.Message);
+            Assert.Equal("main", GitFixture.RunGit(fixture.Repo, "branch", "--show-current"));
+            Assert.False(runtime.IsBusy);
+            Assert.Null(runtime.BusyWith);
+            Assert.False(runtime.CanCancel);
+            var audit = new AuditLog(fixture.Data);
+            Assert.Contains(audit.ReadRecent(), entry => entry.Action == "versions:switch" && entry.Result == "cancelled");
+        }
+        finally { Directory.SetCurrentDirectory(previous); }
+    }
+
+    [Fact]
+    public async Task Cross_instance_checkout_lock_rejects_switch_without_entering_gate()
+    {
+        using var fixture = new GitFixture();
+        var (runtime, previous, actions) = CreateRuntime(fixture);
+        using var _ = runtime;
+        try
+        {
+            using (var held = CheckoutLock.TryAcquire(fixture.Repo))
+            {
+                Assert.NotNull(held);
+                var blocked = await runtime.SwitchVersionAsync(new WebVersionSwitchRequest(WebVersionSwitchKind.Branch, Branch: "feature"));
+                Assert.False(blocked.Ok);
+                Assert.Contains("Another Waypoint instance is using this checkout.", blocked.Message);
+                Assert.False(runtime.IsBusy);
+                Assert.Null(runtime.BusyWith);
+                Assert.Empty(actions);
+                Assert.Equal("main", GitFixture.RunGit(fixture.Repo, "branch", "--show-current"));
+            }
+            var switched = await runtime.SwitchVersionAsync(new WebVersionSwitchRequest(WebVersionSwitchKind.Branch, Branch: "feature"));
+            Assert.True(switched.Ok, switched.Message);
+            Assert.Equal("feature", GitFixture.RunGit(fixture.Repo, "branch", "--show-current"));
+        }
+        finally { Directory.SetCurrentDirectory(previous); }
+    }
+
+    [Fact]
     public async Task Versions_unsupported_on_a_non_checkout_folder()
     {
         using var repo = new TempDirectory();

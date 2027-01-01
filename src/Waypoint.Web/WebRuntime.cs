@@ -430,7 +430,7 @@ public sealed partial class WebRuntime : IDisposable
         Output?.Invoke(line);
     }
 
-    async Task<bool> EnterAsync(string name)
+    internal async Task<bool> EnterAsync(string name)
     {
         if (!await _gate.WaitAsync(0).ConfigureAwait(false)) return false;
         BusyWith = name;
@@ -438,7 +438,7 @@ public sealed partial class WebRuntime : IDisposable
         return true;
     }
 
-    void Leave()
+    internal void Leave()
     {
         BusyWith = null;
         lock (_outputLock)

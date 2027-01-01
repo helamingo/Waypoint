@@ -150,7 +150,11 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
       security headers, missing antiforgery -> 400, wrong and correct login, cookie flags, protected download,
       cross-origin `/_blazor` -> 403 and same-origin -> 200, logout confirmation page and POST, first-run `/Setup`
       creates the first administrator with the console code once, anonymous player-pack/upload downloads redirect. 35 tests pass.
-- [ ] Add `WebRuntime` operation serialization tests (needs singleton adapter/host fixture).
+- [x] `WebRuntime` operation serialization/cancellation tests: the operation gate rejects a concurrent switch with
+  `Another operation is running.`, a running switch blocks a second operation through the checkout lock and clears
+  `IsBusy`/`BusyWith`/`CanCancel` afterwards, `CancelCurrent` cancels a switch in its adapter stage and leaves the
+  branch unchanged while auditing `versions:switch` cancelled, and an externally held `CheckoutLock` rejects a switch
+  before it enters the gate or changes git state.
 - [x] Move/adapt the Edge CDP browser smoke test into `tests/web-e2e.mjs` (env password, no secret in repo).
 - [x] Add `Waypoint.Web` and `Waypoint.Web.Tests` to `Waypoint.slnx` and `Waypoint.Linux.slnx`; `dotnet build` and
       `dotnet test Waypoint.slnx` pass on Windows (923 existing + 35 Web tests, 2 existing skips); `Waypoint.Linux.slnx` builds.

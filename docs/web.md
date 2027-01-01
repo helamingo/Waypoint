@@ -741,7 +741,8 @@ dotnet test tests/Waypoint.Web.Tests/Waypoint.Web.Tests.csproj -c Release
 ```
 
 The tests cover admin/login/throttle/confirmations/audit (including bounded throttle eviction and IP-only lockout),
-local certificates, host auth/CSRF/headers/CSP, cross-process checkout lock, the web settings store, first-run setup
+local certificates, host auth/CSRF/headers/CSP, cross-process checkout lock, WebRuntime operation serialization,
+gate rejection, cancellation/busy-state cleanup, the web settings store, first-run setup
 code/administrator creation and claim rollback, empty-folder status, release extraction Unix permissions, LocalExile
 config editing, gateway-list encoding, the Patch relay, player-pack and full-client-pack contents (including the
 `client-mods` layout, verified LECE cache and exclusion of its metadata), server-only mode import/enable/disable
