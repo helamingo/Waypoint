@@ -1,20 +1,41 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using Launcher.Core;
 using Microsoft.AspNetCore.Identity;
 
 namespace Waypoint.Web;
 
-public sealed record StoredUser(string UserName, string PasswordHash, string[] Roles, string SecurityStamp);
+public sealed record StoredUser(string UserName, string PasswordHash, string[] Roles, string SecurityStamp,
+    string? TotpSecret = null, string[]? RecoveryCodeHashes = null, bool TotpEnabled = false, long TotpLastStep = -1);
+public sealed record UserSummary(string UserName, string[] Roles, bool TwoFactorEnabled);
+public sealed record TotpState(bool Enabled, int RecoveryCodes);
 
-/// <summary>Local administrator accounts for the web panel, kept beside its own data, never in the checkout.</summary>
+/// <summary>Local accounts for the web panel, kept beside its own data, never in the checkout.</summary>
 public sealed class AdminUserStore
 {
+    public const string AdminRole = "Admin";
+    public const string ViewerRole = "Viewer";
+    public static readonly string[] Roles = [AdminRole, ViewerRole];
+
     readonly string _path;
     readonly PasswordHasher<StoredUser> _hasher = new();
     readonly object _lock = new();
     List<StoredUser> _users = [];
 
     public string Path => _path;
+
+    public static void ValidateRole(string? role)
+    {
+        if (role is not (AdminRole or ViewerRole))
+            throw new ArgumentException(L.Text("Role must be Admin or Viewer."));
+    }
+
+    public IReadOnlyList<UserSummary> List()
+    {
+        lock (_lock)
+            return [.. _users.OrderBy(u => u.UserName, StringComparer.OrdinalIgnoreCase)
+                .Select(u => new UserSummary(u.UserName, u.Roles, u.TotpEnabled))];
+    }
 
     public AdminUserStore(string dataDirectory)
     {
@@ -53,12 +74,13 @@ public sealed class AdminUserStore
         }
     }
 
-    public void Add(string userName, string password)
+    public void Add(string userName, string password, string role = AdminRole)
     {
         Validate(userName, password);
+        ValidateRole(role);
         lock (_lock)
         {
-            var user = new StoredUser(userName, "", ["Admin"], Convert.ToHexString(RandomNumberGenerator.GetBytes(16)));
+            var user = new StoredUser(userName, "", [role], Convert.ToHexString(RandomNumberGenerator.GetBytes(16)));
             user = user with { PasswordHash = _hasher.HashPassword(user, password) };
             var previous = _users;
             var next = new List<StoredUser>(_users);
@@ -67,6 +89,124 @@ public sealed class AdminUserStore
             _users = next;
             try { Save(); }
             catch { _users = previous; throw; }
+        }
+    }
+
+    public bool SetRole(string userName, string role)
+    {
+        ValidateRole(role);
+        lock (_lock)
+        {
+            int index = _users.FindIndex(u => u.UserName.Equals(userName, StringComparison.OrdinalIgnoreCase));
+            if (index < 0) return false;
+            var user = _users[index];
+            if (user.Roles.Length == 1 && user.Roles[0] == role) return true;
+            if (user.Roles.Contains(AdminRole) && role != AdminRole
+                && _users.Count(u => u.Roles.Contains(AdminRole)) <= 1)
+                throw new InvalidOperationException(L.Text("At least one administrator is required."));
+            var previous = _users;
+            var next = new List<StoredUser>(_users);
+            next[index] = user with { Roles = [role], SecurityStamp = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)) };
+            _users = next;
+            try { Save(); }
+            catch { _users = previous; throw; }
+            return true;
+        }
+    }
+
+    public bool EnableTotp(string userName, string secret, IEnumerable<string> recoveryCodes)
+    {
+        if (!Totp.IsValidSecret(secret))
+            throw new ArgumentException(L.Text("Invalid authenticator secret."));
+        var codes = recoveryCodes.Select(Totp.NormalizeRecoveryCode).Where(c => c.Length > 0).Distinct().ToArray();
+        if (codes.Length == 0)
+            throw new ArgumentException(L.Text("At least one recovery code is required."));
+        lock (_lock)
+        {
+            int index = _users.FindIndex(u => u.UserName.Equals(userName, StringComparison.OrdinalIgnoreCase));
+            if (index < 0) return false;
+            var user = _users[index];
+            var hashes = codes.Select(code => _hasher.HashPassword(user, code)).ToArray();
+            var previous = _users;
+            var next = new List<StoredUser>(_users);
+            next[index] = user with
+            {
+                TotpSecret = secret,
+                RecoveryCodeHashes = hashes,
+                TotpEnabled = true,
+                TotpLastStep = -1,
+            };
+            _users = next;
+            try { Save(); }
+            catch { _users = previous; throw; }
+            return true;
+        }
+    }
+
+    public bool DisableTotp(string userName)
+    {
+        lock (_lock)
+        {
+            int index = _users.FindIndex(u => u.UserName.Equals(userName, StringComparison.OrdinalIgnoreCase));
+            if (index < 0) return false;
+            var previous = _users;
+            var next = new List<StoredUser>(_users);
+            next[index] = _users[index] with
+            {
+                TotpSecret = null,
+                RecoveryCodeHashes = null,
+                TotpEnabled = false,
+                TotpLastStep = -1,
+            };
+            _users = next;
+            try { Save(); }
+            catch { _users = previous; throw; }
+            return true;
+        }
+    }
+
+    public TotpState TotpStatus(string userName)
+    {
+        lock (_lock)
+        {
+            var user = _users.FirstOrDefault(u => u.UserName.Equals(userName, StringComparison.OrdinalIgnoreCase));
+            return user is null ? new(false, 0) : new(user.TotpEnabled, user.RecoveryCodeHashes?.Length ?? 0);
+        }
+    }
+
+    /// <summary>Checks a TOTP code (newer than the last accepted time step) or a one-time recovery code. Returns the
+    /// updated user on success, null otherwise.</summary>
+    public StoredUser? VerifySecondFactor(string userName, string? code)
+    {
+        if (string.IsNullOrWhiteSpace(code)) return null;
+        lock (_lock)
+        {
+            int index = _users.FindIndex(u => u.UserName.Equals(userName, StringComparison.OrdinalIgnoreCase));
+            if (index < 0) return null;
+            var user = _users[index];
+            if (!user.TotpEnabled || string.IsNullOrEmpty(user.TotpSecret)) return null;
+            if (Totp.TryVerify(user.TotpSecret, code, DateTimeOffset.UtcNow, out long matchedStep)
+                && matchedStep > user.TotpLastStep)
+            {
+                var next = new List<StoredUser>(_users);
+                next[index] = user with { TotpLastStep = matchedStep };
+                _users = next;
+                Save();
+                return next[index];
+            }
+            string normalized = Totp.NormalizeRecoveryCode(code);
+            var hashes = user.RecoveryCodeHashes ?? [];
+            for (int i = 0; i < hashes.Length; i++)
+            {
+                if (_hasher.VerifyHashedPassword(user, hashes[i], normalized) == PasswordVerificationResult.Failed) continue;
+                var remaining = hashes.Where((_, indexFromHash) => indexFromHash != i).ToArray();
+                var next = new List<StoredUser>(_users);
+                next[index] = user with { RecoveryCodeHashes = remaining.Length > 0 ? remaining : null };
+                _users = next;
+                Save();
+                return next[index];
+            }
+            return null;
         }
     }
 
@@ -115,7 +255,7 @@ public sealed class AdminUserStore
     public static void Validate(string userName, string password)
     {
         if (!System.Text.RegularExpressions.Regex.IsMatch(userName, @"\A[A-Za-z0-9][A-Za-z0-9_.-]{1,63}\z"))
-            throw new ArgumentException(Launcher.Core.L.Text("User name must be 2-64 characters of letters, digits, dot, dash or underscore."));
-        if (password.Length < 12) throw new ArgumentException(Launcher.Core.L.Text("Password must be at least 12 characters."));
+            throw new ArgumentException(L.Text("User name must be 2-64 characters of letters, digits, dot, dash or underscore."));
+        if (password.Length < 12) throw new ArgumentException(L.Text("Password must be at least 12 characters."));
     }
 }

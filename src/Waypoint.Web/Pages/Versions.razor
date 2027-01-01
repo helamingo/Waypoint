@@ -1,5 +1,5 @@
 @page "/versions"
-@attribute [Authorize]
+@attribute [Authorize(Roles = "Admin")]
 @using Launcher.Core
 @inject WebRuntime Runtime
 @inject AuthenticationStateProvider Auth

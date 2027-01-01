@@ -1,5 +1,5 @@
 @page "/backups"
-@attribute [Authorize]
+@attribute [Authorize(Roles = "Admin")]
 @using System.Text.Json
 @using Launcher.Core
 @using Microsoft.AspNetCore.Components.Authorization

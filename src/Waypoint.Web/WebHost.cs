@@ -75,6 +75,7 @@ public static class WebHost
         builder.Services.AddAuthorization(authorization =>
         {
             authorization.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+            authorization.AddPolicy("Admin", policy => policy.RequireRole(AdminUserStore.AdminRole));
         });
         builder.Services.AddAntiforgery();
 
@@ -127,7 +128,7 @@ public static class WebHost
             var item = web.Logs.Sources.FirstOrDefault(s => s.Name.Equals(source, StringComparison.OrdinalIgnoreCase) && s.File is not null);
             if (item?.File is null || !File.Exists(item.File)) return Results.NotFound();
             return Results.File(item.File, "text/plain; charset=utf-8", Path.GetFileName(item.File));
-        }).RequireAuthorization();
+        }).RequireAuthorization("Admin");
         app.MapGet("/connect/player-pack.zip", async (HttpContext context, WebRuntime web) =>
         {
             string user = context.User.Identity?.Name ?? "web";
@@ -142,7 +143,7 @@ public static class WebHost
                 return Task.CompletedTask;
             });
             return Results.File(file, "application/zip", pack.FileName ?? "localexile-player-pack.zip");
-        }).RequireAuthorization();
+        }).RequireAuthorization("Admin");
         app.MapGet("/connect/client-pack.zip", async (HttpContext context, WebRuntime web) =>
         {
             string user = context.User.Identity?.Name ?? "web";
@@ -157,7 +158,7 @@ public static class WebHost
                 return Task.CompletedTask;
             });
             return Results.File(file, "application/zip", pack.FileName ?? "localexile-client-pack.zip");
-        }).RequireAuthorization();
+        }).RequireAuthorization("Admin");
         app.MapRazorPages();
         app.MapBlazorHub().RequireAuthorization();
         app.MapFallbackToPage("/_Host").RequireAuthorization();

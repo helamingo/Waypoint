@@ -9,24 +9,32 @@
             <span>@L.Text("LocalExile control panel")</span>
         </div>
         <nav>
-            <NavLink href="/" Match="NavLinkMatch.All">@L.Text("Overview & control")</NavLink>
+            <AuthorizeView Roles="Admin">
+                <NavLink href="/" Match="NavLinkMatch.All">@L.Text("Overview & control")</NavLink>
+            </AuthorizeView>
             <a href="/performance" class="@(OnMonitoringPage ? "active" : "")">@L.Text("Monitoring")</a>
-            <NavLink href="/install">@L.Text("Install & setup")</NavLink>
-            <NavLink href="/connect">@L.Text("Players & network")</NavLink>
-            <NavLink href="/logs">@L.Text("Logs")</NavLink>
-            <NavLink href="/audit">@L.Text("Audit log")</NavLink>
-            <NavLink href="/bugs">@L.Text("Bug reports")</NavLink>
+            <AuthorizeView Roles="Admin">
+                <NavLink href="/install">@L.Text("Install & setup")</NavLink>
+                <NavLink href="/connect">@L.Text("Players & network")</NavLink>
+                <NavLink href="/logs">@L.Text("Logs")</NavLink>
+                <NavLink href="/audit">@L.Text("Audit log")</NavLink>
+                <NavLink href="/bugs">@L.Text("Bug reports")</NavLink>
+            </AuthorizeView>
             <a href="/tools" class="@(OnToolsPage ? "active" : "")">@L.Text("Tools")</a>
-            <NavLink href="/mods">@L.Text("Mods")</NavLink>
-            <NavLink href="/modules">@L.Text("Modules")</NavLink>
-            <NavLink href="/leagues">@L.Text("Leagues")</NavLink>
-            <NavLink href="/backups">@L.Text("Backups")</NavLink>
-            <NavLink href="/accounts">@L.Text("Accounts")</NavLink>
-            @if (Runtime.IsCheckout)
-            {
-                <NavLink href="/versions">@L.Text("Versions")</NavLink>
-            }
-            <NavLink href="/settings">@L.Text("Settings")</NavLink>
+            <AuthorizeView Roles="Admin">
+                <NavLink href="/mods">@L.Text("Mods")</NavLink>
+                <NavLink href="/modules">@L.Text("Modules")</NavLink>
+                <NavLink href="/leagues">@L.Text("Leagues")</NavLink>
+                <NavLink href="/backups">@L.Text("Backups")</NavLink>
+                <NavLink href="/accounts">@L.Text("Accounts")</NavLink>
+                @if (Runtime.IsCheckout)
+                {
+                    <NavLink href="/versions">@L.Text("Versions")</NavLink>
+                }
+                <NavLink href="/settings">@L.Text("Settings")</NavLink>
+                <NavLink href="/users">@L.Text("Users")</NavLink>
+            </AuthorizeView>
+            <NavLink href="/security">@L.Text("Security")</NavLink>
         </nav>
         <div class="sidebar-footer">
             <AuthorizeView>

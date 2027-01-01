@@ -1,8 +1,26 @@
 @inject NavigationManager Navigation
+@inject AuthenticationStateProvider Auth
+
+@if (_authenticated)
+{
+    <div class="card">
+        <h1>@L.Text("Access denied")</h1>
+        <p>@L.Text("Your account does not have access to this page.")</p>
+        <a class="button" href="/performance">@L.Text("Open Monitoring")</a>
+    </div>
+}
 
 @code {
-    protected override void OnInitialized()
+    bool _authenticated;
+
+    protected override async Task OnInitializedAsync()
     {
+        var state = await Auth.GetAuthenticationStateAsync();
+        if (state.User.Identity?.IsAuthenticated == true)
+        {
+            _authenticated = true;
+            return;
+        }
         string relative = Navigation.ToBaseRelativePath(Navigation.Uri);
         string returnUrl = string.IsNullOrEmpty(relative) ? "/" : "/" + relative;
         Navigation.NavigateTo($"/Login?returnUrl={Uri.EscapeDataString(returnUrl)}", forceLoad: true);

@@ -7,7 +7,7 @@ namespace Waypoint.Web.Pages;
 
 /// <summary>Uploads a mod archive (or takes a server folder path) and installs it as a fresh local mod. The upload
 /// requires a one-time server-side confirmation; the temporary archive/folder is deleted after the attempt.</summary>
-[Authorize]
+[Authorize(Roles = AdminUserStore.AdminRole)]
 [RequestFormLimits(MultipartBodyLengthLimit = 70_000_000)]
 [RequestSizeLimit(70_000_000)]
 public sealed class ModUploadModel(WebRuntime runtime) : PageModel

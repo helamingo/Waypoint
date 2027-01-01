@@ -39,6 +39,9 @@
   <data name="Text_005cb5071483" xml:space="preserve">
     <value>服务器已就绪</value>
   </data>
+  <data name="Text_0067e8b40823" xml:space="preserve">
+    <value>本地面板用户及其角色</value>
+  </data>
   <data name="Text_006a804b4df6" xml:space="preserve">
     <value>镶嵌辅助：{0}</value>
   </data>
@@ -122,6 +125,9 @@
   </data>
   <data name="Text_017e4fd8b59b" xml:space="preserve">
     <value>播放音效</value>
+  </data>
+  <data name="Text_017f450f0816" xml:space="preserve">
+    <value>双因素认证已启用。</value>
   </data>
   <data name="Text_01846401bd51" xml:space="preserve">
     <value>脚本</value>
@@ -868,6 +874,9 @@
   </data>
   <data name="Text_0a9315c001d9" xml:space="preserve">
     <value>保存并检查</value>
+  </data>
+  <data name="Text_0a990baf0686" xml:space="preserve">
+    <value>至少需要一名管理员。</value>
   </data>
   <data name="Text_0aa22dd274ff" xml:space="preserve">
     <value>你将用它登录游戏。它只保存在此电脑上，所以请勿重复使用真实密码。</value>
@@ -1784,6 +1793,9 @@
   <data name="Text_14735da889ea" xml:space="preserve">
     <value>发行版中没有 {0} 或 {1}；未做任何更改</value>
   </data>
+  <data name="Text_14736a2eb9f4" xml:space="preserve">
+    <value>角色</value>
+  </data>
   <data name="Text_148451aa3232" xml:space="preserve">
     <value>掉落时在聊天栏通知</value>
   </data>
@@ -2218,6 +2230,9 @@
   </data>
   <data name="Text_19df24aead04" xml:space="preserve">
     <value>防御加成（护甲、抗性、格挡等）</value>
+  </data>
+  <data name="Text_19ef7c4da7af" xml:space="preserve">
+    <value>打开监控</value>
   </data>
   <data name="Text_19f501e2834b" xml:space="preserve">
     <value>物品掉落</value>
@@ -4323,6 +4338,9 @@
   <data name="Text_30e79855e957" xml:space="preserve">
     <value>更新 LocalExile 前，请先停止游戏和所有 LocalExile 服务器。</value>
   </data>
+  <data name="Text_30f89744a6f3" xml:space="preserve">
+    <value>密码不正确。</value>
+  </data>
   <data name="Text_3124276913da" xml:space="preserve">
     <value>游戏中角色的 Gateway 聊天命令。复制命令并粘贴到游戏聊天框。</value>
   </data>
@@ -4476,6 +4494,9 @@
   </data>
   <data name="Text_331551b0de41" xml:space="preserve">
     <value>待应用</value>
+  </data>
+  <data name="Text_332314aba96c" xml:space="preserve">
+    <value>这也会使该用户的会话失效。</value>
   </data>
   <data name="Text_33281ca06392" xml:space="preserve">
     <value>漆黑巨灵之币：法里顿流放盗贼掉率 1/N</value>
@@ -4723,6 +4744,9 @@
   <data name="Text_35c9cf2ac6be" xml:space="preserve">
     <value>已构建 {0} 的服务端部分；由于未安装 LECE，已跳过 LECE 客户端部分。</value>
   </data>
+  <data name="Text_35cdb5acfe85" xml:space="preserve">
+    <value>身份验证器密钥无效。</value>
+  </data>
   <data name="Text_35dd8b832082" xml:space="preserve">
     <value>显示 Waypoint</value>
   </data>
@@ -4798,6 +4822,9 @@
   <data name="Text_36829fce26a2" xml:space="preserve">
     <value>高级模组界面</value>
   </data>
+  <data name="Text_36880d15c890" xml:space="preserve">
+    <value>恢复代码</value>
+  </data>
   <data name="Text_3697474827b1" xml:space="preserve">
     <value>玩家每次选择移动速度时获得的移动速度提高幅度。</value>
   </data>
@@ -4818,6 +4845,9 @@
   </data>
   <data name="Text_36d06b0f5c9c" xml:space="preserve">
     <value>LE.trade 交易桥接</value>
+  </data>
+  <data name="Text_36d46600fe7c" xml:space="preserve">
+    <value>登录验证已过期，请重新输入用户名和密码。</value>
   </data>
   <data name="Text_36d59339b529" xml:space="preserve">
     <value>觉醒石达到上限时的操作</value>
@@ -5260,6 +5290,9 @@
   </data>
   <data name="Text_3c04f76896c5" xml:space="preserve">
     <value>词缀：{0}</value>
+  </data>
+  <data name="Text_3c07a8f5c961" xml:space="preserve">
+    <value>设置链接</value>
   </data>
   <data name="Text_3c18433328a4" xml:space="preserve">
     <value>物品只能有一种方式的附魔</value>
@@ -5839,6 +5872,9 @@
   </data>
   <data name="Text_4361ebd3a097" xml:space="preserve">
     <value>连线模式为自动（本地使用同步模式）</value>
+  </data>
+  <data name="Text_4369e05cc5dc" xml:space="preserve">
+    <value>身份验证码</value>
   </data>
   <data name="Text_436e61016e26" xml:space="preserve">
     <value>开始游戏</value>
@@ -6457,6 +6493,9 @@
   </data>
   <data name="Text_4b1d47dde7e4" xml:space="preserve">
     <value>无法在链接的 Client 文件夹中运行 LECE。请创建游戏客户端副本或关闭模组。</value>
+  </data>
+  <data name="Text_4b29c2b3cbb6" xml:space="preserve">
+    <value>用户 {0} 已移除。</value>
   </data>
   <data name="Text_4b3207d58add" xml:space="preserve">
     <value>Waypoint 会下载 {0:0} MB，校验后覆盖到当前安装上。你的角色、密钥和游戏客户端都会保留；如果开启了“自动备份”，还会先复制你的存档。下次“开始游戏”时可能会重新提取游戏数据。</value>
@@ -7538,6 +7577,9 @@
   <data name="Text_57e39463d863" xml:space="preserve">
     <value>灵魂</value>
   </data>
+  <data name="Text_57fc14726892" xml:space="preserve">
+    <value>启用双因素认证</value>
+  </data>
   <data name="Text_57fd7a0cf33f" xml:space="preserve">
     <value>已选</value>
   </data>
@@ -8178,6 +8220,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_607ce38cb664" xml:space="preserve">
     <value>配置文件没有创建</value>
+  </data>
+  <data name="Text_607f47ca104c" xml:space="preserve">
+    <value>剩余恢复代码：{0}</value>
   </data>
   <data name="Text_6080059046fc" xml:space="preserve">
     <value>联盟使用情况</value>
@@ -8880,6 +8925,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_678a08b02fd2" xml:space="preserve">
     <value>这些更新需要安装、更新或启用额外的依赖项。</value>
   </data>
+  <data name="Text_678bfa6af48b" xml:space="preserve">
+    <value>观察者</value>
+  </data>
   <data name="Text_6793e075df11" xml:space="preserve">
     <value>蓝晶矿坑与挖矿进度。</value>
   </data>
@@ -9105,6 +9153,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_6a5bc51f5c88" xml:space="preserve">
     <value>选择你最容易阅读的字体。已内置 OpenDyslexic，无需安装。不支持的字符将使用 Windows 的字体回退。</value>
   </data>
+  <data name="Text_6a5cf7a950ea" xml:space="preserve">
+    <value>请立即保存这些一次性恢复代码，之后将不再显示。</value>
+  </data>
   <data name="Text_6a6ac8386005" xml:space="preserve">
     <value>首领</value>
   </data>
@@ -9146,6 +9197,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_6b070c0da8e6" xml:space="preserve">
     <value>首次声望等级</value>
+  </data>
+  <data name="Text_6b0cc904d081" xml:space="preserve">
+    <value>用户</value>
   </data>
   <data name="Text_6b2667ba394f" xml:space="preserve">
     <value>请先在 LocalExile 中注册账号。</value>
@@ -9602,6 +9656,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_7123c07a4c15" xml:space="preserve">
     <value>自动存档备份</value>
+  </data>
+  <data name="Text_713f62596a9e" xml:space="preserve">
+    <value>双因素认证码不正确。</value>
   </data>
   <data name="Text_714df70573cc" xml:space="preserve">
     <value>准备客户端</value>
@@ -10190,6 +10247,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_7824d860ba8a" xml:space="preserve">
     <value>LocalExile.ClientHost.dll 的 SHA-256 与安装记录不符。</value>
+  </data>
+  <data name="Text_782c1bc40a38" xml:space="preserve">
+    <value>移除用户 {0}？</value>
   </data>
   <data name="Text_783678c4c546" xml:space="preserve">
     <value>无法保存：{0}</value>
@@ -11268,6 +11328,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_84c32e8d451e" xml:space="preserve">
     <value>“开始游戏”会先运行 extract-data.ps1；首次运行需要几分钟</value>
   </data>
+  <data name="Text_84c6c2b0f6a8" xml:space="preserve">
+    <value>找不到该账户。</value>
+  </data>
   <data name="Text_84c79505c114" xml:space="preserve">
     <value>正在切换源码</value>
   </data>
@@ -11276,6 +11339,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_84e758c53a09" xml:space="preserve">
     <value>4.  复制并准备客户端，然后构建 LocalExile</value>
+  </data>
+  <data name="Text_84f5f088458d" xml:space="preserve">
+    <value>账户安全和双因素认证</value>
   </data>
   <data name="Text_84f70fae4ad0" xml:space="preserve">
     <value>禁用模组</value>
@@ -12174,6 +12240,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_8f496f16c1af" xml:space="preserve">
     <value>将显示的行复制到剪贴板</value>
   </data>
+  <data name="Text_8f6fb4eb7f42" xml:space="preserve">
+    <value>安全</value>
+  </data>
   <data name="Text_8f701e0106e0" xml:space="preserve">
     <value>仅使用已拥有的光环</value>
   </data>
@@ -12324,8 +12393,14 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_9158396951bf" xml:space="preserve">
     <value>与“全部停止”相同：停止游戏、行走地图记录器、服务器和账号服务。</value>
   </data>
+  <data name="Text_9171ae82b2e0" xml:space="preserve">
+    <value>除密码外，使用身份验证器应用生成的 6 位代码保护账户。</value>
+  </data>
   <data name="Text_9177978bef85" xml:space="preserve">
     <value>诊断信息（脱敏后的上传预览）</value>
+  </data>
+  <data name="Text_917d06fadf0b" xml:space="preserve">
+    <value>角色必须是 Admin 或 Viewer。</value>
   </data>
   <data name="Text_917f5e31582c" xml:space="preserve">
     <value>更新前正在备份存档…</value>
@@ -13362,6 +13437,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_9c738c8b66da" xml:space="preserve">
     <value>GM 网页工具</value>
   </data>
+  <data name="Text_9c85eeb9d03a" xml:space="preserve">
+    <value>需要管理员角色。</value>
+  </data>
   <data name="Text_9c8fdf7ac695" xml:space="preserve">
     <value>文件夹未更改</value>
   </data>
@@ -13559,6 +13637,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_9e9a2c246201" xml:space="preserve">
     <value>来源…</value>
   </data>
+  <data name="Text_9e9a6c0c77d0" xml:space="preserve">
+    <value>无法移除自己的账户。</value>
+  </data>
   <data name="Text_9ea238c03a99" xml:space="preserve">
     <value>未声明模块依赖项。</value>
   </data>
@@ -13702,6 +13783,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_a01e3a76d9b3" xml:space="preserve">
     <value>正在重新加载游戏数据覆盖项</value>
+  </data>
+  <data name="Text_a0245a3b2125" xml:space="preserve">
+    <value>将此密钥添加到身份验证器应用，然后输入显示的代码以完成设置。</value>
   </data>
   <data name="Text_a0252691b5dc" xml:space="preserve">
     <value>三角形</value>
@@ -14791,6 +14875,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_acf4224fe3b7" xml:space="preserve">
     <value>工艺台</value>
   </data>
+  <data name="Text_acf645d8d45a" xml:space="preserve">
+    <value>{0} 的角色已设为 {1}。</value>
+  </data>
   <data name="Text_ad017fdd60a4" xml:space="preserve">
     <value>制作的物品具有无效的品质类型。</value>
   </data>
@@ -15558,6 +15645,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   <data name="Text_b675b12bffa4" xml:space="preserve">
     <value>保持使用经过测试的版本。</value>
   </data>
+  <data name="Text_b6824cc8a91e" xml:space="preserve">
+    <value>双因素认证</value>
+  </data>
   <data name="Text_b6898405df49" xml:space="preserve">
     <value>羽毛</value>
   </data>
@@ -15981,6 +16071,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   <data name="Text_bb021fe041b7" xml:space="preserve">
     <value>Invalid settings.</value>
   </data>
+  <data name="Text_bb0347a468d9" xml:space="preserve">
+    <value>你</value>
+  </data>
   <data name="Text_bb0b660ccd9d" xml:space="preserve">
     <value>正在通过所选源码副本的原生客户端辅助程序发送 /game_data reload；正在等待 Gateway 确认。</value>
   </data>
@@ -16289,6 +16382,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   <data name="Text_bea6deeb1782" xml:space="preserve">
     <value>控制叠加层「角色」中的等级、金币、天赋返还点和属性刷新操作。仅影响界面，不限制全服权限。</value>
   </data>
+  <data name="Text_beb6187632b4" xml:space="preserve">
+    <value>设置双因素认证</value>
+  </data>
   <data name="Text_beb8194bc458" xml:space="preserve">
     <value>移至</value>
   </data>
@@ -16369,6 +16465,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   </data>
   <data name="Text_bf82b998fe47" xml:space="preserve">
     <value>构建客户端包已取消。</value>
+  </data>
+  <data name="Text_bf94a8b4d27d" xml:space="preserve">
+    <value>双因素认证已禁用。</value>
   </data>
   <data name="Text_bfa243eaddd7" xml:space="preserve">
     <value>可从首领、联盟内容和特定地图场景定向刷取商城外观与藏身处（封印外观和外观宝箱），可调整份数并用 /cosmetics 追踪。支持搭配 LECE 的官方 LocalExile 主分支（0.8.0-beta+）。</value>
@@ -16577,6 +16676,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   <data name="Text_c1c1009d3f37" xml:space="preserve">
     <value>更新</value>
   </data>
+  <data name="Text_c1c224b03cd9" xml:space="preserve">
+    <value>管理员</value>
+  </data>
   <data name="Text_c1c93fc1a3fd" xml:space="preserve">
     <value>此 Gateway 未返回迷宫布局。</value>
   </data>
@@ -16666,6 +16768,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   </data>
   <data name="Text_c2ce3224739f" xml:space="preserve">
     <value>{0}：{1}。显示服务详情。</value>
+  </data>
+  <data name="Text_c2d5063dd6db" xml:space="preserve">
+    <value>禁用双因素认证</value>
   </data>
   <data name="Text_c2da45688271" xml:space="preserve">
     <value>传奇虹吸石掉落几率</value>
@@ -16762,6 +16867,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   </data>
   <data name="Text_c43612e396ba" xml:space="preserve">
     <value>外观</value>
+  </data>
+  <data name="Text_c437889f7167" xml:space="preserve">
+    <value>至少需要一个恢复代码。</value>
   </data>
   <data name="Text_c441105d7d8d" xml:space="preserve">
     <value>每次最多拉近的物品数</value>
@@ -17369,6 +17477,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_cbef8c5002e9" xml:space="preserve">
     <value>{0} | 热重载监视进程 PID {1}</value>
   </data>
+  <data name="Text_cc11d415d932" xml:space="preserve">
+    <value>访问被拒绝</value>
+  </data>
   <data name="Text_cc12712748a0" xml:space="preserve">
     <value>像魔血这样的稀有传奇，其词缀也更难出现。关闭后所有词缀权重相同。</value>
   </data>
@@ -17389,6 +17500,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_cc51fa5b015a" xml:space="preserve">
     <value>Waypoint 无法为这个 LocalExile 下载游戏。</value>
+  </data>
+  <data name="Text_cc55f4e36504" xml:space="preserve">
+    <value>禁用双因素认证需要输入密码。</value>
   </data>
   <data name="Text_cc57fc1903e4" xml:space="preserve">
     <value>图表</value>
@@ -18431,6 +18545,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_d8a83b93e474" xml:space="preserve">
     <value>用生成的名称替换稀有掉落物原有的双词名称。</value>
   </data>
+  <data name="Text_d8b02bd3770f" xml:space="preserve">
+    <value>请输入身份验证器应用中的 6 位代码或恢复代码。</value>
+  </data>
   <data name="Text_d8b032bd1082" xml:space="preserve">
     <value>模组目录</value>
   </data>
@@ -19159,6 +19276,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_e0fe54da84af" xml:space="preserve">
     <value>LECE 偏好设置已保存。</value>
   </data>
+  <data name="Text_e10366ba2d98" xml:space="preserve">
+    <value>你的账户无权访问此页面。</value>
+  </data>
   <data name="Text_e10d850954a8" xml:space="preserve">
     <value>玫瑰</value>
   </data>
@@ -19336,6 +19456,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_e30e20262584" xml:space="preserve">
     <value>制作的物品等级必须在 1 到 100 之间。</value>
+  </data>
+  <data name="Text_e31139ff9030" xml:space="preserve">
+    <value>无法更改自己的角色。</value>
   </data>
   <data name="Text_e32580c1ae57" xml:space="preserve">
     <value>“完整复制”包括角色、进度以及所有个人、账号专属公会和商人仓库页（包括上架物品、收益和销售记录）。不会复制共享公会仓库。“从空白开始”仅创建新的登录账号。</value>
@@ -19603,6 +19726,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_e61ca9b03292" xml:space="preserve">
     <value>此发布版没有说明它是由哪个版本的 LocalExile 代码构建的，因此 Waypoint 无法判断你的角色是否适用于它。</value>
+  </data>
+  <data name="Text_e61f1f1dc0d6" xml:space="preserve">
+    <value>管理员控制服务器、文件、模组和设置。观察者只能查看监控和只读工具。</value>
   </data>
   <data name="Text_e622e2f14f23" xml:space="preserve">
     <value>金币手续费</value>
@@ -20357,6 +20483,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_eebb6c88ebb7" xml:space="preserve">
     <value>物品等级取两件物品的平均值</value>
   </data>
+  <data name="Text_eec5c73a1d6c" xml:space="preserve">
+    <value>添加用户</value>
+  </data>
   <data name="Text_eecacca0a893" xml:space="preserve">
     <value>利用 Gateway 的物品目录制作任意物品或传奇物品，然后复制 /item_give 命令或通过 Waypoint Tools 模组发放。</value>
   </data>
@@ -20830,6 +20959,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_f4743d4d4f92" xml:space="preserve">
     <value>适用物品</value>
+  </data>
+  <data name="Text_f47a99ebcf29" xml:space="preserve">
+    <value>密钥</value>
   </data>
   <data name="Text_f489ae2272ac" xml:space="preserve">
     <value>几乎只显示最好的掉落。适合最快速的刷图。</value>
@@ -21506,6 +21638,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_fbf3bddb72fa" xml:space="preserve">
     <value>账号：{0}。角色：{1}。</value>
   </data>
+  <data name="Text_fbf9f4623ec1" xml:space="preserve">
+    <value>用户 {0} 已添加。</value>
+  </data>
   <data name="Text_fbfbb370e39d" xml:space="preserve">
     <value>调整金司马区从国库支取工人工资的速度。设为 0 时不消耗金币。</value>
   </data>
@@ -21652,6 +21787,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_fdc1ebd02236" xml:space="preserve">
     <value>在地图中生成灌能的超级巅峰首领，掉落闪光 T0 传奇或觉醒特殊宝石。</value>
+  </data>
+  <data name="Text_fdce40f79716" xml:space="preserve">
+    <value>使用其他账户</value>
   </data>
   <data name="Text_fdce5da2cec2" xml:space="preserve">
     <value>保留</value>

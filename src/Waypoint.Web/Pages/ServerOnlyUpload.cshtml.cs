@@ -8,7 +8,7 @@ namespace Waypoint.Web.Pages;
 /// <summary>Streams prepared files from the administrator's browser into the panel data folder and imports them for
 /// server-only mode, so no separate file transfer tool is needed. Requires a signed-in administrator; the temporary
 /// upload folder is removed after the import attempt.</summary>
-[Authorize]
+[Authorize(Roles = AdminUserStore.AdminRole)]
 [RequestSizeLimit(600_000_000)]
 [RequestFormLimits(MultipartBodyLengthLimit = 600_000_000)]
 public sealed class ServerOnlyUploadModel(WebRuntime runtime) : PageModel

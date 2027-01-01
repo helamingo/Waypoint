@@ -1,0 +1,280 @@
+@page "/users"
+@attribute [Authorize(Roles = "Admin")]
+@inject AdminUserStore Store
+@inject WebRuntime Runtime
+@inject AuthenticationStateProvider Auth
+@inject PendingConfirmations Confirmations
+
+<PageTitle>Waypoint Web - @L.Text("Users")</PageTitle>
+
+<div class="row between">
+    <div>
+        <h1>@L.Text("Users")</h1>
+        <p class="subtitle">@L.Text("Local panel users and their roles")</p>
+    </div>
+</div>
+
+@if (_message is not null)
+{
+    <div class="alert @(_messageOk ? "ok" : "error")">@_message</div>
+}
+
+@if (_pendingRemove is not null && _pendingToken is not null)
+{
+    <div class="alert warn">
+        <strong>@L.Text("Remove user {0}?", _pendingRemove)</strong>
+        <p style="margin:6px 0 10px">@L.Text("This also invalidates that user's sessions.")</p>
+        <div class="row">
+            <button class="danger" @onclick="ConfirmRemoveAsync" disabled="@_busy">@L.Text("Remove")</button>
+            <button class="secondary" @onclick="CancelRemove" disabled="@_busy">@L.Text("Cancel")</button>
+        </div>
+    </div>
+}
+
+<div class="card">
+    <h2>@L.Text("Add user")</h2>
+    <div class="row" style="flex-wrap:wrap; align-items:flex-end">
+        <div>
+            <label for="new-username">@L.Text("User name")</label>
+            <input id="new-username" @bind="_newUserName" maxlength="64" autocomplete="off" disabled="@_busy" />
+        </div>
+        <div>
+            <label for="new-password">@L.Text("Password")</label>
+            <input id="new-password" type="password" @bind="_newPassword" autocomplete="new-password" disabled="@_busy" />
+        </div>
+        <div>
+            <label for="new-password-repeat">@L.Text("Repeat password")</label>
+            <input id="new-password-repeat" type="password" @bind="_newPasswordRepeat" autocomplete="new-password" disabled="@_busy" />
+        </div>
+        <div>
+            <label for="new-role">@L.Text("Role")</label>
+            <select id="new-role" @bind="_newRole" disabled="@_busy">
+                <option value="@AdminUserStore.ViewerRole">@L.Text("Viewer")</option>
+                <option value="@AdminUserStore.AdminRole">@L.Text("Admin")</option>
+            </select>
+        </div>
+        <button @onclick="AddAsync" disabled="@_busy">@L.Text("Add user")</button>
+    </div>
+    <p class="muted" style="font-size:12px; margin:8px 0 0">@L.Text("Admins control servers, files, mods and settings. Viewers can only see monitoring and read-only tools.")</p>
+</div>
+
+<div class="card">
+    <h2>@L.Text("Accounts")</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>@L.Text("User")</th>
+                <th>@L.Text("Role")</th>
+                <th>@L.Text("Two-factor authentication")</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var user in _users)
+            {
+                var item = user;
+                <tr>
+                    <td>
+                        <strong>@item.UserName</strong>
+                        @if (string.Equals(item.UserName, _self, StringComparison.OrdinalIgnoreCase))
+                        {
+                            <span class="badge">@L.Text("you")</span>
+                        }
+                    </td>
+                    <td>
+                        <select @onchange="e => ChangeRoleAsync(item.UserName, e.Value?.ToString() ?? AdminUserStore.ViewerRole)" disabled="@(_busy || string.Equals(item.UserName, _self, StringComparison.OrdinalIgnoreCase))">
+                            <option value="@AdminUserStore.ViewerRole" selected="@(RoleOf(item) == AdminUserStore.ViewerRole)">@L.Text("Viewer")</option>
+                            <option value="@AdminUserStore.AdminRole" selected="@(RoleOf(item) == AdminUserStore.AdminRole)">@L.Text("Admin")</option>
+                        </select>
+                    </td>
+                    <td><span class="badge @(item.TwoFactorEnabled ? "good" : "warn")">@(item.TwoFactorEnabled ? L.Text("Enabled") : L.Text("Disabled"))</span></td>
+                    <td style="text-align:right">
+                        <button class="danger" @onclick="() => RequestRemove(item.UserName)" disabled="@(_busy || string.Equals(item.UserName, _self, StringComparison.OrdinalIgnoreCase))">@L.Text("Remove")</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    IReadOnlyList<UserSummary> _users = [];
+    string? _self;
+    string _newUserName = "";
+    string _newPassword = "";
+    string _newPasswordRepeat = "";
+    string _newRole = AdminUserStore.ViewerRole;
+    string? _pendingRemove;
+    string? _pendingToken;
+    bool _busy;
+    string? _message;
+    bool _messageOk;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await Auth.GetAuthenticationStateAsync();
+        _self = state.User.Identity?.Name;
+        Reload();
+    }
+
+    void Reload()
+    {
+        try { _users = Store.List(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Fail(e.Message);
+        }
+    }
+
+    static string RoleOf(UserSummary user) =>
+        user.Roles.Contains(AdminUserStore.AdminRole) ? AdminUserStore.AdminRole : AdminUserStore.ViewerRole;
+
+    void Fail(string text)
+    {
+        _messageOk = false;
+        _message = text;
+    }
+
+    void Succeed(string text)
+    {
+        _messageOk = true;
+        _message = text;
+    }
+
+    async Task AddAsync()
+    {
+        if (_busy) return;
+        _busy = true;
+        _message = null;
+        try
+        {
+            string name = _newUserName.Trim();
+            if (_newPassword != _newPasswordRepeat)
+            {
+                Fail(L.Text("The passwords do not match."));
+                return;
+            }
+            Store.Add(name, _newPassword, _newRole);
+            Runtime.Audit.Write(await User(), null, "users:add", "ok", $"{name}: {_newRole}");
+            _newUserName = "";
+            _newPassword = "";
+            _newPasswordRepeat = "";
+            _newRole = AdminUserStore.ViewerRole;
+            Reload();
+            Succeed(L.Text("User {0} added.", name));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        {
+            Runtime.Audit.Write(_self ?? "web", null, "users:add", "failed", e.Message);
+            Fail(e.Message);
+        }
+        finally { _busy = false; }
+    }
+
+    async Task ChangeRoleAsync(string userName, string role)
+    {
+        if (_busy) return;
+        _busy = true;
+        _message = null;
+        try
+        {
+            if (string.Equals(userName, _self, StringComparison.OrdinalIgnoreCase))
+            {
+                Fail(L.Text("You cannot change your own role."));
+                Reload();
+                return;
+            }
+            if (!Store.SetRole(userName, role))
+            {
+                Fail(L.Text("The account was not found."));
+                Reload();
+                return;
+            }
+            Runtime.Audit.Write(await User(), null, "users:role", "ok", $"{userName}: {role}");
+            Reload();
+            Succeed(L.Text("Role of {0} set to {1}.", userName, role == AdminUserStore.AdminRole ? L.Text("Admin") : L.Text("Viewer")));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        {
+            Runtime.Audit.Write(_self ?? "web", null, "users:role", "failed", $"{userName}: {e.Message}");
+            Fail(e.Message);
+            Reload();
+        }
+        finally { _busy = false; }
+    }
+
+    void RequestRemove(string userName)
+    {
+        if (_busy) return;
+        _message = null;
+        _pendingRemove = null;
+        _pendingToken = null;
+        if (string.Equals(userName, _self, StringComparison.OrdinalIgnoreCase))
+        {
+            Fail(L.Text("You cannot remove your own account."));
+            return;
+        }
+        var user = _users.FirstOrDefault(u => string.Equals(u.UserName, userName, StringComparison.OrdinalIgnoreCase));
+        if (user is null) { Fail(L.Text("The account was not found.")); return; }
+        if (RoleOf(user) == AdminUserStore.AdminRole && _users.Count(u => RoleOf(u) == AdminUserStore.AdminRole) <= 1)
+        {
+            Fail(L.Text("At least one administrator is required."));
+            return;
+        }
+        string self = _self ?? "web";
+        _pendingRemove = user.UserName;
+        _pendingToken = Confirmations.Create("users:remove", user.UserName, self);
+    }
+
+    void CancelRemove()
+    {
+        _pendingRemove = null;
+        _pendingToken = null;
+        _message = null;
+    }
+
+    async Task ConfirmRemoveAsync()
+    {
+        if (_busy || _pendingRemove is not { } name || _pendingToken is not { } token) return;
+        _busy = true;
+        _message = null;
+        string self = await User();
+        if (!Confirmations.Consume(token, "users:remove", name, self))
+        {
+            _pendingRemove = null;
+            _pendingToken = null;
+            Fail(L.Text("The confirmation expired or belongs to another session. Request it again."));
+            _busy = false;
+            return;
+        }
+        try
+        {
+            var current = Store.List();
+            var target = current.FirstOrDefault(u => string.Equals(u.UserName, name, StringComparison.OrdinalIgnoreCase));
+            if (target is not null && RoleOf(target) == AdminUserStore.AdminRole
+                && current.Count(u => RoleOf(u) == AdminUserStore.AdminRole) <= 1)
+            {
+                Runtime.Audit.Write(self, null, "users:remove", "failed", $"{name}: last administrator");
+                Fail(L.Text("At least one administrator is required."));
+                return;
+            }
+            bool removed = Store.Remove(name);
+            Runtime.Audit.Write(self, null, "users:remove", removed ? "ok" : "failed", name);
+            Reload();
+            if (removed) Succeed(L.Text("User {0} removed.", name));
+            else Fail(L.Text("The account was not found."));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Fail(e.Message);
+        }
+        finally
+        {
+            _pendingRemove = null;
+            _pendingToken = null;
+            _busy = false;
+        }
+    }
+
+    async Task<string> User() => (await Auth.GetAuthenticationStateAsync()).User.Identity?.Name ?? "web";
+}

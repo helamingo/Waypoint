@@ -142,6 +142,101 @@ public sealed class WebHostTests
         }
     }
 
+    [Fact]
+    public async Task Two_factor_login_and_viewer_role_are_enforced()
+    {
+        using var repo = new TempDirectory();
+        using var data = new TempDirectory();
+        Directory.CreateDirectory(Path.Combine(repo.Path, "scripts", "dev"));
+        Directory.CreateDirectory(Path.Combine(repo.Path, "logs"));
+        File.WriteAllText(Path.Combine(repo.Path, "GameServer.slnx"), "<Solution />");
+        File.WriteAllText(Path.Combine(repo.Path, "scripts", "dev", "live.ps1"), "# test");
+        File.WriteAllText(Path.Combine(repo.Path, "logs", "live-gateway.log"), "gateway log line\n");
+        var users = new AdminUserStore(Path.Combine(data.Path, "auth"));
+        users.Add("admin", "TestPassword1234");
+        users.Add("viewer", "ViewerPassword1234", AdminUserStore.ViewerRole);
+        string secret = Totp.GenerateSecret();
+        users.EnableTotp("admin", secret, ["ABCDE-23456"]);
+        var options = WebOptions.Parse(["--repo", repo.Path, "--data", data.Path, "--listen", "http://127.0.0.1:0"]);
+        string previousDirectory = Directory.GetCurrentDirectory();
+        WebApplication? app = null;
+        try
+        {
+            app = WebHost.Build(options);
+            await app.StartAsync();
+            string address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
+            var baseUri = new Uri(address);
+
+            using (var admin = Client(baseUri))
+            {
+                string loginToken = await Token(admin, "/Login");
+                var password = await admin.PostAsync("/Login", Form(("username", "admin"), ("password", "TestPassword1234"),
+                    ("returnUrl", "/"), ("__RequestVerificationToken", loginToken)));
+                Assert.Equal(HttpStatusCode.OK, password.StatusCode);
+                string passwordHtml = await password.Content.ReadAsStringAsync();
+                Assert.Contains("Authentication code", passwordHtml);
+                Assert.DoesNotContain("waypoint-web.auth=", string.Join(";", password.Headers.TryGetValues("Set-Cookie", out var passwordCookies) ? passwordCookies : []));
+                string challenge = ChallengeFrom(passwordHtml);
+                string challengeToken = TokenFrom(passwordHtml);
+
+                var wrong = await admin.PostAsync("/Login", Form(("challengeToken", challenge), ("code", "000000"),
+                    ("__RequestVerificationToken", challengeToken)));
+                Assert.Equal(HttpStatusCode.OK, wrong.StatusCode);
+                string wrongHtml = await wrong.Content.ReadAsStringAsync();
+                Assert.Contains("Incorrect two-factor code.", wrongHtml);
+                Assert.DoesNotContain("waypoint-web.auth=", string.Join(";", wrong.Headers.TryGetValues("Set-Cookie", out var wrongCookies) ? wrongCookies : []));
+
+                var verified = await admin.PostAsync("/Login", Form(("challengeToken", challenge),
+                    ("code", Totp.Code(secret, DateTimeOffset.UtcNow)), ("__RequestVerificationToken", TokenFrom(wrongHtml))));
+                Assert.Equal(HttpStatusCode.Redirect, verified.StatusCode);
+                Assert.Equal("/", verified.Headers.Location?.OriginalString);
+                string setCookie = string.Join(";", verified.Headers.TryGetValues("Set-Cookie", out var cookies) ? cookies : []);
+                Assert.Contains("waypoint-web.auth=", setCookie);
+                Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/logs/download/Gateway")).StatusCode);
+            }
+
+            using (var viewer = Client(baseUri))
+            {
+                string loginToken = await Token(viewer, "/Login");
+                var login = await viewer.PostAsync("/Login", Form(("username", "viewer"), ("password", "ViewerPassword1234"),
+                    ("returnUrl", "/"), ("__RequestVerificationToken", loginToken)));
+                Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+                Assert.Equal("/performance", login.Headers.Location?.OriginalString);
+                Assert.Equal(HttpStatusCode.OK, (await viewer.GetAsync("/performance")).StatusCode);
+                var download = await viewer.GetAsync("/logs/download/Gateway");
+                Assert.Equal(HttpStatusCode.Redirect, download.StatusCode);
+                Assert.Contains("/Login", download.Headers.Location?.OriginalString);
+                var upload = await viewer.GetAsync("/mods/upload");
+                Assert.Equal(HttpStatusCode.Redirect, upload.StatusCode);
+                Assert.Contains("/Login", upload.Headers.Location?.OriginalString);
+                var serverOnlyUpload = await viewer.GetAsync("/install/upload");
+                Assert.Equal(HttpStatusCode.Redirect, serverOnlyUpload.StatusCode);
+                Assert.Contains("/Login", serverOnlyUpload.Headers.Location?.OriginalString);
+                var loginWhileSignedIn = await viewer.GetAsync("/Login");
+                Assert.Equal(HttpStatusCode.Redirect, loginWhileSignedIn.StatusCode);
+                Assert.Equal("/performance", loginWhileSignedIn.Headers.Location?.OriginalString);
+
+                // A role change bumps the security stamp and invalidates the old cookie.
+                Assert.True(users.SetRole("viewer", AdminUserStore.AdminRole));
+                var stale = await viewer.GetAsync("/logs/download/Gateway");
+                Assert.Equal(HttpStatusCode.Redirect, stale.StatusCode);
+                Assert.Contains("/Login", stale.Headers.Location?.OriginalString);
+            }
+        }
+        finally
+        {
+            if (app is not null) await app.DisposeAsync();
+            Directory.SetCurrentDirectory(previousDirectory);
+        }
+    }
+
+    static string ChallengeFrom(string html)
+    {
+        var match = Regex.Match(html, "name=\"challengeToken\"[^>]*value=\"([^\"]+)\"");
+        Assert.True(match.Success, "Challenge token was not rendered.");
+        return match.Groups[1].Value;
+    }
+
     static HttpClient Client(Uri baseUri) => new(new HttpClientHandler
     {
         AllowAutoRedirect = false,

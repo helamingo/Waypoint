@@ -47,6 +47,66 @@ public sealed class AdminUserStoreTests
         Assert.DoesNotContain("second password 456", File.ReadAllText(Path.Combine(temp.Path, "users.json")));
     }
 
+    [Fact]
+    public void Roles_are_listed_updated_with_session_invalidation_and_guard_the_last_admin()
+    {
+        using var temp = new TempDirectory();
+        var store = new AdminUserStore(temp.Path);
+        store.Add("admin", "correct horse battery");
+        store.Add("viewer", "viewer password 123", AdminUserStore.ViewerRole);
+        Assert.Equal(["Viewer"], store.Verify("viewer", "viewer password 123")!.Roles);
+        var list = store.List();
+        Assert.Equal(["admin", "viewer"], list.Select(u => u.UserName));
+        Assert.Equal([false, false], list.Select(u => u.TwoFactorEnabled));
+        string oldStamp = store.Verify("viewer", "viewer password 123")!.SecurityStamp;
+
+        Assert.True(store.SetRole("viewer", AdminUserStore.AdminRole));
+        var promoted = store.Verify("viewer", "viewer password 123")!;
+        Assert.Equal(["Admin"], promoted.Roles);
+        Assert.NotEqual(oldStamp, promoted.SecurityStamp);
+        Assert.False(store.IsValidSession("viewer", oldStamp));
+
+        Assert.Throws<ArgumentException>(() => store.SetRole("viewer", "Owner"));
+        Assert.False(store.SetRole("missing", AdminUserStore.AdminRole));
+        Assert.True(store.SetRole("viewer", AdminUserStore.ViewerRole));
+        Assert.Throws<InvalidOperationException>(() => store.SetRole("admin", AdminUserStore.ViewerRole));
+    }
+
+    [Fact]
+    public void Totp_codes_and_recovery_codes_are_one_time_and_disable_clears_them()
+    {
+        using var temp = new TempDirectory();
+        var store = new AdminUserStore(temp.Path);
+        store.Add("admin", "correct horse battery");
+        string secret = Totp.GenerateSecret();
+        var recovery = Totp.GenerateRecoveryCodes(3);
+        Assert.True(store.EnableTotp("admin", secret, recovery));
+        Assert.True(store.IsValidSession("admin", store.Verify("admin", "correct horse battery")!.SecurityStamp));
+        Assert.Equal(new TotpState(true, 3), store.TotpStatus("admin"));
+        Assert.Null(store.VerifySecondFactor("admin", "000000"));
+
+        string code = Totp.Code(secret, DateTimeOffset.UtcNow);
+        var accepted = store.VerifySecondFactor("admin", code);
+        Assert.NotNull(accepted);
+        Assert.True(accepted!.TotpEnabled);
+        Assert.Null(store.VerifySecondFactor("admin", code));
+
+        var next = store.VerifySecondFactor("admin", Totp.Code(secret, DateTimeOffset.UtcNow.AddSeconds(30)));
+        Assert.NotNull(next);
+
+        var recovered = store.VerifySecondFactor("admin", recovery[0]);
+        Assert.NotNull(recovered);
+        Assert.Equal(new TotpState(true, 2), store.TotpStatus("admin"));
+        Assert.Null(store.VerifySecondFactor("admin", recovery[0]));
+
+        Assert.True(store.DisableTotp("admin"));
+        Assert.Equal(new TotpState(false, 0), store.TotpStatus("admin"));
+        Assert.Null(store.VerifySecondFactor("admin", Totp.Code(secret, DateTimeOffset.UtcNow.AddSeconds(60))));
+        var reloaded = new AdminUserStore(temp.Path).Verify("admin", "correct horse battery")!;
+        Assert.False(reloaded.TotpEnabled);
+        Assert.Null(reloaded.TotpSecret);
+    }
+
     [Theory]
     [InlineData("x", "123456789012")]
     [InlineData("bad name", "123456789012")]

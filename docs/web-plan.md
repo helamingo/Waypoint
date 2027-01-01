@@ -573,8 +573,16 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 
 - [x] Custom mod repositories, mod-zip/folder upload, true in-place mod updates, mod commands/changelog/versions UI,
       source-checkout Versions management with guarded switching/build/reload, and shared Logs/Bug reports/Settings.
+- [x] Multi-user roles and TOTP 2FA: `/users` (Admin only) adds/removes local users and changes Admin/Viewer roles
+  with self/last-admin protection, session invalidation on role change and `users:*` audit entries; `/security` lets
+  any signed-in user enable/disable RFC 6238 TOTP (secret key, otpauth link, 8 hashed one-time recovery codes, replay
+  protection, password-confirmed disable); login adds a data-protected 5-minute second-factor challenge, shares the
+  per-IP throttle and issues role claims. Viewer accounts see monitoring, read-only Tools and Security only; control
+  pages/endpoints enforce Admin server-side and render an access-denied page. Unit tests cover RFC vectors, base32,
+  roles/last-admin guard, TOTP replay/recovery/disable, two-factor login and viewer restrictions; local browser E2E
+  verifies `/users` add/role change, viewer nav/access-denied/security and TOTP setup/wrong-code/valid login.
 - [ ] Remaining optional/future features: desktop-only game tools (map viewer, loot filter editor), sending console
-      commands to the game, source-checkout setup guide, multi-user roles, TOTP 2FA, backup download/upload, replacing a
+      commands to the game, source-checkout setup guide, backup download/upload, replacing a
       kept Steam client version from the web UI (only remove current client is exposed; kept copies are not managed).
 - [ ] Upstream preparation only after user asks: sync with upstream, split commits into small PRs, add docs/tests/
       localization/CI, follow `AGENTS.md`/`CONTRIBUTING.md`, do not create releases/tags.

@@ -43,15 +43,28 @@
         {
             <div class="error">@Model.Error</div>
         }
-        <form method="post">
-            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
-            <label for="username">@L.Text("User name")</label>
-            <input id="username" name="username" autocomplete="username" autofocus required maxlength="64" />
-            <label for="password">@L.Text("Password")</label>
-            <input id="password" name="password" type="password" autocomplete="current-password" required />
-            <button type="submit">@L.Text("Sign in")</button>
-        </form>
-        <div class="hint">@L.Text("The account is local to this server; no external service receives your password.")</div>
+        @if (Model.NeedsTwoFactor)
+        {
+            <form method="post">
+                <input type="hidden" name="challengeToken" value="@Model.ChallengeToken" />
+                <label for="code">@L.Text("Authentication code")</label>
+                <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" autofocus required maxlength="32" />
+                <button type="submit">@L.Text("Verify")</button>
+            </form>
+            <div class="hint">@L.Text("Enter the 6-digit code from your authenticator app or a recovery code.") <a href="/Login">@L.Text("Use another account")</a></div>
+        }
+        else
+        {
+            <form method="post">
+                <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                <label for="username">@L.Text("User name")</label>
+                <input id="username" name="username" autocomplete="username" autofocus required maxlength="64" />
+                <label for="password">@L.Text("Password")</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required />
+                <button type="submit">@L.Text("Sign in")</button>
+            </form>
+            <div class="hint">@L.Text("The account is local to this server; no external service receives your password.")</div>
+        }
     }
 </main>
 </body>

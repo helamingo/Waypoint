@@ -1,0 +1,177 @@
+@page "/security"
+@attribute [Authorize]
+@inject AdminUserStore Users
+@inject WebRuntime Runtime
+@inject AuthenticationStateProvider Auth
+
+<PageTitle>Waypoint Web - @L.Text("Security")</PageTitle>
+
+<div class="row between">
+    <div>
+        <h1>@L.Text("Security")</h1>
+        <p class="subtitle">@L.Text("Account security and two-factor authentication")</p>
+    </div>
+</div>
+
+@if (_message is not null)
+{
+    <div class="alert @(_messageOk ? "ok" : "error")">@_message</div>
+}
+
+@if (_user is not null)
+{
+    <div class="card">
+        <h2>@L.Text("Two-factor authentication")</h2>
+        <p class="muted">@L.Text("Protect your account with a 6-digit code from an authenticator app in addition to your password.")</p>
+        <div class="row" style="margin-bottom:10px">
+            <span class="badge @(_totp.Enabled ? "good" : "warn")">@(_totp.Enabled ? L.Text("Enabled") : L.Text("Disabled"))</span>
+            @if (_totp.Enabled)
+            {
+                <span class="muted">@L.Text("Recovery codes remaining: {0}", _totp.RecoveryCodes)</span>
+            }
+        </div>
+
+        @if (!_totp.Enabled && _setupSecret is null)
+        {
+            <button @onclick="BeginSetup">@L.Text("Set up two-factor authentication")</button>
+        }
+        @if (!_totp.Enabled && _setupSecret is not null)
+        {
+            <p>@L.Text("Add this secret key to your authenticator app, then enter the code it shows to finish setup.")</p>
+            <label>@L.Text("Secret key")</label>
+            <pre class="output">@_setupSecret</pre>
+            <p class="muted" style="word-break:break-all">@L.Text("Setup link")<br /><code>@Totp.OtpAuthUri(_user, _setupSecret)</code></p>
+            <h3>@L.Text("Recovery codes")</h3>
+            <p class="muted">@L.Text("Save these one-time recovery codes now. They will not be shown again.")</p>
+            <pre class="output">@string.Join("\n", _setupCodes)</pre>
+            <label for="totp-code">@L.Text("Authentication code")</label>
+            <div class="row">
+                <input id="totp-code" @bind="_setupCode" inputmode="numeric" autocomplete="one-time-code" maxlength="16" style="width:160px" />
+                <button @onclick="EnableAsync" disabled="@_busy">@L.Text("Enable two-factor authentication")</button>
+                <button class="secondary" @onclick="CancelSetup" disabled="@_busy">@L.Text("Cancel")</button>
+            </div>
+        }
+        @if (_totp.Enabled)
+        {
+            <label for="disable-password">@L.Text("Password")</label>
+            <div class="row">
+                <input id="disable-password" type="password" autocomplete="current-password" @bind="_disablePassword" style="min-width:240px" />
+                <button class="danger" @onclick="DisableAsync" disabled="@_busy">@L.Text("Disable two-factor authentication")</button>
+            </div>
+            <p class="muted" style="font-size:12px; margin:6px 0 0">@L.Text("Disabling two-factor authentication requires your password.")</p>
+        }
+    </div>
+}
+
+@code {
+    string? _user;
+    TotpState _totp = new(false, 0);
+    string? _setupSecret;
+    IReadOnlyList<string> _setupCodes = [];
+    string _setupCode = "";
+    string _disablePassword = "";
+    bool _busy;
+    string? _message;
+    bool _messageOk;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await Auth.GetAuthenticationStateAsync();
+        _user = state.User.Identity?.Name;
+        Load();
+    }
+
+    void Load()
+    {
+        if (_user is not null) _totp = Users.TotpStatus(_user);
+    }
+
+    void Fail(string text)
+    {
+        _messageOk = false;
+        _message = text;
+    }
+
+    void Succeed(string text)
+    {
+        _messageOk = true;
+        _message = text;
+    }
+
+    void BeginSetup()
+    {
+        _message = null;
+        _setupSecret = Totp.GenerateSecret();
+        _setupCodes = Totp.GenerateRecoveryCodes();
+        _setupCode = "";
+    }
+
+    void CancelSetup()
+    {
+        _setupSecret = null;
+        _setupCodes = [];
+        _setupCode = "";
+        _message = null;
+    }
+
+    async Task EnableAsync()
+    {
+        if (_busy || _user is null || _setupSecret is null) return;
+        _busy = true;
+        _message = null;
+        try
+        {
+            if (!Totp.TryVerify(_setupSecret, _setupCode, DateTimeOffset.UtcNow, out _))
+            {
+                Fail(L.Text("Incorrect two-factor code."));
+                return;
+            }
+            if (!Users.EnableTotp(_user, _setupSecret, _setupCodes))
+            {
+                Fail(L.Text("The account was not found."));
+                return;
+            }
+            Runtime.Audit.Write(_user, null, "account:totp-enable", "ok", "enabled");
+            _setupSecret = null;
+            _setupCodes = [];
+            _setupCode = "";
+            Load();
+            Succeed(L.Text("Two-factor authentication enabled."));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        {
+            Fail(e.Message);
+        }
+        finally { _busy = false; }
+    }
+
+    async Task DisableAsync()
+    {
+        if (_busy || _user is null) return;
+        _busy = true;
+        _message = null;
+        try
+        {
+            if (Users.Verify(_user, _disablePassword) is null)
+            {
+                Runtime.Audit.Write(_user, null, "account:totp-disable", "failed", "incorrect password");
+                Fail(L.Text("Incorrect password."));
+                return;
+            }
+            if (!Users.DisableTotp(_user))
+            {
+                Fail(L.Text("The account was not found."));
+                return;
+            }
+            Runtime.Audit.Write(_user, null, "account:totp-disable", "ok", "disabled");
+            _disablePassword = "";
+            Load();
+            Succeed(L.Text("Two-factor authentication disabled."));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            Fail(e.Message);
+        }
+        finally { _busy = false; }
+    }
+}

@@ -81,11 +81,14 @@ There is no default account and no external registration:
 dotnet run --project src/Waypoint.Web -c Release -- user add admin
 ```
 
-The command asks for a password of at least 12 characters twice. To remove an administrator:
+The command asks for a password of at least 12 characters twice and creates an **Admin**. To remove an administrator:
 
 ```powershell
 dotnet run --project src/Waypoint.Web -c Release -- user remove admin
 ```
+
+Additional local users and their roles (**Admin** or read-only **Viewer**) are managed on **Users** (`/users`, Admin
+only). Each user can enable optional TOTP two-factor authentication on **Security** (`/security`).
 
 Start the panel:
 
@@ -99,7 +102,8 @@ at a time; the busy state is shown in the header of every page.
 
 The default data folder contains:
 
-- `auth/users.json` – local administrators (PBKDF2 hashes, roles, security stamps);
+- `auth/users.json` – local panel users (PBKDF2 password/recovery hashes, roles, security stamps, optional TOTP secret;
+  owner-only file mode on Linux);
 - `audit/audit-YYYY-MM.jsonl` - append-only audit log (login success/failure/lockout, logout, first-run setup, operations
   with the client IP when available); viewable and manually prunable from **Audit log**;
 - `pki/` – local CA and server certificate when HTTPS is enabled;
@@ -273,9 +277,11 @@ Interface text uses the same `L.Text` / `Strings.<language>.resx` catalogs and t
 
 The sidebar keeps Waypoint's sections down to one entry per area: **Tools** holds the game-tool pages as sub-tabs
 instead of separate sidebar links, and **Monitoring** holds Performance and Server timings as sub-tabs. The top-level
-list is Overview & control, Monitoring, Install & setup, Players & network, Logs, Bug reports, Tools, Mods, Modules,
-Leagues, Backups, Accounts and Settings; opening any tool keeps **Tools** highlighted, and opening either monitoring
-view keeps **Monitoring** highlighted, with the matching sub-tab active inside the page.
+list is Overview & control, Monitoring, Install & setup, Players & network, Logs, Audit log, Bug reports, Tools, Mods,
+Modules, Leagues, Backups, Accounts, Versions (source checkouts), Settings, Users, Security; opening any tool keeps
+**Tools** highlighted, and opening either monitoring view keeps **Monitoring** highlighted, with the matching sub-tab
+active inside the page. A **Viewer** account only sees Monitoring, Tools (read-only), and Security; admin pages enforce
+the Admin role server-side and show an access-denied page otherwise.
 
 - **Install & setup** – status of the managed folder, LocalExile release install/update, game client (server folder or
   Steam download with QR sign-in), first account and `LocalExile setup` for release installs, and **server-only mode**
@@ -453,6 +459,15 @@ view keeps **Monitoring** highlighted, with the matching sub-tab active inside t
   information (managed LocalExile folder, panel data folder). The token is stored by the shared `GitHubTokenStore`
   outside the LocalExile folder (DPAPI on Windows, a user-only 0600 file on Linux), never returned to the browser,
   logged or audited; saved/clear actions audit `settings:github-token` with only saved/cleared/failure status.
+- **Users** (Admin only) – local users with **Admin** (full control) or **Viewer** (monitoring, read-only Tools,
+  own Security page) roles; add a user with password confirmation, change roles or remove another user after a
+  server-side one-time confirmation. Self-demotion/removal and removing/demoting the last administrator are refused;
+  role changes bump the security stamp and invalidate old sessions; audited as `users:add`, `users:role`, `users:remove`.
+- **Security** (any signed-in user) – enable TOTP two-factor authentication (SHA-1, 6 digits, 30 s, ±1 step clock
+  skew) with a generated secret key, `otpauth://` setup link and eight one-time recovery codes; the authenticator code
+  must be verified before enabling. Enabling/disabling is audited as `account:totp-enable`/`account:totp-disable`;
+  disabling requires the current password. Recovery codes are stored only as PBKDF2 hashes and consumed on use; TOTP
+  codes cannot be replayed within the accepted time steps.
 - **Versions** (source checkout only; hidden for release installs) - the checkout's current branch or pull request,
   comparison with LocalExile, uncommitted changes, launcher stashes, branches and open pull requests from GitHub with
   search, **Fetch**, **Update**, **Back to main**, branch/PR switching and switch-by-number. Switching and updating share
@@ -470,8 +485,7 @@ view keeps **Monitoring** highlighted, with the matching sub-tab active inside t
   `versions:restore-stash` and `versions:cleanup`; no GitHub token is needed for public reads.
 
 Not included in this version: launching the game client from the browser (the panel controls the servers; the client is
-started locally), desktop-only game tools (map viewer, loot filter editor), sending console commands to the game,
-multi-user roles and TOTP.
+started locally), desktop-only game tools (map viewer, loot filter editor), and sending console commands to the game.
 
 ## Language and translations
 
@@ -650,7 +664,13 @@ a service wrapper such as NSSM if a Windows service is required.
 - Non-loopback plain HTTP is refused unless `--allow-insecure-http` is passed explicitly. Use HTTPS, a TLS reverse
   proxy or an SSH tunnel on untrusted networks.
 - All pages, downloads and the Blazor hub require authentication; hub handshakes with a cross-origin `Origin` are
-  rejected (`403`). Razor Pages POST forms use antiforgery tokens.
+  rejected (`403`). Razor Pages POST forms use antiforgery tokens. Control pages, downloads, pack endpoints and upload
+  pages require the **Admin** role; **Viewer** accounts are limited to Monitoring, read-only Tools (install buttons
+  hidden and rejected), and their own Security page.
+- Passwords are verified first; accounts with TOTP enabled then need a current TOTP code or a one-time recovery code on
+  a data-protection-signed, five-minute challenge token before the auth cookie is issued. TOTP failures count against the
+  same per-IP login throttle; codes are never logged or audited. Role changes invalidate existing cookies via the
+  security stamp.
 - Five consecutive failed logins from the same client IP address (regardless of the user name sent) lock that address
   out of `/Login` for five minutes; login failures are delayed slightly and recorded in the audit log. Throttle state is
   bounded (at most 4096 entries, least-recently-used eviction, at most one expired-entry sweep per minute), so distinct
@@ -743,8 +763,9 @@ dotnet test tests/Waypoint.Web.Tests/Waypoint.Web.Tests.csproj -c Release
 ```
 
 The tests cover admin/login/throttle/confirmations/audit (including bounded throttle eviction and IP-only lockout),
-local certificates, host auth/CSRF/headers/CSP, cross-process checkout lock, WebRuntime operation serialization,
-gate rejection, cancellation/busy-state cleanup, the web settings store, first-run setup
+roles/session invalidation, TOTP RFC vectors/base32/replay/recovery codes and two-factor login challenge flow,
+local certificates, host auth/CSRF/headers/CSP, role-based endpoint restrictions, cross-process checkout lock,
+WebRuntime operation serialization, gate rejection, cancellation/busy-state cleanup, the web settings store, first-run setup
 code/administrator creation and claim rollback, empty-folder status, release extraction Unix permissions, LocalExile
 config editing, gateway-list encoding, the Patch relay, player-pack and full-client-pack contents (including the
 `client-mods` layout, verified LECE cache and exclusion of its metadata), server-only mode import/enable/disable

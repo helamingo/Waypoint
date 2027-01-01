@@ -1,5 +1,5 @@
 @page "/mods"
-@attribute [Authorize]
+@attribute [Authorize(Roles = "Admin")]
 @using System.Text.Json
 @using Launcher.Core
 @inject WebRuntime Runtime

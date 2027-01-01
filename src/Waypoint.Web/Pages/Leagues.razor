@@ -1,5 +1,5 @@
 @page "/leagues"
-@attribute [Authorize]
+@attribute [Authorize(Roles = "Admin")]
 @using System.Text.Json
 @using System.Text.Json.Nodes
 @using Launcher.Core

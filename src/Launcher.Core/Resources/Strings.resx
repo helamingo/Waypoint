@@ -39,6 +39,9 @@
   <data name="Text_005cb5071483" xml:space="preserve">
     <value>Servers ready</value>
   </data>
+  <data name="Text_0067e8b40823" xml:space="preserve">
+    <value>Local panel users and their roles</value>
+  </data>
   <data name="Text_006a804b4df6" xml:space="preserve">
     <value>Imbued support: {0}</value>
   </data>
@@ -122,6 +125,9 @@
   </data>
   <data name="Text_017e4fd8b59b" xml:space="preserve">
     <value>Play sound</value>
+  </data>
+  <data name="Text_017f450f0816" xml:space="preserve">
+    <value>Two-factor authentication enabled.</value>
   </data>
   <data name="Text_01846401bd51" xml:space="preserve">
     <value>Scripting</value>
@@ -868,6 +874,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   </data>
   <data name="Text_0a9315c001d9" xml:space="preserve">
     <value>Save and check</value>
+  </data>
+  <data name="Text_0a990baf0686" xml:space="preserve">
+    <value>At least one administrator is required.</value>
   </data>
   <data name="Text_0aa22dd274ff" xml:space="preserve">
     <value>You log in to the game with this. It stays on this PC, so do not reuse a real password.</value>
@@ -1784,6 +1793,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   <data name="Text_14735da889ea" xml:space="preserve">
     <value>the release has no {0} or {1}; nothing was changed</value>
   </data>
+  <data name="Text_14736a2eb9f4" xml:space="preserve">
+    <value>Role</value>
+  </data>
   <data name="Text_148451aa3232" xml:space="preserve">
     <value>Say in chat when one drops</value>
   </data>
@@ -2218,6 +2230,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   </data>
   <data name="Text_19df24aead04" xml:space="preserve">
     <value>Defensive boosts (armour, resistances, block ...)</value>
+  </data>
+  <data name="Text_19ef7c4da7af" xml:space="preserve">
+    <value>Open Monitoring</value>
   </data>
   <data name="Text_19f501e2834b" xml:space="preserve">
     <value>Item drops</value>
@@ -4323,6 +4338,9 @@ Change location above to choose somewhere else.</value>
   <data name="Text_30e79855e957" xml:space="preserve">
     <value>Stop the game and all LocalExile servers before updating LocalExile.</value>
   </data>
+  <data name="Text_30f89744a6f3" xml:space="preserve">
+    <value>Incorrect password.</value>
+  </data>
   <data name="Text_3124276913da" xml:space="preserve">
     <value>Gateway chat commands for the character in game. Copy a command and paste it into the game's chat.</value>
   </data>
@@ -4476,6 +4494,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_331551b0de41" xml:space="preserve">
     <value>Pending</value>
+  </data>
+  <data name="Text_332314aba96c" xml:space="preserve">
+    <value>This also invalidates that user's sessions.</value>
   </data>
   <data name="Text_33281ca06392" xml:space="preserve">
     <value>The Black Barya from Faridun Rogue Exiles: 1 in</value>
@@ -4723,6 +4744,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_35c9cf2ac6be" xml:space="preserve">
     <value>Built server half of {0}; LECE client half was skipped because LECE is not installed.</value>
   </data>
+  <data name="Text_35cdb5acfe85" xml:space="preserve">
+    <value>Invalid authenticator secret.</value>
+  </data>
   <data name="Text_35dd8b832082" xml:space="preserve">
     <value>Show Waypoint</value>
   </data>
@@ -4798,6 +4822,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_36829fce26a2" xml:space="preserve">
     <value>Advanced modding UI</value>
   </data>
+  <data name="Text_36880d15c890" xml:space="preserve">
+    <value>Recovery codes</value>
+  </data>
   <data name="Text_3697474827b1" xml:space="preserve">
     <value>Increased movement speed gained each time the player chooses movement speed.</value>
   </data>
@@ -4818,6 +4845,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_36d06b0f5c9c" xml:space="preserve">
     <value>LE.trade Bridge</value>
+  </data>
+  <data name="Text_36d46600fe7c" xml:space="preserve">
+    <value>The sign-in challenge expired. Enter your user name and password again.</value>
   </data>
   <data name="Text_36d59339b529" xml:space="preserve">
     <value>Orb of Awakening: at the limit</value>
@@ -5260,6 +5290,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_3c04f76896c5" xml:space="preserve">
     <value>Mods: {0}</value>
+  </data>
+  <data name="Text_3c07a8f5c961" xml:space="preserve">
+    <value>Setup link</value>
   </data>
   <data name="Text_3c18433328a4" xml:space="preserve">
     <value>An item has the enchantments of one method only</value>
@@ -5839,6 +5872,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_4361ebd3a097" xml:space="preserve">
     <value>network mode auto (Lockstep on localhost)</value>
+  </data>
+  <data name="Text_4369e05cc5dc" xml:space="preserve">
+    <value>Authentication code</value>
   </data>
   <data name="Text_436e61016e26" xml:space="preserve">
     <value>Play</value>
@@ -6457,6 +6493,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_4b1d47dde7e4" xml:space="preserve">
     <value>Cannot run LECE with a linked Client folder. Make a copy of the game client or turn Mods off.</value>
+  </data>
+  <data name="Text_4b29c2b3cbb6" xml:space="preserve">
+    <value>User {0} removed.</value>
   </data>
   <data name="Text_4b3207d58add" xml:space="preserve">
     <value>Waypoint downloads {0:0} MB, checks it, and puts it over this install. Your characters, keys and game client are kept, and your saves are copied first when Automatic backups is on. The next Play may extract game data again.</value>
@@ -7538,6 +7577,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_57e39463d863" xml:space="preserve">
     <value>Spirit</value>
   </data>
+  <data name="Text_57fc14726892" xml:space="preserve">
+    <value>Enable two-factor authentication</value>
+  </data>
   <data name="Text_57fd7a0cf33f" xml:space="preserve">
     <value>Selected</value>
   </data>
@@ -8178,6 +8220,9 @@ Waypoint will create a backup first. Equipped gear, flasks, sockets/gems, passiv
   </data>
   <data name="Text_607ce38cb664" xml:space="preserve">
     <value>The profile wasn't made</value>
+  </data>
+  <data name="Text_607f47ca104c" xml:space="preserve">
+    <value>Recovery codes remaining: {0}</value>
   </data>
   <data name="Text_6080059046fc" xml:space="preserve">
     <value>League usage</value>
@@ -8880,6 +8925,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_678a08b02fd2" xml:space="preserve">
     <value>These updates require installing, updating, or enabling additional dependencies.</value>
   </data>
+  <data name="Text_678bfa6af48b" xml:space="preserve">
+    <value>Viewer</value>
+  </data>
   <data name="Text_6793e075df11" xml:space="preserve">
     <value>The Azurite Mine and Delve progression.</value>
   </data>
@@ -9105,6 +9153,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_6a5bc51f5c88" xml:space="preserve">
     <value>Choose the font that is easiest for you to read. OpenDyslexic is included; no installation is needed. Unsupported characters use Windows font fallback.</value>
   </data>
+  <data name="Text_6a5cf7a950ea" xml:space="preserve">
+    <value>Save these one-time recovery codes now. They will not be shown again.</value>
+  </data>
   <data name="Text_6a6ac8386005" xml:space="preserve">
     <value>Boss</value>
   </data>
@@ -9146,6 +9197,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_6b070c0da8e6" xml:space="preserve">
     <value>First prestige level</value>
+  </data>
+  <data name="Text_6b0cc904d081" xml:space="preserve">
+    <value>Users</value>
   </data>
   <data name="Text_6b2667ba394f" xml:space="preserve">
     <value>Register an account in LocalExile first.</value>
@@ -9602,6 +9656,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_7123c07a4c15" xml:space="preserve">
     <value>Automatic save backups</value>
+  </data>
+  <data name="Text_713f62596a9e" xml:space="preserve">
+    <value>Incorrect two-factor code.</value>
   </data>
   <data name="Text_714df70573cc" xml:space="preserve">
     <value>Prepare client</value>
@@ -10190,6 +10247,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_7824d860ba8a" xml:space="preserve">
     <value>LocalExile.ClientHost.dll SHA-256 differs from recorded install state.</value>
+  </data>
+  <data name="Text_782c1bc40a38" xml:space="preserve">
+    <value>Remove user {0}?</value>
   </data>
   <data name="Text_783678c4c546" xml:space="preserve">
     <value>Cannot save: {0}</value>
@@ -11268,6 +11328,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_84c32e8d451e" xml:space="preserve">
     <value>Play runs extract-data.ps1 first; it takes a few minutes the first time</value>
   </data>
+  <data name="Text_84c6c2b0f6a8" xml:space="preserve">
+    <value>The account was not found.</value>
+  </data>
   <data name="Text_84c79505c114" xml:space="preserve">
     <value>Switching source</value>
   </data>
@@ -11276,6 +11339,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_84e758c53a09" xml:space="preserve">
     <value>4.  Copies the client, prepares it and builds LocalExile</value>
+  </data>
+  <data name="Text_84f5f088458d" xml:space="preserve">
+    <value>Account security and two-factor authentication</value>
   </data>
   <data name="Text_84f70fae4ad0" xml:space="preserve">
     <value>Disable mod</value>
@@ -12174,6 +12240,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_8f496f16c1af" xml:space="preserve">
     <value>The shown lines to the clipboard</value>
   </data>
+  <data name="Text_8f6fb4eb7f42" xml:space="preserve">
+    <value>Security</value>
+  </data>
   <data name="Text_8f701e0106e0" xml:space="preserve">
     <value>Only auras you own</value>
   </data>
@@ -12324,8 +12393,14 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_9158396951bf" xml:space="preserve">
     <value>Same as Stop all: the game, the walk-map recorder, the servers and the account service.</value>
   </data>
+  <data name="Text_9171ae82b2e0" xml:space="preserve">
+    <value>Protect your account with a 6-digit code from an authenticator app in addition to your password.</value>
+  </data>
   <data name="Text_9177978bef85" xml:space="preserve">
     <value>Diagnostics (redacted upload preview)</value>
+  </data>
+  <data name="Text_917d06fadf0b" xml:space="preserve">
+    <value>Role must be Admin or Viewer.</value>
   </data>
   <data name="Text_917f5e31582c" xml:space="preserve">
     <value>Backing up saves before updating…</value>
@@ -13362,6 +13437,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   <data name="Text_9c738c8b66da" xml:space="preserve">
     <value>GM Web Tool</value>
   </data>
+  <data name="Text_9c85eeb9d03a" xml:space="preserve">
+    <value>Administrator role required.</value>
+  </data>
   <data name="Text_9c8fdf7ac695" xml:space="preserve">
     <value>The folder was not changed</value>
   </data>
@@ -13559,6 +13637,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   <data name="Text_9e9a2c246201" xml:space="preserve">
     <value>Source…</value>
   </data>
+  <data name="Text_9e9a6c0c77d0" xml:space="preserve">
+    <value>You cannot remove your own account.</value>
+  </data>
   <data name="Text_9ea238c03a99" xml:space="preserve">
     <value>No module dependencies declared.</value>
   </data>
@@ -13702,6 +13783,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   </data>
   <data name="Text_a01e3a76d9b3" xml:space="preserve">
     <value>Reloading game-data overrides</value>
+  </data>
+  <data name="Text_a0245a3b2125" xml:space="preserve">
+    <value>Add this secret key to your authenticator app, then enter the code it shows to finish setup.</value>
   </data>
   <data name="Text_a0252691b5dc" xml:space="preserve">
     <value>Triangle</value>
@@ -14791,6 +14875,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   <data name="Text_acf4224fe3b7" xml:space="preserve">
     <value>Crafting Bench</value>
   </data>
+  <data name="Text_acf645d8d45a" xml:space="preserve">
+    <value>Role of {0} set to {1}.</value>
+  </data>
   <data name="Text_ad017fdd60a4" xml:space="preserve">
     <value>The crafted item has an invalid quality type.</value>
   </data>
@@ -15558,6 +15645,9 @@ Waypoint will create a save backup first, then create the character with all imp
   <data name="Text_b675b12bffa4" xml:space="preserve">
     <value>Stay on the tested version.</value>
   </data>
+  <data name="Text_b6824cc8a91e" xml:space="preserve">
+    <value>Two-factor authentication</value>
+  </data>
   <data name="Text_b6898405df49" xml:space="preserve">
     <value>Feather</value>
   </data>
@@ -15981,6 +16071,9 @@ Waypoint will create a save backup first, then create the character with all imp
   <data name="Text_bb021fe041b7" xml:space="preserve">
     <value>Invalid settings.</value>
   </data>
+  <data name="Text_bb0347a468d9" xml:space="preserve">
+    <value>you</value>
+  </data>
   <data name="Text_bb0b660ccd9d" xml:space="preserve">
     <value>Sending /game_data reload through the selected checkout's native client helper; waiting for Gateway confirmation.</value>
   </data>
@@ -16289,6 +16382,9 @@ Only the summary, category, description, environment/area info, PoB code, and re
   <data name="Text_bea6deeb1782" xml:space="preserve">
     <value>Overlay UI toggle for Character tab level, gold, passive refund points, and stat refresh controls. This is not server-wide access control.</value>
   </data>
+  <data name="Text_beb6187632b4" xml:space="preserve">
+    <value>Set up two-factor authentication</value>
+  </data>
   <data name="Text_beb8194bc458" xml:space="preserve">
     <value>Move to</value>
   </data>
@@ -16369,6 +16465,9 @@ Only the summary, category, description, environment/area info, PoB code, and re
   </data>
   <data name="Text_bf82b998fe47" xml:space="preserve">
     <value>Building the client pack was cancelled.</value>
+  </data>
+  <data name="Text_bf94a8b4d27d" xml:space="preserve">
+    <value>Two-factor authentication disabled.</value>
   </data>
   <data name="Text_bfa243eaddd7" xml:space="preserve">
     <value>Turns microtransactions and hideouts into target-farmable drops (Sealed Cosmetics &amp; Cosmetic Caches) across bosses, league content, and map tilesets with configurable copy counts and /cosmetics tracking. Works on official LocalExile main (0.8.0-beta+) with LECE.</value>
@@ -16577,6 +16676,9 @@ Only the summary, category, description, environment/area info, PoB code, and re
   <data name="Text_c1c1009d3f37" xml:space="preserve">
     <value>Update</value>
   </data>
+  <data name="Text_c1c224b03cd9" xml:space="preserve">
+    <value>Admin</value>
+  </data>
   <data name="Text_c1c93fc1a3fd" xml:space="preserve">
     <value>This Gateway returned no Labyrinth layouts.</value>
   </data>
@@ -16666,6 +16768,9 @@ Only the summary, category, description, environment/area info, PoB code, and re
   </data>
   <data name="Text_c2ce3224739f" xml:space="preserve">
     <value>{0}: {1}. Show service details.</value>
+  </data>
+  <data name="Text_c2d5063dd6db" xml:space="preserve">
+    <value>Disable two-factor authentication</value>
   </data>
   <data name="Text_c2da45688271" xml:space="preserve">
     <value>Orb of Unique Siphoning drop chance</value>
@@ -16762,6 +16867,9 @@ Only the summary, category, description, environment/area info, PoB code, and re
   </data>
   <data name="Text_c43612e396ba" xml:space="preserve">
     <value>Cosmetics</value>
+  </data>
+  <data name="Text_c437889f7167" xml:space="preserve">
+    <value>At least one recovery code is required.</value>
   </data>
   <data name="Text_c441105d7d8d" xml:space="preserve">
     <value>Most items brought at once</value>
@@ -17369,6 +17477,9 @@ Client: {2}</value>
   <data name="Text_cbef8c5002e9" xml:space="preserve">
     <value>{0} | hot reload watcher PID {1}</value>
   </data>
+  <data name="Text_cc11d415d932" xml:space="preserve">
+    <value>Access denied</value>
+  </data>
   <data name="Text_cc12712748a0" xml:space="preserve">
     <value>A modifier of a rare unique (a Mageblood) comes up as seldom as that unique drops. Off: every modifier alike.</value>
   </data>
@@ -17389,6 +17500,9 @@ Client: {2}</value>
   </data>
   <data name="Text_cc51fa5b015a" xml:space="preserve">
     <value>Waypoint cannot download the game for this LocalExile.</value>
+  </data>
+  <data name="Text_cc55f4e36504" xml:space="preserve">
+    <value>Disabling two-factor authentication requires your password.</value>
   </data>
   <data name="Text_cc57fc1903e4" xml:space="preserve">
     <value>chart</value>
@@ -18431,6 +18545,9 @@ Client: {2}</value>
   <data name="Text_d8a83b93e474" xml:space="preserve">
     <value>A rare item that drops gets a generated name in place of the game's two-word one.</value>
   </data>
+  <data name="Text_d8b02bd3770f" xml:space="preserve">
+    <value>Enter the 6-digit code from your authenticator app or a recovery code.</value>
+  </data>
   <data name="Text_d8b032bd1082" xml:space="preserve">
     <value>Mod catalog</value>
   </data>
@@ -19159,6 +19276,9 @@ Your previous character state was backed up before applying. Start the servers a
   <data name="Text_e0fe54da84af" xml:space="preserve">
     <value>LECE preference saved.</value>
   </data>
+  <data name="Text_e10366ba2d98" xml:space="preserve">
+    <value>Your account does not have access to this page.</value>
+  </data>
   <data name="Text_e10d850954a8" xml:space="preserve">
     <value>Rose</value>
   </data>
@@ -19336,6 +19456,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_e30e20262584" xml:space="preserve">
     <value>The crafted item's item level must be between 1 and 100.</value>
+  </data>
+  <data name="Text_e31139ff9030" xml:space="preserve">
+    <value>You cannot change your own role.</value>
   </data>
   <data name="Text_e32580c1ae57" xml:space="preserve">
     <value>Full copy includes characters, progress and all personal, account-specific guild, and merchant stash tabs (including listings, earnings and sale history). Shared guild storage is not copied. Start empty creates only a new login.</value>
@@ -19603,6 +19726,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_e61ca9b03292" xml:space="preserve">
     <value>This release does not say which version of LocalExile's code it was built from, so Waypoint can't tell whether your characters fit it.</value>
+  </data>
+  <data name="Text_e61f1f1dc0d6" xml:space="preserve">
+    <value>Admins control servers, files, mods and settings. Viewers can only see monitoring and read-only tools.</value>
   </data>
   <data name="Text_e622e2f14f23" xml:space="preserve">
     <value>Gold fee</value>
@@ -20357,6 +20483,9 @@ Your previous character state was backed up before applying. Start the servers a
   <data name="Text_eebb6c88ebb7" xml:space="preserve">
     <value>Item level is the two items' average</value>
   </data>
+  <data name="Text_eec5c73a1d6c" xml:space="preserve">
+    <value>Add user</value>
+  </data>
   <data name="Text_eecacca0a893" xml:space="preserve">
     <value>Compose any item or unique from the Gateway's item catalog, then copy the /item_give command or give it through the Waypoint Tools mod.</value>
   </data>
@@ -20830,6 +20959,9 @@ Mods at backup: </value>
   </data>
   <data name="Text_f4743d4d4f92" xml:space="preserve">
     <value>Items it works on</value>
+  </data>
+  <data name="Text_f47a99ebcf29" xml:space="preserve">
+    <value>Secret key</value>
   </data>
   <data name="Text_f489ae2272ac" xml:space="preserve">
     <value>Almost nothing but the best. For the fastest farming.</value>
@@ -21506,6 +21638,9 @@ Mods at backup: </value>
   <data name="Text_fbf3bddb72fa" xml:space="preserve">
     <value>Accounts: {0}. Characters: {1}.</value>
   </data>
+  <data name="Text_fbf9f4623ec1" xml:space="preserve">
+    <value>User {0} added.</value>
+  </data>
   <data name="Text_fbfbb370e39d" xml:space="preserve">
     <value>Scales how quickly Kingsmarch consumes treasury gold to pay workers (0 disables gold upkeep).</value>
   </data>
@@ -21652,6 +21787,9 @@ Mods at backup: </value>
   </data>
   <data name="Text_fdc1ebd02236" xml:space="preserve">
     <value>Spawns an infused Uber Pinnacle Boss in your map dropping a Foil T0 Unique or Awakened Exceptional Gem.</value>
+  </data>
+  <data name="Text_fdce40f79716" xml:space="preserve">
+    <value>Use another account</value>
   </data>
   <data name="Text_fdce5da2cec2" xml:space="preserve">
     <value>Keep it</value>
