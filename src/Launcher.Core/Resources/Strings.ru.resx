@@ -24,6 +24,9 @@
   <data name="Text_0032d9a1b7df" xml:space="preserve">
     <value>В Steam есть клиент Path of Exile, с которым работает этот LocalExile. Загрузка использует QR-код входа Steam (отсканируйте его в мобильном приложении Steam); панель никогда не видит ваш пароль Steam. В библиотеке Steam-аккаунта должен быть Path of Exile (он бесплатный). Файлы записываются в папку Client этой папки; остановленная загрузка сохраняет скачанное и продолжает с того же места.</value>
   </data>
+  <data name="Text_003977f0b57d" xml:space="preserve">
+    <value>Загрузить сейчас</value>
+  </data>
   <data name="Text_004187b9af44" xml:space="preserve">
     <value>Журналы операций и резервные копии находятся в {0}.</value>
   </data>
@@ -35,6 +38,9 @@
   </data>
   <data name="Text_005cb5071483" xml:space="preserve">
     <value>Серверы готовы</value>
+  </data>
+  <data name="Text_006a804b4df6" xml:space="preserve">
+    <value>Закреплённая поддержка: {0}</value>
   </data>
   <data name="Text_006c5da59096" xml:space="preserve">
     <value>В архиве Node.js не найден bin/node.</value>
@@ -107,6 +113,9 @@
   </data>
   <data name="Text_014b08ed6d89" xml:space="preserve">
     <value>Загрузить URL</value>
+  </data>
+  <data name="Text_0155abd4d11c" xml:space="preserve">
+    <value>Не удалось отправить отчёт об ошибке</value>
   </data>
   <data name="Text_0177c8d42a7a" xml:space="preserve">
     <value>Слияние снаряжения</value>
@@ -243,6 +252,9 @@
   <data name="Text_02d0aa76b41b" xml:space="preserve">
     <value>Любое свойство (без правил)</value>
   </data>
+  <data name="Text_02d1ee545b69" xml:space="preserve">
+    <value>Янтарное масло</value>
+  </data>
   <data name="Text_02f419eca140" xml:space="preserve">
     <value>неизвестная версия</value>
   </data>
@@ -256,6 +268,12 @@
     <value>{0}
 
 Ваши сохранения были скопированы перед применением. Запустите серверы и войдите в игру.</value>
+  </data>
+  <data name="Text_030ec20505f5" xml:space="preserve">
+    <value>Для сборки клиентской части «{0}» требуется LECE (LocalExile Client Extender). Сначала включите моды на вкладке «Моды».</value>
+  </data>
+  <data name="Text_031a8f0f659d" xml:space="preserve">
+    <value>Ошибка</value>
   </data>
   <data name="Text_032ef1a0c2a1" xml:space="preserve">
     <value>Client/Game.exe: копия PathOfExile.exe (в Steam: PathOfExileSteam.exe)</value>
@@ -410,6 +428,9 @@
   <data name="Text_04ff56cb9d64" xml:space="preserve">
     <value>Осквернённая сфера ваал</value>
   </data>
+  <data name="Text_050af438bd72" xml:space="preserve">
+    <value>Моду «{0}» требуются ассеты депо Steam</value>
+  </data>
   <data name="Text_050ffb86fc5c" xml:space="preserve">
     <value>В этом Gateway нет уникального предмета {0}</value>
   </data>
@@ -424,6 +445,9 @@
   </data>
   <data name="Text_0543defbc095" xml:space="preserve">
     <value>этой сборки из исходников</value>
+  </data>
+  <data name="Text_0558f49d893e" xml:space="preserve">
+    <value>У предмета не может быть больше зачарований</value>
   </data>
   <data name="Text_056aedb91f2f" xml:space="preserve">
     <value>Включать при входе</value>
@@ -463,6 +487,9 @@
   </data>
   <data name="Text_05bf5b37b1f4" xml:space="preserve">
     <value>Свои правила распределения по вкладкам тайника</value>
+  </data>
+  <data name="Text_05c070cb9f6f" xml:space="preserve">
+    <value>У этого уникального предмета нет ни метода зачарования, ни осквернённых собственных свойств, которые можно добавить.</value>
   </data>
   <data name="Text_05d24ec2ceeb" xml:space="preserve">
     <value>Шансы применяются по порядку, каждый следующий только после успеха. Последний повторяется. При 100,30,10,1 первое искажение гарантировано, второе имеет шанс 30%, третье 10%, четвёртое и далее по 1%.</value>
@@ -515,6 +542,9 @@
   <data name="Text_06748f34221f" xml:space="preserve">
     <value>Сначала выберите аккаунт.</value>
   </data>
+  <data name="Text_0674d3beb6a4" xml:space="preserve">
+    <value>Этот Gateway не знает закреплённых поддержек: обновите LocalExile, чтобы закреплять поддержки в камнях.</value>
+  </data>
   <data name="Text_067bb2bccc7d" xml:space="preserve">
     <value>Автоматически подбирает в текущей области и отправляет в подходящие секции тайника сферы, свитки, фрагменты, скарабеев, сущности, ископаемые, резонаторы, масла, катализаторы, осколки, камни Разлома, сферы Делириума, гадальные карты, инкубаторы и ключи от хранилищ. Выброшенные вами вещи и всё, что не поместилось, остаются на земле. Переключение через /qol autostash [on|off].</value>
   </data>
@@ -523,6 +553,9 @@
   </data>
   <data name="Text_069d94390a6c" xml:space="preserve">
     <value>Проверить Frida</value>
+  </data>
+  <data name="Text_06a160469f98" xml:space="preserve">
+    <value>Отправить отчёт об ошибке?</value>
   </data>
   <data name="Text_06a3148f157e" xml:space="preserve">
     <value>Комнаты, реликвии и награды Запретного святилища.</value>
@@ -559,6 +592,9 @@
   </data>
   <data name="Text_06e51bad01a8" xml:space="preserve">
     <value>Проверка запущенных служб…</value>
+  </data>
+  <data name="Text_06ed7c0b2bb7" xml:space="preserve">
+    <value>Уровень {0}</value>
   </data>
   <data name="Text_06f8025705e4" xml:space="preserve">
     <value>Без {0} эта лига будет работать без правил или содержимого, в честь которых она названа. Её персонажи останутся как есть, и модуль можно включить снова.</value>
@@ -653,6 +689,9 @@
   <data name="Text_086c1f4f3288" xml:space="preserve">
     <value>из data/game-files.zip подготовленной установки</value>
   </data>
+  <data name="Text_086d7274c77b" xml:space="preserve">
+    <value>Недопустимый размер архива после распаковки.</value>
+  </data>
   <data name="Text_0876d081d743" xml:space="preserve">
     <value>Начальное золото</value>
   </data>
@@ -695,6 +734,9 @@
   <data name="Text_08de788b0ede" xml:space="preserve">
     <value>Элементы под указателем</value>
   </data>
+  <data name="Text_08e4bff6c580" xml:space="preserve">
+    <value>Уровень: {0} (макс.)</value>
+  </data>
   <data name="Text_08f0236c1886" xml:space="preserve">
     <value>Выберите папку Path of Exile {0}: автономную установку (PathOfExile.exe и Content.ggpk) или установку Steam (PathOfExileSteam.exe и Bundles2).</value>
   </data>
@@ -718,6 +760,9 @@
   </data>
   <data name="Text_097392f51d9a" xml:space="preserve">
     <value>Нет подтверждённого релиза</value>
+  </data>
+  <data name="Text_0975de232fa2" xml:space="preserve">
+    <value>Отправлено как задача GitHub №{0}</value>
   </data>
   <data name="Text_097fa6a5f5fe" xml:space="preserve">
     <value>Сферы настройки учитывают редкость рангов</value>
@@ -778,6 +823,9 @@
   </data>
   <data name="Text_0a2cdc03830c" xml:space="preserve">
     <value>Недостаточно места на диске: для Path of Exile {0} нужно {1:0.#} ГБ, свободно {2:0.#} ГБ.</value>
+  </data>
+  <data name="Text_0a321ec4ae3c" xml:space="preserve">
+    <value>Нет включённых модов для проверки</value>
   </data>
   <data name="Text_0a3246868ccf" xml:space="preserve">
     <value>Клиент ограничивает поиск и получение данных рынка, выдавая «Rate limit exceeded» ещё до отправки запроса. При включении мод меняет 5 байт копии клиента LocalExile Client\Game.patched.exe для снятия ограничения. Game.exe и Content.ggpk не меняются. При отключении байты восстанавливаются. Вступает в силу при следующем запуске LocalExile с закрытым клиентом.</value>
@@ -859,6 +907,9 @@
   </data>
   <data name="Text_0b18588ea170" xml:space="preserve">
     <value>Ранг вехи реликвии</value>
+  </data>
+  <data name="Text_0b1921463d11" xml:space="preserve">
+    <value>Камни умений</value>
   </data>
   <data name="Text_0b1acd22729b" xml:space="preserve">
     <value>Эта версия LocalExile не предоставляет общий контракт настроек модулей.</value>
@@ -1178,6 +1229,9 @@
   <data name="Text_0e47f09a748f" xml:space="preserve">
     <value>Приблизить</value>
   </data>
+  <data name="Text_0e53cdd40d02" xml:space="preserve">
+    <value>Отчёт об ошибке успешно отправлен.</value>
+  </data>
   <data name="Text_0e570ca6fabe" xml:space="preserve">
     <value>Исходный код</value>
   </data>
@@ -1210,6 +1264,9 @@
   </data>
   <data name="Text_0eb8e31b1382" xml:space="preserve">
     <value>Редкие монстры, шанс 1 из</value>
+  </data>
+  <data name="Text_0eb8e9311c70" xml:space="preserve">
+    <value>Убрать закреплённую поддержку</value>
   </data>
   <data name="Text_0ed625a2beb4" xml:space="preserve">
     <value>Искать на этом сервере</value>
@@ -1256,6 +1313,9 @@
   <data name="Text_0f45e54a225b" xml:space="preserve">
     <value>В папке Tools/ooz выполните npm install</value>
   </data>
+  <data name="Text_0f4d4e57a456" xml:space="preserve">
+    <value>Предпросмотр и подтверждение отправки на {0}</value>
+  </data>
   <data name="Text_0f5a47413250" xml:space="preserve">
     <value>Выберите папку Path of Exile {0} (обычную или Steam).</value>
   </data>
@@ -1279,6 +1339,9 @@
   </data>
   <data name="Text_0f9ae1b9799f" xml:space="preserve">
     <value>Древо умений Атласа</value>
+  </data>
+  <data name="Text_0f9e5df5015a" xml:space="preserve">
+    <value>Отправлено как задача GitHub #{0}: {1}</value>
   </data>
   <data name="Text_0fa5ec4ebbe9" xml:space="preserve">
     <value>Обновить состояние (F5)</value>
@@ -1424,6 +1487,9 @@
   <data name="Text_11664b556d64" xml:space="preserve">
     <value>Как часто обновляются data/mods/playerbots/logs/status.txt и data/mods/playerbots/bots.json.</value>
   </data>
+  <data name="Text_1167121bcc29" xml:space="preserve">
+    <value>Только локальный режим: ретранслятор не настроен (задайте LOCALEXILE_BUG_RELAY_URL, чтобы включить отправку).</value>
+  </data>
   <data name="Text_116a0da536d6" xml:space="preserve">
     <value>Все персонажи учётной записи в одной лиге</value>
   </data>
@@ -1472,6 +1538,9 @@
   <data name="Text_11d3f9b625c9" xml:space="preserve">
     <value>Готово к записи новых загружаемых областей.</value>
   </data>
+  <data name="Text_11d410ad06a9" xml:space="preserve">
+    <value>Поиск камней</value>
+  </data>
   <data name="Text_11d4bf8985f6" xml:space="preserve">
     <value>Призванные питомцы собирают выбранную валюту. Фильтры настраиваются для каждого персонажа, сбор можно сразу приостановить.</value>
   </data>
@@ -1504,6 +1573,9 @@
   </data>
   <data name="Text_1229cfae7d77" xml:space="preserve">
     <value>Для работы {0} требуется включённый мод {1}. Отключение {1} также отключит {0}.</value>
+  </data>
+  <data name="Text_122af7fd6dc8" xml:space="preserve">
+    <value>Проверка совместимости модов…</value>
   </data>
   <data name="Text_122b49fe8f4e" xml:space="preserve">
     <value>Оформление сохранено.</value>
@@ -1598,6 +1670,15 @@
   <data name="Text_137c715de8b9" xml:space="preserve">
     <value>Число мастеров (любители, умелые, эксперты, зеркальный уровень) относительно фермеров среди этих продавцов. 100 — как обычно (около 6 из 10), 200 — вдвое больше мастеров, 0 — только фермеры.</value>
   </data>
+  <data name="Text_138115c1bfde" xml:space="preserve">
+    <value>Осквернение Ваала: выберите одно осквернённое собственное свойство в «Добавить свойства», тип «Осквернённые собственные свойства»; скрытые свойства сохраняются.</value>
+  </data>
+  <data name="Text_1399abee99aa" xml:space="preserve">
+    <value>Отключить моды без удаления установленных модов и сохранённых настроек.</value>
+  </data>
+  <data name="Text_13a5edeb40a9" xml:space="preserve">
+    <value>Перезагрузить локальные отчёты об ошибках с диска</value>
+  </data>
   <data name="Text_13aa2f3dfce2" xml:space="preserve">
     <value>Возвращает лигу Горнило с деревьями пассивных умений оружия и щитов, добычей лиги, жеодами, останками, верстаком объединения и печами в Кузне титанов. Для штатного интерфейса кузни доступен плагин LECE.</value>
   </data>
@@ -1606,6 +1687,9 @@
   </data>
   <data name="Text_13bd4716e7b2" xml:space="preserve">
     <value>Эффект тотемов</value>
+  </data>
+  <data name="Text_13c241f500ab" xml:space="preserve">
+    <value>{0} · Создано {1:yyyy-MM-dd HH:mm}</value>
   </data>
   <data name="Text_13d3097d7c23" xml:space="preserve">
     <value>Теперь используется ссылка.</value>
@@ -1702,6 +1786,9 @@
   </data>
   <data name="Text_14c1130db95a" xml:space="preserve">
     <value>Уже открыта старая версия Waypoint без поддержки единственного экземпляра. Закройте её обычным способом, прежде чем открывать эту сборку. Ни один процесс не был остановлен.</value>
+  </data>
+  <data name="Text_14c342cf91cd" xml:space="preserve">
+    <value>Источники депо Steam:</value>
   </data>
   <data name="Text_14c47d2e4c1e" xml:space="preserve">
     <value>Валюта мода (content/krangleorb.json) воспроизводит превращение Кровавого горнила и Печи грёз. Оскверняет предмет или карту и заменяет пару свойств Нашествия одним бонусом и одним недостатком. По умолчанию выпадение выключено.</value>
@@ -1889,6 +1976,9 @@
   <data name="Text_16eb44df97d7" xml:space="preserve">
     <value>Влияние цены на редкость (0 — нет влияния, 2 — намного реже)</value>
   </data>
+  <data name="Text_16f776fa58d2" xml:space="preserve">
+    <value>Новый отчёт</value>
+  </data>
   <data name="Text_16f795246944" xml:space="preserve">
     <value>При ротации бот удаляется после всех сюжетных заданий, а города могут перераспределять ботов. Постоянный режим сохраняет учётные записи и персонажей вплоть до 100-го уровня, восстанавливает их из сохранений при отсутствии bots.json и не переносит ботов между актами принудительно.</value>
   </data>
@@ -1909,6 +1999,9 @@
   </data>
   <data name="Text_1723a89c9f51" xml:space="preserve">
     <value>{0:0.0} из {1:0.0} ГБ</value>
+  </data>
+  <data name="Text_17255ae4a1a2" xml:space="preserve">
+    <value>Сфера закалки</value>
   </data>
   <data name="Text_172ff511e03a" xml:space="preserve">
     <value>Действие сферы поглощения уникальных свойств при достижении предела</value>
@@ -1939,6 +2032,9 @@
   </data>
   <data name="Text_176b219dca96" xml:space="preserve">
     <value>Предупреждения / ошибки</value>
+  </data>
+  <data name="Text_176f1ab2b5b7" xml:space="preserve">
+    <value>Выберите архив клиента Path of Exile (.zip)</value>
   </data>
   <data name="Text_17705384c701" xml:space="preserve">
     <value>Запуск просмотра карты …</value>
@@ -1988,6 +2084,9 @@
   <data name="Text_1842c8d229bc" xml:space="preserve">
     <value>Gateway снова принимает подключения после перезагрузки. Войдите повторно, если игра вернулась на экран входа.</value>
   </data>
+  <data name="Text_1850c7b2d38d" xml:space="preserve">
+    <value>Активация LECE…</value>
+  </data>
   <data name="Text_185563a1feec" xml:space="preserve">
     <value>Связать новое гнездо</value>
   </data>
@@ -2036,6 +2135,9 @@
   <data name="Text_190f05187e04" xml:space="preserve">
     <value>Раз в указанное число минут все предложения переоцениваются с учётом дня лиги и избытка предложения. Длинный цикл снижает нагрузку на процессор, но цены реагируют медленнее. При 0 сохраняется начальная цена.</value>
   </data>
+  <data name="Text_1918a584c326" xml:space="preserve">
+    <value>Конструктор камней сброшен: выберите камень.</value>
+  </data>
   <data name="Text_19235723d82a" xml:space="preserve">
     <value>Установленные моды, их состояние и общие настройки</value>
   </data>
@@ -2044,6 +2146,9 @@
   </data>
   <data name="Text_19376ffd346d" xml:space="preserve">
     <value>Просмотр созданных карт, фрагментов, проходимости и важных точек.</value>
+  </data>
+  <data name="Text_19403fddb8d9" xml:space="preserve">
+    <value>{0} масло</value>
   </data>
   <data name="Text_19425c82f698" xml:space="preserve">
     <value>Автоматически подбирать заполненные гробы рядом с персонажем и отправлять их прямо в хранилище гробов.</value>
@@ -2337,6 +2442,11 @@
   <data name="Text_1c54b5836312" xml:space="preserve">
     <value>Не запущено: порт сервера всё ещё занят.</value>
   </data>
+  <data name="Text_1c57ed57da23" xml:space="preserve">
+    <value>Steam отказал в доступе к этому историческому депо. Возможно, оно заблокировано по региону или недоступно для используемого аккаунта Steam.
+
+{0}</value>
+  </data>
   <data name="Text_1c60d2dd1b8e" xml:space="preserve">
     <value>Сначала показывать добычу</value>
   </data>
@@ -2508,6 +2618,9 @@
   <data name="Text_1ec0cdeb9751" xml:space="preserve">
     <value>Боссы вне карт</value>
   </data>
+  <data name="Text_1ec6d58aa473" xml:space="preserve">
+    <value>Серебряное масло</value>
+  </data>
   <data name="Text_1ecc776c6f65" xml:space="preserve">
     <value>Waypoint предложит установить Frida при использовании функции, которой она нужна.</value>
   </data>
@@ -2616,6 +2729,9 @@
   <data name="Text_2021a744540d" xml:space="preserve">
     <value>(префикс)</value>
   </data>
+  <data name="Text_202b7e24b2db" xml:space="preserve">
+    <value>Загрузить ассеты депо Steam</value>
+  </data>
   <data name="Text_202c37f33233" xml:space="preserve">
     <value>Запуск сервера {0} на порту {1}… ({2} с)</value>
   </data>
@@ -2663,6 +2779,9 @@
   </data>
   <data name="Text_20e2cdc29506" xml:space="preserve">
     <value>Полный каталог плиток</value>
+  </data>
+  <data name="Text_20e2d605906c" xml:space="preserve">
+    <value>Waypoint распакует {0} ({1:0.#} ГБ) из этого архива в используемую папку.</value>
   </data>
   <data name="Text_20e862757b0c" xml:space="preserve">
     <value>Выбрать значок для {0}</value>
@@ -2744,6 +2863,9 @@
   </data>
   <data name="Text_21ddea0a8a93" xml:space="preserve">
     <value>Разрешить RawAccess для {0}?</value>
+  </data>
+  <data name="Text_21dea6f94905" xml:space="preserve">
+    <value>Не удалось войти в Steam: {0}</value>
   </data>
   <data name="Text_21e08961f3e4" xml:space="preserve">
     <value>LECE включён в режиме патча импорта, но Game.patched.exe не пропатчен секцией .nmimp.</value>
@@ -2885,6 +3007,9 @@
   </data>
   <data name="Text_2331c395597e" xml:space="preserve">
     <value>Не удалось проверить службы перед выходом.</value>
+  </data>
+  <data name="Text_233259128db1" xml:space="preserve">
+    <value>Задание</value>
   </data>
   <data name="Text_234d862d95a0" xml:space="preserve">
     <value>Установить {0}</value>
@@ -3036,6 +3161,12 @@
   <data name="Text_24f588d21cba" xml:space="preserve">
     <value>Для волшебных шанс выше в 3 раза, редких — в 6, уникальных — в 10. При 0 никогда.</value>
   </data>
+  <data name="Text_24fa6cf6f2b6" xml:space="preserve">
+    <value>Отчёт об ошибке отправлен</value>
+  </data>
+  <data name="Text_24fcca00ea50" xml:space="preserve">
+    <value>Проверить снова</value>
+  </data>
   <data name="Text_25093d119cec" xml:space="preserve">
     <value>Адрес сервера и порты для игроков</value>
   </data>
@@ -3047,6 +3178,9 @@
   </data>
   <data name="Text_251155ac1d56" xml:space="preserve">
     <value>Загрузка {0} … {1:P0}</value>
+  </data>
+  <data name="Text_2515241ff4e8" xml:space="preserve">
+    <value>Успешно отправлено.</value>
   </data>
   <data name="Text_25202f7bbc33" xml:space="preserve">
     <value>Введите пароль аккаунта и имя персонажа.</value>
@@ -3180,6 +3314,9 @@
   <data name="Text_263c5edbf27b" xml:space="preserve">
     <value>Игровое уведомление о награде с изображением украшения</value>
   </data>
+  <data name="Text_263e3f3b41c8" xml:space="preserve">
+    <value>Загружено {0} / {1}</value>
+  </data>
   <data name="Text_2649e082d9a2" xml:space="preserve">
     <value>Запись</value>
   </data>
@@ -3237,6 +3374,9 @@
   <data name="Text_26d257c37e05" xml:space="preserve">
     <value>Дополнительные уровни призраков</value>
   </data>
+  <data name="Text_26e8151d109e" xml:space="preserve">
+    <value>Помазание (масла)</value>
+  </data>
   <data name="Text_26f44c86a9d9" xml:space="preserve">
     <value>Все моды</value>
   </data>
@@ -3279,6 +3419,9 @@
   <data name="Text_275f2b247724" xml:space="preserve">
     <value>
 Чтобы выбрать другую папку, нажмите «Изменить путь» выше.</value>
+  </data>
+  <data name="Text_276bcd1ed450" xml:space="preserve">
+    <value>Не удалось установить стартовый мод {0}: {1}</value>
   </data>
   <data name="Text_27712080ff00" xml:space="preserve">
     <value>Игровые данные обновлены.</value>
@@ -3391,6 +3534,9 @@
   <data name="Text_28df92403217" xml:space="preserve">
     <value>Подключено к GitHub: осталось {0:N0} из {1:N0} запросов.</value>
   </data>
+  <data name="Text_28e8b8220ee0" xml:space="preserve">
+    <value>Не удалось отключить моды.</value>
+  </data>
   <data name="Text_28ec2b478712" xml:space="preserve">
     <value>Наследные уникальные предметы</value>
   </data>
@@ -3435,6 +3581,9 @@
   </data>
   <data name="Text_29412781e9e5" xml:space="preserve">
     <value>История хранится до 1 часа; сессия автоматически подключается к запущенному процессу Gateway.</value>
+  </data>
+  <data name="Text_294afd143246" xml:space="preserve">
+    <value>Камней: {0}. Выберите один, задайте уровень и качество, затем сохраните его или выдайте персонажу в игре.</value>
   </data>
   <data name="Text_294f085ed9d0" xml:space="preserve">
     <value>Эта копия остаётся на LocalExile для {0}: новейшему нужен клиент {1}.</value>
@@ -3481,6 +3630,12 @@
   <data name="Text_29945b65f986" xml:space="preserve">
     <value>игровые данные извлечены (шаг 7)</value>
   </data>
+  <data name="Text_29a390f9237e" xml:space="preserve">
+    <value>Очистить все</value>
+  </data>
+  <data name="Text_29a396a1dc0c" xml:space="preserve">
+    <value>Багровое масло</value>
+  </data>
   <data name="Text_29a40861bafe" xml:space="preserve">
     <value>Консоль</value>
   </data>
@@ -3526,6 +3681,9 @@
   <data name="Text_2a3646b7d676" xml:space="preserve">
     <value>Чернила предков — малые бонусы</value>
   </data>
+  <data name="Text_2a430ae99185" xml:space="preserve">
+    <value>Вход в Steam отменён.</value>
+  </data>
   <data name="Text_2a43880cee01" xml:space="preserve">
     <value>Сохраняет существующие сохранения и параметры из config/runtime.local.ps1. Адаптер v1 поддерживает буквальные присваивания Game_* и стандартные локальные порты. Неподдерживаемые профили отклоняются с пояснением.</value>
   </data>
@@ -3549,6 +3707,9 @@
   </data>
   <data name="Text_2ab98e761489" xml:space="preserve">
     <value>Совместимый клиент {0} не найден. Неподдерживаемая установка (например, 3.30) пропущена.</value>
+  </data>
+  <data name="Text_2ace1d3304ba" xml:space="preserve">
+    <value>Имя аккаунта Steam</value>
   </data>
   <data name="Text_2ad114cefe89" xml:space="preserve">
     <value>Не ниже редкой</value>
@@ -3748,6 +3909,9 @@
   <data name="Text_2d27604639ed" xml:space="preserve">
     <value>Изменяет скорость переплавки добытой руды в слитки в Кингсмарше.</value>
   </data>
+  <data name="Text_2d31976e9d17" xml:space="preserve">
+    <value>Не удалось отправить отчёт.</value>
+  </data>
   <data name="Text_2d33a80d5d98" xml:space="preserve">
     <value>Минимальный уровень области для запретной сферы поглощения</value>
   </data>
@@ -3762,6 +3926,9 @@
   </data>
   <data name="Text_2d5e49479c94" xml:space="preserve">
     <value>Стандартные и сюжетные убежища доступны всегда.</value>
+  </data>
+  <data name="Text_2d7494122ed5" xml:space="preserve">
+    <value>При необходимости для выборочной загрузки фрагментов Steam используется отдельный вход в Steam (SteamKit2). Нажатие «Отмена» оставит мод установленным без этих ассетов.</value>
   </data>
   <data name="Text_2d7bdaa6d499" xml:space="preserve">
     <value>Сохранённые привязки</value>
@@ -3789,6 +3956,9 @@
   </data>
   <data name="Text_2db432a7964b" xml:space="preserve">
     <value>Скачать {0}</value>
+  </data>
+  <data name="Text_2dbe0f867f09" xml:space="preserve">
+    <value>Выберите осквернённое собственное свойство в «Добавить свойства», тип «Осквернённые собственные свойства», или переключитесь на «Нет» или «Нестабильную сферу Ваала».</value>
   </data>
   <data name="Text_2dc9323270b1" xml:space="preserve">
     <value>Этот клиент:</value>
@@ -3867,6 +4037,9 @@
   </data>
   <data name="Text_2e9b5a0c4e6a" xml:space="preserve">
     <value>Победа</value>
+  </data>
+  <data name="Text_2ea732e39fc0" xml:space="preserve">
+    <value>Золотое масло</value>
   </data>
   <data name="Text_2eaf1f9c10ef" xml:space="preserve">
     <value>Поиск…</value>
@@ -4036,6 +4209,9 @@
   <data name="Text_302110ba3e90" xml:space="preserve">
     <value>Искать новый выпуск Waypoint на GitHub</value>
   </data>
+  <data name="Text_30470c29a5a6" xml:space="preserve">
+    <value>Список сохранённых предметов не удалось прочитать, а копию файла сохранить не удалось: следующее сохранение заменит его.</value>
+  </data>
   <data name="Text_30520e4cdd2c" xml:space="preserve">
     <value>1 из N ларцов</value>
   </data>
@@ -4125,6 +4301,9 @@
   </data>
   <data name="Text_3194ceb3ac95" xml:space="preserve">
     <value>Выполняется {0}; переключите, когда завершится.</value>
+  </data>
+  <data name="Text_31bcb8940fff" xml:space="preserve">
+    <value>Геймплей</value>
   </data>
   <data name="Text_31cfcf149caa" xml:space="preserve">
     <value>Проверенная версия исходного кода LocalExile, без обновлений. Персонажи у неё свои.</value>
@@ -4322,6 +4501,9 @@
   <data name="Text_34400f6e4028" xml:space="preserve">
     <value>Копировать ссылку на мод</value>
   </data>
+  <data name="Text_34540bb7b089" xml:space="preserve">
+    <value>Отправлено</value>
+  </data>
   <data name="Text_3455a18c69a8" xml:space="preserve">
     <value>{0:0.0} из {1:0.0} ГБ · {2:0} МБ/с · {3}</value>
   </data>
@@ -4346,8 +4528,14 @@
   <data name="Text_3495e757855a" xml:space="preserve">
     <value>Белый</value>
   </data>
+  <data name="Text_3497b141b3fe" xml:space="preserve">
+    <value>Новый камень</value>
+  </data>
   <data name="Text_3497ee23c710" xml:space="preserve">
     <value>Отсутствует модуль: {0}. Восстановите его перед изменением этой лиги.</value>
+  </data>
+  <data name="Text_3498e2fc069d" xml:space="preserve">
+    <value>Показано: {0}. На предмете может быть одно зачарование; другое заменит его.</value>
   </data>
   <data name="Text_349999ba0325" xml:space="preserve">
     <value>Недоступно: скрыто, завершено, не загружено или нет корректного пути через режимы. Проверьте определение, прежде чем включать показ.</value>
@@ -4469,6 +4657,9 @@
   <data name="Text_35dd8b832082" xml:space="preserve">
     <value>Показать Waypoint</value>
   </data>
+  <data name="Text_35eb5b0d8370" xml:space="preserve">
+    <value>Поиск сохранённых камней</value>
+  </data>
   <data name="Text_35ed5fa746ff" xml:space="preserve">
     <value>Тёмные цвета</value>
   </data>
@@ -4517,6 +4708,9 @@
   <data name="Text_366b77fe4ffc" xml:space="preserve">
     <value>Активный конфликт</value>
   </data>
+  <data name="Text_3675c902d043" xml:space="preserve">
+    <value>Этот архив не содержит поддерживаемую структуру клиента Path of Exile (Content.ggpk или Bundles2/_.index.bin с исполняемым файлом игры).</value>
+  </data>
   <data name="Text_36786280d525" xml:space="preserve">
     <value>Щиты</value>
   </data>
@@ -4543,6 +4737,9 @@
   </data>
   <data name="Text_36a162277139" xml:space="preserve">
     <value>В каталоге</value>
+  </data>
+  <data name="Text_36c503bba5ea" xml:space="preserve">
+    <value>Качество выше {0}% бывает только у осквернённых камней</value>
   </data>
   <data name="Text_36cc574e08cb" xml:space="preserve">
     <value>Убер-боссы</value>
@@ -4676,6 +4873,9 @@
   <data name="Text_388a0721496d" xml:space="preserve">
     <value>После закрытия Waypoint службы продолжают работать.</value>
   </data>
+  <data name="Text_38902e03ea61" xml:space="preserve">
+    <value>Включение модов…</value>
+  </data>
   <data name="Text_3892e10346fd" xml:space="preserve">
     <value>Мост</value>
   </data>
@@ -4765,6 +4965,9 @@
   </data>
   <data name="Text_39b962416666" xml:space="preserve">
     <value>Загрузка из Steam не завершена.</value>
+  </data>
+  <data name="Text_39b9b10e099e" xml:space="preserve">
+    <value>Начать заново с пустым камнем: камень не выбран, поиск очищен. Сохранённые камни остаются.</value>
   </data>
   <data name="Text_39c6d90df02e" xml:space="preserve">
     <value>Сущности</value>
@@ -4986,6 +5189,9 @@
   <data name="Text_3c04f76896c5" xml:space="preserve">
     <value>Моды: {0}</value>
   </data>
+  <data name="Text_3c18433328a4" xml:space="preserve">
+    <value>У предмета могут быть зачарования только одного способа</value>
+  </data>
   <data name="Text_3c1e7be1b5a0" xml:space="preserve">
     <value>Пароль (не менее 4 символов; Waypoint его не сохраняет)</value>
   </data>
@@ -5126,6 +5332,9 @@
   </data>
   <data name="Text_3dd9df4441fb" xml:space="preserve">
     <value>Новый пароль</value>
+  </data>
+  <data name="Text_3de100106dd4" xml:space="preserve">
+    <value>Сохранить черновик</value>
   </data>
   <data name="Text_3df659716ad7" xml:space="preserve">
     <value>Максимум новых предложений в минуту</value>
@@ -5286,11 +5495,17 @@
   <data name="Text_4011b69007cd" xml:space="preserve">
     <value>Не удаётся найти {0}: возможно, папку переместили или переименовали, либо её диск не подключён. Укажите, где она теперь, чтобы вернуть её в список, или уберите её из списка. В самой папке в любом случае ничего не изменится.</value>
   </data>
+  <data name="Text_40185e88b7aa" xml:space="preserve">
+    <value>Войдите с помощью имени аккаунта Steam и пароля для выборочной загрузки ассетов депо.</value>
+  </data>
   <data name="Text_4021596df43b" xml:space="preserve">
     <value>Сортировать инвентарь</value>
   </data>
   <data name="Text_4026de548577" xml:space="preserve">
     <value>Остановите игру и все серверы LocalExile перед импортом файлов для режима «только сервер».</value>
+  </data>
+  <data name="Text_402d9cc4df91" xml:space="preserve">
+    <value>Моды и LECE включены, но установка стартовых модов была отменена.</value>
   </data>
   <data name="Text_4033ce159a87" xml:space="preserve">
     <value>Случайная добыча</value>
@@ -5318,6 +5533,9 @@
   </data>
   <data name="Text_408e255abcd2" xml:space="preserve">
     <value>Всё равно включить</value>
+  </data>
+  <data name="Text_4092b64d35c1" xml:space="preserve">
+    <value>Сначала выберите уникальный предмет: его база определяет, какие свойства можно добавить.</value>
   </data>
   <data name="Text_40bb50da160c" xml:space="preserve">
     <value>Ниже</value>
@@ -5424,6 +5642,9 @@
   <data name="Text_41ff2410bb48" xml:space="preserve">
     <value>В пароле должно быть не меньше 4 символов.</value>
   </data>
+  <data name="Text_420d33cd93cd" xml:space="preserve">
+    <value>В этом сохранённом предмете не указан камень.</value>
+  </data>
   <data name="Text_421033396872" xml:space="preserve">
     <value>Импортируйте билд Path of Building 3.29 полностью офлайн из кода или XML-файла, либо нажмите «Загрузить URL» для ссылки. Предпросмотр работает в любой момент; применение обновляет персонажа офлайн после резервного копирования сохранений.</value>
   </data>
@@ -5478,6 +5699,9 @@
   <data name="Text_42b721f55210" xml:space="preserve">
     <value>Старые версии доступных уникальных предметов</value>
   </data>
+  <data name="Text_42cdb201dbb9" xml:space="preserve">
+    <value>Не удалось прочитать архив: {0}</value>
+  </data>
   <data name="Text_42ce51205ad1" xml:space="preserve">
     <value>Уникальных предметов: {0}. Выберите один, укажите осквернённое собственное свойство или результат «Нестабильной сферы Ваала», затем сохраните предмет или выдайте его персонажу в игре.</value>
   </data>
@@ -5495,6 +5719,9 @@
   </data>
   <data name="Text_42ed6e27798d" xml:space="preserve">
     <value>{0} не убран</value>
+  </data>
+  <data name="Text_42ee7a9b4209" xml:space="preserve">
+    <value>Бирюзовое масло</value>
   </data>
   <data name="Text_42fb4e8ed2a0" xml:space="preserve">
     <value>Использовать этот профиль со следующего запуска игры.</value>
@@ -5519,6 +5746,9 @@
   </data>
   <data name="Text_433e00b3f109" xml:space="preserve">
     <value>Очищает окно; файл не меняется</value>
+  </data>
+  <data name="Text_4349faf4fb78" xml:space="preserve">
+    <value>Повторно проверить совместимость модов</value>
   </data>
   <data name="Text_43580afd3423" xml:space="preserve">
     <value>Сохранить предмет в списке, чтобы вернуться к нему позже</value>
@@ -5594,6 +5824,9 @@
   </data>
   <data name="Text_442aded87a55" xml:space="preserve">
     <value>Производительность</value>
+  </data>
+  <data name="Text_443118ac8109" xml:space="preserve">
+    <value>Отсутствующих файлов: {0} · Оценка загрузки: {1}</value>
   </data>
   <data name="Text_44326c58a128" xml:space="preserve">
     <value>Изменение аккаунтов недоступно, пока запущены игра или сервисы LocalExile. Сначала остановите все серверы.</value>
@@ -5745,6 +5978,9 @@
   <data name="Text_4644ac536e76" xml:space="preserve">
     <value>Откройте фильтр FilterBlade или NeverSink, чтобы продолжить его правку здесь. Любой другой фильтр копируется в игру без того, чего этот клиент не знает.</value>
   </data>
+  <data name="Text_46456331f9ef" xml:space="preserve">
+    <value>Вход в Steam …</value>
+  </data>
   <data name="Text_464848ad8a15" xml:space="preserve">
     <value>Проверка требований и выбранной установки.</value>
   </data>
@@ -5895,6 +6131,9 @@
   <data name="Text_47d8440d8c62" xml:space="preserve">
     <value>Сначала закройте игру. Gateway корректно перезапустится с включённой записью.</value>
   </data>
+  <data name="Text_47e89805810e" xml:space="preserve">
+    <value>Выберите отчёт об ошибке слева для просмотра и редактирования или нажмите «Новый отчёт», чтобы создать его.</value>
+  </data>
   <data name="Text_47e8b196a14c" xml:space="preserve">
     <value>Обновить копии</value>
   </data>
@@ -6018,6 +6257,9 @@
   <data name="Text_494ff77a91e8" xml:space="preserve">
     <value>Patch relay: {0} → эта панель → LocalExile Patch на 127.0.0.1:{1}</value>
   </data>
+  <data name="Text_495ac250acff" xml:space="preserve">
+    <value>СОСТОЯНИЯ</value>
+  </data>
   <data name="Text_4985a64efe69" xml:space="preserve">
     <value>Обновить LocalExile</value>
   </data>
@@ -6117,6 +6359,9 @@
   <data name="Text_4ac7c0534db1" xml:space="preserve">
     <value>Раскалывающая сфера</value>
   </data>
+  <data name="Text_4acf982b71f1" xml:space="preserve">
+    <value>Ваал</value>
+  </data>
   <data name="Text_4ae48be410cc" xml:space="preserve">
     <value>Открывать браузер командой /letrade</value>
   </data>
@@ -6128,6 +6373,9 @@
   </data>
   <data name="Text_4b132b882d17" xml:space="preserve">
     <value>Область уведомлений недоступна. Окно Waypoint снова открыто, чтобы вы могли продолжить работу.</value>
+  </data>
+  <data name="Text_4b1d47dde7e4" xml:space="preserve">
+    <value>Нельзя запустить LECE со связанной папкой Client. Создайте копию клиента игры или отключите моды.</value>
   </data>
   <data name="Text_4b3207d58add" xml:space="preserve">
     <value>Waypoint скачает {0:0} МБ, проверит их и установит поверх текущей версии. Персонажи, ключи и клиент игры сохранятся, а если включено автоматическое резервное копирование, сначала будет сделана копия сохранений. При следующем запуске данные игры могут извлекаться заново.</value>
@@ -6185,6 +6433,9 @@
   </data>
   <data name="Text_4bb8b1b99783" xml:space="preserve">
     <value>Если выключено, доступны и малые узлы Восхождения.</value>
+  </data>
+  <data name="Text_4bbc6c93fbfa" xml:space="preserve">
+    <value>Не удалось удалить файл отчёта об ошибке с диска.</value>
   </data>
   <data name="Text_4bc306e07447" xml:space="preserve">
     <value>У созданного предмета некорректные свойства.</value>
@@ -6269,6 +6520,9 @@
   </data>
   <data name="Text_4ca3a34d8a1e" xml:space="preserve">
     <value>Английский</value>
+  </data>
+  <data name="Text_4caa3f134e03" xml:space="preserve">
+    <value>{0}: {1} ({2}/{3})</value>
   </data>
   <data name="Text_4cafacf6f10e" xml:space="preserve">
     <value>Маятник картографа — максимум усиления значимых умений Атласа (%)</value>
@@ -6356,6 +6610,9 @@
   </data>
   <data name="Text_4d7056f0e9be" xml:space="preserve">
     <value>Цветовой тон</value>
+  </data>
+  <data name="Text_4d77e10333a0" xml:space="preserve">
+    <value>В {0} уже есть файлы, поэтому Waypoint не станет перезаписывать эту папку.</value>
   </data>
   <data name="Text_4d83dc7215aa" xml:space="preserve">
     <value>У созданного предмета нет корректной базы.</value>
@@ -6528,6 +6785,9 @@
   <data name="Text_4fd67e4df89f" xml:space="preserve">
     <value>Вставленные камни</value>
   </data>
+  <data name="Text_4fda4c0b8745" xml:space="preserve">
+    <value>Ошибки: {0}, предупреждения: {1}</value>
+  </data>
   <data name="Text_4febc2c6d281" xml:space="preserve">
     <value>При получении критического удара</value>
   </data>
@@ -6546,8 +6806,14 @@
   <data name="Text_50033201e1f5" xml:space="preserve">
     <value>Профиль — это папка с настройками игры LocalExile: графика, клавиши, сетевой режим и сохранённый вход, в {0}. Игра использует активный профиль со следующего запуска.</value>
   </data>
+  <data name="Text_50096973f721" xml:space="preserve">
+    <value>Все камни</value>
+  </data>
   <data name="Text_5010cae2d615" xml:space="preserve">
     <value>Waypoint скачает новую версию и перезапустится; серверы и игра продолжат работать.</value>
+  </data>
+  <data name="Text_502529633ace" xml:space="preserve">
+    <value>Список сохранённых предметов не удалось прочитать ({0}): следующее сохранение заменит его.</value>
   </data>
   <data name="Text_50270c12c086" xml:space="preserve">
     <value>редкий</value>
@@ -6828,6 +7094,9 @@
   <data name="Text_53b2b269c2c9" xml:space="preserve">
     <value>Пункт «Купить предметы» у Фаустуса открывает окно торговца (асинхронная торговля). Если оно работает неверно, отключите для обычного окна продавца.</value>
   </data>
+  <data name="Text_53b2c258f814" xml:space="preserve">
+    <value>Моды сейчас отключены. Вы всё равно можете установить мод сейчас и включить моды позже.</value>
+  </data>
   <data name="Text_53bc57cdb692" xml:space="preserve">
     <value>5 мин</value>
   </data>
@@ -6936,8 +7205,17 @@
   <data name="Text_5544a2a16435" xml:space="preserve">
     <value>Серый</value>
   </data>
+  <data name="Text_5544c63e1a9a" xml:space="preserve">
+    <value>Этот Gateway пока не содержит камней: обновите LocalExile и соберите Gateway заново.</value>
+  </data>
+  <data name="Text_554e6b9a9321" xml:space="preserve">
+    <value>Введите имя аккаунта Steam и пароль.</value>
+  </data>
   <data name="Text_555bbeab2a7c" xml:space="preserve">
     <value>Папку резервных копий {0} нельзя использовать ({1}), поэтому пока копии сохраняются в {2}.</value>
+  </data>
+  <data name="Text_5570b6b830bb" xml:space="preserve">
+    <value>Всё равно запустить</value>
   </data>
   <data name="Text_557cf93603bb" xml:space="preserve">
     <value>Доступ по локальной сети</value>
@@ -6996,6 +7274,9 @@
   <data name="Text_55ee85f42f97" xml:space="preserve">
     <value>Клиент игры…</value>
   </data>
+  <data name="Text_55efd773c900" xml:space="preserve">
+    <value>Зелёное масло</value>
+  </data>
   <data name="Text_55f68b111c40" xml:space="preserve">
     <value>Дать LocalExile собственные настройки игры, а у вашей обычной игры останутся свои.</value>
   </data>
@@ -7052,6 +7333,9 @@
   </data>
   <data name="Text_56894178c762" xml:space="preserve">
     <value>Управление призраками</value>
+  </data>
+  <data name="Text_568cbf3b2bea" xml:space="preserve">
+    <value>Отсканируйте код в мобильном приложении Steam (Steam Guard), чтобы загрузить ассеты депо Steam для мода.</value>
   </data>
   <data name="Text_569ca49f4aaf" xml:space="preserve">
     <value>Установить</value>
@@ -7133,6 +7417,9 @@
   </data>
   <data name="Text_577ca3211542" xml:space="preserve">
     <value>Системный пакет, например: sudo apt install -y git (нужен для исходных копий и проверки версий)</value>
+  </data>
+  <data name="Text_578ac49ac228" xml:space="preserve">
+    <value>Не удалось подключиться к Steam: {0}</value>
   </data>
   <data name="Text_579119ffeb50" xml:space="preserve">
     <value>Сообщать о выбранной погоде в чате</value>
@@ -7451,6 +7738,9 @@
   <data name="Text_5c2fe81e5999" xml:space="preserve">
     <value>В течение этого времени следующие команды используют тот же снимок. Серия из двадцати команд может записать одну папку вместо двадцати. При 0 снимок создаётся перед каждой командой.</value>
   </data>
+  <data name="Text_5c3b12dda665" xml:space="preserve">
+    <value>Скопировать ссылку на задачу GitHub в буфер обмена</value>
+  </data>
   <data name="Text_5c412a262086" xml:space="preserve">
     <value>Игра</value>
   </data>
@@ -7483,6 +7773,9 @@
   </data>
   <data name="Text_5c6b0c0b0420" xml:space="preserve">
     <value>Локальная учётная запись создана. Войдите в игру и создайте персонажа там.</value>
+  </data>
+  <data name="Text_5c8997d15461" xml:space="preserve">
+    <value>Архив содержит повторяющиеся или конфликтующие по регистру пути к файлам: {0}</value>
   </data>
   <data name="Text_5c8bb959df41" xml:space="preserve">
     <value>Сохранить настройки сети</value>
@@ -7603,6 +7896,9 @@
   </data>
   <data name="Text_5e771087fd01" xml:space="preserve">
     <value>Самоцветы</value>
+  </data>
+  <data name="Text_5e78340bd023" xml:space="preserve">
+    <value>{0} (ещё +{1})</value>
   </data>
   <data name="Text_5e7852955288" xml:space="preserve">
     <value>Необычные идолы — 1 из</value>
@@ -7727,6 +8023,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_5fd3eedf0f92" xml:space="preserve">
     <value>Waypoint уже управляет репозиторием. Когда будете готовы, нажмите «Изменить расположение» в открытом окне. Этот запуск не изменил выбранный репозиторий или настройки.</value>
   </data>
+  <data name="Text_5fd77ace2bed" xml:space="preserve">
+    <value>Камень умения</value>
+  </data>
   <data name="Text_5fd9d14a014e" xml:space="preserve">
     <value>создаётся при импорте</value>
   </data>
@@ -7781,6 +8080,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_608f1cf89149" xml:space="preserve">
     <value>Ключи входа</value>
   </data>
+  <data name="Text_608fa72eae7f" xml:space="preserve">
+    <value>Трансфигурированные</value>
+  </data>
   <data name="Text_6090013bebc7" xml:space="preserve">
     <value>Нет выпуска новее {0}.</value>
   </data>
@@ -7807,6 +8109,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_60cad5906260" xml:space="preserve">
     <value>Автономный клиент</value>
+  </data>
+  <data name="Text_60cc9b943af9" xml:space="preserve">
+    <value>Подтвердите вход в мобильном приложении Steam …</value>
   </data>
   <data name="Text_60d824706f22" xml:space="preserve">
     <value>Получать последние изменения</value>
@@ -7904,6 +8209,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_61f82c126875" xml:space="preserve">
     <value>LocalExile {0} — самый новый выпуск.</value>
   </data>
+  <data name="Text_61f93713ce39" xml:space="preserve">
+    <value>Совместимость модов ещё не проверена.</value>
+  </data>
   <data name="Text_62076cdbb40a" xml:space="preserve">
     <value>Переключено на {0}.</value>
   </data>
@@ -7990,6 +8298,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_631209ed5ad9" xml:space="preserve">
     <value>Перерождение престижа</value>
+  </data>
+  <data name="Text_6313962eb2cf" xml:space="preserve">
+    <value>Отсутствуют обязательные ассеты депо Steam</value>
   </data>
   <data name="Text_631dc5e002b6" xml:space="preserve">
     <value>Удалить резервную копию?</value>
@@ -8114,6 +8425,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_644bb029835e" xml:space="preserve">
     <value>Коммит релиза</value>
   </data>
+  <data name="Text_645450c32a04" xml:space="preserve">
+    <value>Трансфигурированный камень</value>
+  </data>
   <data name="Text_646204c2d8fb" xml:space="preserve">
     <value>Ваша папка LocalExile</value>
   </data>
@@ -8227,6 +8541,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_654cf2f053de" xml:space="preserve">
     <value>Автономная версия</value>
   </data>
+  <data name="Text_65502ef78dd2" xml:space="preserve">
+    <value>Импорт клиента игры</value>
+  </data>
   <data name="Text_65607aa635d1" xml:space="preserve">
     <value>Обновить и отключить конфликтующие</value>
   </data>
@@ -8244,6 +8561,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_65824783457e" xml:space="preserve">
     <value>Старые узлы из данных игры. Некоторые почти или совсем не действуют.</value>
+  </data>
+  <data name="Text_65883bcec800" xml:space="preserve">
+    <value>Архив содержит символическую ссылку и был отклонён в целях безопасности: {0}</value>
   </data>
   <data name="Text_6599eee43908" xml:space="preserve">
     <value>Одиночная игра без торговли</value>
@@ -8293,8 +8613,17 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_6621f64bcb22" xml:space="preserve">
     <value>Множитель шанса по источникам</value>
   </data>
+  <data name="Text_6622f5c05a79" xml:space="preserve">
+    <value>Импорт остановлен, ничего не изменилось.</value>
+  </data>
+  <data name="Text_66238b0bada8" xml:space="preserve">
+    <value>Архив содержит небезопасный путь: {0}</value>
+  </data>
   <data name="Text_662ab37292c4" xml:space="preserve">
     <value>Осколок энтропии оскверняет предмет</value>
+  </data>
+  <data name="Text_663b3525a5db" xml:space="preserve">
+    <value>Вход в Steam как {0} …</value>
   </data>
   <data name="Text_663d6ece3e67" xml:space="preserve">
     <value>Установленных модов: {0} из {1}</value>
@@ -8377,6 +8706,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_6707ce0b6be2" xml:space="preserve">
     <value>это имя персонажа уже занято</value>
   </data>
+  <data name="Text_67123bc10f27" xml:space="preserve">
+    <value>Файл архива не найден.</value>
+  </data>
   <data name="Text_6712fcd28cdc" xml:space="preserve">
     <value>{0} (мод не включён)</value>
   </data>
@@ -8403,6 +8735,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_673a50377a1f" xml:space="preserve">
     <value>Вход с паролем</value>
+  </data>
+  <data name="Text_67407e3be365" xml:space="preserve">
+    <value>Локальных отчётов об ошибках пока нет. Используйте /bug в игре или нажмите «Новый отчёт», чтобы создать его.</value>
   </data>
   <data name="Text_6747464f35f8" xml:space="preserve">
     <value>Всегда спрашивать при закрытии окна</value>
@@ -8451,6 +8786,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_67c4a24fe87f" xml:space="preserve">
     <value>Лиги ({0})</value>
+  </data>
+  <data name="Text_67dab3af9a7e" xml:space="preserve">
+    <value>Архив содержит недопустимый путь элемента.</value>
   </data>
   <data name="Text_67e20a0d6ba2" xml:space="preserve">
     <value>Для узла укажите вес, для класса Восхождения — множитель весов его узлов. Примеры — Unbreakable 5, Surfcaster 0.5.</value>
@@ -8548,6 +8886,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_68e7e2420b8e" xml:space="preserve">
     <value>Пароль аккаунта: с ним dev host выполняет вход</value>
   </data>
+  <data name="Text_68f198c0aab2" xml:space="preserve">
+    <value>Лазурное масло</value>
+  </data>
   <data name="Text_68fce9b8e435" xml:space="preserve">
     <value>Светлая, тёмная или системная тема; цветовые схемы, свои цвета и параметры чтения.</value>
   </data>
@@ -8562,6 +8903,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_6932da5f8649" xml:space="preserve">
     <value>Waypoint не может использовать {0}: {1}</value>
+  </data>
+  <data name="Text_693aa3ee8766" xml:space="preserve">
+    <value>Адрес ретранслятора не настроен. Сохраните локально или задайте LOCALEXILE_BUG_RELAY_URL.</value>
   </data>
   <data name="Text_694610b78ac8" xml:space="preserve">
     <value>Описание умений в примечании</value>
@@ -8580,6 +8924,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_695c4698b105" xml:space="preserve">
     <value>обновляется сам только опубликованный AppImage; скачайте его со страницы выпуска</value>
+  </data>
+  <data name="Text_6975ff90e5aa" xml:space="preserve">
+    <value>Файл Bundles2/_.index.bin в этом архиве Steam не соответствует Path of Exile {0}.</value>
   </data>
   <data name="Text_6979ababfdcb" xml:space="preserve">
     <value>LocalExile хранит свою графику, клавиши и сохранённый вход в {0} и сразу использует нужный режим работы сети. Настройки вашей обычной игры только читаются, один раз, как отправная точка.</value>
@@ -8607,6 +8954,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_69ae1743c384" xml:space="preserve">
     <value>Предметы для наследных свойств</value>
+  </data>
+  <data name="Text_69ae84b9ec4f" xml:space="preserve">
+    <value>Прозрачное масло</value>
   </data>
   <data name="Text_69b2b971ed8d" xml:space="preserve">
     <value>LocalExile {0} установлен.</value>
@@ -8791,6 +9141,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_6c6052a670f8" xml:space="preserve">
     <value>Выбор модов восстановлен.</value>
   </data>
+  <data name="Text_6c6210786cb2" xml:space="preserve">
+    <value>Закрепить можно только на камнях умений: выберите слева камень умения, чтобы добавить поддержку.</value>
+  </data>
   <data name="Text_6c6a74a46bee" xml:space="preserve">
     <value>Исключения для сферы поглощения уникальных свойств</value>
   </data>
@@ -8827,6 +9180,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_6cd93b502ccf" xml:space="preserve">
     <value>неизвестная версия</value>
   </data>
+  <data name="Text_6cdd82c63bfb" xml:space="preserve">
+    <value>Радужное масло</value>
+  </data>
   <data name="Text_6ce0406788e2" xml:space="preserve">
     <value>Резервная копия {0} и её файлы будут удалены с этого сервера. Это действие нельзя отменить.</value>
   </data>
@@ -8854,6 +9210,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_6d4f7cdbc929" xml:space="preserve">
     <value>Все свойства с рангами получают случайный допустимый по уровню предмета ранг. Лучший и худший равновероятны.</value>
   </data>
+  <data name="Text_6d56d5970987" xml:space="preserve">
+    <value>Архив изменился во время импорта.</value>
+  </data>
   <data name="Text_6d6076c901cd" xml:space="preserve">
     <value>Предел стадий Вихря 20-го уровня (6 в 3.7). На 1-м уровне вдвое меньше.</value>
   </data>
@@ -8880,6 +9239,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_6da4f4d72938" xml:space="preserve">
     <value>Не запущено: игровой клиент не подходит к этому LocalExile.</value>
+  </data>
+  <data name="Text_6da9285b1e4f" xml:space="preserve">
+    <value>Импортировать сейчас</value>
   </data>
   <data name="Text_6dac3b2cacd6" xml:space="preserve">
     <value>Даёт каждому персонажу пульт управления и позволяет запускать Часовых из всех трёх ячеек независимо от питания в древе пульта. Если отключить, действуют правила лиги. Для запуска нужно сначала использовать пульт и подвести питание к нужной ячейке по проводникам.</value>
@@ -8944,11 +9306,17 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_6e58b577a084" xml:space="preserve">
     <value>Моды</value>
   </data>
+  <data name="Text_6e5ef7f24b3e" xml:space="preserve">
+    <value>Модам ({0}) требуются ассеты депо Steam</value>
+  </data>
   <data name="Text_6e63358637fe" xml:space="preserve">
     <value>Все значки</value>
   </data>
   <data name="Text_6e6e74eed4bb" xml:space="preserve">
     <value>Новая карта через {0}</value>
+  </data>
+  <data name="Text_6e82bb1a91f6" xml:space="preserve">
+    <value>Перед отправкой введите краткое описание длиной не менее {0} символов.</value>
   </data>
   <data name="Text_6e88450f8069" xml:space="preserve">
     <value>Разрешить спокойные эффекты</value>
@@ -9114,6 +9482,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_714df70573cc" xml:space="preserve">
     <value>Подготовить клиент</value>
+  </data>
+  <data name="Text_7150a387d2cb" xml:space="preserve">
+    <value>Нет: добавьте слева в разделе «Закреплённая поддержка»</value>
   </data>
   <data name="Text_7156ecf07de3" xml:space="preserve">
     <value>Текущее состояние</value>
@@ -9313,6 +9684,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_738e4bcc0aee" xml:space="preserve">
     <value>клиент: {0}, {1}</value>
   </data>
+  <data name="Text_738f5c73b306" xml:space="preserve">
+    <value>Запомнить сессию Steam</value>
+  </data>
   <data name="Text_7396f3b0b843" xml:space="preserve">
     <value>Заменяет «Играть» разделом управления и добавляет версии, производительность и время работы сервера.</value>
   </data>
@@ -9363,6 +9737,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_745d0c6d27f1" xml:space="preserve">
     <value>Число тайников джинна, которые появятся у астральной цепи после гибели её стражей. Свойство карты map_mirage_additional_chain_caches добавляет тайники.</value>
+  </data>
+  <data name="Text_746879f67906" xml:space="preserve">
+    <value>Код PoB (точный предпросмотр отправки)</value>
   </data>
   <data name="Text_74783034b6e6" xml:space="preserve">
     <value>Заменить (случайно в диапазоне)</value>
@@ -9436,6 +9813,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_75304cf77db0" xml:space="preserve">
     <value>Всё</value>
   </data>
+  <data name="Text_753c716cecb7" xml:space="preserve">
+    <value>Не удалось удалить отчёт об ошибке</value>
+  </data>
   <data name="Text_755d34ab3002" xml:space="preserve">
     <value>обычные папки</value>
   </data>
@@ -9480,6 +9860,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_75bed758de0b" xml:space="preserve">
     <value>Гадальные карты</value>
+  </data>
+  <data name="Text_75c58ab3569e" xml:space="preserve">
+    <value>{0} требует LECE (LocalExile Client Extender), который сейчас отключён. Сначала включите моды.</value>
   </data>
   <data name="Text_75d79f0a2f2e" xml:space="preserve">
     <value>Нет несохранённых изменений.</value>
@@ -9601,6 +9984,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_7764a43b249b" xml:space="preserve">
     <value>Вес дополнительного расколотого свойства</value>
   </data>
+  <data name="Text_776ade5df799" xml:space="preserve">
+    <value>Исключительный камень</value>
+  </data>
   <data name="Text_777a88e600e2" xml:space="preserve">
     <value>Запрошенная сборка</value>
   </data>
@@ -9685,6 +10071,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_784eee813541" xml:space="preserve">
     <value>Узлы родословной</value>
   </data>
+  <data name="Text_785f10b780bb" xml:space="preserve">
+    <value>Исполняемый файл игры в этом архиве не относится к поддерживаемой сборке Path of Exile (требуется {0}).</value>
+  </data>
   <data name="Text_786eabf5e92e" xml:space="preserve">
     <value>Обновляется только список шлюзов скопированного клиента.</value>
   </data>
@@ -9715,6 +10104,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_78e7771b8b46" xml:space="preserve">
     <value>Оранжевый</value>
   </data>
+  <data name="Text_78e823cce5b4" xml:space="preserve">
+    <value>Просматривайте, редактируйте и отправляйте локальные отчёты из внутриигровой команды /bug или создайте новый отчёт здесь. Ничего не отправляется без вашего подтверждения.</value>
+  </data>
   <data name="Text_78f253f7422a" xml:space="preserve">
     <value>ключи входа (шаг 4)</value>
   </data>
@@ -9735,6 +10127,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_7920fdeff9c5" xml:space="preserve">
     <value>Ритуал</value>
+  </data>
+  <data name="Text_79310fd77f50" xml:space="preserve">
+    <value>Загрузка отменена.</value>
   </data>
   <data name="Text_793944809937" xml:space="preserve">
     <value>Патченный player pack</value>
@@ -9876,6 +10271,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_7abb1e9b93f9" xml:space="preserve">
     <value>Python {0} есть в PATH.</value>
+  </data>
+  <data name="Text_7abc1d7e2e85" xml:space="preserve">
+    <value>Войти по QR-коду</value>
   </data>
   <data name="Text_7ac5b6d5456b" xml:space="preserve">
     <value>Показать сведения о службе</value>
@@ -10032,6 +10430,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_7c2aa8eb78db" xml:space="preserve">
     <value>Не удалось преобразовать билд.</value>
+  </data>
+  <data name="Text_7c32699ff595" xml:space="preserve">
+    <value>Интерфейс</value>
   </data>
   <data name="Text_7c5476e607b0" xml:space="preserve">
     <value>Загруженные файлы заменят подготовленные данные server-only, ключи входа и пропатченный исполняемый файл и могут включить режим server-only. Если файлы не совпадают, игроки не смогут войти.</value>
@@ -10414,8 +10815,14 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_8110c755a013" xml:space="preserve">
     <value>Также подбирать фрагменты жертвы и смертных, Создателя, Древнего и Убер-Древнего, ключ Ириэля, гербы, эмблемы, камни Разлома, приглашения Мейвен и другие приглашения, ключи от реликвария, угли и отголоски Всепламени.</value>
   </data>
+  <data name="Text_811544f89064" xml:space="preserve">
+    <value>Этот отчёт уже отправлен.</value>
+  </data>
   <data name="Text_811d8a54d9fa" xml:space="preserve">
     <value>Подключает рынок LE.trade к игре. Доступны панель рынка, покупки в убежищах и торговом убежище, предложения на вкладке торговца Фаустуса и обмен валюты по ценам соответствующего дня лиги Path of Exile 3.29. Для каждого предмета в каждой лиге цены варьируются в пределах 10%. Связь через файлы data/mods/le-trade-bridge.</value>
+  </data>
+  <data name="Text_811ecfc7ccf5" xml:space="preserve">
+    <value>Использовать локальный клиент…</value>
   </data>
   <data name="Text_81319fb532ca" xml:space="preserve">
     <value>Ваша локальная учётная запись</value>
@@ -10510,11 +10917,17 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_82a9ea7be0f3" xml:space="preserve">
     <value>Сердце Рощи из версии 3.13. В редких случаях в Священной роще на карте вместо урожаев ждёт Ошаби.</value>
   </data>
+  <data name="Text_82b896e143f4" xml:space="preserve">
+    <value>Закреплённая поддержка не предлагается этим Gateway: она убрана с предмета.</value>
+  </data>
   <data name="Text_82b8c45a6503" xml:space="preserve">
     <value>dev host остановлен</value>
   </data>
   <data name="Text_82bf8676d099" xml:space="preserve">
     <value>То, что записали Waypoint, серверы и игра: сюда стоит заглянуть, если что-то пошло не так.</value>
+  </data>
+  <data name="Text_82d121352293" xml:space="preserve">
+    <value>Нельзя установить LECE в связанную папку Client. Сначала создайте локальную копию клиента игры.</value>
   </data>
   <data name="Text_82d3ad264a06" xml:space="preserve">
     <value>Заменить это свойство нечестивой версией</value>
@@ -10560,6 +10973,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_8337a7942d09" xml:space="preserve">
     <value>Игра показывает новые имена редких и уникальных предметов, но может скрывать их на обычных и волшебных. Уникальные по умолчанию отключены, так как LocalExile использует CustomName некоторых уникальных предметов и реликвий для проверок наёмников и зачарования маслами.</value>
+  </data>
+  <data name="Text_833a3a4cefd5" xml:space="preserve">
+    <value>Отправить код</value>
   </data>
   <data name="Text_834cc460edcd" xml:space="preserve">
     <value>Больше здоровья призраков</value>
@@ -10659,6 +11075,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_842e70aacb24" xml:space="preserve">
     <value>Несохранённые настройки</value>
+  </data>
+  <data name="Text_843839ce9fba" xml:space="preserve">
+    <value>Загрузить ассеты Steam…</value>
   </data>
   <data name="Text_844bd4c811c6" xml:space="preserve">
     <value>orbs — уменьшенное изображение сферы хаоса или божественной сферы. gold — монета, видимая при подборе золота.</value>
@@ -10780,6 +11199,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_85f968584edf" xml:space="preserve">
     <value>Game.exe не является исполняемым файлом клиента Path of Exile, который запускает LocalExile: {0}</value>
   </data>
+  <data name="Text_8611a515d59f" xml:space="preserve">
+    <value>В игре</value>
+  </data>
   <data name="Text_86166dd1d685" xml:space="preserve">
     <value>Перенести моих персонажей…</value>
   </data>
@@ -10836,6 +11258,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_86d42618a090" xml:space="preserve">
     <value>Или вернитесь назад и выберите новую пустую папку: тогда Waypoint установит LocalExile {0}, сделанный для {1}.</value>
+  </data>
+  <data name="Text_86d4bfd378bb" xml:space="preserve">
+    <value>Опаловое масло</value>
   </data>
   <data name="Text_86d6d627ea27" xml:space="preserve">
     <value>Отражающий туман — 1 из</value>
@@ -10989,6 +11414,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_889cb7596e7f" xml:space="preserve">
     <value>Выбрать цвет…</value>
+  </data>
+  <data name="Text_88a76b91f116" xml:space="preserve">
+    <value>{0} импортирована.</value>
   </data>
   <data name="Text_88aa5090fa37" xml:space="preserve">
     <value>Планировка: {0} × {1} плиток</value>
@@ -11242,6 +11670,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_8b78b90078b1" xml:space="preserve">
     <value>Укажите идентификатор свойства или его начало (LevelRequirementOverride), фрагмент идентификатора характеристики с stat: (stat:in_radius) либо класс с class: (class:UtilityFlask), чтобы ограничить свойства своим типом. По умолчанию исключены привязанные к предмету эффекты: радиусы, дерево, камни поддержки по индексу, особые уникальные эффекты и свойства флаконов, настоек, карт и идолов.</value>
   </data>
+  <data name="Text_8b7b76b1d92d" xml:space="preserve">
+    <value>Архив содержит элемент с недопустимым размером: {0}</value>
+  </data>
   <data name="Text_8b7df2ff57b5" xml:space="preserve">
     <value>Некоторые сочетания своих цветов текста и фона имеют низкую контрастность. Измените цвета или сбросьте схему.</value>
   </data>
@@ -11383,6 +11814,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_8d4237838bc2" xml:space="preserve">
     <value>Даёт бонусы пяти действующих малых умений Светоча (+30% к максимуму здоровья и +15% к урону наёмников и приспешников, +20% к скорости сотворения умений связи, +25% к радиусу освещения).</value>
   </data>
+  <data name="Text_8d44b886b5d6" xml:space="preserve">
+    <value>У включённых модов ({0}) отсутствуют обязательные ассеты депо Steam: {1} шт. (оценка загрузки: {2}). Загрузить их из Steam перед запуском?</value>
+  </data>
   <data name="Text_8d4aed67f128" xml:space="preserve">
     <value>Подготовка {0} для LocalExile…</value>
   </data>
@@ -11485,6 +11919,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_8e70857af792" xml:space="preserve">
     <value>Необязательные имена учётных записей и персонажей для скрытия, через запятую</value>
   </data>
+  <data name="Text_8e76a94ac832" xml:space="preserve">
+    <value>Краткое описание</value>
+  </data>
   <data name="Text_8e7abd9ca0fd" xml:space="preserve">
     <value>Хранить копии для секции уникальных предметов</value>
   </data>
@@ -11533,6 +11970,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_8ef03e96c46d" xml:space="preserve">
     <value>Живой вывод логов сервера и панели</value>
   </data>
+  <data name="Text_8ef45228dc49" xml:space="preserve">
+    <value>Очистить все окна журналов в Waypoint? Файлы журналов на диске не изменятся.</value>
+  </data>
   <data name="Text_8ef7823ca89b" xml:space="preserve">
     <value>Пошаговая подготовка</value>
   </data>
@@ -11547,6 +11987,12 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_8f0d1b30eba5" xml:space="preserve">
     <value>Питомец</value>
+  </data>
+  <data name="Text_8f1559a029f7" xml:space="preserve">
+    <value>Ожидание входа в Steam …</value>
+  </data>
+  <data name="Text_8f19bace1980" xml:space="preserve">
+    <value>Камень ваал</value>
   </data>
   <data name="Text_8f1c509888ed" xml:space="preserve">
     <value>При каждой его гибели в Лабиринте.</value>
@@ -11598,6 +12044,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_8fe8781e5cbe" xml:space="preserve">
     <value>Дополнительная валюта</value>
+  </data>
+  <data name="Text_8ff4339efdbb" xml:space="preserve">
+    <value>Импортировать архив клиента игры</value>
   </data>
   <data name="Text_8ffde53885bf" xml:space="preserve">
     <value>Для сборки мода нужен .NET 10 SDK. Установите его (в разделе «Настройка» перечислено, что нужно рабочей копии) и повторите попытку.</value>
@@ -11703,6 +12152,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_9158396951bf" xml:space="preserve">
     <value>То же, что «Остановить всё»: игра, запись планировок, серверы и служба аккаунтов.</value>
+  </data>
+  <data name="Text_9177978bef85" xml:space="preserve">
+    <value>Диагностика (обезличенный предпросмотр отправки)</value>
   </data>
   <data name="Text_917f5e31582c" xml:space="preserve">
     <value>Резервное копирование сохранений перед обновлением…</value>
@@ -11942,14 +12394,23 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_9405f22c1a59" xml:space="preserve">
     <value>Разрешить обычное выпадение</value>
   </data>
+  <data name="Text_94083c629eb5" xml:space="preserve">
+    <value>Создайте любой камень: уровень до 21, качество до 23%, трансфигурированные, ваал, пробуждённые и исключительные камни, закреплённые поддержки. Сохраните его или выдайте персонажу в игре.</value>
+  </data>
   <data name="Text_94102a7b76c1" xml:space="preserve">
     <value>Усиление желаний</value>
+  </data>
+  <data name="Text_941033d35ef0" xml:space="preserve">
+    <value>Распаковка: {0:0.0} из {1:0.0} ГБ · {2}</value>
   </data>
   <data name="Text_9411c675ea29" xml:space="preserve">
     <value>Обновление LECE до {0}…</value>
   </data>
   <data name="Text_941354e5e8d5" xml:space="preserve">
     <value>В комнатах</value>
+  </data>
+  <data name="Text_942087cc2d41" xml:space="preserve">
+    <value>Повторить</value>
   </data>
   <data name="Text_94351810d456" xml:space="preserve">
     <value>Проверяем HEAD LocalExile и ищем в типичных локальных папках… Вы можете выбрать путь вручную через «Обзор».</value>
@@ -11998,6 +12459,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_94d1bf05d937" xml:space="preserve">
     <value>Исключения для рунной сферы</value>
+  </data>
+  <data name="Text_94d853f83317" xml:space="preserve">
+    <value>Предыдущий код Steam Guard неверен. Введите код из мобильного приложения Steam:</value>
   </data>
   <data name="Text_94e14eed87ef" xml:space="preserve">
     <value>клиент (PID {0}) закрыт</value>
@@ -12131,6 +12595,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_962ebe576545" xml:space="preserve">
     <value>Первая локальная учётная запись</value>
   </data>
+  <data name="Text_962f33520f13" xml:space="preserve">
+    <value>Показано: {0}. На предмете может быть до {1} одновременно; новое заменит самое старое.</value>
+  </data>
   <data name="Text_96390d79e507" xml:space="preserve">
     <value>РЕДКОСТЬ</value>
   </data>
@@ -12219,6 +12686,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_96fcf96c0a97" xml:space="preserve">
     <value>В этом объявлении нет редактируемых настроек.</value>
   </data>
+  <data name="Text_96fe14674237" xml:space="preserve">
+    <value>Камни Трартан</value>
+  </data>
   <data name="Text_9701a68fede6" xml:space="preserve">
     <value>Поиск веток и запросов на слияние</value>
   </data>
@@ -12243,6 +12713,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_971bc2700a18" xml:space="preserve">
     <value>Предупреждения: {0}</value>
   </data>
+  <data name="Text_97235532429c" xml:space="preserve">
+    <value>Адрес ретранслятора отчётов не настроен. Задайте LOCALEXILE_BUG_RELAY_URL или укажите его в настройках.</value>
+  </data>
   <data name="Text_972ef6e6e630" xml:space="preserve">
     <value>Скачать LocalExile в {0} и собрать.</value>
   </data>
@@ -12257,6 +12730,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_975513c93515" xml:space="preserve">
     <value>При любом объединении, в том числе автоматическом и через чат, требовать от клиента Loot Tools идентификаторы предметов, видимых по фильтру.</value>
+  </data>
+  <data name="Text_976169d7fc1d" xml:space="preserve">
+    <value>ЗАКРЕПЛЁННАЯ ПОДДЕРЖКА</value>
   </data>
   <data name="Text_97700e715cf0" xml:space="preserve">
     <value>Вес выпадения линз переклассификации</value>
@@ -12284,6 +12760,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_97bc1cb9f0ad" xml:space="preserve">
     <value>Перенести персонажей в «Новейшую»?</value>
+  </data>
+  <data name="Text_97c061a96cb0" xml:space="preserve">
+    <value>Рунное кузнечество</value>
   </data>
   <data name="Text_97c549e81dba" xml:space="preserve">
     <value>новее последнего опубликованного</value>
@@ -12393,6 +12872,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_98decedfd769" xml:space="preserve">
     <value>При выпадении добычи</value>
   </data>
+  <data name="Text_98e6d9aa9398" xml:space="preserve">
+    <value>Очистить все журналы</value>
+  </data>
   <data name="Text_98f334a494f1" xml:space="preserve">
     <value>Для «Выдать предмет» нужен мод Waypoint Tools: он выдаёт предмет персонажу в игре. Установить его из официальных модов?</value>
   </data>
@@ -12408,8 +12890,14 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_991c02eaff62" xml:space="preserve">
     <value>Gateway остановлен; выбор вступит в силу при следующем запуске.</value>
   </data>
+  <data name="Text_9920d8a0e1ec" xml:space="preserve">
+    <value>Загрузка стартовых модов…</value>
+  </data>
   <data name="Text_9925626dddef" xml:space="preserve">
     <value>Смена персонажа</value>
+  </data>
+  <data name="Text_9928a4d9dee4" xml:space="preserve">
+    <value>Сохранить камень в списке, чтобы вернуться к нему</value>
   </data>
   <data name="Text_992a93455c71" xml:space="preserve">
     <value>фиксированное</value>
@@ -12437,6 +12925,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_996ecd9d0bad" xml:space="preserve">
     <value>{0} (модов: {1})</value>
+  </data>
+  <data name="Text_997d60ef7eb4" xml:space="preserve">
+    <value>Начать заново с пустым камнем? Изменения этого камня не сохранены.</value>
   </data>
   <data name="Text_998195e4aaa2" xml:space="preserve">
     <value>Искать снова</value>
@@ -12718,6 +13209,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_9ce78fe395f3" xml:space="preserve">
     <value>Удалить…</value>
   </data>
+  <data name="Text_9ce9754cd5f4" xml:space="preserve">
+    <value>Введите код Steam Guard, отправленный на {0}:</value>
+  </data>
   <data name="Text_9cea69fd345a" xml:space="preserve">
     <value>Кнопки окна</value>
   </data>
@@ -12802,8 +13296,16 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_9ddc12828b58" xml:space="preserve">
     <value>Остановить всё?</value>
   </data>
+  <data name="Text_9dddc0e8afc6" xml:space="preserve">
+    <value>Выберите локальный отчёт слева для просмотра и редактирования или нажмите «Новый отчёт», чтобы создать новый.</value>
+  </data>
   <data name="Text_9dee1c0ed39e" xml:space="preserve">
     <value>Атлас</value>
+  </data>
+  <data name="Text_9def466c3da5" xml:space="preserve">
+    <value>Создана задача GitHub #{0}.
+
+{1}</value>
   </data>
   <data name="Text_9df4f4d7fd9d" xml:space="preserve">
     <value>Выбрать другой репозиторий сервера LocalExile; Waypoint перезапустится с ним</value>
@@ -12832,6 +13334,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_9e2b60866e8b" xml:space="preserve">
     <value>Проверяем репозиторий…</value>
   </data>
+  <data name="Text_9e2f806c2619" xml:space="preserve">
+    <value>Архив не содержит файлов.</value>
+  </data>
   <data name="Text_9e471951a1b4" xml:space="preserve">
     <value>Среда</value>
   </data>
@@ -12849,6 +13354,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_9e802de269e2" xml:space="preserve">
     <value>Получать декорации из магазина только в добыче</value>
+  </data>
+  <data name="Text_9e84265af73f" xml:space="preserve">
+    <value>Индиговое масло</value>
   </data>
   <data name="Text_9e86248cf235" xml:space="preserve">
     <value>Этап</value>
@@ -12885,6 +13393,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_9eee3475c918" xml:space="preserve">
     <value>Самоцвет выпадает из монстров наравне с другими уникальными самоцветами. У него 4 случайных свойства оберегов Диколесья, можно использовать только один. Если выключить, он снова выпадает лишь в заданном игрой событии.</value>
+  </data>
+  <data name="Text_9ef57a5750b4" xml:space="preserve">
+    <value>Список сохранённых предметов не удалось прочитать, поэтому он пуст. Нечитаемый файл сохранён как {0}.</value>
   </data>
   <data name="Text_9ef610d83ca7" xml:space="preserve">
     <value>Сохранённый префикс может заменить суффикс и наоборот, если не превышены пределы префиксов и суффиксов предмета.</value>
@@ -12985,6 +13496,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_9ff9b19918a1" xml:space="preserve">
     <value>Скопируйте команду и вставьте её в чат игры сочетанием Ctrl+V.</value>
   </data>
+  <data name="Text_a00d3472d319" xml:space="preserve">
+    <value>Архив не является поддерживаемым клиентом Path of Exile.</value>
+  </data>
   <data name="Text_a01017bcc8cb" xml:space="preserve">
     <value>В этом Gateway нет свойства {0}</value>
   </data>
@@ -12993,6 +13507,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_a0160f336a55" xml:space="preserve">
     <value>Не удалось открыть папку: </value>
+  </data>
+  <data name="Text_a01a91c3dd7a" xml:space="preserve">
+    <value>(Диагностика не прикреплена)</value>
   </data>
   <data name="Text_a01e3a76d9b3" xml:space="preserve">
     <value>Обновление игровых данных</value>
@@ -13051,6 +13568,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_a08f0f94673a" xml:space="preserve">
     <value>Не отображается</value>
   </data>
+  <data name="Text_a0add1834c56" xml:space="preserve">
+    <value>Дукат Катакохи</value>
+  </data>
   <data name="Text_a0b23bdf2ea5" xml:space="preserve">
     <value>мосту нужен Python с frida, а он не установлен: как установить, показано в разделе «Подготовка» в расширенном режиме</value>
   </data>
@@ -13087,6 +13607,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_a0f27c9b01f2" xml:space="preserve">
     <value>Оставьте поле пустым для значения по умолчанию.</value>
   </data>
+  <data name="Text_a100ab07133a" xml:space="preserve">
+    <value>Добавлено зачарование {0}</value>
+  </data>
   <data name="Text_a101713cac16" xml:space="preserve">
     <value>Скачать Python</value>
   </data>
@@ -13116,6 +13639,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_a1957387f6b5" xml:space="preserve">
     <value>Интервал автоматического объединения</value>
+  </data>
+  <data name="Text_a1a5f1d983f3" xml:space="preserve">
+    <value>Конструктор камней</value>
   </data>
   <data name="Text_a1ac3e22a623" xml:space="preserve">
     <value>Операций в окне: {0}</value>
@@ -13338,6 +13864,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_a43b66fb01b9" xml:space="preserve">
     <value>Отчёт диагностики…</value>
+  </data>
+  <data name="Text_a44d35311325" xml:space="preserve">
+    <value>Отправить отчёт</value>
   </data>
   <data name="Text_a4561c05ee2f" xml:space="preserve">
     <value>Сначала выберите подходящий репозиторий.</value>
@@ -13594,6 +14123,11 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_a6e52537f08e" xml:space="preserve">
     <value>При получении украшения</value>
   </data>
+  <data name="Text_a6ff57377eb3" xml:space="preserve">
+    <value>Отчёт сохранён локально со статусом «Ошибка», чтобы вы могли повторить отправку позже.
+
+{0}</value>
+  </data>
   <data name="Text_a700e84e04df" xml:space="preserve">
     <value>Резервная копия удалена.</value>
   </data>
@@ -13729,6 +14263,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_a89b896cdcfb" xml:space="preserve">
     <value>Строки с этим текстом (без учёта регистра)</value>
   </data>
+  <data name="Text_a8a2c14a3f0a" xml:space="preserve">
+    <value>Поиск поддержек</value>
+  </data>
   <data name="Text_a8a40cf61ad3" xml:space="preserve">
     <value>При ударе по редкому или уникальному врагу</value>
   </data>
@@ -13753,6 +14290,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_a8e176f580cf" xml:space="preserve">
     <value>Проверьте указанные выше требования к имени и паролю.</value>
   </data>
+  <data name="Text_a8f30c691cb7" xml:space="preserve">
+    <value>Закреплённая поддержка</value>
+  </data>
   <data name="Text_a8fb315652f2" xml:space="preserve">
     <value>Исполняемый файл внешнего конвертера</value>
   </data>
@@ -13776,6 +14316,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_a9472296b4f7" xml:space="preserve">
     <value>Предмет Охотника</value>
+  </data>
+  <data name="Text_a94e1560f88b" xml:space="preserve">
+    <value>Включить моды?</value>
   </data>
   <data name="Text_a951cee7f57d" xml:space="preserve">
     <value>LocalExile использует те же настройки и сохранённый вход, что и ваша обычная Path of Exile.</value>
@@ -13840,8 +14383,14 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_aa0afa21e6e0" xml:space="preserve">
     <value>Вес двух уникальных собственных свойств</value>
   </data>
+  <data name="Text_aa0e580aecbc" xml:space="preserve">
+    <value>Отчёты об ошибках</value>
+  </data>
   <data name="Text_aa128a84671e" xml:space="preserve">
     <value>Настройка клиента требует внимания. Нажмите «Запустить мастер настройки» ниже, чтобы повторно проверить и обновить её, затем попробуйте запустить игру снова.</value>
+  </data>
+  <data name="Text_aa17700bed0a" xml:space="preserve">
+    <value>Срок действия кода истёк или вход не удался: {0}</value>
   </data>
   <data name="Text_aa1bf9baa865" xml:space="preserve">
     <value>Не удалось выбрать репозиторий: </value>
@@ -13857,6 +14406,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_aa5281db62fe" xml:space="preserve">
     <value>Не удалось прочитать некоторые релизы модов: {0}</value>
+  </data>
+  <data name="Text_aa59174e15c4" xml:space="preserve">
+    <value>ЛОКАЛЬНЫЕ ОТЧЁТЫ</value>
   </data>
   <data name="Text_aa6a199107e9" xml:space="preserve">
     <value>Серверы не запущены</value>
@@ -13956,6 +14508,12 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_abbe098f8cec" xml:space="preserve">
     <value>Язык уведомлений</value>
+  </data>
+  <data name="Text_abc3ff524839" xml:space="preserve">
+    <value>Не удалось сохранить отчёт об ошибке</value>
+  </data>
+  <data name="Text_abcc3dcd0544" xml:space="preserve">
+    <value>Удалить отчёт об ошибке?</value>
   </data>
   <data name="Text_abd5f06f5144" xml:space="preserve">
     <value>Установить / обновить с GitHub</value>
@@ -14068,6 +14626,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_ad445cea2af5" xml:space="preserve">
     <value>учётные данные в URL не разрешены</value>
   </data>
+  <data name="Text_ad48b627ac58" xml:space="preserve">
+    <value>Адрес ретранслятора: {0}</value>
+  </data>
   <data name="Text_ad56e3fa73f0" xml:space="preserve">
     <value>Перенести и перезапустить</value>
   </data>
@@ -14092,6 +14653,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_ad7cd678d24a" xml:space="preserve">
     <value>Настройки мода сохранены.</value>
   </data>
+  <data name="Text_ad8838401c73" xml:space="preserve">
+    <value>Сохранённых камней пока нет. Создайте камень и нажмите «Сохранить».</value>
+  </data>
   <data name="Text_ad8878cc2cd0" xml:space="preserve">
     <value>Наборы пассивных умений</value>
   </data>
@@ -14112,6 +14676,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_adb91b20d763" xml:space="preserve">
     <value>Статуи времени</value>
+  </data>
+  <data name="Text_adbd597648b9" xml:space="preserve">
+    <value>В этом Gateway нет камня {0}</value>
   </data>
   <data name="Text_adc68e774dc4" xml:space="preserve">
     <value>Внешнее управление ИИ (MCP)</value>
@@ -14370,8 +14937,14 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_b0ebcb44a8da" xml:space="preserve">
     <value>Настройки не сохранены</value>
   </data>
+  <data name="Text_b0ecc0199b59" xml:space="preserve">
+    <value>Не удалось открыть папку отчётов об ошибках</value>
+  </data>
   <data name="Text_b0f4b2e7996a" xml:space="preserve">
     <value>подготовлено</value>
+  </data>
+  <data name="Text_b10dfa6226df" xml:space="preserve">
+    <value>{0} (закреплено)</value>
   </data>
   <data name="Text_b10fb966d720" xml:space="preserve">
     <value>Громкость</value>
@@ -14430,6 +15003,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_b2366092d10e" xml:space="preserve">
     <value>Клиенты игры этой папки LocalExile: какая версия используется и как перейти на другую</value>
   </data>
+  <data name="Text_b23737568522" xml:space="preserve">
+    <value>В этом Gateway нет пассивного умения {0}</value>
+  </data>
   <data name="Text_b239a87356cd" xml:space="preserve">
     <value>Репозиториев с HEAD LocalExile: {0}. Выберите один ниже или укажите другую папку.</value>
   </data>
@@ -14462,6 +15038,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_b26fa9e01921" xml:space="preserve">
     <value>Оставить службы LocalExile работать</value>
+  </data>
+  <data name="Text_b27a46915ec1" xml:space="preserve">
+    <value>Открыть папку локальных отчётов об ошибках</value>
   </data>
   <data name="Text_b281b1b9eb67" xml:space="preserve">
     <value>Восстановление здоровья босса при смерти игрока</value>
@@ -14570,6 +15149,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_b3bf664d4699" xml:space="preserve">
     <value>Свойств пока нет.</value>
+  </data>
+  <data name="Text_b3dd2cdd598d" xml:space="preserve">
+    <value>Открыть задачу GitHub в браузере по умолчанию</value>
   </data>
   <data name="Text_b3eacd33433b" xml:space="preserve">
     <value>сервер</value>
@@ -14718,6 +15300,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_b5e515c33468" xml:space="preserve">
     <value>Персонаж «{0}» не найден на аккаунте «{1}».</value>
   </data>
+  <data name="Text_b5f0529add7f" xml:space="preserve">
+    <value>Загружено {0}</value>
+  </data>
   <data name="Text_b5f62647ab7b" xml:space="preserve">
     <value>Создатель, Древний, Мейвен, Сирус, Пожиратель миров, Пламенный экзарх, Атзири и убер-боссы.</value>
   </data>
@@ -14831,6 +15416,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_b75106bf8e75" xml:space="preserve">
     <value>Сделать копию и импортировать</value>
+  </data>
+  <data name="Text_b75aedb51f14" xml:space="preserve">
+    <value>Включить моды</value>
   </data>
   <data name="Text_b75d0984db2c" xml:space="preserve">
     <value>Шаг (%)</value>
@@ -15066,6 +15654,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_b9dbb805fc1c" xml:space="preserve">
     <value>{0} не может работать вместе с {1}.</value>
   </data>
+  <data name="Text_b9ed669c77f6" xml:space="preserve">
+    <value>Ретранслятор не настроен</value>
+  </data>
   <data name="Text_b9f4f560cff4" xml:space="preserve">
     <value>Запрос на слияние не из списка открытых: его HEAD будет получен с GitHub по номеру</value>
   </data>
@@ -15174,6 +15765,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_baf5d82057e7" xml:space="preserve">
     <value>Орхидея</value>
   </data>
+  <data name="Text_baf9088dd6fb" xml:space="preserve">
+    <value>Выберите камень слева</value>
+  </data>
   <data name="Text_bafcc6962f7f" xml:space="preserve">
     <value>Это личная настройка отображения. Игровой процесс и графика игры не изменяются.</value>
   </data>
@@ -15197,6 +15791,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_bb459a2e029e" xml:space="preserve">
     <value>Эффект скарабея как собственное свойство — 1 из</value>
+  </data>
+  <data name="Text_bb4601ac4d89" xml:space="preserve">
+    <value>Сфера воспламенения</value>
   </data>
   <data name="Text_bb4f5d64a99b" xml:space="preserve">
     <value>«{0}» — неизвестный редактору базовый тип; фильтр видит его как написано.</value>
@@ -15234,6 +15831,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_bb8ada2e051a" xml:space="preserve">
     <value>{0} не является корректным индексом релизов версии 1</value>
   </data>
+  <data name="Text_bb98c351e176" xml:space="preserve">
+    <value>Проверка кода Steam Guard …</value>
+  </data>
   <data name="Text_bb9d2b720432" xml:space="preserve">
     <value>Реже выбирать свойства редких уникальных предметов сферой пробуждения</value>
   </data>
@@ -15269,6 +15869,11 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_bbf3f11cb5b4" xml:space="preserve">
     <value>%</value>
+  </data>
+  <data name="Text_bbf54c7b8121" xml:space="preserve">
+    <value>Отправить этот обезличенный отчёт об ошибке на {0}?
+
+Отправляются только краткое описание, категория, описание, сведения о среде и области, код PoB и обезличенная диагностика, показанные в предпросмотре. Скриншоты, дампы памяти и учётные данные не включаются.</value>
   </data>
   <data name="Text_bbffbbb6b735" xml:space="preserve">
     <value>Притча гранильщика — доступные теги</value>
@@ -15315,6 +15920,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_bca5f64eb6ea" xml:space="preserve">
     <value>Запрос на слияние #{0}</value>
   </data>
+  <data name="Text_bcad26a160fa" xml:space="preserve">
+    <value>Сбой</value>
+  </data>
   <data name="Text_bcb29a2d0427" xml:space="preserve">
     <value>Источники запретной сферы поглощения</value>
   </data>
@@ -15356,6 +15964,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_bd32f6cedb5f" xml:space="preserve">
     <value>Комнаты</value>
+  </data>
+  <data name="Text_bd362ddfe574" xml:space="preserve">
+    <value>Отмена загрузки …</value>
   </data>
   <data name="Text_bd37103a446e" xml:space="preserve">
     <value>Перенаправленные пути настроек не поддерживаются.</value>
@@ -15456,6 +16067,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_be7bb7f4faeb" xml:space="preserve">
     <value>% всей машины</value>
   </data>
+  <data name="Text_be7c043f4419" xml:space="preserve">
+    <value>Не удалось открыть ссылку на задачу</value>
+  </data>
   <data name="Text_be8d6dcfc5d9" xml:space="preserve">
     <value>Открыть «Клиент игры»</value>
   </data>
@@ -15482,6 +16096,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_bed8374efd88" xml:space="preserve">
     <value>Gateway работает без отслеживания изменений. Остановите серверы, чтобы изменить режим запуска.</value>
+  </data>
+  <data name="Text_bedac809a0ca" xml:space="preserve">
+    <value>Войти по паролю</value>
   </data>
   <data name="Text_bee063f862e5" xml:space="preserve">
     <value>Публичный адрес Gateway должен быть IPv4-адресом или именем хоста (без порта).</value>
@@ -15527,6 +16144,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_bf46517d3b3a" xml:space="preserve">
     <value>Автоматически сворачивать список секций справа вверху при открытии тайника (нужен клиентский мод LECE).</value>
+  </data>
+  <data name="Text_bf476a924b4e" xml:space="preserve">
+    <value>Архив:</value>
   </data>
   <data name="Text_bf6124f24491" xml:space="preserve">
     <value>Строгость</value>
@@ -15587,6 +16207,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_c032d8c45d13" xml:space="preserve">
     <value>Выбор установки</value>
+  </data>
+  <data name="Text_c035701fd7af" xml:space="preserve">
+    <value>Подключение к Steam …</value>
   </data>
   <data name="Text_c03be0e4ab4c" xml:space="preserve">
     <value>Карта Лабиринта</value>
@@ -15843,6 +16466,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_c2f261c1077d" xml:space="preserve">
     <value>Требовать победы над Китавой в 10-м акте</value>
   </data>
+  <data name="Text_c2fea3a9f883" xml:space="preserve">
+    <value>Загрузка ассетов депо не завершена.</value>
+  </data>
   <data name="Text_c3099cb7725f" xml:space="preserve">
     <value>Простое имя папки, без \ / : * ? " &lt; &gt; |.</value>
   </data>
@@ -15947,6 +16573,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_c481efeab782" xml:space="preserve">
     <value>Время сервера</value>
+  </data>
+  <data name="Text_c483f1cbb6bd" xml:space="preserve">
+    <value>Path of Exile (AppID 238960) недоступна на этом аккаунте Steam. Возможно, её ещё нет в вашей библиотеке Steam или она заблокирована по региону в магазине Steam вашего аккаунта (CN, HK, KR, MO, TW, VN). Добавьте игру в библиотеку, если она доступна, переключитесь на другой подходящий аккаунт Steam или импортируйте локальную папку клиента либо архив .zip.</value>
   </data>
   <data name="Text_c48728938c1e" xml:space="preserve">
     <value>Высокий</value>
@@ -16088,6 +16717,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_c67ec9a7a4e9" xml:space="preserve">
     <value>Показано: {0}</value>
+  </data>
+  <data name="Text_c6813834b2cf" xml:space="preserve">
+    <value>Сфера кроя</value>
   </data>
   <data name="Text_c69883335d5b" xml:space="preserve">
     <value>Серверы остановлены</value>
@@ -16309,6 +16941,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_c8f6940914be" xml:space="preserve">
     <value>Назад на {0}</value>
   </data>
+  <data name="Text_c90d84023528" xml:space="preserve">
+    <value>Качество +{0}%</value>
+  </data>
   <data name="Text_c9129025bd3f" xml:space="preserve">
     <value>Сортировка</value>
   </data>
@@ -16332,6 +16967,15 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_c96f66ca6398" xml:space="preserve">
     <value>При использовании сфер алхимии, перемен, превращения, хаоса, царей, возвышения и другой валюты на волшебных и редких предметах выбирает высший доступный по уровню предмета ранг свойств (/tto_items).</value>
+  </data>
+  <data name="Text_c9722a7a962a" xml:space="preserve">
+    <value>Скрыть сведения</value>
+  </data>
+  <data name="Text_c9776aac9a28" xml:space="preserve">
+    <value>(Без названия)</value>
+  </data>
+  <data name="Text_c97b577cafea" xml:space="preserve">
+    <value>Импортировать этот архив клиента?</value>
   </data>
   <data name="Text_c9aea31b5411" xml:space="preserve">
     <value>В этой лиге есть собственный код или отсутствует пригодный шаблон исходников. Безопасное копирование невозможно.</value>
@@ -16365,6 +17009,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_c9f69bc8c283" xml:space="preserve">
     <value>Нательные доспехи</value>
+  </data>
+  <data name="Text_c9f78e90b728" xml:space="preserve">
+    <value>Последняя отправка не удалась: {0}</value>
   </data>
   <data name="Text_ca0205ece197" xml:space="preserve">
     <value>Для режима server-only сначала нужна установка релиза LocalExile.</value>
@@ -16656,6 +17303,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_cdd181261fc4" xml:space="preserve">
     <value>Проверка манифеста извлечения; недостающие или устаревшие данные будут созданы.</value>
   </data>
+  <data name="Text_cdd5eab59fd9" xml:space="preserve">
+    <value>Не удалось включить моды.</value>
+  </data>
   <data name="Text_cddc0a7f096e" xml:space="preserve">
     <value>доступно обновление {0}</value>
   </data>
@@ -16685,6 +17335,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_ce5eb5217e5f" xml:space="preserve">
     <value>Тёмные святилища находятся в комнатах с секретом Hidden.</value>
+  </data>
+  <data name="Text_ce69bbb95ed7" xml:space="preserve">
+    <value>Включите моды на вкладке «Моды», чтобы установить LECE и проверять клиентские моды.</value>
   </data>
   <data name="Text_ce69d31ce32a" xml:space="preserve">
     <value>Размер загрузки: {0}</value>
@@ -16782,6 +17435,12 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_cf5c6c0d1737" xml:space="preserve">
     <value>При выходе из Waypoint службы продолжают работать.</value>
   </data>
+  <data name="Text_cf6916e991ed" xml:space="preserve">
+    <value>Камень Трартан</value>
+  </data>
+  <data name="Text_cf6d4fe7fb49" xml:space="preserve">
+    <value>Уровень: {0}</value>
+  </data>
   <data name="Text_cf7cb7ef1ff3" xml:space="preserve">
     <value>Не удалось проверить инструменты: {0}</value>
   </data>
@@ -16854,6 +17513,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_d05c2a0b11d9" xml:space="preserve">
     <value>Совместимый клиент {0} на этом ПК не найден.</value>
   </data>
+  <data name="Text_d062eab483b4" xml:space="preserve">
+    <value>Не удалось создать отчёт об ошибке</value>
+  </data>
   <data name="Text_d07a6262689c" xml:space="preserve">
     <value>ваш форк</value>
   </data>
@@ -16889,6 +17551,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_d10cdbf98c85" xml:space="preserve">
     <value>ВЫБРАННЫЕ ИСХОДНИКИ</value>
+  </data>
+  <data name="Text_d110cdf61d36" xml:space="preserve">
+    <value>Включение модов установит последнюю версию Client Extender (LECE) и стандартные стартовые моды (GM Commands, Overlay, Advanced Bug Reporter). Вы можете отключить любой мод или выключить моды целиком в любое время без потери настроек.</value>
   </data>
   <data name="Text_d12fa32a1f49" xml:space="preserve">
     <value>Сфера Лабиринта: исключённые зачарования</value>
@@ -16937,6 +17602,12 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_d1a73ea46396" xml:space="preserve">
     <value>Шанс смерти за задание</value>
+  </data>
+  <data name="Text_d1b5cb7e47bd" xml:space="preserve">
+    <value>Введите код Steam Guard из мобильного приложения Steam:</value>
+  </data>
+  <data name="Text_d1c642804ae0" xml:space="preserve">
+    <value>Открыть задачу</value>
   </data>
   <data name="Text_d1c9eadff097" xml:space="preserve">
     <value>Вес ранга 2 (уровень предмета 45+)</value>
@@ -17004,6 +17675,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_d2b98fb53714" xml:space="preserve">
     <value>Перемещение</value>
   </data>
+  <data name="Text_d2e0a3af2f88" xml:space="preserve">
+    <value>Включённые моды ({0}) содержат клиентские компоненты LECE, но моды сейчас отключены.</value>
+  </data>
   <data name="Text_d2eb642e6489" xml:space="preserve">
     <value>В беспощадном режиме предметы крайне редки. Одиночная игра без торговли. После смерти персонаж переносится в лигу «Беспощадный режим (SSF)».</value>
   </data>
@@ -17067,6 +17741,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_d37e8c2c790f" xml:space="preserve">
     <value>Как часто сервер отправляет подключённым клиентам оверлея эталонные координаты и данные синхронизации персонажа.</value>
   </data>
+  <data name="Text_d389f307c698" xml:space="preserve">
+    <value>Обнаружены проблемы совместимости</value>
+  </data>
   <data name="Text_d39b6c4cf7cb" xml:space="preserve">
     <value>Отключить мод {0}?</value>
   </data>
@@ -17091,17 +17768,26 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_d3d8d0a92084" xml:space="preserve">
     <value>Настройки лиги</value>
   </data>
+  <data name="Text_d3e627cac419" xml:space="preserve">
+    <value>Открыть конструктор камней</value>
+  </data>
   <data name="Text_d3ed59cb8331" xml:space="preserve">
     <value>Убер+ строгий</value>
   </data>
   <data name="Text_d3f1ddb5e543" xml:space="preserve">
     <value>Входит в шанс двух узлов. Например, 0,15 и 0,001 дают 14,9% на два узла и 0,1% на три.</value>
   </data>
+  <data name="Text_d404cfc9b600" xml:space="preserve">
+    <value>У предмета уже есть это зачарование</value>
+  </data>
   <data name="Text_d40afb35e5e4" xml:space="preserve">
     <value>Входит в собственный набор этой лиги. Перед отключением будет запрошено подтверждение.</value>
   </data>
   <data name="Text_d40fa4bb924b" xml:space="preserve">
     <value>Не удалось снять патч с Game.patched.exe перед переключением в режим прокси: {0}</value>
+  </data>
+  <data name="Text_d41f7e540466" xml:space="preserve">
+    <value>Проверка архива…</value>
   </data>
   <data name="Text_d427446fdd07" xml:space="preserve">
     <value>{0} · репозиторий №{1} · издатель №{2}</value>
@@ -17142,6 +17828,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_d48776dd109e" xml:space="preserve">
     <value>95-й перцентиль худшей секунды за период (сервер публикует квантили посекундно)</value>
   </data>
+  <data name="Text_d48f66162c11" xml:space="preserve">
+    <value>Удалить локальный отчёт об ошибке {0} с диска? Это действие нельзя отменить.</value>
+  </data>
   <data name="Text_d494e53bf0b0" xml:space="preserve">
     <value>Dev host остановлен (регистрация запустит его)</value>
   </data>
@@ -17152,7 +17841,7 @@ Waypoint сначала создаст резервную копию сохра�
     <value>{0} включённых модов требуют {1} для работы. Отключение {1} также отключит их.</value>
   </data>
   <data name="Text_d4a9af8b6322" xml:space="preserve">
-    <value>Не удалось сохранить вложенные поддержки: {0}. Это сохранение сможет хранить их только после первого запуска LocalExile. Запустите его, остановите и импортируйте снова.</value>
+    <value>Не удалось сохранить закреплённые поддержки: {0}. Это сохранение сможет хранить их только после первого запуска LocalExile. Запустите его, остановите и импортируйте снова.</value>
   </data>
   <data name="Text_d4ab13158e64" xml:space="preserve">
     <value>Повышать уровень наёмников на картах до уровня игрока</value>
@@ -17162,6 +17851,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_d4b1ea5708dd" xml:space="preserve">
     <value>Обзор</value>
+  </data>
+  <data name="Text_d4bebb69f6b2" xml:space="preserve">
+    <value>Закреплено: {0} на {1}</value>
   </data>
   <data name="Text_d4c9f823432c" xml:space="preserve">
     <value>-Walkmaps: записывать планировку каждой области через Frida (шаг 9 в GettingStarted)</value>
@@ -17178,11 +17870,17 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_d4fc9d40ca2e" xml:space="preserve">
     <value>Добавить в конструктор</value>
   </data>
+  <data name="Text_d500d0465f8f" xml:space="preserve">
+    <value>Сменить аккаунт Steam</value>
+  </data>
   <data name="Text_d505316d6f5f" xml:space="preserve">
     <value>Выход полностью закрывает Waypoint. В обоих случаях серверы и игра продолжают работать.</value>
   </data>
   <data name="Text_d50f7d8768f4" xml:space="preserve">
     <value>Сколько уникальных свойств может быть на волшебном или редком предмете. Они не считаются префиксами или суффиксами.</value>
+  </data>
+  <data name="Text_d51753a88960" xml:space="preserve">
+    <value>Архивы ZIP (*.zip)</value>
   </data>
   <data name="Text_d55456476726" xml:space="preserve">
     <value>Наследных свойств на предмете</value>
@@ -17223,6 +17921,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_d5d96e796298" xml:space="preserve">
     <value>Включить оповещения в чате</value>
   </data>
+  <data name="Text_d5e3d78a8fdc" xml:space="preserve">
+    <value>Включите моды на вкладке «Моды», чтобы устанавливать, обновлять или настраивать LECE.</value>
+  </data>
   <data name="Text_d5e4a3eb71f6" xml:space="preserve">
     <value>нет таймингов: {0}</value>
   </data>
@@ -17237,6 +17938,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_d6152be63d74" xml:space="preserve">
     <value>Среди подходящих волшебных и редких предметов.</value>
+  </data>
+  <data name="Text_d61f63127f01" xml:space="preserve">
+    <value>Создана задача GitHub №{0}.</value>
   </data>
   <data name="Text_d61fc5870a81" xml:space="preserve">
     <value>Согласованная копия сохранений перед запуском Gateway, переключением репозитория или изменением аккаунта</value>
@@ -17292,11 +17996,17 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_d6cad96724fa" xml:space="preserve">
     <value>Waypoint не может перемещать связанные файлы или папки.</value>
   </data>
+  <data name="Text_d6cca755581e" xml:space="preserve">
+    <value>Пробуждённый камень</value>
+  </data>
   <data name="Text_d6d6be81ee89" xml:space="preserve">
     <value>{0}: обновлено. «Перезапустить серверы» (или «Играть») соберёт новую версию.</value>
   </data>
   <data name="Text_d6dc9728f186" xml:space="preserve">
     <value>Также для осквернённых, отражённых, расколотых, синтезированных предметов и предметов с влиянием. Повторно добавить сияние нельзя.</value>
+  </data>
+  <data name="Text_d6e21ff7f0cd" xml:space="preserve">
+    <value>Уровень {0} и качество выше {1}% есть только у осквернённых камней</value>
   </data>
   <data name="Text_d6e2428f2f31" xml:space="preserve">
     <value>{0} камней</value>
@@ -17309,6 +18019,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_d6ee7457df7a" xml:space="preserve">
     <value>Игровой клиент в этой папке LocalExile — {0}, а её LocalExile нужен {1}. «Играть» предложит, что с этим сделать.</value>
+  </data>
+  <data name="Text_d6f5c03e0a72" xml:space="preserve">
+    <value>Описание и шаги воспроизведения</value>
   </data>
   <data name="Text_d6f78b353788" xml:space="preserve">
     <value>Метки атмосферы</value>
@@ -17333,6 +18046,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_d71d7a76343c" xml:space="preserve">
     <value>При включении ручное объединение добычи через LECE затрагивает только стопки, которые видны с активным фильтром предметов клиента.</value>
+  </data>
+  <data name="Text_d71e715c4b3a" xml:space="preserve">
+    <value>Отчёты об ошибках: просмотр, редактирование и отправка локальных отчётов</value>
   </data>
   <data name="Text_d72e311c4dda" xml:space="preserve">
     <value>Свернуть</value>
@@ -17366,6 +18082,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_d786e7288f9c" xml:space="preserve">
     <value>Включая боссов карт и вершинных боссов</value>
+  </data>
+  <data name="Text_d78e1d20da36" xml:space="preserve">
+    <value>Чёрное масло</value>
   </data>
   <data name="Text_d7967cfaaec9" xml:space="preserve">
     <value>Выберите новую или пустую папку либо уже установленный выпуск. Клиент игры тоже будет скопирован сюда.</value>
@@ -17408,6 +18127,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_d8161e94c679" xml:space="preserve">
     <value>Источник недоступен. Обновления приостановлены.</value>
+  </data>
+  <data name="Text_d81674b2bdd5" xml:space="preserve">
+    <value>УРОВЕНЬ</value>
   </data>
   <data name="Text_d81ab149e977" xml:space="preserve">
     <value>Индиго</value>
@@ -17487,11 +18209,17 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_d8cfaaebe580" xml:space="preserve">
     <value>Собрать полный клиентский пакет</value>
   </data>
+  <data name="Text_d8d07160e69c" xml:space="preserve">
+    <value>Установка {0}…</value>
+  </data>
   <data name="Text_d8d18f1c15b6" xml:space="preserve">
     <value>{0} · осталось {1:N0} из {2:N0} запросов (сброс в {3:t})</value>
   </data>
   <data name="Text_d8d5438968e7" xml:space="preserve">
     <value>Удаляет свойство с наибольшим отставанием от лучшего ранга. При равенстве выбирает случайно.</value>
+  </data>
+  <data name="Text_d8d5a6a2f9ed" xml:space="preserve">
+    <value>Исключительные</value>
   </data>
   <data name="Text_d8db81812799" xml:space="preserve">
     <value>В Steam нет этой версии для этого LocalExile. Эту копию можно только удалить.</value>
@@ -17547,6 +18275,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_d9728860666f" xml:space="preserve">
     <value>Также подбирать гадальные карты.</value>
   </data>
+  <data name="Text_d97c78c8c57d" xml:space="preserve">
+    <value>Необязательно: шаги воспроизведения, ожидаемое и фактическое поведение</value>
+  </data>
   <data name="Text_d97f05bb6c3e" xml:space="preserve">
     <value>Не удалось прочитать пользовательские переводы предметов; вместо них показан встроенный каталог: {0}</value>
   </data>
@@ -17589,6 +18320,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_da1796d30d4a" xml:space="preserve">
     <value>Отменяет снижение урона и здоровья приспешников (кроме призраков) примерно на 20% при уровне камня 20, введённое в 3.19.</value>
   </data>
+  <data name="Text_da1c1402e959" xml:space="preserve">
+    <value>Предыдущий код неверен. Введите код Steam Guard, отправленный на {0}:</value>
+  </data>
   <data name="Text_da1cba9ad488" xml:space="preserve">
     <value>Не удалось распаковать архив (tar завершился с кодом {0}): {1}</value>
   </data>
@@ -17616,8 +18350,17 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_da86bbbc05e9" xml:space="preserve">
     <value>О модах, модулях и лигах</value>
   </data>
+  <data name="Text_da903a8ee3ec" xml:space="preserve">
+    <value>Не удалось скопировать в буфер обмена</value>
+  </data>
+  <data name="Text_da95a12215a0" xml:space="preserve">
+    <value>Все включённые моды совместимы</value>
+  </data>
   <data name="Text_da9665b46504" xml:space="preserve">
     <value>Резец скульптора — предел значимых умений среднего кластера</value>
+  </data>
+  <data name="Text_da9fbd9423e3" xml:space="preserve">
+    <value>(Код PoB не прикреплён)</value>
   </data>
   <data name="Text_dac37da77cc9" xml:space="preserve">
     <value>Добавляет в начало каждого фильтра в папке правило, всегда показывающее отмеченные предметы с лучом и звуком.</value>
@@ -17654,6 +18397,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_db18f17fe532" xml:space="preserve">
     <value>Солнце</value>
+  </data>
+  <data name="Text_db2595a646f5" xml:space="preserve">
+    <value>Очищает все окна журналов; файлы не меняются</value>
   </data>
   <data name="Text_db26b4cccea9" xml:space="preserve">
     <value>Оставить обе (рекомендуется)</value>
@@ -17734,6 +18480,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_dbefc7d15878" xml:space="preserve">
     <value>Количество золота</value>
+  </data>
+  <data name="Text_dbf362d4f210" xml:space="preserve">
+    <value>Копировать ссылку</value>
   </data>
   <data name="Text_dbf3bdcb1e94" xml:space="preserve">
     <value>Собственные свойства уникальных предметов</value>
@@ -17837,6 +18586,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_dd0db4b4df47" xml:space="preserve">
     <value>Классический режим — свойства для этого типа предмета с весами лиги</value>
   </data>
+  <data name="Text_dd12507a06a2" xml:space="preserve">
+    <value>Архив содержит небезопасный абсолютный путь: {0}</value>
+  </data>
   <data name="Text_dd34cd9ecf45" xml:space="preserve">
     <value>Выпадение наследной валюты</value>
   </data>
@@ -17930,6 +18682,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_de5ed8e6cdac" xml:space="preserve">
     <value>Удаление игрового клиента здесь предназначено для установленного релиза LocalExile.</value>
   </data>
+  <data name="Text_de6800d5f9ca" xml:space="preserve">
+    <value>Моды и LECE включены, но не удалось проверить стартовые моды: {0}</value>
+  </data>
   <data name="Text_de6933c6727c" xml:space="preserve">
     <value>Сохраните или отмените изменения настроек лиги перед изменением выбора модулей.</value>
   </data>
@@ -17960,6 +18715,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_dec1638d773b" xml:space="preserve">
     <value>Возврат: Escape отменяет предпросмотр. Ctrl+R сбрасывает параметры в этом окне. В рабочем окне Ctrl+Alt+R возвращает стандартное оформление, не меняя репозиторий и сохранения.</value>
   </data>
+  <data name="Text_dec639a00135" xml:space="preserve">
+    <value>Сохранённые предметы</value>
+  </data>
   <data name="Text_decaad6d7ea4" xml:space="preserve">
     <value>Waypoint может установить LocalExile {0}, последнюю версию для {1}, в новую папку. Эта папка останется как есть.</value>
   </data>
@@ -17977,6 +18735,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_deeeb278838d" xml:space="preserve">
     <value>Чтение команд Gateway (первое чтение может занять некоторое время)…</value>
+  </data>
+  <data name="Text_df0103fe6b9d" xml:space="preserve">
+    <value>Масло сепии</value>
   </data>
   <data name="Text_df01c81d197e" xml:space="preserve">
     <value>LocalExile {0} уже установлен или новее.</value>
@@ -18052,6 +18813,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_dfd4180532ec" xml:space="preserve">
     <value>Включение {0} конфликтует с {1} включёнными модами.</value>
+  </data>
+  <data name="Text_dfdf1ffadc2b" xml:space="preserve">
+    <value>Камень поддержки</value>
   </data>
   <data name="Text_dfe308f69da2" xml:space="preserve">
     <value>Установлено: {0} · Обновлений: {1}</value>
@@ -18180,6 +18944,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_e13e67646d95" xml:space="preserve">
     <value>Объём найденной руды</value>
   </data>
+  <data name="Text_e141f396dbd1" xml:space="preserve">
+    <value>Поместить камень в инвентарь персонажа в игре (мод Waypoint Tools)</value>
+  </data>
   <data name="Text_e153a0e8e725" xml:space="preserve">
     <value>Не хватает: {0}. Установите с их страниц загрузки и проверьте снова; перезапускать Waypoint не нужно.</value>
   </data>
@@ -18300,8 +19067,14 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_e2c82ab44aed" xml:space="preserve">
     <value>Живая экономика</value>
   </data>
+  <data name="Text_e2ce8eac3f5d" xml:space="preserve">
+    <value>Ошибки: {0}</value>
+  </data>
   <data name="Text_e2d0a54968ea" xml:space="preserve">
     <value>Удалить</value>
+  </data>
+  <data name="Text_e2d221856689" xml:space="preserve">
+    <value>Короткое описание ошибки в одну строку (3–200 символов)</value>
   </data>
   <data name="Text_e2d5669623e9" xml:space="preserve">
     <value>Перенаправленные корневые папки LocalExile не поддерживаются.</value>
@@ -18756,6 +19529,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_e84d1e8f369a" xml:space="preserve">
     <value>Результат «Нестабильной сферы Ваала»: уникальный предмет оскверняется, а каждое его явное свойство перебрасывается в диапазоне 0.78–1.22 от обычного. Уничтоженный исход не создаётся.</value>
   </data>
+  <data name="Text_e84ec737a688" xml:space="preserve">
+    <value>{0} требует LECE (LocalExile Client Extender). Сначала включите моды.</value>
+  </data>
   <data name="Text_e8545ec7e575" xml:space="preserve">
     <value>Точка неопределённой группы</value>
   </data>
@@ -19104,6 +19880,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_ebe5edf8b686" xml:space="preserve">
     <value>Маятник картографа — карты 17-го тира</value>
   </data>
+  <data name="Text_ebf12ef47cf5" xml:space="preserve">
+    <value>Черновик</value>
+  </data>
   <data name="Text_ebf2d32c37f7" xml:space="preserve">
     <value>Отключить оба</value>
   </data>
@@ -19167,6 +19946,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_ecd6c716704c" xml:space="preserve">
     <value>Новая лига: {0}</value>
   </data>
+  <data name="Text_ecfbe8850322" xml:space="preserve">
+    <value>Проверка LECE (LocalExile Client Extender)…</value>
+  </data>
   <data name="Text_ed059fe4e0d0" xml:space="preserve">
     <value>Отражённый</value>
   </data>
@@ -19193,6 +19975,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_ed4afa1606a0" xml:space="preserve">
     <value>Настройки должны быть объектом JSON.</value>
+  </data>
+  <data name="Text_ed58ea4139ca" xml:space="preserve">
+    <value>Для «{0}» требуется LECE (LocalExile Client Extender), который сейчас отключён. Включить LECE сейчас?</value>
   </data>
   <data name="Text_ed5e680f9f31" xml:space="preserve">
     <value>Выбрать клиент в папке…</value>
@@ -19296,6 +20081,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_eeaf954d8d43" xml:space="preserve">
     <value>Подготовка и совместимость</value>
   </data>
+  <data name="Text_eeb2ceab2890" xml:space="preserve">
+    <value>Обнаружены предупреждения о совместимости</value>
+  </data>
   <data name="Text_eeb569895a88" xml:space="preserve">
     <value>Эта копия была отложена на полпути к другой версии, поэтому она неполная и использовать её нельзя.</value>
   </data>
@@ -19392,6 +20180,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_ef93bf3045a7" xml:space="preserve">
     <value>Сохранения начаты заново.</value>
   </data>
+  <data name="Text_ef98fcb5ce47" xml:space="preserve">
+    <value>Требуется краткое описание</value>
+  </data>
   <data name="Text_ef9e6dd246cc" xml:space="preserve">
     <value>Выдать предмет</value>
   </data>
@@ -19449,6 +20240,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_f04798d81ed9" xml:space="preserve">
     <value>Эффект призраков</value>
   </data>
+  <data name="Text_f05bfe8033dd" xml:space="preserve">
+    <value>Закреплено</value>
+  </data>
   <data name="Text_f0676e23d7fe" xml:space="preserve">
     <value>Укажите off для отключения, character для ауры или эффекта из ячейки эффекта персонажа либо ключ или название ауры (например, crucible). Список в игре — /aura list.</value>
   </data>
@@ -19463,6 +20257,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_f0889a88b042" xml:space="preserve">
     <value>Сохранённый выбор включения для {0}; он не подтверждает загрузку мода в игре.</value>
+  </data>
+  <data name="Text_f08937f58d2e" xml:space="preserve">
+    <value>Фиолетовое масло</value>
   </data>
   <data name="Text_f08e9b75d856" xml:space="preserve">
     <value>Официальные моды из LocalExile/LocalExile-Mods. Установите мод здесь, затем включите его в списке установленных.</value>
@@ -19782,6 +20579,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_f4cebd794740" xml:space="preserve">
     <value>Запись начнётся при нажатии «Играть» или «Запустить серверы».</value>
   </data>
+  <data name="Text_f4d27a5ed5d6" xml:space="preserve">
+    <value>Не удалось установить стартовый мод {0}: уже выполняется другая операция.</value>
+  </data>
   <data name="Text_f4d39ea5f4c2" xml:space="preserve">
     <value>Эффект ловушек</value>
   </data>
@@ -19977,6 +20777,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_f6f6b8021f19" xml:space="preserve">
     <value>Уникальные монстры, в имени которых есть один из этих фрагментов.</value>
   </data>
+  <data name="Text_f6f6f0cfc0de" xml:space="preserve">
+    <value>В этом архиве Steam отсутствует Bundles2/_.index.bin.</value>
+  </data>
   <data name="Text_f710689aceb3" xml:space="preserve">
     <value>Извлекает случайное свойство редкого предмета в осквернённый багровый, зелёный или кобальтовый самоцвет без других свойств.</value>
   </data>
@@ -20127,6 +20930,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_f91e879068bc" xml:space="preserve">
     <value>скопируйте клиент игры в Client через robocopy, затем скопируйте PathOfExile.exe (в Steam: PathOfExileSteam.exe) в Game.exe</value>
   </data>
+  <data name="Text_f9309053a53d" xml:space="preserve">
+    <value>Камень появится здесь по мере создания.</value>
+  </data>
   <data name="Text_f938c3286fd7" xml:space="preserve">
     <value>Очистить</value>
   </data>
@@ -20150,6 +20956,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_f95b3eb4bed4" xml:space="preserve">
     <value>Создать карту</value>
+  </data>
+  <data name="Text_f97e9da0e3b8" xml:space="preserve">
+    <value>Другое</value>
   </data>
   <data name="Text_f97f4364e0c1" xml:space="preserve">
     <value>Складываемые фрагменты карт</value>
@@ -20189,6 +20998,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_f9ecc73ae18e" xml:space="preserve">
     <value>Шанс выпадения рогатого скарабея апокрифа — 1 из</value>
+  </data>
+  <data name="Text_fa0ac27a87bd" xml:space="preserve">
+    <value>Импортировать архив…</value>
   </data>
   <data name="Text_fa15a5c1d610" xml:space="preserve">
     <value>Бирюза</value>
@@ -20310,6 +21122,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_fb29df05ab2c" xml:space="preserve">
     <value>Выбранные элементы</value>
   </data>
+  <data name="Text_fb37afd1d55f" xml:space="preserve">
+    <value>Моды включены, но LECE (LocalExile Client Extender) не установлен. Переустановите LECE в «Настройках» или выключите моды.</value>
+  </data>
   <data name="Text_fb3a1f784532" xml:space="preserve">
     <value>Загружен (при проверке)</value>
   </data>
@@ -20355,8 +21170,14 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_fb8e7a1a3cb7" xml:space="preserve">
     <value>Предметы</value>
   </data>
+  <data name="Text_fb918a075347" xml:space="preserve">
+    <value>У камня умения может быть одна закреплённая поддержка. Она считается поддержкой 1 уровня для этого камня, для каждого умения, связанного с ним в том же предмете, и для умения, которое даёт предмет, и ничего не делает, если не может поддерживать умение.</value>
+  </data>
   <data name="Text_fb9cf75606b4" xml:space="preserve">
     <value>включён</value>
+  </data>
+  <data name="Text_fba193e938ae" xml:space="preserve">
+    <value>Архивы ZIP (*.zip)|*.zip</value>
   </data>
   <data name="Text_fba28aa342b4" xml:space="preserve">
     <value>Резервных копий пока нет.</value>
@@ -20421,6 +21242,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_fc6ff3c71d52" xml:space="preserve">
     <value>Множитель количества золота, выпадающего за убийство.</value>
   </data>
+  <data name="Text_fc71112d04e0" xml:space="preserve">
+    <value>Закрепить эту поддержку на камне</value>
+  </data>
   <data name="Text_fc7c0d2e8577" xml:space="preserve">
     <value>Также самоцветы из сундуков и ларцов</value>
   </data>
@@ -20474,6 +21298,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_fd41af0c5144" xml:space="preserve">
     <value>Магазины торговцев, награды за продажу и рецепты.</value>
+  </data>
+  <data name="Text_fd4bfde0345e" xml:space="preserve">
+    <value>Пробуждённые</value>
   </data>
   <data name="Text_fd4d54ace369" xml:space="preserve">
     <value>Уровень предмета: {0}</value>
@@ -20550,6 +21377,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_fe1af8738076" xml:space="preserve">
     <value>Останавливает запись планировок</value>
   </data>
+  <data name="Text_fe225b0a9bca" xml:space="preserve">
+    <value>Сфера внушения</value>
+  </data>
   <data name="Text_fe42324f8592" xml:space="preserve">
     <value>Разрешить холодные эффекты</value>
   </data>
@@ -20600,6 +21430,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_fefa7d678ebd" xml:space="preserve">
     <value>Ищите затонувшие сокровища и обуздайте силу Всепламени. В беспощадном режиме предметы крайне редки. Одиночная игра без торговли. После смерти персонаж переносится в лигу «Всепламень (Беспощадный режим, SSF)».</value>
+  </data>
+  <data name="Text_fefcb0adc517" xml:space="preserve">
+    <value>{0} (пропущено: {1})</value>
   </data>
   <data name="Text_fefcc7a6858a" xml:space="preserve">
     <value>Установка Waypoint Tools …</value>
@@ -20652,6 +21485,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_ff8b555d818f" xml:space="preserve">
     <value>Доступно обновление</value>
+  </data>
+  <data name="Text_ff90b4895549" xml:space="preserve">
+    <value>Все проверки совместимости пройдены.</value>
   </data>
   <data name="Text_ffa63583dfa6" xml:space="preserve">
     <value>отсутствует</value>

@@ -241,6 +241,11 @@ public partial class ControlTab : UserControl
     async Task<int?> Run(LiveRequest request, Func<LiveRequest, Action<string>, Task<int?>> run, bool fridaReady = false)
     {
         if (!await ClientFits(request)) return null;
+        string? modFolder = _shared.Workspace.Latest?.ModEnvironment?.Folder;
+        if (request.LaunchesClient && _shared.Settings.IsModsEnabledFor(Environment.CurrentDirectory, modFolder)
+            && !DepotAssetLaunchUi.CheckBeforeLaunch(
+                Window.GetWindow(this), Environment.CurrentDirectory, modFolder, line => _shared.Logs.Write(line)))
+            return null;
         if (!fridaReady && request.Arguments().Contains("-Walkmaps") && !await PrepareWalkmaps()) return null;
         if (!await PortsFree(request)) return null;
         if (!await BackUp(request)) return null;

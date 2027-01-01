@@ -17,8 +17,11 @@ namespace Waypoint;
 /// <summary>A unique on the left.</summary>
 sealed record UniqueRow(CraftUnique Unique, MaterialIconKind Icon, string Name, string Detail);
 
-/// <summary>A corruption implicit that can be added to the selected unique.</summary>
-sealed record CorruptionRow(CraftMod Mod, string Text, string Detail, double Opacity);
+/// <summary>A kind of modifier to add: an enchanting method of the unique's base (Method), or the corruption implicits (no Method).</summary>
+sealed record UniqueKind(string Label, CraftEnchanting? Method)
+{
+    public override string ToString() => Label;
+}
 
 /// <summary>A saved unique on the left.</summary>
 sealed record UniqueSavedRow(CraftedItem Item, MaterialIconKind Icon, string Name, string Detail, IBrush Brush);
@@ -35,10 +38,17 @@ partial class UniqueCrafterWindow : FormWindow
     CrafterLanguage? _display;
     CraftUnique? _unique;
     CraftedItem _item = new();
-    List<CraftedItem> _saved = CraftedItems.Load(CraftedItems.UniqueFile);
+    List<CraftedItem> _saved;
+    // What was wrong with the saved list when it was read, shown once the window is up.
+    readonly string? _loadProblem;
     string _mode = "none";
     string? _corruptionId;
+    /// <summary>What the list of modifiers was filled for: filling it again would scroll it back to the top.</summary>
+    (CrafterLanguage? Display, CraftUnique? Unique, UniqueKind Kind, string Search, int Level)? _modsShown;
+    int _modsCount;
     bool _updating;
+    bool _closed;
+    bool _started;
     readonly Dictionary<string, ToggleButton> _modeButtons = [];
 
     static readonly (string Mode, string Label)[] Modes = [("none", "None"), ("vaal", "Vaal corruption"), ("volatile", "Volatile Vaal Orb")];
@@ -48,6 +58,7 @@ partial class UniqueCrafterWindow : FormWindow
         _shared = shared;
         ShowInTaskbar = true;
         _updating = true;
+        _saved = CraftedItems.Load(CraftedItems.UniqueFile, out _loadProblem);
         InitializeComponent();
         _updating = false;
         foreach (var (mode, _) in Modes)
@@ -64,11 +75,19 @@ partial class UniqueCrafterWindow : FormWindow
             MinWidth = Math.Min(MinWidth, screen.WorkingArea.Width / screen.Scaling);
             MinHeight = Math.Min(MinHeight, screen.WorkingArea.Height / screen.Scaling);
         }
-        Opened += async (_, _) => await LoadCatalog();
+        // The saved-list notice is shown once the catalog has loaded, not beside it (two things at once on the window's first show).
+        Opened += async (_, _) =>
+        {
+            if (_started) return;
+            _started = true;
+            await LoadCatalog();
+            if (!_closed && _loadProblem is { } loadProblem) Dialog.Tell(this, DialogKind.Warning, L.Text("Saved list"), loadProblem);
+        };
         L.Current.PropertyChanged += LanguageChanged;
         AppTheme.Changed += ThemeChanged;
         Closed += (_, _) =>
         {
+            _closed = true;
             L.Current.PropertyChanged -= LanguageChanged;
             AppTheme.Changed -= ThemeChanged;
         };
@@ -79,7 +98,7 @@ partial class UniqueCrafterWindow : FormWindow
         ShowLanguage();
         if (_catalog is not null) LoadDisplayLanguage();
         ShowUniques();
-        ShowCorruption();
+        ShowKinds();
         ShowItem();
         ShowSaved();
     });
@@ -92,6 +111,7 @@ partial class UniqueCrafterWindow : FormWindow
     }
 
     CraftBase? UniqueBase => _catalog?.Bases.FirstOrDefault(b => b.Id == _unique?.Base);
+    IReadOnlyList<UniqueMod> ActiveTemplateMods => _unique is null ? [] : UniqueCrafting.TemplateMods(_unique, _item.ItemLevel);
 
     // --- Loading ---
 
@@ -114,7 +134,7 @@ partial class UniqueCrafterWindow : FormWindow
         }
         Loading.IsVisible = false;
         ShowUniques();
-        ShowCorruption();
+        ShowKinds();
         ShowItem();
         ShowSaved();
         if (_catalog.Uniques.Count == 0)
@@ -132,9 +152,9 @@ partial class UniqueCrafterWindow : FormWindow
     {
         if (UniquesView is null || sender is not RadioButton { IsChecked: true }) return;
         UniquesView.IsVisible = UniquesPage.IsChecked == true;
-        CorruptionView.IsVisible = CorruptionPage.IsChecked == true;
+        ModsView.IsVisible = ModsPage.IsChecked == true;
         SavedView.IsVisible = SavedPage.IsChecked == true;
-        if (CorruptionPage.IsChecked == true) ShowCorruption();
+        if (ModsPage.IsChecked == true) ShowMods();
     }
 
     static bool Matches(string source, string query) => source.Contains(query, StringComparison.OrdinalIgnoreCase);
@@ -172,6 +192,7 @@ partial class UniqueCrafterWindow : FormWindow
     void OpenUnique(CraftUnique unique, CraftedItem? saved)
     {
         _unique = unique;
+        ClearModSearch();
         if (saved is null)
         {
             _mode = "none";
@@ -186,8 +207,8 @@ partial class UniqueCrafterWindow : FormWindow
                 Quality = 0,
                 States = [.. unique.States],
                 Mods = _catalog is not null
-                    ? UniqueCrafting.RollModifiers(unique, _catalog.Mods, Random.Shared)
-                    : [.. unique.Mods.Select(m => new CraftedMod { Id = m.Id, Section = m.Section, Values = [.. m.Values] })],
+                    ? UniqueCrafting.RollModifiers(unique, _catalog.Mods, Random.Shared, itemLevel: unique.ItemLevel)
+                    : [.. UniqueCrafting.TemplateMods(unique, unique.ItemLevel).Select(m => new CraftedMod { Id = m.Id, Section = m.Section, Values = [.. m.Values] })],
             };
         }
         else
@@ -196,20 +217,63 @@ partial class UniqueCrafterWindow : FormWindow
             _mode = _item.UniqueMode is "vaal" or "volatile" ? _item.UniqueMode : "none";
             if (_mode == "volatile" && !unique.Volatile) _mode = "none";
             _item.UniqueMode = _mode;
-            _corruptionId = _mode == "vaal" ? FindChosenCorruption(unique, _item) : null;
+            _corruptionId = _mode == "vaal" ? FindChosenCorruption(unique, _item, _catalog?.Mods) : null;
         }
         ShowUniques();
-        ShowCorruption();
+        ShowKinds();
         ShowItem();
     }
 
-    static string? FindChosenCorruption(CraftUnique unique, CraftedItem item) =>
-        item.Mods.Count > unique.Mods.Count && item.Mods[unique.Mods.Count] is { Section: "implicit" } mod && mod.Id.Length > 0
+    static string? FindChosenCorruption(CraftUnique unique, CraftedItem item, IReadOnlyDictionary<string, CraftMod>? catalogMods)
+    {
+        int trailingStart = UniqueCrafting.TrailingModStartIndex(unique, item.Mods, item.ItemLevel, catalogMods);
+        return item.Mods.Skip(trailingStart).FirstOrDefault(m => m.Section == "implicit") is { Id.Length: > 0 } mod
             ? mod.Id : null;
+    }
 
-    // --- Corruption implicits ---
+    // --- Modifiers to add: the kinds (the enchanting methods, then the corruption implicits) and their one list ---
 
-    void CorruptionSearchChanged(object? sender, TextChangedEventArgs e) => ShowCorruption();
+    /// <summary>The kinds of the unique's base: each enchanting method by name, then the corruption implicits when the base has any.
+    /// The kind chosen stays when the unique changes and the new base has it too.</summary>
+    void ShowKinds()
+    {
+        var previous = ModKind.SelectedItem as UniqueKind;
+        var kinds = new List<UniqueKind>();
+        if (_catalog is not null && UniqueBase is { } b)
+        {
+            foreach (var method in _catalog.Enchantings(b, _unique)) kinds.Add(new UniqueKind(method.DisplayName, method));
+            if (_catalog.Pool(b, "corrupted").Count > 0) kinds.Add(new UniqueKind(L.Text("Corruption implicits"), null));
+        }
+        var chosen = previous is null ? null
+            : kinds.FirstOrDefault(k => k.Label == previous.Label) ?? kinds.FirstOrDefault(k => k.Method == previous.Method);
+        bool was = _updating;
+        _updating = true;
+        try
+        {
+            ModKind.ItemsSource = kinds;
+            ModKind.SelectedItem = chosen ?? kinds.FirstOrDefault();
+        }
+        finally { _updating = was; }
+        ShowMods();
+    }
+
+    void ModKindChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (!_updating) ShowMods();
+    }
+
+    void ModSearchChanged(object? sender, TextChangedEventArgs e) { if (!_updating && _unique is not null) ShowMods(); }
+
+    /// <summary>Empties the search without listing rows: the caller shows the item next, which lists them once with the new unique's
+    /// kinds (listing them now would mix the new unique with the old kind and item level).</summary>
+    void ClearModSearch()
+    {
+        bool was = _updating;
+        _updating = true;
+        ModSearch.Text = "";
+        _updating = was;
+        _modsShown = null;
+    }
 
     IReadOnlyList<(CraftMod Mod, string Text, string Detail)> CorruptionMods()
     {
@@ -225,43 +289,75 @@ partial class UniqueCrafterWindow : FormWindow
         return rows;
     }
 
-    void ShowCorruption()
+    /// <summary>The rows of a kind, the search kept: a method's outcomes, or the base's corruption implicits.</summary>
+    List<EnchantOutcome> KindRows(UniqueKind kind, string search)
     {
-        if (CorruptionList is null || _catalog is null) return;
-        if (_unique is null)
+        if (kind.Method is { } method) return [.. _display!.EnchantOutcomes(method, search)];
+        var rows = new List<EnchantOutcome>();
+        foreach (var (mod, text, detail) in CorruptionMods())
         {
-            CorruptionList.ItemsSource = null;
-            CorruptionHint.Text = L.Text("Choose a unique first: its base decides which corruption implicits are possible.");
+            if (search.Length > 0 && !Matches(text, search) && !Matches(mod.Id, search) && !Matches(detail, search)
+                && !mod.Tags.Any(t => Matches(t, search))) continue;
+            rows.Add(new EnchantOutcome(mod, null, text, detail, mod.Level <= _item.ItemLevel ? 1 : .5));
+        }
+        return rows;
+    }
+
+    /// <summary>The list shows the kind's rows for the search. It is filled again only when what the rows depend on changed,
+    /// since filling it again would scroll it back to the top. The hint is always up to date.</summary>
+    void ShowMods()
+    {
+        // Nothing to fill while another page is shown; choosing this page fills it (PageChanged).
+        if (ModList is null || !ModsView.IsVisible) return;
+        if (_catalog is null || _display is null || _unique is null || ModKind.SelectedItem is not UniqueKind kind)
+        {
+            _modsShown = null;
+            ModList.ItemsSource = null;
+            ModsHint.Text = _unique is null ? L.Text("Choose a unique first: its base decides which modifiers can be added.")
+                : ModKind.Items.Count == 0 ? L.Text("This unique has no enchanting method and no corruption implicit to add.") : "";
             return;
         }
-        string search = (CorruptionSearch.Text ?? "").Trim();
-        var rows = CorruptionMods()
-            .Where(r => search.Length == 0 || Matches(r.Text, search) || Matches(r.Mod.Id, search) || Matches(r.Detail, search)
-                || r.Mod.Tags.Any(t => Matches(t, search)))
-            .Select(r => new CorruptionRow(r.Mod, r.Text, r.Detail, r.Mod.Level <= _item.ItemLevel ? 1 : .5))
-            .ToList();
-        CorruptionList.ItemsSource = rows;
-        CorruptionHint.Text = _mode != "vaal"
-            ? L.Text("Choose Vaal corruption above before picking a corruption implicit. Volatile Vaal Orb does not use a chosen corruption implicit.")
-            : rows.Count == 0 ? L.Text("Nothing matches.") : L.Text("{0} corruption implicits shown. Choose one with +, double-click or Enter; choosing another replaces it.", rows.Count);
+        string search = (ModSearch.Text ?? "").Trim();
+        // Only a corruption implicit's row depends on the item level (it is dimmed above it): an enchanting method's does not.
+        var shown = ((CrafterLanguage?)_display, (CraftUnique?)_unique, kind, search, kind.Method is null ? _item.ItemLevel : 0);
+        if (_modsShown is not { } last || !shown.Equals(last))
+        {
+            var rows = KindRows(kind, search);
+            _modsShown = shown;
+            _modsCount = rows.Count;
+            ModList.ItemsSource = rows;
+        }
+        int count = _modsCount;
+        ModsHint.Text = kind.Method is { } method ? (count == 0 ? L.Text("Nothing matches.") : CrafterLanguage.EnchantHint(count, _catalog!.EffectiveMax(method)))
+            : _mode != "vaal" ? L.Text("Choose Vaal corruption above before picking a corruption implicit. Volatile Vaal Orb does not use a chosen corruption implicit.")
+            : count == 0 ? L.Text("Nothing matches.")
+            : L.Text("{0} corruption implicits shown. Choose one with +, double-click or Enter; choosing another replaces it.", count);
     }
 
-    void AddCorruptionClicked(object? sender, RoutedEventArgs e)
+    void AddModClicked(object? sender, RoutedEventArgs e)
     {
-        if (((Control)sender!).Tag is CorruptionRow row) AddCorruption(row);
+        if (((Control)sender!).Tag is EnchantOutcome row) AddMod(row);
     }
 
-    void CorruptionListDoubleClick(object? sender, TappedEventArgs e)
+    void ModListDoubleClick(object? sender, TappedEventArgs e)
     {
-        if (CorruptionList.SelectedItem is CorruptionRow row && (e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) is null) AddCorruption(row);
+        if (ModList.SelectedItem is EnchantOutcome row && (e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) is null) AddMod(row);
     }
 
-    void CorruptionListKeyDown(object? sender, KeyEventArgs e)
+    void ModListKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter && CorruptionList.SelectedItem is CorruptionRow row) { AddCorruption(row); e.Handled = true; }
+        if (e.Key == Key.Enter && ModList.SelectedItem is EnchantOutcome row) { AddMod(row); e.Handled = true; }
     }
 
-    void AddCorruption(CorruptionRow row)
+    /// <summary>Adds the row through the kind it is listed under: a corruption implicit, or an enchantment by its method.</summary>
+    void AddMod(EnchantOutcome row)
+    {
+        if (ModKind.SelectedItem is not UniqueKind kind) return;
+        if (kind.Method is { } method) AddEnchant(row, method);
+        else AddCorruption(row);
+    }
+
+    void AddCorruption(EnchantOutcome row)
     {
         if (_unique is null) return;
         if (_mode != "vaal") SetMode("vaal");
@@ -277,9 +373,14 @@ partial class UniqueCrafterWindow : FormWindow
 
     void RemoveChosenCorruption()
     {
-        if (_unique is not null && _item.Mods.Count > _unique.Mods.Count
-            && _item.Mods[_unique.Mods.Count].Section == "implicit")
-            _item.Mods.RemoveAt(_unique.Mods.Count);
+        if (_unique is not null)
+        {
+            // After the unique's own mods; an enchantment may sit before it.
+            int trailingStart = UniqueCrafting.TrailingModStartIndex(_unique, _item.Mods, _item.ItemLevel, _catalog?.Mods);
+            if (_item.Mods.Count > trailingStart
+                && _item.Mods.FindIndex(trailingStart, m => m.Section == "implicit") is var at and >= 0)
+                _item.Mods.RemoveAt(at);
+        }
         _corruptionId = null;
     }
 
@@ -306,7 +407,7 @@ partial class UniqueCrafterWindow : FormWindow
         if (mode == "volatile")
         {
             EnsureCorrupted();
-            _item.Mods = UniqueCrafting.RollVolatile(_unique, _catalog.Mods, Random.Shared, _item.Mods);
+            _item.Mods = UniqueCrafting.RollVolatile(_unique, _catalog.Mods, Random.Shared, _item.Mods, _item.ItemLevel);
             _mode = "volatile";
         }
         else
@@ -325,7 +426,7 @@ partial class UniqueCrafterWindow : FormWindow
         }
         _item.UniqueMode = _mode;
         ShowItem();
-        ShowCorruption();
+        ShowMods();
     }
 
     void RefreshModeButtons()
@@ -362,7 +463,7 @@ partial class UniqueCrafterWindow : FormWindow
         }
     }
 
-    UniqueMod? UniqueModOf(CraftedMod m, int slot) => _unique is null ? null : UniqueCrafting.ActiveMod(_unique, m, slot);
+    UniqueMod? UniqueModOf(CraftedMod m, int slot) => _unique is null ? null : UniqueCrafting.ActiveMod(_unique, m, slot, _item.ItemLevel);
 
     static (int Min, int Max) NativeRange(UniqueMod? uniqueMod, CraftMod mod, int index)
     {
@@ -380,10 +481,16 @@ partial class UniqueCrafterWindow : FormWindow
     void LevelChanged(object? sender, RangeBaseValueChangedEventArgs e)
     {
         if (_updating) return;
+        int previousLevel = _item.ItemLevel;
         _item.ItemLevel = (int)LevelSlider.Value;
         LevelBox.Text = _item.ItemLevel.ToString();
+        if (_unique is not null && _catalog is not null && UniqueCrafting.HasRisingPools(_unique))
+        {
+            _item.Mods = UniqueCrafting.AdjustForItemLevel(_unique, _catalog.Mods, _item.Mods, previousLevel, _item.ItemLevel, Random.Shared, _mode == "volatile");
+            ShowModRows();
+        }
         ShowPreview();
-        ShowCorruption();
+        ShowMods();
     }
 
     void QualityChanged(object? sender, RangeBaseValueChangedEventArgs e)
@@ -483,6 +590,20 @@ partial class UniqueCrafterWindow : FormWindow
         ShowPreview();
     }
 
+    // --- Enchantments ---
+
+    /// <summary>Adds the outcome through its method: another of the method's kind is replaced, as the method's Max says.</summary>
+    void AddEnchant(EnchantOutcome row, CraftEnchanting method)
+    {
+        if (_unique is null || _catalog is null) return;
+        int trailingStart = UniqueCrafting.TrailingModStartIndex(_unique, _item.Mods, _item.ItemLevel, _catalog.Mods);
+        _catalog.AddEnchantment(_item.Mods, method, row.Passive is { } passive
+            ? new CraftedMod { Id = row.Mod.Id, Section = "enchant", Values = [passive.Value] }
+            : CrafterCatalog.NewMod(UniqueBase, row.Mod, "enchant"), trailingStart);
+        ShowItem();
+        Status(L.Text("Added enchantment {0}", row.Text.Replace('\n', ' ')));
+    }
+
     void ShowModRows()
     {
         ModRows.Children.Clear();
@@ -506,7 +627,7 @@ partial class UniqueCrafterWindow : FormWindow
         ModHint.Text = _mode switch
         {
             "volatile" => L.Text("Volatile Vaal Orb: explicit scalable stats use the 0.78-1.22x range; hidden modifiers are kept."),
-            "vaal" => L.Text("Vaal corruption: pick one corruption implicit from the Corruption implicits page; hidden modifiers are kept."),
+            "vaal" => L.Text("Vaal corruption: pick one corruption implicit under Add modifiers, kind Corruption implicits; hidden modifiers are kept."),
             _ => L.Text("Hidden modifiers are kept when the unique is given."),
         };
     }
@@ -515,18 +636,21 @@ partial class UniqueCrafterWindow : FormWindow
         : m.Section == "enchant" ? L.Text("Enchantment") : mod.Generation == 5
         ? L.Text("Corruption") : m.Section == "implicit" ? L.Text("Implicit") : L.Text("Modifier");
 
-    bool IsFoulborn(CraftedMod m, int slot) =>
-        _unique is not null && _item.Foulborn && slot < _unique.Mods.Count
-        && _unique.Mods[slot].Section == m.Section && _unique.Mods[slot].Foulborn?.Any(o => o.Id == m.Id) == true;
+    bool IsFoulborn(CraftedMod m, int slot)
+    {
+        var template = ActiveTemplateMods;
+        return _unique is not null && _item.Foulborn && slot < template.Count
+            && template[slot].Section == m.Section && template[slot].Foulborn?.Any(o => o.Id == m.Id) == true;
+    }
 
     void RerollModifiers(object? sender, RoutedEventArgs e)
     {
         if (_unique is null || _catalog is null || !UniqueCrafting.HasRolls(_unique)) return;
-        _item.Mods = UniqueCrafting.RollModifiers(_unique, _catalog.Mods, Random.Shared, _item.Mods);
+        _item.Mods = UniqueCrafting.RollModifiers(_unique, _catalog.Mods, Random.Shared, _item.Mods, _item.ItemLevel);
         if (_mode == "volatile")
         {
             EnsureCorrupted();
-            _item.Mods = UniqueCrafting.RollVolatile(_unique, _catalog.Mods, Random.Shared, _item.Mods);
+            _item.Mods = UniqueCrafting.RollVolatile(_unique, _catalog.Mods, Random.Shared, _item.Mods, _item.ItemLevel);
         }
         ShowItem();
         Status(L.Text("Rerolled the random modifiers."));
@@ -547,9 +671,10 @@ partial class UniqueCrafterWindow : FormWindow
     void RestoreFoulbornOriginals()
     {
         if (_unique is null) return;
-        for (int i = 0; i < _unique.Mods.Count && i < _item.Mods.Count; i++)
+        var template = ActiveTemplateMods;
+        for (int i = 0; i < template.Count && i < _item.Mods.Count; i++)
         {
-            var original = _unique.Mods[i];
+            var original = template[i];
             if (original.Section == "explicit" && original.Foulborn?.Any(o => o.Id == _item.Mods[i].Id) == true)
                 _item.Mods[i] = new CraftedMod { Id = original.Id, Section = original.Section, Values = [.. original.Values] };
         }
@@ -571,9 +696,22 @@ partial class UniqueCrafterWindow : FormWindow
         var head = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
         DockPanel.SetDock(head, Dock.Top);
         body.Children.Add(head);
-        if (_unique is not null && slotIndex >= _unique.Mods.Count && m.Section == "implicit" && m.Id == _corruptionId)
+        var template = ActiveTemplateMods;
+        int trailingStart = _unique is null ? template.Count
+            : UniqueCrafting.TrailingModStartIndex(_unique, _item.Mods, _item.ItemLevel, _catalog?.Mods);
+        if (_unique is not null && slotIndex >= trailingStart && (m.Section == "implicit" && m.Id == _corruptionId || m.Section == "enchant"))
         {
-            var remove = IconButton(MaterialIconKind.Close, L.Text("Remove"), () => { RemoveChosenCorruption(); ShowItem(); });
+            var remove = IconButton(MaterialIconKind.Close, L.Text("Remove"), () =>
+            {
+                if (m.Section == "enchant")
+                {
+                    _item.Mods.Remove(m);
+                    int start = _unique is null ? 0 : UniqueCrafting.TrailingModStartIndex(_unique, _item.Mods, _item.ItemLevel, _catalog?.Mods);
+                    _catalog?.RenumberEnchantments(_item.Mods, _catalog.Enchantings(UniqueBase, _unique), start);
+                }
+                else RemoveChosenCorruption();
+                ShowItem();
+            });
             DockPanel.SetDock(remove, Dock.Right);
             head.Children.Add(remove);
         }
@@ -588,8 +726,8 @@ partial class UniqueCrafterWindow : FormWindow
         var sliders = new StackPanel();
         body.Children.Add(sliders);
         var uniqueMod = UniqueModOf(m, slotIndex);
-        if (_unique is not null && slotIndex < _unique.Mods.Count
-            && _unique.Mods[slotIndex].Roll is int rollIndex
+        if (_unique is not null && slotIndex < trailingStart && slotIndex < template.Count
+            && template[slotIndex].Roll is int rollIndex
             && _unique.Rolls is { } rolls && rollIndex >= 0 && rollIndex < rolls.Count
             && !IsFoulborn(m, slotIndex))
         {
@@ -609,12 +747,12 @@ partial class UniqueCrafterWindow : FormWindow
                 if (_unique is null || _catalog is null || slotIndex >= _item.Mods.Count) return;
                 var replacement = new CraftedMod { Id = option.Id, Section = _item.Mods[slotIndex].Section, Values = [.. option.Values] };
                 if (_mode == "volatile")
-                    replacement = UniqueCrafting.RollVolatileMod(_unique, _catalog.Mods, Random.Shared, replacement, slotIndex);
+                    replacement = UniqueCrafting.RollVolatileMod(_unique, _catalog.Mods, Random.Shared, replacement, slotIndex, _item.ItemLevel);
                 _item.Mods[slotIndex] = replacement;
                 ShowItem();
             }
-            var current = UniqueCrafting.OptionForSlot(_unique, _item.Mods, slotIndex);
-            var all = UniqueCrafting.OptionsForSlot(_unique, _item.Mods, slotIndex, _catalog!.Mods)
+            var current = UniqueCrafting.OptionForSlot(_unique, _item.Mods, slotIndex, _item.ItemLevel);
+            var all = UniqueCrafting.OptionsForSlot(_unique, _item.Mods, slotIndex, _catalog!.Mods, _item.ItemLevel)
                 .Select(o => (Option: o, Text: OptionText(o))).ToList();
             var shown = all;
             bool filling = false;
@@ -655,8 +793,8 @@ partial class UniqueCrafterWindow : FormWindow
             }
             sliders.Children.Add(picker);
         }
-        if (_unique is not null && _item.Foulborn && slotIndex < _unique.Mods.Count
-            && _unique.Mods[slotIndex] is { Section: "explicit" } original && original.Foulborn is { Count: > 0 } foulbornOptions)
+        if (_unique is not null && _item.Foulborn && slotIndex < trailingStart && slotIndex < template.Count
+            && template[slotIndex] is { Section: "explicit" } original && original.Foulborn is { Count: > 0 } foulbornOptions)
         {
             var labels = new List<string> { L.Text("Original") };
             foreach (var option in foulbornOptions)
@@ -676,7 +814,7 @@ partial class UniqueCrafterWindow : FormWindow
                 ItemsSource = labels,
                 SelectedIndex = selected,
                 Margin = new Thickness(0, 0, 6, 4),
-                IsEnabled = selected > 0 || UniqueCrafting.FoulbornCount(_unique, _item.Mods) < UniqueCrafting.MaxFoulborn,
+                IsEnabled = selected > 0 || UniqueCrafting.FoulbornCount(_unique, _item.Mods, _item.ItemLevel) < UniqueCrafting.MaxFoulborn,
             };
             ToolTip.SetTip(picker, L.Text("Replace this modifier with a Foulborn version"));
             picker.SelectionChanged += (_, _) =>
@@ -697,6 +835,16 @@ partial class UniqueCrafterWindow : FormWindow
                 ShowItem();
             };
             sliders.Children.Add(picker);
+        }
+        // A passive enchantment has no slider and no tier: its stat lines, in secondary text, are all it shows.
+        // (A passive the catalog does not know shows its line only: a slider of its value would change nothing.)
+        var enchantMethods = _catalog?.Enchantings(UniqueBase, _unique);
+        CraftPassive? enchantPassive = null;
+        if (enchantMethods is not null && _catalog!.TryPassive(enchantMethods, m, out enchantPassive))
+        {
+            foreach (string line in enchantPassive is null ? [] : _display!.PassiveLines(enchantPassive))
+                sliders.Children.Add(new TextBlock { Text = line, FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 6, 0), Foreground = AppTheme.Brush("Shell.TextSecondary") });
+            return card;
         }
         for (int i = 0; i < mod.Stats.Count; i++)
         {
@@ -967,17 +1115,21 @@ partial class UniqueCrafterWindow : FormWindow
         bool unsaved = _unique is not null && (saved is null || saved.Spec() != _item.Spec() || saved.Label != _item.Label);
         if (unsaved && !Dialog.Ask(this, DialogKind.Warning, L.Text("Reset the crafter"),
             L.Text("Start over with an empty item? The changes to this one are not saved."), L.Text("Reset"), cancelByDefault: true)) return;
-        UniqueSearch.Text = CorruptionSearch.Text = SavedSearch.Text = "";
+        UniqueSearch.Text = SavedSearch.Text = "";
         SavedList.UnselectAll();
         _updating = true;
         UniqueList.SelectedItem = null;
         _updating = false;
         _unique = null;
+        // After the unique is gone: clearing it first would list the old unique's rows once more. Rows of the page that is
+        // not shown are dropped too, so they are not there when it is next opened.
+        ClearModSearch();
+        ModList.ItemsSource = null;
         _mode = "none";
         _corruptionId = null;
         _item = new CraftedItem();
         ShowItem();
-        ShowCorruption();
+        ShowKinds();
         UniquesPage.IsChecked = true;
         Status(L.Text("The unique crafter is reset: choose a unique."));
     }
@@ -1014,10 +1166,11 @@ partial class UniqueCrafterWindow : FormWindow
         string question = rows.Count == 1 ? L.Text("Delete {0} from the saved items?", rows[0].Name) : L.Text("Delete {0} saved items?", rows.Count);
         if (!Dialog.Ask(this, DialogKind.Warning, L.Text("Delete saved item"), question, L.Text("Delete"), cancelByDefault: true)) return;
         var keys = rows.Select(r => r.Item.Key).ToHashSet(StringComparer.Ordinal);
+        var before = _saved.ToList();
         _saved.RemoveAll(i => keys.Contains(i.Key));
         if (!Persist())
         {
-            _saved = CraftedItems.Load(CraftedItems.UniqueFile);
+            _saved = before;
             ShowSaved();
             return;
         }
@@ -1058,7 +1211,7 @@ partial class UniqueCrafterWindow : FormWindow
     async void CopyCommand(object? sender, RoutedEventArgs e)
     {
         if (_unique is null) return;
-        if (_item.Foulborn && UniqueCrafting.FoulbornCount(_unique, _item.Mods) == 0)
+        if (_item.Foulborn && UniqueCrafting.FoulbornCount(_unique, _item.Mods, _item.ItemLevel) == 0)
         {
             Status(L.Text("Choose at least one Foulborn replacement first."), error: true);
             return;
@@ -1079,10 +1232,10 @@ partial class UniqueCrafterWindow : FormWindow
         if (_unique is null) return;
         if (_mode == "vaal" && _corruptionId is null)
         {
-            Status(L.Text("Choose a corruption implicit from the Corruption implicits page, or switch to None or Volatile Vaal Orb."), error: true);
+            Status(L.Text("Choose a corruption implicit under Add modifiers, kind Corruption implicits, or switch to None or Volatile Vaal Orb."), error: true);
             return;
         }
-        if (_item.Foulborn && UniqueCrafting.FoulbornCount(_unique, _item.Mods) == 0)
+        if (_item.Foulborn && UniqueCrafting.FoulbornCount(_unique, _item.Mods, _item.ItemLevel) == 0)
         {
             Status(L.Text("Choose at least one Foulborn replacement first."), error: true);
             return;

@@ -11,6 +11,7 @@ sealed class Shared : IDisposable
     public LogHub Logs { get; } = new();
     public ClientBridge Bridge { get; } = new();
     public Workspace Workspace { get; }
+    public ModCompatibilityCoordinator ModCompatibility { get; } = new();
     ModBrowser? _modBrowser;
     /// <summary>Shared mod browser and cache so Mods and Tools (Waypoint Tools install) never re-fetch GitHub separately.</summary>
     public ModBrowser ModBrowser => _modBrowser ??= new ModBrowser(this);
@@ -95,6 +96,11 @@ sealed class Shared : IDisposable
                 extraEnv = plan.Environment;
                 NoteNativeModsWarning(plan.Warning);
                 if (plan.Warning is { } warning) output(warning);
+            }
+            else if (request.StartsGateway)
+            {
+                extraEnv = NativeModsLaunch.ModsSuppressionEnvironment(
+                    Environment.CurrentDirectory, Settings, Workspace.Latest?.ModEnvironment?.Folder);
             }
             var clock = System.Diagnostics.Stopwatch.StartNew();
             int code = await Scripts.RunAsync(request, Line, extraEnv);
@@ -195,6 +201,7 @@ sealed class Shared : IDisposable
     public void Dispose()
     {
         Settings.Save();
+        ModCompatibility.Dispose();
         _modBrowser?.Dispose();
         Monitor.Dispose();
         Metrics.Dispose();
