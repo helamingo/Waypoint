@@ -365,16 +365,24 @@ Backups and Accounts; opening any tool keeps **Tools** highlighted, and opening 
   required dependencies; disabling a mod with enabled dependents requires a one-time confirmation and disables those
   dependents first. **Install** downloads the newest release
   (SHA-256 checked), verifies the official repository publisher for official mods, installs fresh mods through the
-  adapter and refreshes the list. Community installs first show a server-side one-time confirmation warning that the
-  mod runs third-party server code; the package is downloaded from a fresh community snapshot and must match its
-  catalogue entry, including the restricted LECE client-payload rules (no raw access, safe namespaced payload, IL-only
-  client DLL). An incompatible mod (its `compatibleClientVersions` excludes this server's release) shows a warning and
-  **Install anyway**; that opens a server-side confirmation naming the declared versions and the server version, and
-  the audit detail records `incompatible override`. Updates are indicated but still done by uninstalling and installing
-  the new release; custom repositories and browser upload of a mod zip are not included yet. Mods with a separate
-  client-side part (LECE/`nativeClient`) install only their server half here; the full client pack on **Players &
-  network** bundles their client halves for players. The Gateway watches `Mods/Binaries/` and loaded/unloaded the test
-  mod live.
+  adapter and refreshes the list. Installed mods with a newer catalogue release show **Update** in their catalogue row
+  and on the installed mod's details (**Update to {version}**), and the header **Update all** button updates every
+  outdated mod after a one-time confirmation. Updates are in place: the adapter replaces the mod folder while keeping
+  settings and saves, archives the previous files under `Mods/.replaced`, and preserves the enabled/disabled state;
+  required dependencies are installed, updated or enabled first (a disabled mod's update does not enable disabled
+  dependencies). Update provenance is staged through `ModOrigins.Stage`: fresh installs and updates record the
+  repository/publisher receipt and `.waypoint-origin` marker, and an installed mod without a verified origin (such as
+  one installed before origin recording existed) has its update source recorded automatically before updating.
+  Updates never downgrade or reinstall the same version; **Update all** lists updates skipped because of unavailable
+  or incompatible required dependencies. Community installs and updates first show a server-side one-time confirmation
+  warning that the mod runs third-party server code; the package is downloaded from a fresh community snapshot and
+  must match its catalogue entry, including the restricted LECE client-payload rules (no raw access, safe namespaced
+  payload, IL-only client DLL). An incompatible mod (its `compatibleClientVersions` excludes this server's release)
+  shows a warning and **Install anyway** / **Update anyway**; that opens a server-side confirmation naming the declared
+  versions and the server version, and the audit detail records `incompatible override`. Custom repositories and
+  browser upload of a mod zip are not included yet. Mods with a separate client-side part (LECE/`nativeClient`) install
+  only their server half here; the full client pack on **Players & network** bundles their client halves for players.
+  The Gateway watches `Mods/Binaries/` and loaded/unloaded the test mod live.
 - **Modules** – module catalog, shared settings editor (`data/modules/<id>.json`).
 - **Leagues** – league list, visibility, create a new league from a reusable template (name, description, module
   choices), module choices (`data/league-modules.json`), per-league settings (`data/leagues/<name>.json`).
@@ -384,9 +392,8 @@ Backups and Accounts; opening any tool keeps **Tools** highlighted, and opening 
   read-only while the game or LocalExile services run.
 
 Not included in this version: launching the game client from the browser (the panel controls the servers; the client is
-started locally), custom third-party mod repositories/mod-zip upload, updating an installed mod in place (uninstall and
-install the new release instead), desktop-only game tools (map viewer, loot filter editor), sending console commands to
-the game, Versions/git, multi-user roles and TOTP.
+started locally), custom third-party mod repositories/mod-zip upload, desktop-only game tools (map viewer, loot filter
+editor), sending console commands to the game, Versions/git, multi-user roles and TOTP.
 
 ## Language and translations
 

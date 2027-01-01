@@ -15,10 +15,16 @@
         <p class="subtitle">@L.Text("Installed mods, their live state and shared settings")</p>
     </div>
     <div class="row">
-        <button class="secondary" @onclick="Reload" disabled="@Runtime.IsBusy">@L.Text("Refresh")</button>
+        @if (UpdateCount > 0)
+        {
+            <button @onclick="RequestUpdateAll" disabled="@(Runtime.IsBusy || _updatingAll || _install is not null || _updateAll is not null)">
+                @L.Text("Update all") <span class="badge warn">@UpdateCount</span>
+            </button>
+        }
+        <button class="secondary" @onclick="Reload" disabled="@(Runtime.IsBusy || _updatingAll)">@L.Text("Refresh")</button>
         @if (_entries.Any(e => e.Project.Length > 0))
         {
-            <button class="secondary" @onclick="BuildAll" disabled="@(Runtime.IsBusy || _entries.Length == 0)"
+            <button class="secondary" @onclick="BuildAll" disabled="@(Runtime.IsBusy || _updatingAll || _entries.Length == 0)"
                     title="@L.Text("Build source projects under Mods/Source into Mods/Binaries")">@L.Text("Build all source mods")</button>
         }
     </div>
@@ -74,24 +80,59 @@
         </div>
     </div>
 }
-@if (_install is { } installOffer)
+@if (_updateAll is { } updateAll)
 {
     <div class="alert warn">
-        <strong>@L.Text("Install mod {0}?", installOffer.Name)</strong>
+        <strong>@L.Text("Update all mods?")</strong>
+        <p style="margin:6px 0 10px">@L.Text("Update {0} mod(s)? The mod files will be replaced; previous files are archived under Mods/.replaced. Saves and settings stay.", updateAll.Offers.Length)</p>
+        <p style="margin:6px 0 10px">@UpdateSummary(updateAll.Offers)</p>
+        @if (updateAll.Skipped.Length > 0)
+        {
+            <p style="margin:6px 0 4px">@L.Text("{0} update(s) will be skipped due to missing or incompatible dependencies. Continue with the remaining {1} update(s)?", updateAll.Skipped.Length, updateAll.Offers.Length)</p>
+            <ul style="margin:0 0 10px">
+                @foreach (var skipped in updateAll.Skipped)
+                {
+                    <li>@skipped.Name: @L.Text("Missing or incompatible dependency: {0}", DependencySummary(skipped.Dependencies.Where(d => d.Blocked)))</li>
+                }
+            </ul>
+        }
+        @if (updateAll.Offers.Any(o => o.IsCommunity))
+        {
+            <p style="margin:6px 0 10px">@L.Text("Some updates come from the community catalogue (LocalExile/Archives). Community mods are not reviewed by LocalExile and run server-side code; update only mods you trust.")</p>
+        }
+        @if (updateAll.Offers.Any(o => !o.Compatible))
+        {
+            <p style="margin:6px 0 10px">@L.Text("Some updates are incompatible with this server version ({0}): {1}. They may fail to load or cause server errors.", Runtime.ServerVersion, string.Join(", ", updateAll.Offers.Where(o => !o.Compatible).Select(o => o.Name)))</p>
+        }
+        <div class="row">
+            <button class="@(updateAll.Offers.Any(o => !o.Compatible) ? "danger" : "")" @onclick="ConfirmUpdateAll" disabled="@(Runtime.IsBusy || _updatingAll)">@L.Text("Update all")</button>
+            <button class="secondary" @onclick="CancelUpdateAll" disabled="@(Runtime.IsBusy || _updatingAll)">@L.Text("Cancel")</button>
+        </div>
+    </div>
+}
+@if (_install is { } installOffer)
+{
+    bool updating = installOffer.CanUpdate;
+    <div class="alert warn">
+        <strong>@(updating ? L.Text("Update mod {0}?", installOffer.Name) : L.Text("Install mod {0}?", installOffer.Name))</strong>
+        @if (updating)
+        {
+            <p style="margin:6px 0 10px">@L.Text("Update {0} from {1} to {2}? Previous files are archived under Mods/.replaced. Saves and settings stay.", installOffer.Name, installOffer.InstalledVersion ?? "", installOffer.Version)</p>
+        }
         @if (installOffer.Dependencies.Count > 0)
         {
-            <p style="margin:6px 0 10px">@L.Text("Review dependencies and compatibility before installing {0}.", installOffer.Name) @DependencySummary(installOffer.Dependencies)</p>
+            <p style="margin:6px 0 10px">@(updating ? L.Text("Review dependencies and compatibility before updating {0}.", installOffer.Name) : L.Text("Review dependencies and compatibility before installing {0}.", installOffer.Name)) @DependencySummary(installOffer.Dependencies)</p>
         }
         @if (!installOffer.Compatible)
         {
-            <p style="margin:6px 0 10px">@L.Text("Mod {0} ({1}) declares support for LocalExile {2}, but this server runs {3}. It may fail to load or cause server errors. Install it anyway only if you accept the risk.", installOffer.Name, installOffer.Version, string.Join(", ", installOffer.ClientVersions), Runtime.ServerVersion)</p>
+            <p style="margin:6px 0 10px">@(updating ? L.Text("Mod {0} ({1}) declares support for LocalExile {2}, but this server runs {3}. It may fail to load or cause server errors. Update it anyway only if you accept the risk.", installOffer.Name, installOffer.Version, string.Join(", ", installOffer.ClientVersions), Runtime.ServerVersion) : L.Text("Mod {0} ({1}) declares support for LocalExile {2}, but this server runs {3}. It may fail to load or cause server errors. Install it anyway only if you accept the risk.", installOffer.Name, installOffer.Version, string.Join(", ", installOffer.ClientVersions), Runtime.ServerVersion))</p>
         }
         @if (installOffer.IsCommunity)
         {
             <p style="margin:6px 0 10px">@L.Text("This mod comes from the community catalogue (LocalExile/Archives), repository {0}. Community mods are not reviewed by LocalExile and run server-side code; install only mods you trust.", installOffer.Repository)</p>
         }
         <div class="row">
-            <button class="@(!installOffer.Compatible ? "danger" : "")" @onclick="ConfirmInstall" disabled="@Runtime.IsBusy">@(installOffer.Compatible ? L.Text("Install") : L.Text("Install anyway"))</button>
+            <button class="@(!installOffer.Compatible ? "danger" : "")" @onclick="ConfirmInstall" disabled="@Runtime.IsBusy">@(updating ? (installOffer.Compatible ? L.Text("Update") : L.Text("Update anyway")) : (installOffer.Compatible ? L.Text("Install") : L.Text("Install anyway")))</button>
             <button class="secondary" @onclick="CancelInstall" disabled="@Runtime.IsBusy">@L.Text("Cancel")</button>
         </div>
     </div>
@@ -189,6 +230,20 @@ else
                                 @if (offer.UpdateAvailable)
                                 {
                                     <span class="badge warn">@L.Text("update {0} available", offer.Version)</span>
+                                    @if (offer.HasBlockedDependencies)
+                                    {
+                                        <span class="badge warn">@L.Text("Missing or incompatible dependency: {0}", DependencySummary(offer.Dependencies.Where(d => d.Blocked)))</span>
+                                        <button disabled>@L.Text("Update")</button>
+                                    }
+                                    else if (!offer.Compatible)
+                                    {
+                                        <span class="badge warn">@L.Text("incompatible with this server version")</span>
+                                        <button class="secondary" @onclick="() => RequestInstall(offer)" disabled="@(Runtime.IsBusy || _install is not null || _updatingAll || _updateAll is not null)">@L.Text("Update anyway")</button>
+                                    }
+                                    else
+                                    {
+                                        <button @onclick="() => RequestInstall(offer)" disabled="@(Runtime.IsBusy || _install is not null || _updatingAll || _updateAll is not null)">@L.Text("Update")</button>
+                                    }
                                 }
                             }
                             else if (!offer.HasRelease)
@@ -203,11 +258,11 @@ else
                             else if (!offer.Compatible)
                             {
                                 <span class="badge warn">@L.Text("incompatible with this server version")</span>
-                                <button class="secondary" @onclick="() => RequestInstall(offer)" disabled="@(Runtime.IsBusy || _install is not null)">@L.Text("Install anyway")</button>
+                                <button class="secondary" @onclick="() => RequestInstall(offer)" disabled="@(Runtime.IsBusy || _install is not null || _updatingAll || _updateAll is not null)">@L.Text("Install anyway")</button>
                             }
                             else
                             {
-                                <button @onclick="() => RequestInstall(offer)" disabled="@(Runtime.IsBusy || _install is not null)">@L.Text("Install")</button>
+                                <button @onclick="() => RequestInstall(offer)" disabled="@(Runtime.IsBusy || _install is not null || _updatingAll || _updateAll is not null)">@L.Text("Install")</button>
                             }
                         </div>
                     </div>
@@ -248,13 +303,20 @@ else
         <div>
             @if (_selected is { } mod)
             {
+                var selectedUpdate = UpdateOfferFor(mod);
                 <div class="card">
                     <div class="row between">
                         <div>
                             <h2>@mod.Title</h2>
                             <p class="muted" style="margin-top:0">@mod.Id · @mod.Version · @mod.Kind</p>
                         </div>
-                        <span class="badge @(mod.Enabled ? "good" : "")">@(mod.Enabled ? L.Text("enabled") : L.Text("disabled"))</span>
+                        <div class="row">
+                            @if (selectedUpdate is not null)
+                            {
+                                <span class="badge warn">@L.Text("update {0} available", selectedUpdate.Version)</span>
+                            }
+                            <span class="badge @(mod.Enabled ? "good" : "")">@(mod.Enabled ? L.Text("enabled") : L.Text("disabled"))</span>
+                        </div>
                     </div>
                     @if (!string.IsNullOrWhiteSpace(mod.Description))
                     {
@@ -268,6 +330,10 @@ else
                         <dt>@L.Text("Depends on")</dt><dd>@(mod.Depends.Length > 0 ? string.Join(", ", mod.Depends.Select(d => mod.DependencyVersions.TryGetValue(d, out string? version) ? $"{d} ({version})" : d)) : L.Text("—"))</dd>
                     </dl>
                     <div class="row" style="margin-top:14px">
+                        @if (selectedUpdate is not null)
+                        {
+                            <button @onclick="() => RequestInstall(selectedUpdate)" disabled="@(Runtime.IsBusy || _install is not null || _updatingAll || _updateAll is not null)">@L.Text("Update to {0}", selectedUpdate.Version)</button>
+                        }
                         <button class="@(mod.Enabled ? "secondary" : "")" @onclick="ToggleMod" disabled="@Runtime.IsBusy">
                             @(mod.Enabled ? L.Text("Disable") : L.Text("Enable"))
                         </button>
@@ -335,15 +401,38 @@ else
     string? _uninstallToken;
     WebModOffer? _install;
     string? _installToken;
+    PendingUpdateAll? _updateAll;
+    bool _updatingAll;
     PendingDisable? _disable;
     sealed record PendingDisable(ModEntry Mod, ModEntry[] Dependents, string Token);
+    sealed record PendingUpdateAll(WebModOffer[] Offers, WebModOffer[] Skipped, string Token);
 
     int OfficialCount => _offers.Count(o => o.Source == WebModOffer.OfficialSource);
     int CommunityCount => _offers.Count(o => o.Source == WebModOffer.CommunitySource);
+    IReadOnlyList<WebModOffer> UpdateOffers => _entries.Select(UpdateOfferFor).OfType<WebModOffer>().ToArray();
+    int UpdateCount => UpdateOffers.Count;
     int AllCount => WebModQuery.Filter(_offers, "all", null, _catalogSort).Count;
     int SelectedSourceCount => WebModQuery.Filter(_offers, _catalogSource, null, _catalogSort).Count;
     IReadOnlyList<WebModOffer> VisibleOffers => WebModQuery.Filter(_offers, _catalogSource, _catalogSearch, _catalogSort);
     IReadOnlyList<ModEntry> VisibleInstalled => WebModQuery.FilterInstalled(_entries, _installedSearch);
+
+    WebModOffer? UpdateOfferFor(ModEntry mod)
+    {
+        var candidates = _offers.Where(o => o.Installed && o.UpdateAvailable
+            && o.Id.Equals(mod.Id, StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (candidates.Length == 0) return null;
+        if (mod.Origin?.Publisher is { } publisher)
+        {
+            string source = publisher.Official ? WebModOffer.OfficialSource : WebModOffer.CommunitySource;
+            var matching = candidates.FirstOrDefault(o => o.Source == source
+                && o.Repository.Equals(publisher.Source.Key, StringComparison.OrdinalIgnoreCase));
+            if (matching is not null) return matching;
+        }
+        return candidates.FirstOrDefault(o => o.Source == WebModOffer.OfficialSource) ?? candidates[0];
+    }
+
+    static string UpdateSummary(IEnumerable<WebModOffer> offers) =>
+        string.Join(", ", offers.Select(o => $"{o.Name} {o.InstalledVersion} → {o.Version}"));
 
     bool CanReload => Runtime.Snapshot is { } snapshot
         && snapshot.Services.Any(s => s.Name == "Gateway" && s.Status == "Ready")
@@ -421,6 +510,75 @@ else
     }
 
     static string InstallKey(WebModOffer offer) => $"{offer.Source}:{offer.Repository}:{offer.Id}";
+
+    async Task RequestUpdateAll()
+    {
+        _message = null;
+        var updates = UpdateOffers.ToArray();
+        if (updates.Length == 0) return;
+        var runnable = updates.Where(o => !o.HasBlockedDependencies).ToArray();
+        if (runnable.Length == 0)
+        {
+            _messageOk = false;
+            _message = L.Text("No updates could be applied because required dependencies are unavailable or incompatible.") + "\n"
+                + string.Join("\n", updates.Select(o => $"• {o.Name}: " + L.Text("Missing or incompatible dependency: {0}",
+                    DependencySummary(o.Dependencies.Where(d => d.Blocked)))));
+            return;
+        }
+        _updateAll = new(runnable, updates.Where(o => o.HasBlockedDependencies).ToArray(),
+            Confirmations.Create("mod:update-all-confirm", UpdateAllKey(runnable), await User() ?? ""));
+    }
+
+    static string UpdateAllKey(IEnumerable<WebModOffer> offers) =>
+        string.Join("|", offers.Select(o => $"{o.Source}:{o.Repository}:{o.Id}:{o.Version}").OrderBy(s => s, StringComparer.Ordinal));
+
+    void CancelUpdateAll()
+    {
+        _updateAll = null;
+    }
+
+    async Task ConfirmUpdateAll()
+    {
+        if (_updateAll is not { } pending) return;
+        string user = await User() ?? "";
+        _updateAll = null;
+        if (!Confirmations.Consume(pending.Token, "mod:update-all-confirm", UpdateAllKey(pending.Offers), user))
+        {
+            _messageOk = false;
+            _message = L.Text("The confirmation expired or belongs to another session. Request it again.");
+            return;
+        }
+        _updatingAll = true;
+        int succeeded = 0, failedCount = 0;
+        bool cancelled = false;
+        var failures = new List<string>();
+        try
+        {
+            foreach (var offer in pending.Offers)
+            {
+                _message = null;
+                var result = await Runtime.InstallCatalogModAsync(offer.Source, offer.Id, offer.Repository,
+                    actor: user, allowIncompatible: !offer.Compatible);
+                LoadEntries();
+                if (result?.Ok == true) succeeded++;
+                else if (result?.Cancelled == true) { cancelled = true; break; }
+                else
+                {
+                    failedCount++;
+                    failures.Add($"{offer.Name}: {result?.Message ?? L.Text("Another operation is already running.")}");
+                }
+            }
+        }
+        finally
+        {
+            _updatingAll = false;
+        }
+        await LoadCatalogAsync(clearError: false);
+        _messageOk = failedCount == 0 && !cancelled;
+        _message = cancelled ? L.Text("Operation cancelled.")
+            : failedCount == 0 ? L.Text("{0} mod(s) updated. Restart the servers to apply them.", succeeded)
+            : L.Text("Updated {0} mod(s); {1} failed: {2}", succeeded, failedCount, string.Join("; ", failures));
+    }
 
     void CancelInstall()
     {

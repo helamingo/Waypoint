@@ -440,6 +440,9 @@
   <data name="Text_057fd24429fa" xml:space="preserve">
     <value>Перезапустить службу</value>
   </data>
+  <data name="Text_058b040648dc" xml:space="preserve">
+    <value>Установленная версия {0} ({1}) новее, чем релиз в каталоге ({2}).</value>
+  </data>
   <data name="Text_058d82af4063" xml:space="preserve">
     <value>Сохранить выбор мода</value>
   </data>
@@ -634,6 +637,9 @@
   </data>
   <data name="Text_0829c01a58be" xml:space="preserve">
     <value>Превышено время ожидания ответа от {0}. Проверьте подключение к интернету или импортируйте офлайн: вставьте код обмена PoB или загрузите XML-файл.</value>
+  </data>
+  <data name="Text_0847360dbcd7" xml:space="preserve">
+    <value>Мод {0} обновлён до версии {1}. Перезапустите серверы, чтобы применить изменения.</value>
   </data>
   <data name="Text_085529a3f7fa" xml:space="preserve">
     <value>Правила и общие настройки Безжалостного режима.</value>
@@ -1039,6 +1045,9 @@
   </data>
   <data name="Text_0d2924eb2590" xml:space="preserve">
     <value>{0}: эту настройку меняйте в файле</value>
+  </data>
+  <data name="Text_0d2948eaecd1" xml:space="preserve">
+    <value>Некоторые обновления взяты из каталога сообщества (LocalExile/Archives). Моды сообщества не проверяются LocalExile и выполняют серверный код; обновляйте только те моды, которым доверяете.</value>
   </data>
   <data name="Text_0d33756e8aae" xml:space="preserve">
     <value>Сохраняйте, носите и передавайте наряды. В LECE на вкладке украшений доступна кнопка нарядов со списком, сохранением, импортом и экспортом. Без LECE используйте /outfit list | save | wear | delete | export | import. Экспорт копирует код для Discord, импорт сохраняет скопированный код.</value>
@@ -4352,6 +4361,9 @@
   <data name="Text_34a04005bcaf" xml:space="preserve">
     <value>Целевой</value>
   </data>
+  <data name="Text_34a165bb3b32" xml:space="preserve">
+    <value>Мод {0} обновлён.</value>
+  </data>
   <data name="Text_34a4bac9ef24" xml:space="preserve">
     <value>Проверка подготовки</value>
   </data>
@@ -4417,6 +4429,9 @@
   </data>
   <data name="Text_355985955f61" xml:space="preserve">
     <value>Порог обоснования цены (сферы хаоса)</value>
+  </data>
+  <data name="Text_355a30cc3af7" xml:space="preserve">
+    <value>Обновление зависимости {0}…</value>
   </data>
   <data name="Text_355b40e78343" xml:space="preserve">
     <value>Разыгрывать добычу сундуков Лабиринта при гибели Изария</value>
@@ -5546,6 +5561,9 @@
   </data>
   <data name="Text_43b9c45cca07" xml:space="preserve">
     <value>Вставьте код экспорта Path of Building, откройте XML-файл (офлайн) или вставьте ссылку и нажмите «Импорт». По умолчанию создаётся новый персонаж после резервного копирования сохранений.</value>
+  </data>
+  <data name="Text_43d661c971dd" xml:space="preserve">
+    <value>Обновлено модов: {0}; не удалось: {1}: {2}</value>
   </data>
   <data name="Text_43d769959d17" xml:space="preserve">
     <value>Среди выбранных ниже волшебных, редких и уникальных предметов.</value>
@@ -7106,6 +7124,9 @@
   </data>
   <data name="Text_5761377fe006" xml:space="preserve">
     <value>Подключено к GitHub.</value>
+  </data>
+  <data name="Text_576283792b07" xml:space="preserve">
+    <value>Сохранение источника обновления для {0}…</value>
   </data>
   <data name="Text_5774139d115b" xml:space="preserve">
     <value>Лейтенанты</value>
@@ -9679,6 +9700,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_788457f05ae4" xml:space="preserve">
     <value>LocalExile не указал сборку Steam-клиента для загрузки.</value>
   </data>
+  <data name="Text_78a262fe02cf" xml:space="preserve">
+    <value>Обновление мода {0}…</value>
+  </data>
   <data name="Text_78ae647dc554" xml:space="preserve">
     <value>Мир</value>
   </data>
@@ -10399,6 +10423,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_813b86284864" xml:space="preserve">
     <value>Запустите Gateway с горячей перезагрузкой, чтобы применять совместимые изменения кода в игре.</value>
   </data>
+  <data name="Text_813e151494d8" xml:space="preserve">
+    <value>Обновить моды ({0})? Файлы модов будут заменены; предыдущие файлы архивируются в Mods/.replaced. Сохранения и настройки сохранятся.</value>
+  </data>
   <data name="Text_8153454c6f45" xml:space="preserve">
     <value>Порт Patch relay должен отличаться от порта Patch.</value>
   </data>
@@ -10689,6 +10716,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_850ce372f459" xml:space="preserve">
     <value>Этой установке принадлежат несколько процессов {0}.</value>
+  </data>
+  <data name="Text_85201399a3f3" xml:space="preserve">
+    <value>Некоторые обновления несовместимы с версией этого сервера ({0}): {1}. Они могут не загрузиться или вызвать ошибки сервера.</value>
   </data>
   <data name="Text_8520c2f3c841" xml:space="preserve">
     <value>Сохранение настроек лиги…</value>
@@ -11325,6 +11355,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_8d0e6b4ab605" xml:space="preserve">
     <value>Скрипты</value>
+  </data>
+  <data name="Text_8d1f3ecf84b4" xml:space="preserve">
+    <value>Обновить все моды?</value>
   </data>
   <data name="Text_8d21c00d704e" xml:space="preserve">
     <value>Копирование сохранений…</value>
@@ -13594,6 +13627,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_a7436507dc71" xml:space="preserve">
     <value>Выход без остановки игры и служб.</value>
   </data>
+  <data name="Text_a744bc57e822" xml:space="preserve">
+    <value>Обновлено модов: {0}. Перезапустите серверы, чтобы применить изменения.</value>
+  </data>
   <data name="Text_a7495cf51ff7" xml:space="preserve">
     <value>2.  Найдёт LocalExile на этом ПК или скачает его в выбранную вами папку</value>
   </data>
@@ -14094,6 +14130,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_ae0e17894743" xml:space="preserve">
     <value>Бой {0} (комната {1}): {2}</value>
+  </data>
+  <data name="Text_ae1f07e754da" xml:space="preserve">
+    <value>Обновить {0} с {1} до {2}? Предыдущие файлы архивируются в Mods/.replaced. Сохранения и настройки сохранятся.</value>
   </data>
   <data name="Text_ae1fe0c0e26c" xml:space="preserve">
     <value>Максимум здоровья, получаемый каждый раз при выборе здоровья.</value>
@@ -15866,6 +15905,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_c3fdb74ac743" xml:space="preserve">
     <value>Лимит кучи JavaScript сервера LE.trade. 0 — предел Node. Если памяти мало для числа предложений, сервер остановится с ошибкой нехватки памяти в server.log. Снизьте лимит предметов или увеличьте этот предел.</value>
+  </data>
+  <data name="Text_c40498ac27d4" xml:space="preserve">
+    <value>Не удаётся обновить {0}: установленная версия ({1}) не распознана.</value>
   </data>
   <data name="Text_c407003fa6a6" xml:space="preserve">
     <value>Пересечение функций с включёнными модами: {0}</value>
@@ -19002,6 +19044,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_eb2725480fc1" xml:space="preserve">
     <value>не подходит к этому LocalExile</value>
   </data>
+  <data name="Text_eb2986db1253" xml:space="preserve">
+    <value>Обновить мод {0}?</value>
+  </data>
   <data name="Text_eb3ab0ad976b" xml:space="preserve">
     <value>Ветки и PR не найдены. Очистите или измените поиск либо введите номер PR ниже.</value>
   </data>
@@ -19130,6 +19175,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_ed1a5a81b812" xml:space="preserve">
     <value>Волшебный</value>
+  </data>
+  <data name="Text_ed381607e1a1" xml:space="preserve">
+    <value>Мод {0} ({1}) заявляет поддержку LocalExile {2}, но этот сервер работает на {3}. Он может не загрузиться или вызвать ошибки сервера. Обновляйте его, только если принимаете риск.</value>
   </data>
   <data name="Text_ed3da742ff28" xml:space="preserve">
     <value>Публичный адрес Gateway должен быть IPv4-адресом (без имени хоста и порта): LocalExile разбирает его как IP при отправке игроков в игру.</value>
@@ -20291,6 +20339,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_fb6975e1d958" xml:space="preserve">
     <value>Установлен v{0} (отключён) · {1}</value>
+  </data>
+  <data name="Text_fb6c0686047c" xml:space="preserve">
+    <value>Проверьте зависимости и совместимость перед обновлением {0}.</value>
   </data>
   <data name="Text_fb7099ad8e81" xml:space="preserve">
     <value>Проверить снова</value>

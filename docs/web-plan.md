@@ -767,6 +767,31 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   Live browser E2E on Windows verified server-only confirmations, mod catalog loading (80 offers), start/stop with
   graceful Gateway stop, and source-checkout account registration through the new dev host.
 
+## In-place mod updates (Web parity with desktop)
+
+- Web catalog rows for installed mods now show an **Update** button (or **Update anyway** for incompatible releases),
+  the installed mod details show **update X available** + **Update to X**, and the page header has **Update all** with
+  the number of outdated mods. Updates use the same one-time confirmation flow as installs when dependencies need
+  action, the mod is community-published, or it is incompatible; **Update all** shows a confirmation listing updates,
+  skipped updates (unavailable or incompatible required dependencies), community/incompatible warnings, then runs
+  each update in turn and reports successes/failures.
+- `WebRuntime.InstallCatalogModAsync` now updates an installed mod in place when the catalog release is newer (no-op
+  "up to date" for an equal version; older releases are refused). Required dependencies that need an update are
+  updated before the target and enabled when needed (a disabled mod's update does not enable disabled dependencies),
+  matching desktop `BuildDependencyInstallSteps` semantics. `WebModDependency.UpdateAvailable` is actionable rather
+  than blocked.
+- Update provenance uses the shared `ModOrigins.Stage` / `ModOrigins` receipts and the adapter's `.waypoint-install.json`
+  plan for both fresh installs and updates, so `.waypoint-origin` markers and receipts are written and desktop Waypoint
+  recognizes them. An installed mod without a verified publisher origin (including mods installed by earlier Web builds
+  without origin recording) first records the selected catalog source through the adapter's `InstallMod` `Origin`
+  target, then updates; existing publisher/branch conflicts remain refused by `ModOrigins.Stage`. Audit actions are
+  `mod:update`, `mod:choose-source` and the existing `mod:install`.
+- Unit tests cover dependency update semantics and `CanUpdate`; 17 new ru/zh-CN strings were added through
+  `tools/add-translations.py`. Linux lab browser E2E verified updating an origin-less installed mod from its details
+  (`zoom` 1.2.3 -> 1.3.1; source recorded, version and enabled state updated), **Update all** updating the remaining
+  mods (`survivors` 1.2.3 -> 1.3.1, `serverfilters` 0.1.1 -> 0.2.0) with confirmation and community warning, and a
+  fresh catalog install (`killcounter`) writing its `.waypoint-origin` marker; no browser exceptions.
+
 ## Useful commands
 
 ```powershell

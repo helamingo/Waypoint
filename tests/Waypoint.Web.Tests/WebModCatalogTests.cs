@@ -105,7 +105,7 @@ public sealed class WebModCatalogTests
     }
 
     [Fact]
-    public void Dependency_state_blocks_updates_and_requests_missing_or_disabled_dependencies()
+    public void Dependency_state_allows_required_updates_and_blocks_unavailable_or_unbuilt_dependencies()
     {
         var missing = new WebModDependency("base", "Base", "1.0.0", "", false, false, true, false, false);
         Assert.True(missing.NeedsAction);
@@ -113,12 +113,30 @@ public sealed class WebModCatalogTests
         var disabled = missing with { Installed = true, InstalledVersion = "1.0.0", UpdateAvailable = false };
         Assert.True(disabled.NeedsAction);
         var update = missing with { Installed = true, InstalledVersion = "0.9.0", UpdateAvailable = true };
-        Assert.True(update.Blocked);
+        Assert.False(update.Blocked);
+        Assert.True(update.NeedsAction);
+        Assert.False(update.Satisfied);
+        var unbuilt = disabled with { Built = false };
+        Assert.True(unbuilt.Blocked);
+        var outdated = disabled with { InstalledVersion = "0.9.0", UpdateAvailable = false };
+        Assert.True(outdated.Blocked);
         var unavailable = missing with { Unavailable = true };
         Assert.True(unavailable.Blocked);
         var satisfied = disabled with { Enabled = true };
         Assert.True(satisfied.Satisfied);
         Assert.False(satisfied.NeedsAction);
+    }
+
+    [Fact]
+    public void Installed_offer_reports_update_only_when_catalog_version_is_newer()
+    {
+        var current = new WebModOffer("alpha", "Alpha Mod", "d", "Alice", "1.2.0", "feature", "1.2.0", true, true, 100, true)
+        {
+            UpdateAvailable = true,
+        };
+        Assert.True(current.CanUpdate);
+        Assert.False((current with { Installed = false }).CanUpdate);
+        Assert.False((current with { UpdateAvailable = false }).CanUpdate);
     }
 
     [Fact]

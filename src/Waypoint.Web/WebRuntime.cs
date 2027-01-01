@@ -127,8 +127,8 @@ public sealed record WebModDependency(
     bool Installed, bool Enabled, bool Built, bool UpdateAvailable, bool Unavailable)
 {
     public bool VersionSatisfied => RequiredVersion.Length == 0 || ModVersionConstraint.Satisfies(InstalledVersion, RequiredVersion);
-    public bool Blocked => Unavailable || UpdateAvailable || (Installed && !Built) || (Installed && !VersionSatisfied);
-    public bool NeedsAction => !Blocked && (!Installed || !Enabled);
+    public bool Blocked => Unavailable || (Installed && !Built) || (Installed && !VersionSatisfied && !UpdateAvailable);
+    public bool NeedsAction => !Blocked && (!Installed || !Enabled || UpdateAvailable);
     public bool Satisfied => Installed && Enabled && Built && VersionSatisfied;
 }
 
@@ -148,14 +148,15 @@ public sealed record WebModOffer(
     public string[] ClientVersions { get; init; } = [];
     public IReadOnlyList<WebModDependency> Dependencies { get; init; } = [];
     public bool IsCommunity => Source == CommunitySource;
+    public bool CanUpdate => Installed && UpdateAvailable;
     public bool HasBlockedDependencies => Dependencies.Any(d => d.Blocked);
     public bool NeedsDependencyActions => Dependencies.Any(d => d.NeedsAction);
 }
 
 public sealed record WebModCatalog(IReadOnlyList<WebModOffer> Mods, string? Error, string? CommunityError = null);
 
-sealed record WebInstallModSource(string Source, string Repository, ModListing Listing, ModRelease Release,
-    IReadOnlyList<ModRelease> History, bool Community);
+sealed record WebInstallModSource(string Source, string Repository, ModPublisher Publisher, ModListing Listing,
+    ModRelease Release, IReadOnlyList<ModRelease> History, bool Community);
 
 /// <summary>Pure filtering and sorting for the mods page: source tabs, token search, downloads/author/name sorting.</summary>
 public static class WebModQuery
@@ -686,7 +687,9 @@ public sealed class WebRuntime : IDisposable
                 : new HashSet<string>(StringComparer.Ordinal) { "Game" };
             for (int i = 0; i < offers.Count; i++)
             {
-                var plan = ModCompatibilityResolver.BuildInstallPlan(offers[i].Id, installed, catalogOffers, modules);
+                bool targetDisabled = offers[i].Installed
+                    && installedById.TryGetValue(offers[i].Id, out var own) && !own.Enabled;
+                var plan = ModCompatibilityResolver.BuildInstallPlan(offers[i].Id, installed, catalogOffers, modules, targetDisabled);
                 offers[i] = offers[i] with
                 {
                     Dependencies = [.. plan.Report.Required.Select(r => new WebModDependency(
@@ -713,9 +716,10 @@ public sealed class WebRuntime : IDisposable
     static WebModOffer CreateModOffer(ModListing listing, ModRelease? release, ModEntry? installed, ReleaseVersion? serverVersion,
         string source, string repository, long? downloads)
     {
+        ReleaseVersion? offered = OfferVersion(listing.Version, release);
         bool update = installed is not null && ReleaseVersion.Parse(installed.Version) is { } current
-            && OfferVersion(listing.Version, release) is { } offered && offered.IsNewerThan(current);
-        return new(listing.Id, listing.Name, listing.Description, listing.Author, listing.Version, listing.Kind,
+            && offered is not null && offered.IsNewerThan(current);
+        return new(listing.Id, listing.Name, listing.Description, listing.Author, offered?.ToString() ?? listing.Version, listing.Kind,
             installed?.Version, installed is not null, ClientCompatibility.Fits(listing.ClientVersions, serverVersion),
             release?.ZipBytes ?? 0, release is not null)
         {
@@ -738,9 +742,9 @@ public sealed class WebRuntime : IDisposable
 
     /// <summary>Downloads the newest release of an official LocalExile-Mods or community LocalExile/Archives mod into
     /// the panel's staging folder (SHA-256 checked by <see cref="ModRepository.DownloadReleaseAsync"/>) and hands it to
-    /// the adapter's InstallMod. Installed required dependencies are enabled first and missing available dependencies are
-    /// installed first; the same compatibility, dependency and community-payload checks as desktop Waypoint apply.
-    /// Updates are still done by uninstalling and installing the new release.</summary>
+    /// the adapter's InstallMod. A fresh mod is installed; an older installed release is updated in place (recording its
+    /// update source first when the installed copy has no verified origin). Required dependencies are installed, updated
+    /// and enabled first; the same compatibility, dependency and community-payload checks as desktop Waypoint apply.</summary>
     public async Task<WebOperationResult?> InstallCatalogModAsync(string source, string id, string? repository = null,
         string? actor = null, CancellationToken cancellation = default, bool allowIncompatible = false)
     {
@@ -760,9 +764,9 @@ public sealed class WebRuntime : IDisposable
         Changed?.Invoke();
         string sourceName = community ? WebModOffer.CommunitySource : WebModOffer.OfficialSource;
         string repositoryName = repository ?? (community ? "" : ModSource.Official.Key);
+        string auditAction = "mod:install";
         try
         {
-            AppendOutput($"> Install mod {id} ({sourceName})");
             if (Snapshot is null)
             {
                 var inspection = await InspectWithinGateAsync(abort.Token).ConfigureAwait(false);
@@ -772,8 +776,10 @@ public sealed class WebRuntime : IDisposable
             if (Snapshot?.ModEnvironment is not { Supported: true })
                 return new(false, L.Text("This LocalExile revision does not support mods."), Snapshot);
             var installed = ModCatalog.Read(Snapshot);
-            if (installed.Any(m => m.Id.Equals(id, StringComparison.OrdinalIgnoreCase)))
-                return new(false, L.Text("Mod {0} is already installed. Uninstall it first to install another version.", id), Snapshot);
+            var existing = installed.FirstOrDefault(m => m.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+            bool targetIsDisabledUpdate = existing is { Enabled: false };
+            if (existing is not null) auditAction = "mod:update";
+            AppendOutput($"> {(existing is null ? "Install" : "Update")} mod {id} ({sourceName})");
             var serverVersion = LocalExileReleases.Installed(RepoPath);
             IReadOnlySet<string> modules = ModCatalog.ModuleIds(RepoPath) is { Count: > 0 } found
                 ? found
@@ -787,12 +793,13 @@ public sealed class WebRuntime : IDisposable
 
             void AddOfficial(ModRepositoryView view, string? wantedId)
             {
+                if (view.Publisher is not { } publisher) return;
                 foreach (var listing in view.Mods)
                 {
                     var history = view.History.GetValueOrDefault(listing.Id) ?? [];
                     if (history.Count == 0) continue;
                     officialSources.TryAdd(listing.Id, new(WebModOffer.OfficialSource, ModSource.Official.Key,
-                        listing, history[0], history, false));
+                        publisher, listing, history[0], history, false));
                 }
             }
             void AddCommunity(CommunityCatalogue catalogue)
@@ -801,7 +808,7 @@ public sealed class WebRuntime : IDisposable
                 {
                     var release = mod.ToRelease();
                     communitySources.TryAdd(mod.Listing.Id, new(WebModOffer.CommunitySource, mod.Source.Key,
-                        mod.Listing, release, [release], true));
+                        mod.ToPublisher(), mod.Listing, release, [release], true));
                 }
             }
             async Task LoadOfficialAsync()
@@ -864,7 +871,7 @@ public sealed class WebRuntime : IDisposable
                 repositoryName = candidate.Source.Key;
                 var candidateRelease = candidate.ToRelease();
                 target = new WebInstallModSource(WebModOffer.CommunitySource, candidate.Source.Key,
-                    candidate.Listing, candidateRelease, [candidateRelease], true);
+                    candidate.ToPublisher(), candidate.Listing, candidateRelease, [candidateRelease], true);
             }
             else
             {
@@ -883,6 +890,17 @@ public sealed class WebRuntime : IDisposable
             }
             if (target is null)
                 return new(false, L.Text("Mod {0} was not found in the mod catalog.", id), Snapshot);
+            if (existing is not null)
+            {
+                if (ReleaseVersion.Parse(existing.Version) is not { } installedVersion)
+                    return new(false, L.Text("Cannot update {0}: its installed version ({1}) is not recognised.", existing.Title, existing.Version), Snapshot);
+                if (target.Release.Version.IsNewerThan(installedVersion))
+                    auditAction = "mod:update";
+                else if (installedVersion.IsNewerThan(target.Release.Version))
+                    return new(false, L.Text("The installed version of {0} ({1}) is newer than the catalog release ({2}).", existing.Title, existing.Version, target.Release.Version), Snapshot);
+                else
+                    return new(true, L.Text("{0} is up to date.", existing.Title), Snapshot);
+            }
 
             Dictionary<string, ModCatalogOffer> CatalogOffers()
             {
@@ -901,18 +919,61 @@ public sealed class WebRuntime : IDisposable
             }
             async Task<ModInstallPlan> ResolvePlanAsync()
             {
-                var plan = ModCompatibilityResolver.BuildInstallPlan(target.Listing.Id, installed, CatalogOffers(), modules);
-                bool missing = plan.Report.Required.Any(r => r.Status is ModRelationStatus.Unavailable or ModRelationStatus.VersionUnavailable);
-                if (missing && (!officialLoaded || !communityLoaded))
+                var plan = ModCompatibilityResolver.BuildInstallPlan(target.Listing.Id, installed, CatalogOffers(), modules, targetIsDisabledUpdate);
+                bool needsSources = plan.Report.Required.Any(r => r.Status is ModRelationStatus.Unavailable
+                    or ModRelationStatus.VersionUnavailable or ModRelationStatus.UpdateAvailable);
+                if (needsSources && (!officialLoaded || !communityLoaded))
                 {
                     if (!officialLoaded) await LoadOfficialAsync().ConfigureAwait(false);
                     if (!communityLoaded) await LoadCommunityAsync().ConfigureAwait(false);
-                    plan = ModCompatibilityResolver.BuildInstallPlan(target.Listing.Id, installed, CatalogOffers(), modules);
+                    plan = ModCompatibilityResolver.BuildInstallPlan(target.Listing.Id, installed, CatalogOffers(), modules, targetIsDisabledUpdate);
                 }
                 return plan;
             }
             string DescribeDependency(ResolvedModDependency r) =>
                 r.RequiredVersion.Length > 0 ? $"{r.Title} ({r.RequiredVersion})" : r.Title;
+            static bool SamePublisher(ModPublisher left, ModPublisher right) =>
+                left.RepositoryId == right.RepositoryId && left.OwnerId == right.OwnerId
+                && left.Source.Channel == right.Source.Channel && left.Source.Branch == right.Source.Branch
+                && left.Source.SourceOnly == right.Source.SourceOnly;
+            WebInstallModSource? FindSource(string depId, ModEntry? depEntry)
+            {
+                var official = officialSources.GetValueOrDefault(depId);
+                var communitySource = communitySources.GetValueOrDefault(depId);
+                if (depEntry?.Origin?.Publisher is { } origin)
+                {
+                    if (official is not null && SamePublisher(official.Publisher, origin)) return official;
+                    if (communitySource is not null && SamePublisher(communitySource.Publisher, origin)) return communitySource;
+                }
+                return official ?? communitySource;
+            }
+            async Task ChooseUpdateSourceAsync(WebInstallModSource item, ModEntry entry)
+            {
+                string work = Path.Combine(ModRepository.DownloadsFolder, Guid.NewGuid().ToString("N"));
+                string stage = Path.Combine(work, entry.Id);
+                Directory.CreateDirectory(stage);
+                try
+                {
+                    var prior = item.History.FirstOrDefault(r => r.Version.ToString().Equals(entry.Version, StringComparison.OrdinalIgnoreCase));
+                    var origin = new ModOrigin(1, ModOrigins.ServerKey(RepoPath), entry.Id, entry.Version,
+                        ModOrigins.TargetOf(RepoPath, entry), item.Publisher.Official ? "official" : "manual", item.Publisher,
+                        prior is null ? null : ReleaseEvidence.From(prior, prior.Sha256), Selected: true);
+                    ModOrigins.Stage(SettingsStore.DataDirectory, RepoPath, Snapshot!.ModEnvironment!.Folder, stage, origin, entry, choose: true);
+                    SetProgress(L.Text("Recording the update source for {0}…", item.Listing.Name), null, force: true);
+                    AppendOutput($"Recording update source for {entry.Id}: {item.Repository}");
+                    var result = await _client.RunAsync(Settings, "InstallMod", log: AppendOutput, cancellation: abort.Token,
+                        progress: p => { if (!string.IsNullOrWhiteSpace(p.Detail)) AppendOutput($"[{p.Stage}] {p.Detail}"); },
+                        mod: new ModRequest(Id: entry.Id, Staged: stage, Target: "Origin")).ConfigureAwait(false);
+                    if (result.Snapshot is not null) Snapshot = result.Snapshot;
+                    if (!result.Ok) throw new InvalidOperationException(result.Message);
+                    Audit.Write(user, null, "mod:choose-source", "ok", $"{entry.Id} ({item.Source}:{item.Repository})");
+                }
+                finally
+                {
+                    try { if (Directory.Exists(work)) Directory.Delete(work, true); }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+                }
+            }
             async Task<WebOperationResult> InstallOneAsync(WebInstallModSource item, bool isDependency)
             {
                 bool incompatible = !ClientCompatibility.Fits(item.Listing.ClientVersions, serverVersion);
@@ -948,18 +1009,36 @@ public sealed class WebRuntime : IDisposable
                     if (item.Community && (NativeModsClientStore.HasNativeClientManifest(staged.Folder) != item.Listing.HasNativeClient
                         || ModRepository.HasDisallowedCommunityClientPayload(staged.Folder, item.Listing.NativeClient)))
                         throw new InvalidDataException(L.Text("The community package does not match its catalog entry; nothing was installed."));
-                    SetProgress(L.Text("Installing mod {0}…", item.Listing.Name), null, force: true);
+                    var installedNow = ModCatalog.Read(Snapshot!);
+                    var entry = installedNow.FirstOrDefault(e => e.Id.Equals(staged.Id, StringComparison.OrdinalIgnoreCase));
+                    if (entry is not null && entry.Origin?.Publisher is null)
+                    {
+                        await ChooseUpdateSourceAsync(item, entry).ConfigureAwait(false);
+                        installedNow = ModCatalog.Read(Snapshot!);
+                        entry = installedNow.FirstOrDefault(e => e.Id.Equals(staged.Id, StringComparison.OrdinalIgnoreCase));
+                        if (entry?.Origin?.Publisher is null)
+                            throw new InvalidDataException(L.Text("The installed mod changed. Refresh and try again."));
+                    }
+                    bool isUpdate = entry is not null;
+                    var origin = new ModOrigin(1, ModOrigins.ServerKey(RepoPath), staged.Id, staged.Version, staged.Target,
+                        item.Publisher.Official ? "official" : "manual", item.Publisher, ReleaseEvidence.From(item.Release, staged.Sha256));
+                    ModOrigins.Stage(SettingsStore.DataDirectory, RepoPath, Snapshot!.ModEnvironment!.Folder, staged.Folder, origin, entry);
+                    SetProgress(isUpdate ? L.Text("Updating mod {0}…", item.Listing.Name) : L.Text("Installing mod {0}…", item.Listing.Name), null, force: true);
                     var result = await _client.RunAsync(Settings, "InstallMod", log: AppendOutput, cancellation: abort.Token,
                         progress: p => { if (!string.IsNullOrWhiteSpace(p.Detail)) AppendOutput($"[{p.Stage}] {p.Detail}"); },
                         mod: new ModRequest(Id: staged.Id, Staged: staged.Folder, Target: staged.Target)).ConfigureAwait(false);
                     if (result.Snapshot is not null) Snapshot = result.Snapshot;
                     LastFailure = result.Ok ? null : result.Message;
                     string auditSource = $"{item.Source}:{item.Repository}{(incompatible ? ", incompatible override" : "")}";
-                    Audit.Write(user, null, "mod:install", result.Ok ? "ok" : "failed",
+                    Audit.Write(user, null, isUpdate ? "mod:update" : "mod:install", result.Ok ? "ok" : "failed",
                         $"{staged.Id} {staged.Version} ({auditSource})" + (isDependency ? $" as dependency of {id}" : ""));
-                    AppendOutput(result.Ok ? L.Text("Mod {0} installed.", item.Listing.Name) : $"Install mod {item.Listing.Id}: {result.Message}");
+                    AppendOutput(result.Ok
+                        ? (isUpdate ? L.Text("Mod {0} updated.", item.Listing.Name) : L.Text("Mod {0} installed.", item.Listing.Name))
+                        : $"{(isUpdate ? "Update" : "Install")} mod {item.Listing.Id}: {result.Message}");
                     return new(result.Ok, result.Ok
-                        ? L.Text("Mod {0} installed. Restart the servers to apply it.", item.Listing.Name)
+                        ? (isUpdate
+                            ? L.Text("Mod {0} updated to {1}. Restart the servers to apply it.", item.Listing.Name, staged.Version)
+                            : L.Text("Mod {0} installed. Restart the servers to apply it.", item.Listing.Name))
                         : result.Message, Snapshot);
                 }
                 finally
@@ -968,11 +1047,20 @@ public sealed class WebRuntime : IDisposable
                 }
             }
 
+            async Task<WebOperationResult?> EnableRequiredDependencyAsync(string depId)
+            {
+                var enabled = await _client.RunAsync(Settings, "EnableMod", log: AppendOutput, cancellation: abort.Token,
+                    mod: new ModRequest(Id: depId)).ConfigureAwait(false);
+                if (enabled.Snapshot is not null) Snapshot = enabled.Snapshot;
+                if (!enabled.Ok) return new(false, enabled.Message, Snapshot);
+                Audit.Write(user, null, "EnableMod", "ok", $"{depId} (required by {id})");
+                return null;
+            }
             var plan = await ResolvePlanAsync().ConfigureAwait(false);
-            if (plan.HasBlockingRequired || plan.Report.Required.Any(r => r.Status == ModRelationStatus.UpdateAvailable))
+            if (plan.HasBlockingRequired)
             {
                 var blockers = plan.Report.Required
-                    .Where(r => r.Status is ModRelationStatus.Unavailable or ModRelationStatus.VersionUnavailable or ModRelationStatus.UpdateAvailable)
+                    .Where(r => r.Status is ModRelationStatus.Unavailable or ModRelationStatus.VersionUnavailable)
                     .Select(DescribeDependency).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
                 return new(false, L.Text("Missing or incompatible dependency: {0}", string.Join(", ", blockers)), Snapshot);
             }
@@ -983,9 +1071,12 @@ public sealed class WebRuntime : IDisposable
             }
             foreach (var dep in plan.Report.Required)
             {
-                if (dep.Status == ModRelationStatus.Available)
+                if (dep.Status is ModRelationStatus.Available or ModRelationStatus.UpdateAvailable)
                 {
-                    if (!officialSources.TryGetValue(dep.Id, out var depSource) && !communitySources.TryGetValue(dep.Id, out depSource))
+                    bool depUpdate = dep.Status == ModRelationStatus.UpdateAvailable;
+                    var depEntry = installed.FirstOrDefault(e => e.Id.Equals(dep.Id, StringComparison.OrdinalIgnoreCase));
+                    var depSource = FindSource(dep.Id, depEntry);
+                    if (depSource is null)
                         return new(false, L.Text("Missing or incompatible dependency: {0}", DescribeDependency(dep)), Snapshot);
                     if (!string.IsNullOrWhiteSpace(dep.TargetVersion))
                     {
@@ -995,30 +1086,22 @@ public sealed class WebRuntime : IDisposable
                         else if (!depSource.Release.Version.ToString().Equals(wanted, StringComparison.OrdinalIgnoreCase))
                             return new(false, L.Text("Missing or incompatible dependency: {0}", DescribeDependency(dep)), Snapshot);
                     }
-                    SetProgress(L.Text("Installing dependency {0}…", dep.Title), null, force: true);
+                    SetProgress(depUpdate ? L.Text("Updating dependency {0}…", dep.Title) : L.Text("Installing dependency {0}…", dep.Title), null, force: true);
                     var installedDep = await InstallOneAsync(depSource, isDependency: true).ConfigureAwait(false);
                     if (!installedDep.Ok) return installedDep;
                     installed = ModCatalog.Read(Snapshot!);
                     var entry = installed.FirstOrDefault(e => e.Id.Equals(dep.Id, StringComparison.OrdinalIgnoreCase));
                     if (entry is null)
                         return new(false, L.Text("Missing or incompatible dependency: {0}", DescribeDependency(dep)), Snapshot);
-                    if (!entry.Enabled)
+                    if (!targetIsDisabledUpdate && !entry.Enabled)
                     {
-                        var enabled = await _client.RunAsync(Settings, "EnableMod", log: AppendOutput, cancellation: abort.Token,
-                            mod: new ModRequest(Id: dep.Id)).ConfigureAwait(false);
-                        if (enabled.Snapshot is not null) Snapshot = enabled.Snapshot;
-                        if (!enabled.Ok) return new(false, enabled.Message, Snapshot);
-                        Audit.Write(user, null, "EnableMod", "ok", $"{dep.Id} (required by {id})");
+                        if (await EnableRequiredDependencyAsync(dep.Id).ConfigureAwait(false) is { } failure) return failure;
                         installed = ModCatalog.Read(Snapshot!);
                     }
                 }
-                else if (dep.Status == ModRelationStatus.Installed && !dep.IsEnabled)
+                else if (!targetIsDisabledUpdate && dep.Status == ModRelationStatus.Installed && !dep.IsEnabled)
                 {
-                    var enabled = await _client.RunAsync(Settings, "EnableMod", log: AppendOutput, cancellation: abort.Token,
-                        mod: new ModRequest(Id: dep.Id)).ConfigureAwait(false);
-                    if (enabled.Snapshot is not null) Snapshot = enabled.Snapshot;
-                    if (!enabled.Ok) return new(false, enabled.Message, Snapshot);
-                    Audit.Write(user, null, "EnableMod", "ok", $"{dep.Id} (required by {id})");
+                    if (await EnableRequiredDependencyAsync(dep.Id).ConfigureAwait(false) is { } failure) return failure;
                     installed = ModCatalog.Read(Snapshot!);
                 }
             }
@@ -1032,16 +1115,16 @@ public sealed class WebRuntime : IDisposable
         }
         catch (OperationCanceledException) when (abort.IsCancellationRequested || cancellation.IsCancellationRequested)
         {
-            AppendOutput($"Install mod {id}: cancelled");
-            Audit.Write(user, null, "mod:install", "cancelled", $"{id} ({sourceName})");
-            return new(false, L.Text("Installing the mod was cancelled."), Snapshot, Cancelled: true);
+            AppendOutput($"{auditAction} {id}: cancelled");
+            Audit.Write(user, null, auditAction, "cancelled", $"{id} ({sourceName})");
+            return new(false, L.Text("Operation cancelled."), Snapshot, Cancelled: true);
         }
         catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException or InvalidDataException
             or JsonException or InvalidOperationException or TaskCanceledException or System.ComponentModel.Win32Exception or ArgumentException)
         {
             LastFailure = e.Message;
-            AppendOutput($"Install mod {id}: failed: {e.Message}");
-            Audit.Write(user, null, "mod:install", "failed", $"{id} ({sourceName}:{repositoryName}): {e.Message}");
+            AppendOutput($"{auditAction} {id}: failed: {e.Message}");
+            Audit.Write(user, null, auditAction, "failed", $"{id} ({sourceName}:{repositoryName}): {e.Message}");
             return new(false, e.Message, Snapshot);
         }
         finally

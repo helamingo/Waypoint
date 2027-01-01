@@ -440,6 +440,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   <data name="Text_057fd24429fa" xml:space="preserve">
     <value>Restart service</value>
   </data>
+  <data name="Text_058b040648dc" xml:space="preserve">
+    <value>The installed version of {0} ({1}) is newer than the catalog release ({2}).</value>
+  </data>
   <data name="Text_058d82af4063" xml:space="preserve">
     <value>Save mod choice</value>
   </data>
@@ -634,6 +637,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   </data>
   <data name="Text_0829c01a58be" xml:space="preserve">
     <value>Timed out reaching {0}. Check your internet connection, or import offline by pasting a PoB share code or loading an XML file.</value>
+  </data>
+  <data name="Text_0847360dbcd7" xml:space="preserve">
+    <value>Mod {0} updated to {1}. Restart the servers to apply it.</value>
   </data>
   <data name="Text_085529a3f7fa" xml:space="preserve">
     <value>Rules and shared settings for Ruthless mode.</value>
@@ -1039,6 +1045,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   </data>
   <data name="Text_0d2924eb2590" xml:space="preserve">
     <value>{0}: edit this setting in the file</value>
+  </data>
+  <data name="Text_0d2948eaecd1" xml:space="preserve">
+    <value>Some updates come from the community catalogue (LocalExile/Archives). Community mods are not reviewed by LocalExile and run server-side code; update only mods you trust.</value>
   </data>
   <data name="Text_0d33756e8aae" xml:space="preserve">
     <value>Save, share and wear cosmetic outfits. With LECE: an Outfits button in the Cosmetics tab (Saved Outfits, Save, Import, Export). Without LECE: /outfit list | save | wear | delete | export | import. Export copies a code for Discord; Import saves the one you copied.</value>
@@ -4352,6 +4361,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_34a04005bcaf" xml:space="preserve">
     <value>target</value>
   </data>
+  <data name="Text_34a165bb3b32" xml:space="preserve">
+    <value>Mod {0} updated.</value>
+  </data>
   <data name="Text_34a4bac9ef24" xml:space="preserve">
     <value>Checking setup</value>
   </data>
@@ -4417,6 +4429,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_355985955f61" xml:space="preserve">
     <value>Listings need a reason above (chaos)</value>
+  </data>
+  <data name="Text_355a30cc3af7" xml:space="preserve">
+    <value>Updating dependency {0}…</value>
   </data>
   <data name="Text_355b40e78343" xml:space="preserve">
     <value>Roll the Labyrinth chests when Izaro dies</value>
@@ -5546,6 +5561,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_43b9c45cca07" xml:space="preserve">
     <value>Paste a Path of Building share code, load an XML file (offline), or paste a sharing link and click Import. Creates a new character by default after backing up your saves.</value>
+  </data>
+  <data name="Text_43d661c971dd" xml:space="preserve">
+    <value>Updated {0} mod(s); {1} failed: {2}</value>
   </data>
   <data name="Text_43d769959d17" xml:space="preserve">
     <value>Of the magic, rare and unique drops of the rarities below.</value>
@@ -7106,6 +7124,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_5761377fe006" xml:space="preserve">
     <value>Connected to GitHub.</value>
+  </data>
+  <data name="Text_576283792b07" xml:space="preserve">
+    <value>Recording the update source for {0}…</value>
   </data>
   <data name="Text_5774139d115b" xml:space="preserve">
     <value>Lieutenants</value>
@@ -9679,6 +9700,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_788457f05ae4" xml:space="preserve">
     <value>LocalExile did not list a Steam client build to download.</value>
   </data>
+  <data name="Text_78a262fe02cf" xml:space="preserve">
+    <value>Updating mod {0}…</value>
+  </data>
   <data name="Text_78ae647dc554" xml:space="preserve">
     <value>World</value>
   </data>
@@ -10399,6 +10423,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_813b86284864" xml:space="preserve">
     <value>Start Gateway with hot reload enabled to apply compatible saved code edits in game.</value>
   </data>
+  <data name="Text_813e151494d8" xml:space="preserve">
+    <value>Update {0} mod(s)? The mod files will be replaced; previous files are archived under Mods/.replaced. Saves and settings stay.</value>
+  </data>
   <data name="Text_8153454c6f45" xml:space="preserve">
     <value>The Patch relay port must differ from the Patch port.</value>
   </data>
@@ -10689,6 +10716,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_850ce372f459" xml:space="preserve">
     <value>Multiple {0} processes belong to this checkout.</value>
+  </data>
+  <data name="Text_85201399a3f3" xml:space="preserve">
+    <value>Some updates are incompatible with this server version ({0}): {1}. They may fail to load or cause server errors.</value>
   </data>
   <data name="Text_8520c2f3c841" xml:space="preserve">
     <value>Saving league configuration…</value>
@@ -11325,6 +11355,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_8d0e6b4ab605" xml:space="preserve">
     <value>Scripts</value>
+  </data>
+  <data name="Text_8d1f3ecf84b4" xml:space="preserve">
+    <value>Update all mods?</value>
   </data>
   <data name="Text_8d21c00d704e" xml:space="preserve">
     <value>Copying your saves …</value>
@@ -13594,6 +13627,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   <data name="Text_a7436507dc71" xml:space="preserve">
     <value>Exiting without stopping the game or services.</value>
   </data>
+  <data name="Text_a744bc57e822" xml:space="preserve">
+    <value>{0} mod(s) updated. Restart the servers to apply them.</value>
+  </data>
   <data name="Text_a7495cf51ff7" xml:space="preserve">
     <value>2.  Finds LocalExile on this PC, or downloads it to a folder you choose</value>
   </data>
@@ -14094,6 +14130,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   </data>
   <data name="Text_ae0e17894743" xml:space="preserve">
     <value>Fight {0} (room {1}): {2}</value>
+  </data>
+  <data name="Text_ae1f07e754da" xml:space="preserve">
+    <value>Update {0} from {1} to {2}? Previous files are archived under Mods/.replaced. Saves and settings stay.</value>
   </data>
   <data name="Text_ae1fe0c0e26c" xml:space="preserve">
     <value>Maximum life gained each time the player chooses life.</value>
@@ -15866,6 +15905,9 @@ Waypoint will create a save backup first, then create the character with all imp
   </data>
   <data name="Text_c3fdb74ac743" xml:space="preserve">
     <value>The most memory the LE.trade server's JavaScript heap may use. 0: Node's own limit. Too low for the offer count and the server stops with an out-of-memory error in server.log: then lower the item limit or raise this.</value>
+  </data>
+  <data name="Text_c40498ac27d4" xml:space="preserve">
+    <value>Cannot update {0}: its installed version ({1}) is not recognised.</value>
   </data>
   <data name="Text_c407003fa6a6" xml:space="preserve">
     <value>Feature overlap with enabled mod(s): {0}</value>
@@ -19002,6 +19044,9 @@ Your previous character state was backed up before applying. Start the servers a
   <data name="Text_eb2725480fc1" xml:space="preserve">
     <value>does not fit this LocalExile</value>
   </data>
+  <data name="Text_eb2986db1253" xml:space="preserve">
+    <value>Update mod {0}?</value>
+  </data>
   <data name="Text_eb3ab0ad976b" xml:space="preserve">
     <value>No branches or PRs match. Clear or change your search, or use a PR number below.</value>
   </data>
@@ -19130,6 +19175,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_ed1a5a81b812" xml:space="preserve">
     <value>Magic</value>
+  </data>
+  <data name="Text_ed381607e1a1" xml:space="preserve">
+    <value>Mod {0} ({1}) declares support for LocalExile {2}, but this server runs {3}. It may fail to load or cause server errors. Update it anyway only if you accept the risk.</value>
   </data>
   <data name="Text_ed3da742ff28" xml:space="preserve">
     <value>Gateway public address must be an IPv4 address (no hostname or port): LocalExile parses it as an IP when sending players into the game.</value>
@@ -20291,6 +20339,9 @@ Mods at backup: </value>
   </data>
   <data name="Text_fb6975e1d958" xml:space="preserve">
     <value>Installed v{0} (disabled) · {1}</value>
+  </data>
+  <data name="Text_fb6c0686047c" xml:space="preserve">
+    <value>Review dependencies and compatibility before updating {0}.</value>
   </data>
   <data name="Text_fb7099ad8e81" xml:space="preserve">
     <value>Check again</value>
