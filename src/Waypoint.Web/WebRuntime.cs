@@ -10,6 +10,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Launcher.Core;
+using Launcher.Core.BugReports;
 using Launcher.Core.NativeMods;
 using LocalExile.Client.Waypoint;
 using Waypoint;
@@ -254,7 +255,7 @@ public sealed record WebPobImportResult(bool Ok, string Message, PobApplyResult?
 
 /// <summary>The web host's single owner of one LocalExile checkout. It uses only the same hooks the desktop Waypoint uses:
 /// the adapter (RuntimeBridge.ps1) and the checkout's live.ps1 / release launcher.</summary>
-public sealed class WebRuntime : IDisposable
+public sealed partial class WebRuntime : IDisposable
 {
     public WebOptions Options { get; }
     public WebLogHub Logs { get; }
@@ -389,6 +390,7 @@ public sealed class WebRuntime : IDisposable
         Directory.CreateDirectory(SettingsStore.DataDirectory);
         Directory.CreateDirectory(SettingsStore.BackupsDirectory);
         _webSettings = new WebSettingsStore(options.DataDirectory);
+        _bugReports = BugReportStore.ForRoot(options.RepoPath);
         L.Current.SetLanguage(L.Supported(_webSettings.Language) ?? "en");
         PrependInstalledTools();
         try
@@ -1631,6 +1633,7 @@ public sealed class WebRuntime : IDisposable
         {
             var result = await _client.RunAsync(Settings, "QueryAccounts", cancellation: cancellation).ConfigureAwait(false);
             if (result.Snapshot is not null) Snapshot = result.Snapshot;
+            RememberPrivateNames(result.AccountData);
             return (result.AccountData, result.Ok ? null : result.Message);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException or System.ComponentModel.Win32Exception or InvalidOperationException)
@@ -5161,6 +5164,7 @@ public sealed class WebRuntime : IDisposable
         IReadOnlyList<string> leagues = [];
         try { accounts = PobSaveApplier.ListAccountsAndCharacters(RepoPath); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException) { }
+        RememberPrivateNames(accounts);
         try { leagues = PobSaveApplier.ListLeagues(RepoPath); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException) { }
         if (leagues.Count == 0) leagues = ["Standard"];
@@ -5230,6 +5234,7 @@ public sealed class WebRuntime : IDisposable
                 return new(false, preview.Errors.FirstOrDefault() ?? L.Text("The build could not be converted."));
 
             var accounts = PobSaveApplier.ListAccountsAndCharacters(RepoPath);
+            RememberPrivateNames(accounts);
             string requestedAccount = (request.AccountName ?? "").Trim();
             var account = accounts.FirstOrDefault(a => a.Name.Equals(requestedAccount, StringComparison.OrdinalIgnoreCase))
                 ?? throw new InvalidDataException(L.Text("Account '{0}' was not found. Create it on the Accounts page first.", requestedAccount));

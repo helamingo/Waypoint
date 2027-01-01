@@ -15,7 +15,8 @@ public sealed class WebSettingsStore
         bool? RemotePlayers = null,
         int? PatchRelayPort = null,
         string? Language = null,
-        string[]? ModRepositories = null);
+        string[]? ModRepositories = null,
+        string? BugRelayUrl = null);
 
     static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true, WriteIndented = true };
     readonly object _gate = new();
@@ -83,6 +84,13 @@ public sealed class WebSettingsStore
         var items = repositories.Where(value => !string.IsNullOrWhiteSpace(value))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         lock (_gate) Save(_data with { ModRepositories = items.Length > 0 ? items : null });
+    }
+
+    /// <summary>Optional bug-report relay URL override; null uses the default relay, "off" disables uploads.</summary>
+    public string? BugRelayUrl
+    {
+        get { lock (_gate) return _data.BugRelayUrl; }
+        set { lock (_gate) Save(_data with { BugRelayUrl = string.IsNullOrWhiteSpace(value) ? null : value.Trim() }); }
     }
 
     public void SaveNetwork(string playerHost, string gatewayHost, bool remotePlayers, int patchRelayPort)

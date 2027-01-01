@@ -834,8 +834,18 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   stored crafted items by `WebCraftedStore` (`Item`/`Unique`/`Gem`). Lab E2E verified gem selection, quality-23
   auto-corruption, saved gem save/delete, imbue pane, item Instilling Orb addition and unique anointment addition with no
   browser exceptions.
-- Still-open parity items to pick up next: Bug reports page, Logs clear-all, GitHub token / other settings,
-  source-checkout Versions management.
+- **Bug reports page** was added at `/bugs` (`BugReports.razor`/`.razor.cs`, `WebBugReports.cs`): lists local
+  `bug-reports/*.json` reports, composes new reports with environment details, edits drafts, previews exact PoB code and
+  redacted diagnostics, confirms upload and deletion with server-side one-time tokens, shows validated GitHub issue
+  links with copy/open actions, and lets administrators edit the relay URL (`web-settings.json` `BugRelayUrl`, `off`
+  disables uploads; env `LOCALEXILE_BUG_RELAY_URL` takes precedence). `WebRuntime` wraps the shared `BugReportStore`/
+  `BugReportRelayClient`/`BugReportRedactor`, remembers account/character names for redaction from accounts and PoB
+  loads, and audits `bug:create`/`bug:save`/`bug:delete`/`bug:send`/`bug:relay`. Unit tests cover report creation,
+  labels/submission banners, redaction previews, relay URL persistence and lifecycle validation/relay settings; lab E2E
+  with a local mock relay created, saved, sent (`GitHub issue #42`), read-only reported view, deleted the report and
+  restored the default relay with no browser exceptions.
+- Still-open parity items to pick up next: Logs clear-all, GitHub token / other settings, source-checkout Versions
+  management.
   Desktop-only by design for the remote panel: launching the local game client, local LECE proxy/import-patch/depot-
   asset client tooling, local client folder linking/Steam region-lock dialogs, and local map viewer/loot-filter file
   editing.

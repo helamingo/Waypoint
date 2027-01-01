@@ -104,7 +104,8 @@ The default data folder contains:
 - `pki/` – local CA and server certificate when HTTPS is enabled;
 - `data/` and `backups/` – adapter operation logs, staged operations and save backups;
 - `dataprotection/` – ASP.NET Core DataProtection keys for panel session cookies, kept in the panel data folder;
-- `web-settings.json` – panel preferences (currently only the remembered Steam account name; no tokens or passwords);
+- `web-settings.json` — panel preferences (remembered Steam account name, network overrides, language, custom mod
+  repositories, bug relay URL; no tokens or passwords);
 - `tools/DepotDownloader/` – the official Steam download tool, fetched and checked by SHA-256 when a build does not
   carry it.
 
@@ -270,8 +271,8 @@ Interface text uses the same `L.Text` / `Strings.<language>.resx` catalogs and t
 
 The sidebar keeps Waypoint's sections down to one entry per area: **Tools** holds the game-tool pages as sub-tabs
 instead of separate sidebar links, and **Monitoring** holds Performance and Server timings as sub-tabs. The top-level
-list is Overview & control, Monitoring, Install & setup, Players & network, Logs, Tools, Mods, Modules, Leagues,
-Backups and Accounts; opening any tool keeps **Tools** highlighted, and opening either monitoring view keeps
+list is Overview & control, Monitoring, Install & setup, Players & network, Logs, Bug reports, Tools, Mods, Modules,
+Leagues, Backups and Accounts; opening any tool keeps **Tools** highlighted, and opening either monitoring view keeps
 **Monitoring** highlighted, with the matching sub-tab active inside the page.
 
 - **Install & setup** – status of the managed folder, LocalExile release install/update, game client (server folder or
@@ -304,6 +305,15 @@ Backups and Accounts; opening any tool keeps **Tools** highlighted, and opening 
   Gateway with no client traffic records no operations yet, and the page says so until a client connects.
 - **Logs** – live tail of Gateway/Auth/Patch/Walk maps/Dev host/Client/Waypoint Web logs, clear view and download.
   **Clear view** only hides the lines shown in that browser tab; other open panel sessions keep their log view.
+- **Bug reports** – lists and edits the managed checkout's local bug reports from `<repo>/bug-reports/*.json` (or
+  `LOCALEXILE_BUG_REPORTS_DIR`) through the shared `Launcher.Core.BugReports` store: compose a new report (environment,
+  server version/commit, client version, OS and active mods), edit summary/category/description, preview the exact PoB
+  code and redacted diagnostics (secrets, private paths and remembered account/character names are scrubbed), save a
+  draft, delete with a one-time confirmation, and upload through the configured relay after reviewing the confirmation
+  text. Submitted reports are read-only and show the validated GitHub issue link with copy/open actions; failed uploads
+  are saved locally as Failed and can be retried. The relay URL resolves from `LOCALEXILE_BUG_RELAY_URL`, then
+  `web-settings.json` `BugRelayUrl` (editable on the page; empty uses the default relay, `off` disables uploads), then
+  the default endpoint. Actions are audited as `bug:create`, `bug:save`, `bug:delete`, `bug:send` and `bug:relay`.
 - **Console commands** – the Gateway's chat commands from its `GameServer.Gateway commands` listing mode, cached until
   the Gateway build changes. Search by command name, usage or argument kind and copy a command for the game's chat
   (the web panel does not send chat commands to a client); the first read can take a while while the Gateway loads its
@@ -441,8 +451,8 @@ The **Language** selector in the sidebar changes the panel language immediately 
 `<data>/web-settings.json`; server restarts keep it. Login, first-run setup, logout, upload and the sidebar/navigation use
 the same catalogs, and the selected language is applied before the first page renders.
 
-All web pages (Overview, Install & setup, Players & network, Tools & dependencies, Logs, Mods, Modules, Leagues, Backups,
-Accounts, Settings forms, error/confirmation blocks), runtime result messages, progress/Busy labels and the standalone
+All web pages (Overview, Install & setup, Players & network, Tools & dependencies, Logs, Bug reports, Mods, Modules,
+Leagues, Backups, Accounts, Settings forms, error/confirmation blocks), runtime result messages, progress/Busy labels and the standalone
 pages use `L.Text`, with English, Russian and Simplified Chinese catalog entries checked by
 `python tools/missing-translations.py`; raw diagnostic/error output coming from the adapter, tools or logs stays in its
 original language. Run `python tools/check-razor-translations.py` for `.razor` / `.cshtml` sources, since

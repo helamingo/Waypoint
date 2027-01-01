@@ -527,6 +527,9 @@
   <data name="Text_063f9cf4f212" xml:space="preserve">
     <value>游戏客户端版本</value>
   </data>
+  <data name="Text_064346fb48a5" xml:space="preserve">
+    <value>请输入有效的 HTTPS 错误报告中继地址（或输入 “off” 禁用上传）。</value>
+  </data>
   <data name="Text_065699cd74f6" xml:space="preserve">
     <value>源码构建版本</value>
   </data>
@@ -1822,6 +1825,9 @@
   </data>
   <data name="Text_15106aac03c5" xml:space="preserve">
     <value>正在下载 LECE {0}：{1:0.#} / {2:0.#} MB</value>
+  </data>
+  <data name="Text_151761a2415c" xml:space="preserve">
+    <value>摘要过长（最多 {0} 个字符）。</value>
   </data>
   <data name="Text_15271dc0262f" xml:space="preserve">
     <value>正在连接 Gateway PID {0}…</value>
@@ -7033,6 +7039,9 @@
   </data>
   <data name="Text_526e0087cc3f" xml:space="preserve">
     <value>描述</value>
+  </data>
+  <data name="Text_5270b0887d4d" xml:space="preserve">
+    <value>留空使用默认中继，或输入 “off” 启用仅本地模式。</value>
   </data>
   <data name="Text_52797c44d495" xml:space="preserve">
     <value>不可用的模块（{0}）</value>
@@ -13418,6 +13427,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_9e2b60866e8b" xml:space="preserve">
     <value>正在检查源码副本…</value>
   </data>
+  <data name="Text_9e2cffd93291" xml:space="preserve">
+    <value>中继端点已保存。</value>
+  </data>
   <data name="Text_9e2f806c2619" xml:space="preserve">
     <value>压缩包中没有文件。</value>
   </data>
@@ -17903,6 +17915,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_d43f97686636" xml:space="preserve">
     <value>所选模式：{0}</value>
   </data>
+  <data name="Text_d446bcf04bbe" xml:space="preserve">
+    <value>本地报告文件夹：{0}</value>
+  </data>
   <data name="Text_d44e7c1b6628" xml:space="preserve">
     <value>请选择基础联盟。</value>
   </data>
@@ -18828,6 +18843,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_dec639a00135" xml:space="preserve">
     <value>已保存列表</value>
+  </data>
+  <data name="Text_dec8a8b7afe6" xml:space="preserve">
+    <value>错误报告中继地址</value>
   </data>
   <data name="Text_decaad6d7ea4" xml:space="preserve">
     <value>Waypoint 可以把 LocalExile {0}（适用于 {1} 的最后版本）安装到新文件夹。此文件夹保持不变。</value>
@@ -21128,6 +21146,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_f9d2f04d4584" xml:space="preserve">
     <value>正在启动、重新构建或重启；请检查 Gateway 输出中的错误</value>
   </data>
+  <data name="Text_f9d9f3ccdf0d" xml:space="preserve">
+    <value>未找到该错误报告。</value>
+  </data>
   <data name="Text_f9dd79067c42" xml:space="preserve">
     <value>正在切换严格程度…</value>
   </data>
@@ -21328,6 +21349,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_fba70410a579" xml:space="preserve">
     <value>第 3 阶权重（物品等级 75+）</value>
+  </data>
+  <data name="Text_fbafc9493f1d" xml:space="preserve">
+    <value>描述过长（最多 {0} 个字符）。</value>
   </data>
   <data name="Text_fbbe82ed6e1d" xml:space="preserve">
     <value>模组排序依据</value>

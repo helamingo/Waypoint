@@ -1,0 +1,169 @@
+@page "/bugs"
+@attribute [Authorize]
+@using Launcher.Core.BugReports
+@inject WebRuntime Runtime
+@inject AuthenticationStateProvider Auth
+@inject IJSRuntime JS
+@inject PendingConfirmations Confirmations
+
+<PageTitle>Waypoint Web - @L.Text("Bug reports")</PageTitle>
+
+<div class="row between">
+    <div>
+        <h1>@L.Text("Bug reports")</h1>
+        <p class="subtitle">@L.Text("Review, edit, and submit local bug reports from in-game /bug or compose a new report here. Nothing is uploaded until you confirm.")</p>
+    </div>
+    <div class="row">
+        <button class="secondary" @onclick="Refresh" disabled="@_busy">@L.Text("Refresh")</button>
+        <button @onclick="NewReportAsync" disabled="@_busy">@L.Text("New report")</button>
+    </div>
+</div>
+
+@if (_message is not null)
+{
+    <div class="alert @(_messageOk ? "ok" : "error")">@_message</div>
+}
+
+@if (_pendingSend is { } sending)
+{
+    <div class="alert warn">
+        <strong>@L.Text("Send bug report?")</strong>
+        <p style="margin:6px 0 10px; white-space:pre-line">@L.Text("Upload this redacted bug report to {0}?\n\nOnly the summary, category, description, environment/area info, PoB code, and redacted diagnostics shown in the preview are sent. No screenshots, memory dumps, or credentials are included.", sending.Endpoint)</p>
+        <div class="row">
+            <button @onclick="ConfirmSendAsync" disabled="@_busy">@L.Text("Send report")</button>
+            <button class="secondary" @onclick="CancelSend" disabled="@_busy">@L.Text("Cancel")</button>
+        </div>
+    </div>
+}
+
+@if (_pendingDelete is { } deleting)
+{
+    <div class="alert warn">
+        <strong>@L.Text("Delete bug report?")</strong>
+        <p style="margin:6px 0 10px">@L.Text("Delete local bug report {0} from disk? This cannot be undone.", deleting.Id)</p>
+        <div class="row">
+            <button class="danger" @onclick="ConfirmDeleteAsync" disabled="@_busy">@L.Text("Delete")</button>
+            <button class="secondary" @onclick="CancelDelete" disabled="@_busy">@L.Text("Cancel")</button>
+        </div>
+    </div>
+}
+
+<div class="card">
+    <div class="row between" style="align-items:flex-start; gap:12px; flex-wrap:wrap">
+        <div style="min-width:260px">
+            <p class="muted" style="margin:0">@RelayStatus</p>
+            <p class="muted" style="margin:4px 0 0; font-size:12px">@L.Text("Local reports folder: {0}", Runtime.BugReportsDirectory)</p>
+        </div>
+        <div class="row" style="align-items:center">
+            <label for="bug-relay" style="margin:0">@L.Text("Bug relay URL")</label>
+            <input id="bug-relay" type="text" @bind="_relayInput" style="min-width:240px" disabled="@(_busy || _savingRelay)" />
+            <button class="secondary" @onclick="SaveRelayAsync" disabled="@(_busy || _savingRelay)">@L.Text("Save")</button>
+        </div>
+    </div>
+    <p class="muted" style="font-size:12px; margin:6px 0 0">@L.Text("Leave empty for the default relay, or enter 'off' for local-only mode.")</p>
+</div>
+
+<div class="two-col">
+    <div class="card" style="padding:10px; max-height:75vh; overflow:auto">
+        <div class="row between" style="padding:2px 4px 8px">
+            <strong style="font-size:12px; letter-spacing:.4px">@L.Text("LOCAL REPORTS")</strong>
+            <span class="muted" style="font-size:12px">@CountText</span>
+        </div>
+        @if (_reports.Count == 0)
+        {
+            <p class="muted" style="padding:10px">@L.Text("No local bug reports yet. Use /bug in game or click New report to create one.")</p>
+        }
+        else
+        {
+            @foreach (var entry in _reports)
+            {
+                var item = entry;
+                <div class="list-row @(_selectedId == item.Id ? "selected" : "")" style="align-items:flex-start; padding:4px">
+                    <button class="link" style="flex:1" @onclick="() => SelectReport(item)" disabled="@_busy">
+                        <span style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px">
+                            <span>@WebBugReports.DisplaySummary(item)</span>
+                            <span class="badge @WebBugReports.StatusTone(item.Status)">@WebBugReports.StatusLabel(item.Status)</span>
+                        </span>
+                        <span class="muted" style="display:block; font-size:11px; font-weight:400; margin-top:3px">@WebBugReports.ListMeta(item)</span>
+                    </button>
+                </div>
+            }
+        }
+    </div>
+
+    <div>
+        @if (_selected is not { } report)
+        {
+            <div class="card">
+                <p class="muted">@L.Text("Select a bug report on the left to review and edit it, or click New report to compose one.")</p>
+            </div>
+        }
+        else
+        {
+            var submission = WebBugReports.GetSubmissionDisplay(report);
+            var issueUrl = submission.ValidatedIssueUrl;
+            bool editable = report.Status != BugReportStatus.Reported && !_busy;
+            string code = BugReportId.ShortCode(report.Id);
+            <div class="card">
+                <div class="row between" style="align-items:flex-start; gap:12px">
+                    <div>
+                        <div class="mono"><strong>@report.Id</strong>@(code.Length > 0 ? $" (#{code})" : "")</div>
+                        <div class="muted" style="font-size:12px; margin-top:2px">@WebBugReports.DetailMeta(report)</div>
+                    </div>
+                    <span class="badge @WebBugReports.StatusTone(report.Status)">@WebBugReports.StatusLabel(report.Status)</span>
+                </div>
+
+                @if (submission.ShowBanner)
+                {
+                    <div class="alert @(submission.IsError ? "error" : "ok")" style="margin-top:10px">
+                        <strong>@submission.Headline</strong>
+                        @if (issueUrl is not null)
+                        {
+                            <div class="row" style="margin-top:8px">
+                                <a href="@issueUrl" target="_blank" rel="noopener noreferrer">@issueUrl</a>
+                                <button class="secondary" @onclick="CopyIssueLinkAsync" disabled="@_busy">@(_copiedIssueLink ? L.Text("Copied") : L.Text("Copy link"))</button>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <label for="bug-summary">@L.Text("Summary")</label>
+                <input id="bug-summary" type="text" maxlength="200" @bind="_summary" @bind:event="oninput" disabled="@(!editable)"
+                       placeholder="@L.Text("Short one-line summary of the bug (3-200 characters)")" style="width:100%" />
+
+                <label for="bug-category">@L.Text("Category")</label>
+                <select id="bug-category" @bind="_category" disabled="@(!editable)">
+                    @foreach (string category in BugReportCategory.All)
+                    {
+                        <option value="@category">@WebBugReports.CategoryLabel(category)</option>
+                    }
+                </select>
+
+                <label for="bug-description">@L.Text("Description / reproduction steps")</label>
+                <textarea id="bug-description" rows="7" @bind="_description" @bind:event="oninput" disabled="@(!editable)"
+                          placeholder="@L.Text("Optional multi-line steps to reproduce, expected vs actual behavior")"></textarea>
+
+                <details style="margin-top:8px">
+                    <summary>@L.Text("PoB code (exact upload preview)")</summary>
+                    <pre class="output" style="max-height:180px; margin:8px 0 0">@_pobPreview</pre>
+                </details>
+                <details open style="margin-top:8px">
+                    <summary>@L.Text("Diagnostics (redacted upload preview)")</summary>
+                    <pre class="output" style="max-height:260px; margin:8px 0 0">@_diagnosticsPreview</pre>
+                </details>
+
+                <div class="row between" style="margin-top:12px; align-items:flex-start">
+                    <button class="danger" @onclick="RequestDeleteAsync" disabled="@_busy">@L.Text("Delete")</button>
+                    <div class="row" style="justify-content:flex-end">
+                        @if (issueUrl is not null)
+                        {
+                            <a class="button secondary" href="@issueUrl" target="_blank" rel="noopener noreferrer">@L.Text("Open issue")</a>
+                        }
+                        <button class="secondary" @onclick="SaveDraftAsync" disabled="@(_busy || report.Status == BugReportStatus.Reported)">@L.Text("Save draft")</button>
+                        <button @onclick="RequestSendAsync" disabled="@(!editable || _endpoint is null)" title="@SendTitle">@(report.Status == BugReportStatus.Failed ? L.Text("Retry") : L.Text("Send"))</button>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
