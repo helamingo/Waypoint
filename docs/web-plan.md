@@ -65,7 +65,7 @@ Implemented:
     a raw process-start error (Overview links to the Tools page); direct server-only Start/Stop works without it.
   - `/` Overview & control: snapshot, services, requirements, conflicts, Refresh, Start/restart servers, Stop all,
     operation output.
-  - `/logs`: live log sources, Clear view, Download, logs follow via `LogHub`.
+  - `/logs`: live log sources, Clear, Clear all, Download, logs follow via `LogHub`.
   - `/modules`: module catalog, module details, shared settings form, save/reset via adapter `SaveContentSettings`.
   - `/leagues`: league list, visibility action, module choices via `SaveLeagueModules`, per-league settings.
   - `/mods`: installed mods, enable/disable, build, build all, reload, mod settings via `SaveModSettings`.
@@ -844,8 +844,12 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   labels/submission banners, redaction previews, relay URL persistence and lifecycle validation/relay settings; lab E2E
   with a local mock relay created, saved, sent (`GitHub issue #42`), read-only reported view, deleted the report and
   restored the default relay with no browser exceptions.
-- Still-open parity items to pick up next: Logs clear-all, GitHub token / other settings, source-checkout Versions
-  management.
+- **Logs clear / Clear all parity** was added to `/logs`: **Clear** clears the selected log source in the shared
+  `WebLogHub` in-memory view, and **Clear all** asks for a server-side one-time confirmation before clearing every
+  source. Both leave log files on disk untouched, raise `WebLogHub.Cleared` so every open panel session refreshes, and
+  replace the earlier browser-local Clear view. `WebLogHub` gained `HasAnyLines`/`ClearAll`/`Cleared`; unit test covers
+  clear, clear all and files staying intact, and browser E2E on the lab verifies Clear/Clear all and confirmation.
+- Still-open parity items to pick up next: GitHub token / other settings, source-checkout Versions management.
   Desktop-only by design for the remote panel: launching the local game client, local LECE proxy/import-patch/depot-
   asset client tooling, local client folder linking/Steam region-lock dialogs, and local map viewer/loot-filter file
   editing.

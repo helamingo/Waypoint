@@ -1,6 +1,8 @@
 @page "/logs"
 @attribute [Authorize]
 @inject WebRuntime Runtime
+@inject AuthenticationStateProvider Auth
+@inject PendingConfirmations Confirmations
 @implements IDisposable
 
 <PageTitle>Waypoint Web - @L.Text("Logs")</PageTitle>
@@ -18,10 +20,27 @@
                 <option value="@source.Name" selected="@(source.Name == _selectedName)">@source.Name</option>
             }
         </select>
-        <button class="secondary" @onclick="ClearView">@L.Text("Clear view")</button>
+        <button class="secondary" @onclick="Clear" disabled="@(_current is null)" title="@L.Text("Clears the view; the file is not changed")">@L.Text("Clear")</button>
+        <button class="secondary" @onclick="RequestClearAllAsync" disabled="@(_pendingClearAll is not null)" title="@L.Text("Clears every log view; the files are not changed")">@L.Text("Clear all")</button>
         <a class="button secondary" href="/logs/download/@Uri.EscapeDataString(_selectedName)">@L.Text("Download")</a>
     </div>
 </div>
+
+@if (_pendingClearAll is not null)
+{
+    <div class="alert warn">
+        <strong>@L.Text("Clear all logs")</strong>
+        <p style="margin:6px 0 10px">@L.Text("Clear every log view in Waypoint? Log files on disk are not changed.")</p>
+        <div class="row">
+            <button class="danger" @onclick="ConfirmClearAllAsync">@L.Text("Clear all")</button>
+            <button class="secondary" @onclick="CancelClearAll">@L.Text("Cancel")</button>
+        </div>
+    </div>
+}
+@if (_message is not null)
+{
+    <div class="alert error">@_message</div>
+}
 
 @if (_current is null)
 {
@@ -48,12 +67,15 @@ else
 @code {
     string _selectedName = "Launcher";
     LogSource? _current;
+    string? _pendingClearAll;
+    string? _message;
 
     protected override void OnInitialized()
     {
         _current = Runtime.Logs.Sources.FirstOrDefault(s => s.Name == _selectedName) ?? Runtime.Logs.Sources.FirstOrDefault();
         _selectedName = _current?.Name ?? "";
         Runtime.Logs.Appended += OnAppended;
+        Runtime.Logs.Cleared += OnCleared;
     }
 
     void OnAppended(LogSource source, IReadOnlyList<LogLine> lines, bool restarted)
@@ -61,30 +83,62 @@ else
         if (source == _current) _ = InvokeAsync(StateHasChanged);
     }
 
+    void OnCleared() => _ = InvokeAsync(StateHasChanged);
+
     void SourceChanged(ChangeEventArgs e)
     {
         _selectedName = e.Value?.ToString() ?? "";
         _current = Runtime.Logs.Sources.FirstOrDefault(s => s.Name == _selectedName);
     }
 
-    // Clearing only hides lines in this browser's view; the shared log buffer stays available to other sessions.
-    readonly Dictionary<string, long> _clearedThrough = new(StringComparer.Ordinal);
-
-    void ClearView()
+    void Clear()
     {
-        if (_current is not null) _clearedThrough[_current.Name] = Runtime.Logs.Sequence;
+        if (_current is null) return;
+        _message = null;
+        _pendingClearAll = null;
+        Runtime.Logs.Clear(_current);
+        StateHasChanged();
+    }
+
+    async Task RequestClearAllAsync()
+    {
+        if (!Runtime.Logs.HasAnyLines()) return;
+        _message = null;
+        string user = (await Auth.GetAuthenticationStateAsync()).User.Identity?.Name ?? "web";
+        _pendingClearAll = Confirmations.Create("logs:clear-all", null, user);
+    }
+
+    void CancelClearAll()
+    {
+        _pendingClearAll = null;
+        _message = null;
+    }
+
+    async Task ConfirmClearAllAsync()
+    {
+        if (_pendingClearAll is not { } token) return;
+        _pendingClearAll = null;
+        string user = (await Auth.GetAuthenticationStateAsync()).User.Identity?.Name ?? "web";
+        if (!Confirmations.Consume(token, "logs:clear-all", null, user))
+        {
+            _message = L.Text("The confirmation expired or belongs to another session. Request it again.");
+            return;
+        }
+        Runtime.Logs.ClearAll();
         StateHasChanged();
     }
 
     IEnumerable<LogLine> Lines()
     {
         if (_current is null) return [];
-        var lines = Runtime.Logs.Snapshot(_current);
-        if (_clearedThrough.TryGetValue(_current.Name, out var cleared)) lines = [.. lines.Where(line => line.Sequence > cleared)];
-        return lines.TakeLast(1000);
+        return Runtime.Logs.Snapshot(_current).TakeLast(1000);
     }
 
     static string Css(Severity severity) => severity switch { Severity.Error => "error", Severity.Warning => "warning", _ => "" };
 
-    public void Dispose() => Runtime.Logs.Appended -= OnAppended;
+    public void Dispose()
+    {
+        Runtime.Logs.Appended -= OnAppended;
+        Runtime.Logs.Cleared -= OnCleared;
+    }
 }

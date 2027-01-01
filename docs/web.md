@@ -303,8 +303,10 @@ Leagues, Backups and Accounts; opening any tool keeps **Tools** highlighted, and
   running or why timings are unavailable. Two charts plot p95 per second and server time (ms per second) for the five
   busiest operations with grid, axis labels, legend and latest values; history is kept for up to 1 hour. An idle
   Gateway with no client traffic records no operations yet, and the page says so until a client connects.
-- **Logs** – live tail of Gateway/Auth/Patch/Walk maps/Dev host/Client/Waypoint Web logs, clear view and download.
-  **Clear view** only hides the lines shown in that browser tab; other open panel sessions keep their log view.
+- **Logs** – live tail of Gateway/Auth/Patch/Walk maps/Dev host/Client/Waypoint Web logs, **Clear**, **Clear all**
+  (with a server-side one-time confirmation) and download. Clear clears the selected source's in-memory view in the
+  shared `WebLogHub`; Clear all clears every source's in-memory view; both notify all open panel sessions through
+  `WebLogHub.Cleared` and never change the log files on disk.
 - **Bug reports** – lists and edits the managed checkout's local bug reports from `<repo>/bug-reports/*.json` (or
   `LOCALEXILE_BUG_REPORTS_DIR`) through the shared `Launcher.Core.BugReports` store: compose a new report (environment,
   server version/commit, client version, OS and active mods), edit summary/category/description, preview the exact PoB
@@ -691,8 +693,8 @@ a service wrapper such as NSSM if a Windows service is required.
   prevents a running desktop Waypoint and `Waypoint.Web` from mutating the same checkout at once (read-only checks
   remain allowed).
 - Audit `action` codes and details stay stable English strings independent of the panel language (localized titles are
-  only used for the UI busy/progress text); per-browser **Clear view** in Logs filters by a monotonic log sequence, not
-  wall-clock timestamps.
+  only used for the UI busy/progress text); **Clear** / **Clear all** in Logs clear the shared in-memory `WebLogHub`
+  view for all open panel sessions (through its `Cleared` event) and leave log files on disk unchanged.
 
 ## Build and test
 

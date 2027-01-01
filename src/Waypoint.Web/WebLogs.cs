@@ -113,6 +113,8 @@ public sealed class WebLogHub : IDisposable
     public IReadOnlyList<LogSource> Sources { get; }
 
     public event Action<LogSource, IReadOnlyList<LogLine>, bool>? Appended;
+    /// <summary>Raised after a source or every source is cleared in the shared in-memory hub so open pages refresh.</summary>
+    public event Action? Cleared;
 
     readonly Timer _timer;
     readonly Lock _lock = new();
@@ -209,6 +211,25 @@ public sealed class WebLogHub : IDisposable
     public void Clear(LogSource source)
     {
         lock (_lock) { source.Lines.Clear(); source.Errors = 0; }
+        Cleared?.Invoke();
+    }
+
+    public bool HasAnyLines()
+    {
+        lock (_lock) return Sources.Any(s => s.Lines.Count > 0 || s.Errors > 0);
+    }
+
+    public void ClearAll()
+    {
+        lock (_lock)
+        {
+            foreach (var source in Sources)
+            {
+                source.Lines.Clear();
+                source.Errors = 0;
+            }
+        }
+        Cleared?.Invoke();
     }
 
     public void Dispose() => _timer.Dispose();
