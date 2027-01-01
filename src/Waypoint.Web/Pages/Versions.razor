@@ -1,0 +1,249 @@
+@page "/versions"
+@attribute [Authorize]
+@using Launcher.Core
+@inject WebRuntime Runtime
+@inject AuthenticationStateProvider Auth
+@inject PendingConfirmations Confirmations
+@implements IDisposable
+
+<PageTitle>Waypoint Web - @L.Text("Versions")</PageTitle>
+
+<div class="row between">
+    <div>
+        <h1>@L.Text("Versions")</h1>
+        <p class="subtitle">@L.Text("Server checkout branches, updates and pull requests")</p>
+    </div>
+</div>
+
+@if (_message is not null)
+{
+    <div class="alert @(_messageOk ? "ok" : "error")">@_message</div>
+}
+
+@if (_pendingSwitch is { } pendingSwitch && _pendingConfirm is { } confirmation)
+{
+    <div class="alert warn">
+        @if (confirmation.ForkTrustRequired && confirmation.PullNumber is int prNumber)
+        {
+            <strong>@L.Text("#{0} comes from a fork", prNumber)</strong>
+            <p style="margin:6px 0 10px; white-space:pre-line">@L.Text("\"{0}\" comes from {1}: its code is not the LocalExile maintainers'.\n\nSwitching to it builds and runs that code on this computer with your rights, live.ps1 and the other scripts included. Run it only if you trust its author or have read the changes (Open on GitHub).", confirmation.PullTitle ?? "", confirmation.PullSource ?? "")</p>
+        }
+        @if (confirmation.StashChanges)
+        {
+            <strong>@L.Text("Uncommitted changes")</strong>
+            <p style="margin:6px 0 10px">@L.Text("The checkout has {0} uncommitted change(s). They are stashed before the switch and come back with \"Restore stashed changes\" when you return to {1}.", confirmation.ChangedFiles.Count, _snapshot?.Current ?? L.Text("this commit"))</p>
+            <pre class="output" style="max-height:140px; margin-bottom:10px">@string.Join("\n", confirmation.ChangedFiles)</pre>
+        }
+        @if (confirmation.StopServers)
+        {
+            <strong>@L.Text("The servers are running")</strong>
+            <p style="margin:6px 0 10px">@(confirmation.Update
+                ? L.Text("The servers or the game are running. They stop before the update: a running Gateway would rebuild halfway through it.")
+                : L.Text("The servers or the game are running. They stop before the switch: a running Gateway would rebuild halfway through it."))</p>
+        }
+        <div class="row">
+            <button class="danger" @onclick="ConfirmSwitchAsync" disabled="@_busy">@ConfirmSwitchLabel(pendingSwitch, confirmation)</button>
+            <button class="secondary" @onclick="CancelPending" disabled="@_busy">@L.Text("Cancel")</button>
+        </div>
+    </div>
+}
+
+@if (_pendingCleanup is not null && _pendingCleanupToken is not null)
+{
+    <div class="alert warn">
+        <strong>@L.Text("Clean up")</strong>
+        <p style="margin:6px 0 10px">@L.Text("Delete the local branches of pull requests that are no longer open?")</p>
+        <pre class="output" style="max-height:140px; margin-bottom:10px">@string.Join("\n", _pendingCleanup)</pre>
+        <div class="row">
+            <button class="danger" @onclick="ConfirmCleanupAsync" disabled="@_busy">@L.Text("Delete")</button>
+            <button class="secondary" @onclick="CancelPending" disabled="@_busy">@L.Text("Cancel")</button>
+        </div>
+    </div>
+}
+
+@if (_loading)
+{
+    <div class="card"><p class="muted">@L.Text("Reading the checkout…")</p></div>
+}
+else if (_snapshot is { } snapshot)
+{
+    if (!snapshot.Supported)
+    {
+        <div class="card">
+            <p class="muted" style="margin:0">@snapshot.Error</p>
+        </div>
+    }
+    else
+    {
+        var currentStash = _snapshot.Stashes.FirstOrDefault(s => s.Branch == snapshot.Current);
+        <div class="card">
+            <div class="row between" style="align-items:flex-start; gap:12px">
+                <div style="min-width:240px">
+                    <h2 style="margin-bottom:2px">@CurrentName(snapshot)</h2>
+                    <p class="muted" style="margin:0">@CurrentDetail(snapshot)</p>
+                </div>
+                <div class="row" style="justify-content:flex-end">
+                    <button class="secondary" @onclick="FetchAsync" disabled="@_busy">@L.Text("Fetch")</button>
+                    <button class="secondary" @onclick="BackToDefaultAsync" disabled="@(_busy || snapshot.Current == snapshot.DefaultBranch)">@L.Text("Back to {0}", snapshot.DefaultBranch ?? "main")</button>
+                    <button @onclick="UpdateAsync" disabled="@(_busy || snapshot.Current is null)" title="@UpdateTitle(snapshot)">@L.Text("Update")</button>
+                </div>
+            </div>
+            @if (currentStash is not null)
+            {
+                <div style="margin-top:10px">
+                    <button class="secondary" @onclick="() => RestoreStashAsync(currentStash)" disabled="@_busy">@L.Text("Restore stashed changes")</button>
+                </div>
+            }
+        </div>
+
+        <div class="card">
+            <div class="row between" style="margin-bottom:10px; flex-wrap:wrap">
+                <div class="row">
+                    <button class="@(!_showPulls ? "" : "secondary")" @onclick="ShowBranches" disabled="@_busy">@L.Text("Branches ({0})", snapshot.Branches.Count)</button>
+                    <button class="@(_showPulls ? "" : "secondary")" @onclick="ShowPulls" disabled="@_busy">@L.Text("Pull requests ({0})", snapshot.Pulls.Count)</button>
+                </div>
+                <div class="row">
+                    <input type="search" @bind="_search" @bind:event="oninput" placeholder="@L.Text("Search")" aria-label="@L.Text("Search")" disabled="@_busy" />
+                    @if (_showPulls && FilteredPulls.Count == 0 && SearchNumber is int wanted)
+                    {
+                        <button class="secondary" @onclick="() => SwitchPullAsync(wanted)" disabled="@_busy">@L.Text("Switch to #{0}", wanted)</button>
+                    }
+                    <button class="secondary" @onclick="RequestCleanupAsync" disabled="@_busy" title="@L.Text("Deletes the local pr/<n> branches of pull requests that are no longer open (not the current one)")">@L.Text("Clean up")</button>
+                </div>
+            </div>
+
+            @if (!_showPulls)
+            {
+                <table>
+                    <thead>
+                        <tr>
+                            <th>@L.Text("BRANCH")</th>
+                            <th>@L.Text("LAST COMMIT")</th>
+                            <th>@L.Text("AUTHOR")</th>
+                            <th>@L.Text("UPDATED")</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (FilteredBranches.Count == 0)
+                        {
+                            <tr><td colspan="5" class="muted">@EmptyText</td></tr>
+                        }
+                        @foreach (var branch in FilteredBranches)
+                        {
+                            var item = branch;
+                            bool current = item.Name == snapshot.Current;
+                            bool isDefault = item.Name == snapshot.DefaultBranch;
+                            <tr>
+                                <td>
+                                    <strong>@item.Name</strong>
+                                    @if (isDefault)
+                                    {
+                                        <span class="badge">@L.Text("default")</span>
+                                    }
+                                    @if (item.LocalOnly)
+                                    {
+                                        <span class="badge warn" title="@L.Text("Only in this checkout: not on origin (not pushed)")">@L.Text("local")</span>
+                                    }
+                                    @if (item.Source == BranchSource.Fork)
+                                    {
+                                        <span class="badge warn" title="@L.Text("On your fork (origin), not on LocalExile")">@L.Text("your fork")</span>
+                                    }
+                                    else if (snapshot.ForkAtOrigin)
+                                    {
+                                        <span class="badge" title="@L.Text("On LocalExile")">LocalExile</span>
+                                    }
+                                </td>
+                                <td class="muted">@item.Subject</td>
+                                <td>@item.Author</td>
+                                <td title="@item.Updated.LocalDateTime.ToString("g")">@Ago(item.Updated)</td>
+                                <td style="text-align:right">
+                                    <button class="secondary" @onclick="() => SwitchBranchAsync(item.Name)" disabled="@(_busy || current)">
+                                        @(current ? L.Text("Current") : L.Text("Switch"))
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>@L.Text("PULL REQUEST")</th>
+                            <th>@L.Text("AUTHOR")</th>
+                            <th>@L.Text("UPDATED")</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (FilteredPulls.Count == 0)
+                        {
+                            <tr><td colspan="5" class="muted">@EmptyText</td></tr>
+                        }
+                        @foreach (var pull in FilteredPulls)
+                        {
+                            var item = pull;
+                            bool current = item.Number == snapshot.CurrentPullRequest;
+                            <tr>
+                                <td class="muted">#@item.Number</td>
+                                <td>
+                                    <strong>@item.Title</strong>
+                                    @if (item.Draft)
+                                    {
+                                        <span class="badge">@L.Text("draft")</span>
+                                    }
+                                    @if (item.FromFork)
+                                    {
+                                        <span class="badge warn" title="@L.Text("From {0}", item.Source)">@L.Text("fork")</span>
+                                    }
+                                </td>
+                                <td>@item.Author</td>
+                                <td title="@item.Updated.LocalDateTime.ToString("g")">@Ago(item.Updated)</td>
+                                <td style="text-align:right; white-space:nowrap">
+                                    <button class="secondary" @onclick="() => SwitchPullAsync(item.Number)" disabled="@(_busy || current)">
+                                        @(current ? L.Text("Current") : L.Text("Switch"))
+                                    </button>
+                                    @if (SafePullUrl(item) is { } pullUrl)
+                                    {
+                                        <a class="button secondary" href="@pullUrl" target="_blank" rel="noopener noreferrer" title="@L.Text("Open on GitHub")">@L.Text("Open on GitHub")</a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            @if (!string.IsNullOrEmpty(snapshot.PullsError))
+            {
+                <p class="muted" style="font-size:12px; margin:8px 0 0">@L.Text("The pull requests could not be read from GitHub (see the output).") @snapshot.PullsError</p>
+            }
+        </div>
+
+        <div class="two-col">
+            <div class="card">
+                <h2>@L.Text("Build")</h2>
+                <div class="row" style="margin-bottom:8px">
+                    <button @onclick="BuildCheckoutAsync" disabled="@(!snapshot.CanBuild || _busy)" title="@L.Text("dotnet build GameServer.slnx, with the servers stopped")">@L.Text("Build checkout")</button>
+                    <button class="secondary" @onclick="ReloadGameDataAsync" disabled="@(!snapshot.CanReloadGameData || _busy)" title="@L.Text("Applies game-data overrides to the running game: needs a client in game (Python + Frida)")">@L.Text("Reload game data")</button>
+                </div>
+                <label class="check-row" title="@L.Text("The current saves are backed up and moved aside, never deleted; this applies to one switch")">
+                    <input type="checkbox" @bind="_freshSaves" disabled="@_busy" />
+                    @L.Text("Start with fresh saves after the next switch")
+                </label>
+                <pre class="output" style="margin-top:10px; max-height:140px">@BuildIdentity(snapshot)</pre>
+            </div>
+            <div class="card">
+                <div class="row between" style="margin-bottom:8px">
+                    <h2 style="margin:0">@L.Text("git output")</h2>
+                    <button class="secondary" @onclick="ClearOutputAsync" disabled="@_busy">@L.Text("Clear")</button>
+                </div>
+                <p class="muted" style="font-size:12px; margin:0 0 6px">@(_runState ?? L.Text("Ready."))</p>
+                <pre class="output" style="max-height:280px">@_output</pre>
+            </div>
+        </div>
+    }
+}

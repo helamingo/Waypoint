@@ -105,8 +105,8 @@ The default data folder contains:
 - `data/` and `backups/` – adapter operation logs, staged operations and save backups;
 - `dataprotection/` – ASP.NET Core DataProtection keys for panel session cookies, kept in the panel data folder;
 - `web-settings.json` — panel preferences (remembered Steam account name, network overrides, language, custom mod
-  repositories, bug relay URL; no tokens or passwords; an optional GitHub token is stored separately by the shared
-  `GitHubTokenStore` outside the checkout);
+  repositories, bug relay URL, trusted fork pull requests; no tokens or passwords; an optional GitHub token is stored
+  separately by the shared `GitHubTokenStore` outside the checkout);
 - `tools/DepotDownloader/` – the official Steam download tool, fetched and checked by SHA-256 when a build does not
   carry it.
 
@@ -445,10 +445,20 @@ view keeps **Monitoring** highlighted, with the matching sub-tab active inside t
   information (managed LocalExile folder, panel data folder). The token is stored by the shared `GitHubTokenStore`
   outside the LocalExile folder (DPAPI on Windows, a user-only 0600 file on Linux), never returned to the browser,
   logged or audited; saved/clear actions audit `settings:github-token` with only saved/cleared/failure status.
+- **Versions** (source checkout only; hidden for release installs) - the checkout's current branch or pull request,
+  comparison with LocalExile, uncommitted changes, launcher stashes, branches and open pull requests from GitHub with
+  search, **Fetch**, **Update**, **Back to main**, branch/PR switching and switch-by-number. Switching and updating share
+  desktop Waypoint's guards: one-time confirmation for uncommitted changes (stashed before switching and offered back
+  via **Restore stashed changes**), running servers/game (stopped first), and fork pull requests (trusted once and
+  remembered in `web-settings.json`), automatic save backup before git changes, rollback of freshly stashed changes if
+  git refuses, optional **Start with fresh saves after the next switch**, and cleanup of local closed-PR branches. The
+  page also shows the build identity, **Build checkout**, **Reload game data** (when the Gateway is ready) and a clearable
+  git output pane. Git mutations run under the shared checkout lock and audit `versions:fetch`, `versions:switch`,
+  `versions:restore-stash` and `versions:cleanup`; no GitHub token is needed for public reads.
 
 Not included in this version: launching the game client from the browser (the panel controls the servers; the client is
 started locally), desktop-only game tools (map viewer, loot filter editor), sending console commands to the game,
-Versions/git, multi-user roles and TOTP.
+multi-user roles and TOTP.
 
 ## Language and translations
 
@@ -462,7 +472,7 @@ The **Language** selector in the sidebar changes the panel language immediately 
 the same catalogs, and the selected language is applied before the first page renders.
 
 All web pages (Overview, Install & setup, Players & network, Tools & dependencies, Logs, Bug reports, Mods, Modules,
-Leagues, Backups, Accounts, Settings, Settings forms, error/confirmation blocks), runtime result messages, progress/Busy labels and the standalone
+Leagues, Backups, Accounts, Versions, Settings, Settings forms, error/confirmation blocks), runtime result messages, progress/Busy labels and the standalone
 pages use `L.Text`, with English, Russian and Simplified Chinese catalog entries checked by
 `python tools/missing-translations.py`; raw diagnostic/error output coming from the adapter, tools or logs stays in its
 original language. Run `python tools/check-razor-translations.py` for `.razor` / `.cshtml` sources, since

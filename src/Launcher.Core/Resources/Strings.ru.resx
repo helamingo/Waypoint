@@ -2537,6 +2537,9 @@
   <data name="Text_1d80f4055524" xml:space="preserve">
     <value>Включено модулей: {0} · Обязательных: {1}</value>
   </data>
+  <data name="Text_1d90522bc71f" xml:space="preserve">
+    <value>Не удалось создать резервную копию сохранений, поэтому переключение не начато: {0}</value>
+  </data>
   <data name="Text_1da57a997c8b" xml:space="preserve">
     <value>Не удалось создать аккаунт.</value>
   </data>
@@ -3923,6 +3926,9 @@
   </data>
   <data name="Text_2ce062e93284" xml:space="preserve">
     <value>Папка {0} не найдена на этом сервере.</value>
+  </data>
+  <data name="Text_2cfdc41fadb7" xml:space="preserve">
+    <value>Рабочая копия не находится ни на одной ветке.</value>
   </data>
   <data name="Text_2cff9baabf56" xml:space="preserve">
     <value>Импорт</value>
@@ -6461,6 +6467,9 @@
   <data name="Text_4b72b1793476" xml:space="preserve">
     <value>В {0} уже есть файлы, поэтому Waypoint не будет заменять эту папку ссылкой.</value>
   </data>
+  <data name="Text_4b7880c34364" xml:space="preserve">
+    <value>Не удалось начать со свежими сохранениями: {0}</value>
+  </data>
   <data name="Text_4b81201360c2" xml:space="preserve">
     <value>Персонаж: {0}</value>
   </data>
@@ -7159,6 +7168,9 @@
   </data>
   <data name="Text_53e6fa24d72d" xml:space="preserve">
     <value>Нужны .NET, Git, Python и Node. Добавляет ветки, запросы на слияние, моды, учётные записи и консоль.</value>
+  </data>
+  <data name="Text_53e99d424529" xml:space="preserve">
+    <value>Переключить рабочую копию</value>
   </data>
   <data name="Text_53f3b695391a" xml:space="preserve">
     <value>Вид одного, двух (Создателя и Древнего) или всех шести влияний на каждом самоцвете Вознесшейся. Только внешний вид, свойств влияния у самоцвета нет.</value>
@@ -9492,6 +9504,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_7034e1d32ac5" xml:space="preserve">
     <value>Создать учётную запись LocalExile</value>
   </data>
+  <data name="Text_703b01d003dd" xml:space="preserve">
+    <value>Остановка серверов и игры перед переключением.</value>
+  </data>
   <data name="Text_703d7ca16cde" xml:space="preserve">
     <value>Проверка Game.patched.exe не пройдена: {0}</value>
   </data>
@@ -10253,6 +10268,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_799d7ba0806f" xml:space="preserve">
     <value>Выпадение и применение сфер для крафта</value>
+  </data>
+  <data name="Text_799fa95e3262" xml:space="preserve">
+    <value>Недопустимое имя ветки.</value>
   </data>
   <data name="Text_79a6546ed325" xml:space="preserve">
     <value>Уровень камня {0}</value>
@@ -12135,6 +12153,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_8fb4068a4190" xml:space="preserve">
     <value>Классы предметов для пары</value>
   </data>
+  <data name="Text_8fbbe8b0a4c4" xml:space="preserve">
+    <value>Сначала введите номер pull request.</value>
+  </data>
   <data name="Text_8fbdc5820b79" xml:space="preserve">
     <value>Активные конфликты с обновляемыми модами:</value>
   </data>
@@ -12791,6 +12812,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_96e1dd1448b1" xml:space="preserve">
     <value>Создайте первого администратора</value>
   </data>
+  <data name="Text_96f8d3d65d91" xml:space="preserve">
+    <value>Резервное копирование сохранений перед переключением.</value>
+  </data>
   <data name="Text_96fa9ce1d8dc" xml:space="preserve">
     <value>Если включено, добыча доступна также у высших боссов, хранителей и убер-боссов на аренах карт. Иначе только у обычных боссов карт.</value>
   </data>
@@ -13256,6 +13280,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_9c384372f6be" xml:space="preserve">
     <value>Запись остановлена. Существующие файлы сохранены.</value>
+  </data>
+  <data name="Text_9c424739e4ef" xml:space="preserve">
+    <value>Обновить рабочую копию</value>
   </data>
   <data name="Text_9c45a66aeb78" xml:space="preserve">
     <value>В списке этой лиги есть модуль, который не установлен. LocalExile его пропускает. Снимите флажок, чтобы убрать его из списка.</value>
@@ -14544,6 +14571,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_aac89777241c" xml:space="preserve">
     <value>Выполняется {0}; обновите, когда завершится.</value>
+  </data>
+  <data name="Text_aacee02fafff" xml:space="preserve">
+    <value>Ветки, обновления и pull request серверной рабочей копии</value>
   </data>
   <data name="Text_aacf99f4b1c9" xml:space="preserve">
     <value>Выберите редкости предметов, к которым применяются изменения. По умолчанию выбраны все четыре. Если снять все флажки, изменения тоже применяются ко всем редкостям.</value>
@@ -17327,6 +17357,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_cc9e927391a8" xml:space="preserve">
     <value>game-files.zip пуст.</value>
   </data>
+  <data name="Text_cca12ba40d29" xml:space="preserve">
+    <value>Переключение отменено.</value>
+  </data>
   <data name="Text_cca5479cc21b" xml:space="preserve">
     <value>Выбрать значок…</value>
   </data>
@@ -19502,6 +19535,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_e61bbc2c916c" xml:space="preserve">
     <value>Копий каждого питомца</value>
   </data>
+  <data name="Text_e61c4c04afef" xml:space="preserve">
+    <value>live.ps1 -Stop завершился с ошибкой (код {0}); рабочая копия не переключена.</value>
+  </data>
   <data name="Text_e61ca9b03292" xml:space="preserve">
     <value>В этом релизе не указано, из какой версии кода LocalExile он собран, поэтому Waypoint не может определить, подходят ли ему ваши персонажи.</value>
   </data>
@@ -20324,6 +20360,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_ef6068ed2af5" xml:space="preserve">
     <value>Добавленные малые пассивные умения даруют: {0}</value>
   </data>
+  <data name="Text_ef65dd815346" xml:space="preserve">
+    <value>Чтение рабочей копии…</value>
+  </data>
   <data name="Text_ef6691545d2c" xml:space="preserve">
     <value>Обычное</value>
   </data>
@@ -20474,6 +20513,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_f11bcd5b2500" xml:space="preserve">
     <value>Путь на сервере к game-files.zip</value>
   </data>
+  <data name="Text_f12573247f42" xml:space="preserve">
+    <value>Эта папка не является git-репозиторием.</value>
+  </data>
   <data name="Text_f136f44bd19a" xml:space="preserve">
     <value>Этот мод содержит клиентскую часть. Перед установкой проверьте отчёт LECE.</value>
   </data>
@@ -20485,6 +20527,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_f142fc186288" xml:space="preserve">
     <value>Уже подготовлен для LocalExile</value>
+  </data>
+  <data name="Text_f14bb6809bb7" xml:space="preserve">
+    <value>Не удалось запустить git: {0}. Установите Git на сервере и обновите страницу.</value>
   </data>
   <data name="Text_f151cd9e12c8" xml:space="preserve">
     <value>Холод</value>
@@ -20634,6 +20679,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_f2d1dab08310" xml:space="preserve">
     <value>NPC</value>
+  </data>
+  <data name="Text_f2e5c4507ab2" xml:space="preserve">
+    <value>В этой рабочей копии не найден stash.</value>
   </data>
   <data name="Text_f2e991ec138e" xml:space="preserve">
     <value>Папка Client будет удалена из этой папки LocalExile. Сохранения, аккаунты, ключи входа и извлечённые данные останутся; после появления другого клиента настройку нужно будет запустить снова. Игра и все серверы должны быть остановлены.</value>

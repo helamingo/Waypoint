@@ -2537,6 +2537,9 @@
   <data name="Text_1d80f4055524" xml:space="preserve">
     <value>已启用 {0} 个模块 · {1} 个必需模块</value>
   </data>
+  <data name="Text_1d90522bc71f" xml:space="preserve">
+    <value>无法备份存档，因此未开始切换：{0}</value>
+  </data>
   <data name="Text_1da57a997c8b" xml:space="preserve">
     <value>无法创建账户。</value>
   </data>
@@ -3923,6 +3926,9 @@
   </data>
   <data name="Text_2ce062e93284" xml:space="preserve">
     <value>在此服务器上未找到文件夹 {0}。</value>
+  </data>
+  <data name="Text_2cfdc41fadb7" xml:space="preserve">
+    <value>该检出未处于任何分支上。</value>
   </data>
   <data name="Text_2cff9baabf56" xml:space="preserve">
     <value>导入</value>
@@ -6461,6 +6467,9 @@
   <data name="Text_4b72b1793476" xml:space="preserve">
     <value>{0} 中已有文件，因此 Waypoint 不会将其替换为链接。</value>
   </data>
+  <data name="Text_4b7880c34364" xml:space="preserve">
+    <value>使用全新存档启动失败：{0}</value>
+  </data>
   <data name="Text_4b81201360c2" xml:space="preserve">
     <value>{0} 个角色</value>
   </data>
@@ -7159,6 +7168,9 @@
   </data>
   <data name="Text_53e6fa24d72d" xml:space="preserve">
     <value>需要 .NET、Git、Python 和 Node。增加分支、拉取请求、模组、账号和控制台。</value>
+  </data>
+  <data name="Text_53e99d424529" xml:space="preserve">
+    <value>切换检出</value>
   </data>
   <data name="Text_53f3b695391a" xml:space="preserve">
     <value>为每颗升华使徒珠宝显示一种势力、双势力（塑界者和裂界者）或全部六种势力的外观。仅影响外观，珠宝没有势力词缀。</value>
@@ -9492,6 +9504,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_7034e1d32ac5" xml:space="preserve">
     <value>创建 LocalExile 账号</value>
   </data>
+  <data name="Text_703b01d003dd" xml:space="preserve">
+    <value>切换前正在停止服务器和游戏。</value>
+  </data>
   <data name="Text_703d7ca16cde" xml:space="preserve">
     <value>Game.patched.exe 检查失败：{0}</value>
   </data>
@@ -10253,6 +10268,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_799d7ba0806f" xml:space="preserve">
     <value>允许工艺宝珠掉落和使用</value>
+  </data>
+  <data name="Text_799fa95e3262" xml:space="preserve">
+    <value>这不是有效的分支名称。</value>
   </data>
   <data name="Text_79a6546ed325" xml:space="preserve">
     <value>宝石等级 {0}</value>
@@ -12135,6 +12153,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_8fb4068a4190" xml:space="preserve">
     <value>可配对的物品类别</value>
   </data>
+  <data name="Text_8fbbe8b0a4c4" xml:space="preserve">
+    <value>请先输入 pull request 编号。</value>
+  </data>
   <data name="Text_8fbdc5820b79" xml:space="preserve">
     <value>与更新模组存在活跃冲突：</value>
   </data>
@@ -12791,6 +12812,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_96e1dd1448b1" xml:space="preserve">
     <value>创建第一个管理员</value>
   </data>
+  <data name="Text_96f8d3d65d91" xml:space="preserve">
+    <value>切换前正在备份存档。</value>
+  </data>
   <data name="Text_96fa9ce1d8dc" xml:space="preserve">
     <value>开启时地图竞技场内的巅峰首领、守卫和超级首领也可掉落，关闭时仅限常规地图首领。</value>
   </data>
@@ -13256,6 +13280,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_9c384372f6be" xml:space="preserve">
     <value>采集已停止。现有文件已保留。</value>
+  </data>
+  <data name="Text_9c424739e4ef" xml:space="preserve">
+    <value>更新检出</value>
   </data>
   <data name="Text_9c45a66aeb78" xml:space="preserve">
     <value>此联盟的列表中有一个未安装的模块。LocalExile 会跳过它。取消勾选即可将其从列表中移除。</value>
@@ -14544,6 +14571,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_aac89777241c" xml:space="preserve">
     <value>{0} 正在运行；请在其完成后再更新。</value>
+  </data>
+  <data name="Text_aacee02fafff" xml:space="preserve">
+    <value>服务器检出分支、更新和 pull request</value>
   </data>
   <data name="Text_aacf99f4b1c9" xml:space="preserve">
     <value>选择要调整的物品稀有度。默认全选四种稀有度。全部取消勾选也会对所有稀有度生效。</value>
@@ -17327,6 +17357,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_cc9e927391a8" xml:space="preserve">
     <value>game-files.zip 为空。</value>
   </data>
+  <data name="Text_cca12ba40d29" xml:space="preserve">
+    <value>切换已取消。</value>
+  </data>
   <data name="Text_cca5479cc21b" xml:space="preserve">
     <value>选择图标…</value>
   </data>
@@ -19502,6 +19535,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_e61bbc2c916c" xml:space="preserve">
     <value>每种宠物的数量</value>
   </data>
+  <data name="Text_e61c4c04afef" xml:space="preserve">
+    <value>live.ps1 -Stop 失败（退出码 {0}）；未切换检出。</value>
+  </data>
   <data name="Text_e61ca9b03292" xml:space="preserve">
     <value>此发布版没有说明它是由哪个版本的 LocalExile 代码构建的，因此 Waypoint 无法判断你的角色是否适用于它。</value>
   </data>
@@ -20324,6 +20360,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_ef6068ed2af5" xml:space="preserve">
     <value>增加的小型天赋技能获得：{0}</value>
   </data>
+  <data name="Text_ef65dd815346" xml:space="preserve">
+    <value>正在读取检出…</value>
+  </data>
   <data name="Text_ef6691545d2c" xml:space="preserve">
     <value>标准</value>
   </data>
@@ -20474,6 +20513,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_f11bcd5b2500" xml:space="preserve">
     <value>Server path to game-files.zip</value>
   </data>
+  <data name="Text_f12573247f42" xml:space="preserve">
+    <value>此文件夹不是 git 仓库。</value>
+  </data>
   <data name="Text_f136f44bd19a" xml:space="preserve">
     <value>此模组包含客户端组件。安装前请查看 LECE 审核报告。</value>
   </data>
@@ -20485,6 +20527,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_f142fc186288" xml:space="preserve">
     <value>已为 LocalExile 准备好</value>
+  </data>
+  <data name="Text_f14bb6809bb7" xml:space="preserve">
+    <value>无法运行 git：{0}。请在服务器上安装 Git 并刷新页面。</value>
   </data>
   <data name="Text_f151cd9e12c8" xml:space="preserve">
     <value>冰霜</value>
@@ -20634,6 +20679,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_f2d1dab08310" xml:space="preserve">
     <value>NPC</value>
+  </data>
+  <data name="Text_f2e5c4507ab2" xml:space="preserve">
+    <value>此检出中未找到该 stash。</value>
   </data>
   <data name="Text_f2e991ec138e" xml:space="preserve">
     <value>The Client folder is deleted from this LocalExile folder. Saves, accounts, login keys and extracted data stay; setup must run again after another client is in place. The game and all servers must be stopped.</value>

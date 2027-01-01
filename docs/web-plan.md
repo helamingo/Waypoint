@@ -858,10 +858,22 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   for tests; `WebSettingsPresentation` mirrors desktop quota/status wording. Unit tests cover status/tones, validation,
   save/test/clear lifecycle, audit redaction and rate-limit reset; lab E2E verified Settings page load, panel paths,
   empty/invalid token validation on Save/Test (no network/token write), and relay URL off/default save.
-- Still-open parity item to pick up next: source-checkout Versions management.
-  Desktop-only by design for the remote panel: launching the local game client, local LECE proxy/import-patch/depot-
-  asset client tooling, local client folder linking/Steam region-lock dialogs, and local map viewer/loot-filter file
-  editing.
+- **Source-checkout Versions management parity** was added at `/versions` (`Versions.razor`/`.razor.cs`,
+  `WebVersions.cs`): the page reads the git checkout's current branch/PR, comparison with LocalExile, uncommitted
+  changes, launcher stashes, branches and open GitHub pull requests (search, Fetch, Update, Back to main, branch/PR
+  switching, switch-by-number). Shared `Git`/`PullRequests` (moved into `Launcher.Core`) run all git operations under
+  the checkout lock. Switch/update use server-side `PendingConfirmations` one-time tokens for uncommitted changes
+  (stashed and restorable), running servers/game (stopped first), and fork pull requests (trusted once and stored in
+  `WebSettingsStore.TrustedPullRequests`); the backend backs up saves first, rolls back a fresh stash when git refuses,
+  optionally starts fresh saves after switching, and audits `versions:fetch`/`versions:switch`/`versions:restore-stash`
+  /`versions:cleanup`. The page also offers closed-PR branch cleanup, **Build checkout**, **Reload game data**,
+  build identity and clearable git output; the nav entry appears only for source checkouts and release installs show a
+  clear unsupported message. Unit tests cover git-backed branch listing, guard confirmations, stash/restore, backup/stop/
+  fresh-saves orchestration, trusted fork PR switching, stale branch cleanup, settings round-trip and unsupported
+  release paths; a browser E2E against a disposable source checkout verifies the page end to end. No open parity items
+  remain; desktop-only by design for the remote panel: launching the local game client, local LECE proxy/import-patch/
+  depot-asset client tooling, local client folder linking/Steam region-lock dialogs, and local map viewer/loot-filter
+  file editing.
 
 ## Useful commands
 
