@@ -116,8 +116,13 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
 - [x] Audit log: append-only JSON lines under `<data>/audit/audit-yyyy-MM.jsonl`, 0600/0700 on Linux; login
       success/failure/lockout, logout and WebRuntime operations recorded with the acting admin user (fallback `web`),
       action, result and title. Never log passwords. Verified operation audit entries show `"user":"admin"`.
-- [ ] Audit log follow-ups: add retention/viewing if requested; include remote IP in operation audit entries when
-      available from the circuit.
+- [x] Audit log viewing and retention: `/audit` lists the newest 1,000 entries with search, result and date filters;
+      retention previews and prunes entries older than a chosen day count (1-3650, last day always kept) after a
+      server-side one-time confirmation, deletes empty monthly files and audits `audit:prune`. Middleware captures the
+      request client IP in an ambient context; `AuditLog.Write` uses it when callers pass null, so WebRuntime operations
+      from circuits now include the remote IP alongside login/logout/setup. Unit tests and local browser E2E cover
+      reading, filters, preview/cancel/confirm, file deletion and IP capture; the lab browser smoke loaded `/audit`
+      (300+ entries), search/reset and retention controls without errors.
 - [x] Change logout from GET `/Logout` to POST form (antiforgery); GET shows a confirmation form and POST signs out.
 - [x] Server-side confirmation for `Stop all` via `PendingConfirmations` (pending UI prompt; not executed in smoke test).
 - [x] Clean `WebLogHub` log directory creation (no one-shot flag / race).

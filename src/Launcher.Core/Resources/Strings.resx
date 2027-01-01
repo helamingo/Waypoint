@@ -258,6 +258,9 @@
   <data name="Text_02f419eca140" xml:space="preserve">
     <value>an unknown version</value>
   </data>
+  <data name="Text_0302a467885a" xml:space="preserve">
+    <value>IP address</value>
+  </data>
   <data name="Text_0303f9e92366" xml:space="preserve">
     <value>Delete your old LocalExile?</value>
   </data>
@@ -898,6 +901,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   </data>
   <data name="Text_0b012819fde4" xml:space="preserve">
     <value>Copying the client in use as a start: {0}</value>
+  </data>
+  <data name="Text_0b01fccf5b04" xml:space="preserve">
+    <value>Audit entries from the last day cannot be removed by retention.</value>
   </data>
   <data name="Text_0b046bdcbbe3" xml:space="preserve">
     <value>A new version of Waypoint is ready</value>
@@ -2231,6 +2237,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   <data name="Text_1a289f79e461" xml:space="preserve">
     <value>Gold credited atomically once per skipped character to the player's shared league stash on first login: players can repeat it with new characters. Set 0 on a shared server.</value>
   </data>
+  <data name="Text_1a28cdcc114f" xml:space="preserve">
+    <value>Removed {0} audit entries ({1} file(s)).</value>
+  </data>
   <data name="Text_1a3f4323beee" xml:space="preserve">
     <value>not a result: {0}</value>
   </data>
@@ -2860,6 +2869,9 @@ Close the game and anything else using that folder, then try again.</value>
   </data>
   <data name="Text_217526d30143" xml:space="preserve">
     <value>Building / restarting</value>
+  </data>
+  <data name="Text_218197693424" xml:space="preserve">
+    <value>From</value>
   </data>
   <data name="Text_2197f69ed0be" xml:space="preserve">
     <value>disabled · will enable</value>
@@ -5134,6 +5146,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_3b1e802e312d" xml:space="preserve">
     <value>Switches</value>
   </data>
+  <data name="Text_3b1f58d94eac" xml:space="preserve">
+    <value>Retention</value>
+  </data>
   <data name="Text_3b20adc3b2ce" xml:space="preserve">
     <value>Objective</value>
   </data>
@@ -5789,6 +5804,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_4302d9545038" xml:space="preserve">
     <value>Invalid pobb.in build URL.</value>
   </data>
+  <data name="Text_430987cd7d90" xml:space="preserve">
+    <value>{0} file(s), {1} KB</value>
+  </data>
   <data name="Text_431027eb3edb" xml:space="preserve">
     <value>Open Waypoint</value>
   </data>
@@ -5920,6 +5938,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_44c13badff6e" xml:space="preserve">
     <value>Maximum Exciting Crucible modifiers per weapon/shield tree</value>
+  </data>
+  <data name="Text_44dd7c57aa6f" xml:space="preserve">
+    <value>Preview cleanup</value>
   </data>
   <data name="Text_44f5719dbe3a" xml:space="preserve">
     <value>Enable Filled Coffin drops</value>
@@ -6202,6 +6223,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_480d4be7d61f" xml:space="preserve">
     <value>Shield</value>
+  </data>
+  <data name="Text_4814be2283cd" xml:space="preserve">
+    <value>No audit entries are older than {0} day(s).</value>
   </data>
   <data name="Text_481ebcccf62c" xml:space="preserve">
     <value>No league uses it</value>
@@ -7006,6 +7030,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_51d57324deb6" xml:space="preserve">
     <value>Magic items</value>
+  </data>
+  <data name="Text_51de0850f640" xml:space="preserve">
+    <value>Retention days</value>
   </data>
   <data name="Text_51e1bc5e1345" xml:space="preserve">
     <value>Include Corrupted Maps In 3-to-1 Upgrade</value>
@@ -9402,6 +9429,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_6e6e74eed4bb" xml:space="preserve">
     <value>A new layout in {0}</value>
   </data>
+  <data name="Text_6e7d50e84f47" xml:space="preserve">
+    <value>Result</value>
+  </data>
   <data name="Text_6e82bb1a91f6" xml:space="preserve">
     <value>Please enter a summary of at least {0} characters before sending.</value>
   </data>
@@ -10013,6 +10043,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_76b9740eaf62" xml:space="preserve">
     <value>Python is not on PATH. Install Python 3.9 or newer (python3) with your package manager.</value>
+  </data>
+  <data name="Text_76bc880c30de" xml:space="preserve">
+    <value>No audit entries yet.</value>
   </data>
   <data name="Text_76c86c4c3243" xml:space="preserve">
     <value>Modules</value>
@@ -11988,6 +12021,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_8da29ab6e244" xml:space="preserve">
     <value>Prepared client for this checkout</value>
   </data>
+  <data name="Text_8dabc90a5dd3" xml:space="preserve">
+    <value>Delete {0} audit entries older than {1}?</value>
+  </data>
   <data name="Text_8db630167248" xml:space="preserve">
     <value>The dev host did not start: {0}</value>
   </data>
@@ -12275,6 +12311,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_911ea89c43d9" xml:space="preserve">
     <value>Room</value>
+  </data>
+  <data name="Text_912f0eb54d8b" xml:space="preserve">
+    <value>Showing {0} of {1} loaded entries</value>
   </data>
   <data name="Text_913710e5de95" xml:space="preserve">
     <value>The game's text markup characters. Off: they are taken out of a name.</value>
@@ -13102,6 +13141,9 @@ Dependencies: {3}
   </data>
   <data name="Text_99efec87ba2a" xml:space="preserve">
     <value>Resolve the workspace conflict</value>
+  </data>
+  <data name="Text_99fe819d0c05" xml:space="preserve">
+    <value>User actions and administrative operations recorded by the panel</value>
   </data>
   <data name="Text_9a01feecae67" xml:space="preserve">
     <value>Copy command</value>
@@ -15416,6 +15458,9 @@ Waypoint will create a save backup first, then create the character with all imp
   </data>
   <data name="Text_b50b7d15f50d" xml:space="preserve">
     <value>The /aura command</value>
+  </data>
+  <data name="Text_b512d97e7cbf" xml:space="preserve">
+    <value>User</value>
   </data>
   <data name="Text_b514afd8d166" xml:space="preserve">
     <value>{0} requires LECE SDK {1}, which is not satisfied by installed LECE {2}. Update LECE in Settings first.</value>
@@ -19337,6 +19382,9 @@ Your previous character state was backed up before applying. Start the servers a
   <data name="Text_e37ad03c2650" xml:space="preserve">
     <value>Sockets {0}</value>
   </data>
+  <data name="Text_e37f8a713684" xml:space="preserve">
+    <value>No audit entries match these filters.</value>
+  </data>
   <data name="Text_e3a640bd65b5" xml:space="preserve">
     <value>Choose which modules each league uses. Membership changes need a server restart.</value>
   </data>
@@ -19439,6 +19487,12 @@ Your previous character state was backed up before applying. Start the servers a
   <data name="Text_e4bb9f1ece9a" xml:space="preserve">
     <value>Start</value>
   </data>
+  <data name="Text_e4d36f9a4e22" xml:space="preserve">
+    <value>Audit log</value>
+  </data>
+  <data name="Text_e4d8d31fd9e1" xml:space="preserve">
+    <value>All results</value>
+  </data>
   <data name="Text_e4dd29b41c66" xml:space="preserve">
     <value>Use the folder as it is</value>
   </data>
@@ -19513,6 +19567,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_e5d5f6f3c0d8" xml:space="preserve">
     <value>Running build</value>
+  </data>
+  <data name="Text_e5db80dfa11c" xml:space="preserve">
+    <value>Retention must be between {0} and {1} days.</value>
   </data>
   <data name="Text_e5df59f3e7d9" xml:space="preserve">
     <value>Locks an item to a modifier tag: the next currency used on it must add, remove or reroll a modifier with that tag. /exciting chisel fire chooses the tag for the next one; otherwise a random tag of the item's modifiers.</value>
@@ -20788,6 +20845,9 @@ Mods at backup: </value>
   </data>
   <data name="Text_f4a639914413" xml:space="preserve">
     <value>Put every setting back to its default?</value>
+  </data>
+  <data name="Text_f4b06ef6d3c8" xml:space="preserve">
+    <value>To</value>
   </data>
   <data name="Text_f4ba436410ce" xml:space="preserve">
     <value>Blight</value>

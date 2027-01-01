@@ -84,6 +84,11 @@ public static class WebHost
         app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto });
         app.Use(async (context, next) =>
         {
+            using var auditClient = AuditClientContext.Use(context.Connection.RemoteIpAddress?.ToString());
+            await next();
+        });
+        app.Use(async (context, next) =>
+        {
             // WebSocket/Blazor circuit handshakes bypass CORS in browsers: reject cross-origin hub requests explicitly.
             if (context.Request.Path.StartsWithSegments("/_blazor"))
             {

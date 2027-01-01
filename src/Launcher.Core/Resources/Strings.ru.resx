@@ -258,6 +258,9 @@
   <data name="Text_02f419eca140" xml:space="preserve">
     <value>неизвестная версия</value>
   </data>
+  <data name="Text_0302a467885a" xml:space="preserve">
+    <value>IP-адрес</value>
+  </data>
   <data name="Text_0303f9e92366" xml:space="preserve">
     <value>Удалить старый LocalExile?</value>
   </data>
@@ -898,6 +901,9 @@
   </data>
   <data name="Text_0b012819fde4" xml:space="preserve">
     <value>Копирование используемого клиента в качестве основы: {0}</value>
+  </data>
+  <data name="Text_0b01fccf5b04" xml:space="preserve">
+    <value>Ретенция не может удалять записи аудита за последние сутки.</value>
   </data>
   <data name="Text_0b046bdcbbe3" xml:space="preserve">
     <value>Готова новая версия Waypoint</value>
@@ -2231,6 +2237,9 @@
   <data name="Text_1a289f79e461" xml:space="preserve">
     <value>При первом входе каждого персонажа, пропустившего кампанию, золото одной операцией зачисляется в общий тайник игрока в лиге. Создание новых персонажей позволяет повторить получение. На общем сервере задайте 0.</value>
   </data>
+  <data name="Text_1a28cdcc114f" xml:space="preserve">
+    <value>Удалено {0} записей аудита (файлов: {1}).</value>
+  </data>
   <data name="Text_1a3f4323beee" xml:space="preserve">
     <value>это не результат: {0}</value>
   </data>
@@ -2860,6 +2869,9 @@
   </data>
   <data name="Text_217526d30143" xml:space="preserve">
     <value>Сборка / перезапуск</value>
+  </data>
+  <data name="Text_218197693424" xml:space="preserve">
+    <value>С</value>
   </data>
   <data name="Text_2197f69ed0be" xml:space="preserve">
     <value>отключён · будет включён</value>
@@ -5134,6 +5146,9 @@
   <data name="Text_3b1e802e312d" xml:space="preserve">
     <value>Переключатели</value>
   </data>
+  <data name="Text_3b1f58d94eac" xml:space="preserve">
+    <value>Хранение</value>
+  </data>
   <data name="Text_3b20adc3b2ce" xml:space="preserve">
     <value>Задача</value>
   </data>
@@ -5789,6 +5804,9 @@
   <data name="Text_4302d9545038" xml:space="preserve">
     <value>Некорректная ссылка сборки pobb.in.</value>
   </data>
+  <data name="Text_430987cd7d90" xml:space="preserve">
+    <value>Файлов: {0}, {1} КБ</value>
+  </data>
   <data name="Text_431027eb3edb" xml:space="preserve">
     <value>Открыть Waypoint</value>
   </data>
@@ -5920,6 +5938,9 @@
   </data>
   <data name="Text_44c13badff6e" xml:space="preserve">
     <value>Лимит необычных свойств Горнила на древе оружия или щита</value>
+  </data>
+  <data name="Text_44dd7c57aa6f" xml:space="preserve">
+    <value>Предпросмотр очистки</value>
   </data>
   <data name="Text_44f5719dbe3a" xml:space="preserve">
     <value>Включить выпадение заполненных гробов</value>
@@ -6202,6 +6223,9 @@
   </data>
   <data name="Text_480d4be7d61f" xml:space="preserve">
     <value>Щит</value>
+  </data>
+  <data name="Text_4814be2283cd" xml:space="preserve">
+    <value>Нет записей аудита старше {0} дн.</value>
   </data>
   <data name="Text_481ebcccf62c" xml:space="preserve">
     <value>Не используется ни одной лигой</value>
@@ -7006,6 +7030,9 @@
   </data>
   <data name="Text_51d57324deb6" xml:space="preserve">
     <value>Волшебные предметы</value>
+  </data>
+  <data name="Text_51de0850f640" xml:space="preserve">
+    <value>Срок хранения, дней</value>
   </data>
   <data name="Text_51e1bc5e1345" xml:space="preserve">
     <value>Учитывать осквернённые карты при обмене трёх на одну</value>
@@ -9402,6 +9429,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_6e6e74eed4bb" xml:space="preserve">
     <value>Новая карта через {0}</value>
   </data>
+  <data name="Text_6e7d50e84f47" xml:space="preserve">
+    <value>Результат</value>
+  </data>
   <data name="Text_6e82bb1a91f6" xml:space="preserve">
     <value>Перед отправкой введите краткое описание длиной не менее {0} символов.</value>
   </data>
@@ -10013,6 +10043,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_76b9740eaf62" xml:space="preserve">
     <value>Python нет в PATH. Установите Python 3.9 или новее (python3) через менеджер пакетов.</value>
+  </data>
+  <data name="Text_76bc880c30de" xml:space="preserve">
+    <value>Записей аудита пока нет.</value>
   </data>
   <data name="Text_76c86c4c3243" xml:space="preserve">
     <value>Модули</value>
@@ -11988,6 +12021,9 @@ Waypoint сначала создаст резервную копию. Экипи
   <data name="Text_8da29ab6e244" xml:space="preserve">
     <value>Подготовленный клиент этой установки</value>
   </data>
+  <data name="Text_8dabc90a5dd3" xml:space="preserve">
+    <value>Удалить {0} записей аудита старше {1}?</value>
+  </data>
   <data name="Text_8db630167248" xml:space="preserve">
     <value>Dev host не запустился: {0}</value>
   </data>
@@ -12275,6 +12311,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_911ea89c43d9" xml:space="preserve">
     <value>Комната</value>
+  </data>
+  <data name="Text_912f0eb54d8b" xml:space="preserve">
+    <value>Показано {0} из {1} загруженных записей</value>
   </data>
   <data name="Text_913710e5de95" xml:space="preserve">
     <value>Символы разметки игрового текста. Если выключено, они удаляются из имени.</value>
@@ -13102,6 +13141,9 @@ Waypoint сначала создаст резервную копию. Экипи
   </data>
   <data name="Text_99efec87ba2a" xml:space="preserve">
     <value>Устраните конфликт рабочей папки</value>
+  </data>
+  <data name="Text_99fe819d0c05" xml:space="preserve">
+    <value>Действия пользователей и административные операции, записанные панелью</value>
   </data>
   <data name="Text_9a01feecae67" xml:space="preserve">
     <value>Скопировать команду</value>
@@ -15416,6 +15458,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_b50b7d15f50d" xml:space="preserve">
     <value>Команда /aura</value>
+  </data>
+  <data name="Text_b512d97e7cbf" xml:space="preserve">
+    <value>Пользователь</value>
   </data>
   <data name="Text_b514afd8d166" xml:space="preserve">
     <value>Для {0} требуется LECE SDK {1}, которому не соответствует установленный LECE {2}. Сначала обновите LECE в «Настройках».</value>
@@ -19337,6 +19382,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_e37ad03c2650" xml:space="preserve">
     <value>Гнёзда {0}</value>
   </data>
+  <data name="Text_e37f8a713684" xml:space="preserve">
+    <value>Нет записей аудита, подходящих под фильтры.</value>
+  </data>
   <data name="Text_e3a640bd65b5" xml:space="preserve">
     <value>Выберите модули для каждой лиги. Изменения состава требуют перезапуска серверов.</value>
   </data>
@@ -19439,6 +19487,12 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_e4bb9f1ece9a" xml:space="preserve">
     <value>Старт</value>
   </data>
+  <data name="Text_e4d36f9a4e22" xml:space="preserve">
+    <value>Журнал аудита</value>
+  </data>
+  <data name="Text_e4d8d31fd9e1" xml:space="preserve">
+    <value>Все результаты</value>
+  </data>
   <data name="Text_e4dd29b41c66" xml:space="preserve">
     <value>Использовать папку как есть</value>
   </data>
@@ -19513,6 +19567,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_e5d5f6f3c0d8" xml:space="preserve">
     <value>Запущенная сборка</value>
+  </data>
+  <data name="Text_e5db80dfa11c" xml:space="preserve">
+    <value>Срок хранения должен быть от {0} до {1} дней.</value>
   </data>
   <data name="Text_e5df59f3e7d9" xml:space="preserve">
     <value>Закрепляет тег. Следующая валюта должна добавить, удалить или изменить свойство с этим тегом. /exciting chisel fire задаёт тег на следующий раз, иначе он выбирается среди свойств предмета.</value>
@@ -20788,6 +20845,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_f4a639914413" xml:space="preserve">
     <value>Вернуть все настройки к значениям по умолчанию?</value>
+  </data>
+  <data name="Text_f4b06ef6d3c8" xml:space="preserve">
+    <value>По</value>
   </data>
   <data name="Text_f4ba436410ce" xml:space="preserve">
     <value>Скверна</value>

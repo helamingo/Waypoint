@@ -1,0 +1,103 @@
+@page "/audit"
+@attribute [Authorize]
+@inject WebRuntime Runtime
+@inject AuthenticationStateProvider Auth
+@inject PendingConfirmations Confirmations
+
+<PageTitle>Waypoint Web - @L.Text("Audit log")</PageTitle>
+
+<div class="row between">
+    <div>
+        <h1>@L.Text("Audit log")</h1>
+        <p class="subtitle">@L.Text("User actions and administrative operations recorded by the panel")</p>
+    </div>
+    <div class="row">
+        <button class="secondary" @onclick="Load" disabled="@_busy">@L.Text("Refresh")</button>
+    </div>
+</div>
+
+@if (_message is not null)
+{
+    <div class="alert @(_messageOk ? "ok" : "error")">@_message</div>
+}
+
+@if (_pending is { } pending)
+{
+    <div class="alert warn">
+        <strong>@L.Text("Retention")</strong>
+        <p style="margin:6px 0 10px">@L.Text("Delete {0} audit entries older than {1}?", pending.Plan.EntriesToRemove, pending.Plan.Cutoff.LocalDateTime.ToString("g"))</p>
+        <div class="row">
+            <button class="danger" @onclick="ConfirmPruneAsync" disabled="@_busy">@L.Text("Delete")</button>
+            <button class="secondary" @onclick="CancelPrune" disabled="@_busy">@L.Text("Cancel")</button>
+        </div>
+    </div>
+}
+
+<div class="card">
+    <div class="row" style="margin-bottom:10px; flex-wrap:wrap">
+        <input id="audit-search" type="search" @bind="_search" @bind:event="oninput" placeholder="@L.Text("Search")" aria-label="@L.Text("Search")" style="min-width:240px" />
+        <select id="audit-result" @bind="_result" aria-label="@L.Text("Result")">
+            <option value="">@L.Text("All results")</option>
+            @foreach (string result in ResultOptions)
+            {
+                <option value="@result">@result</option>
+            }
+        </select>
+        <label for="audit-from" style="margin:0">@L.Text("From")</label>
+        <input id="audit-from" type="date" @bind="_from" />
+        <label for="audit-to" style="margin:0">@L.Text("To")</label>
+        <input id="audit-to" type="date" @bind="_to" />
+        <button class="secondary" @onclick="ClearFilters">@L.Text("Reset")</button>
+    </div>
+    @if (_entries.Count == 0)
+    {
+        <p class="muted" style="margin:0">@L.Text("No audit entries yet.")</p>
+    }
+    else
+    {
+        var shown = FilteredEntries();
+        <p class="muted" style="font-size:12px; margin:0 0 8px">@L.Text("Showing {0} of {1} loaded entries", shown.Count, _entries.Count)</p>
+        @if (shown.Count == 0)
+        {
+            <p class="muted" style="margin:0">@L.Text("No audit entries match these filters.")</p>
+        }
+        else
+        {
+            <table>
+                <thead>
+                    <tr>
+                        <th>@L.Text("Time")</th>
+                        <th>@L.Text("User")</th>
+                        <th>@L.Text("IP address")</th>
+                        <th>@L.Text("Action")</th>
+                        <th>@L.Text("Result")</th>
+                        <th>@L.Text("Detail")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var entry in shown)
+                    {
+                        <tr>
+                            <td style="white-space:nowrap">@entry.At.LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td>@entry.User</td>
+                            <td class="mono">@(entry.RemoteIp ?? "")</td>
+                            <td class="mono">@entry.Action</td>
+                            <td><span class="badge @ResultClass(entry.Result)">@entry.Result</span></td>
+                            <td style="white-space:pre-wrap; word-break:break-word">@(entry.Detail ?? "")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    }
+</div>
+
+<div class="card">
+    <h2>@L.Text("Retention")</h2>
+    <p class="muted" style="margin-top:0">@StatsText</p>
+    <div class="row">
+        <label for="audit-days" style="margin:0">@L.Text("Retention days")</label>
+        <input id="audit-days" type="number" min="1" max="3650" @bind="_days" style="width:110px" disabled="@_busy" />
+        <button class="secondary" @onclick="PlanPruneAsync" disabled="@_busy">@L.Text("Preview cleanup")</button>
+    </div>
+</div>

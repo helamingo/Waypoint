@@ -258,6 +258,9 @@
   <data name="Text_02f419eca140" xml:space="preserve">
     <value>未知版本</value>
   </data>
+  <data name="Text_0302a467885a" xml:space="preserve">
+    <value>IP 地址</value>
+  </data>
   <data name="Text_0303f9e92366" xml:space="preserve">
     <value>要删除旧的 LocalExile 吗？</value>
   </data>
@@ -898,6 +901,9 @@
   </data>
   <data name="Text_0b012819fde4" xml:space="preserve">
     <value>正在复制当前使用的客户端作为基础：{0}</value>
+  </data>
+  <data name="Text_0b01fccf5b04" xml:space="preserve">
+    <value>保留策略不能删除最近一天的审计记录。</value>
   </data>
   <data name="Text_0b046bdcbbe3" xml:space="preserve">
     <value>Waypoint 新版本已就绪</value>
@@ -2231,6 +2237,9 @@
   <data name="Text_1a289f79e461" xml:space="preserve">
     <value>每个跳过剧情的角色首次登录时，金币会一次性存入玩家的赛季共享仓库。新建角色可重复领取。共享服务器请设为 0。</value>
   </data>
+  <data name="Text_1a28cdcc114f" xml:space="preserve">
+    <value>已删除 {0} 条审计记录（{1} 个文件）。</value>
+  </data>
   <data name="Text_1a3f4323beee" xml:space="preserve">
     <value>不是有效的结果：{0}</value>
   </data>
@@ -2860,6 +2869,9 @@
   </data>
   <data name="Text_217526d30143" xml:space="preserve">
     <value>构建中 / 重启中</value>
+  </data>
+  <data name="Text_218197693424" xml:space="preserve">
+    <value>从</value>
   </data>
   <data name="Text_2197f69ed0be" xml:space="preserve">
     <value>已禁用 · 将启用</value>
@@ -5134,6 +5146,9 @@
   <data name="Text_3b1e802e312d" xml:space="preserve">
     <value>开关</value>
   </data>
+  <data name="Text_3b1f58d94eac" xml:space="preserve">
+    <value>保留</value>
+  </data>
   <data name="Text_3b20adc3b2ce" xml:space="preserve">
     <value>目标挑战</value>
   </data>
@@ -5789,6 +5804,9 @@
   <data name="Text_4302d9545038" xml:space="preserve">
     <value>无效的 pobb.in 构建链接。</value>
   </data>
+  <data name="Text_430987cd7d90" xml:space="preserve">
+    <value>{0} 个文件，{1} KB</value>
+  </data>
   <data name="Text_431027eb3edb" xml:space="preserve">
     <value>打开 Waypoint</value>
   </data>
@@ -5920,6 +5938,9 @@
   </data>
   <data name="Text_44c13badff6e" xml:space="preserve">
     <value>每棵武器或盾牌天赋树的惊喜熔炉词缀上限</value>
+  </data>
+  <data name="Text_44dd7c57aa6f" xml:space="preserve">
+    <value>预览清理</value>
   </data>
   <data name="Text_44f5719dbe3a" xml:space="preserve">
     <value>启用装有尸体的棺柩掉落</value>
@@ -6202,6 +6223,9 @@
   </data>
   <data name="Text_480d4be7d61f" xml:space="preserve">
     <value>盾牌</value>
+  </data>
+  <data name="Text_4814be2283cd" xml:space="preserve">
+    <value>没有早于 {0} 天的审计记录。</value>
   </data>
   <data name="Text_481ebcccf62c" xml:space="preserve">
     <value>没有联盟使用它</value>
@@ -7006,6 +7030,9 @@
   </data>
   <data name="Text_51d57324deb6" xml:space="preserve">
     <value>魔法物品</value>
+  </data>
+  <data name="Text_51de0850f640" xml:space="preserve">
+    <value>保留天数</value>
   </data>
   <data name="Text_51e1bc5e1345" xml:space="preserve">
     <value>三合一升阶包含已腐化地图</value>
@@ -9402,6 +9429,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_6e6e74eed4bb" xml:space="preserve">
     <value>{0} 后更换布局</value>
   </data>
+  <data name="Text_6e7d50e84f47" xml:space="preserve">
+    <value>结果</value>
+  </data>
   <data name="Text_6e82bb1a91f6" xml:space="preserve">
     <value>发送前请输入至少 {0} 个字符的摘要。</value>
   </data>
@@ -10013,6 +10043,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_76b9740eaf62" xml:space="preserve">
     <value>PATH 中没有 Python。请通过包管理器安装 Python 3.9 或更高版本（python3）。</value>
+  </data>
+  <data name="Text_76bc880c30de" xml:space="preserve">
+    <value>暂无审计记录。</value>
   </data>
   <data name="Text_76c86c4c3243" xml:space="preserve">
     <value>模块</value>
@@ -11988,6 +12021,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_8da29ab6e244" xml:space="preserve">
     <value>此源码副本已准备的客户端</value>
   </data>
+  <data name="Text_8dabc90a5dd3" xml:space="preserve">
+    <value>删除早于 {1} 的 {0} 条审计记录？</value>
+  </data>
   <data name="Text_8db630167248" xml:space="preserve">
     <value>Dev host 未能启动：{0}</value>
   </data>
@@ -12275,6 +12311,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_911ea89c43d9" xml:space="preserve">
     <value>房间</value>
+  </data>
+  <data name="Text_912f0eb54d8b" xml:space="preserve">
+    <value>显示 {0} 条，共加载 {1} 条</value>
   </data>
   <data name="Text_913710e5de95" xml:space="preserve">
     <value>这些字符用于游戏文本标记。关闭后会从名称中移除。</value>
@@ -13102,6 +13141,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_99efec87ba2a" xml:space="preserve">
     <value>解决工作区冲突</value>
+  </data>
+  <data name="Text_99fe819d0c05" xml:space="preserve">
+    <value>面板记录的用户操作和管理操作</value>
   </data>
   <data name="Text_9a01feecae67" xml:space="preserve">
     <value>复制命令</value>
@@ -15416,6 +15458,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   </data>
   <data name="Text_b50b7d15f50d" xml:space="preserve">
     <value>命令 /aura</value>
+  </data>
+  <data name="Text_b512d97e7cbf" xml:space="preserve">
+    <value>用户</value>
   </data>
   <data name="Text_b514afd8d166" xml:space="preserve">
     <value>{0} 需要 LECE SDK {1}，已安装的 LECE {2} 不满足此要求。请先在“设置”中更新 LECE。</value>
@@ -19337,6 +19382,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_e37ad03c2650" xml:space="preserve">
     <value>插槽 {0}</value>
   </data>
+  <data name="Text_e37f8a713684" xml:space="preserve">
+    <value>没有符合这些筛选条件的审计记录。</value>
+  </data>
   <data name="Text_e3a640bd65b5" xml:space="preserve">
     <value>选择各联盟使用的模块。模块选择更改需要重启服务器。</value>
   </data>
@@ -19439,6 +19487,12 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_e4bb9f1ece9a" xml:space="preserve">
     <value>启动</value>
   </data>
+  <data name="Text_e4d36f9a4e22" xml:space="preserve">
+    <value>审计日志</value>
+  </data>
+  <data name="Text_e4d8d31fd9e1" xml:space="preserve">
+    <value>所有结果</value>
+  </data>
   <data name="Text_e4dd29b41c66" xml:space="preserve">
     <value>按原样使用该文件夹</value>
   </data>
@@ -19513,6 +19567,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_e5d5f6f3c0d8" xml:space="preserve">
     <value>运行中的构建</value>
+  </data>
+  <data name="Text_e5db80dfa11c" xml:space="preserve">
+    <value>保留天数必须介于 {0} 到 {1} 天之间。</value>
   </data>
   <data name="Text_e5df59f3e7d9" xml:space="preserve">
     <value>锁定一个词缀标签，下次使用通货必须添加、移除或重骰带该标签的词缀。用 /exciting chisel fire 指定下次的标签，否则从现有词缀随机选取。</value>
@@ -20788,6 +20845,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_f4a639914413" xml:space="preserve">
     <value>要将所有设置恢复为默认值吗？</value>
+  </data>
+  <data name="Text_f4b06ef6d3c8" xml:space="preserve">
+    <value>到</value>
   </data>
   <data name="Text_f4ba436410ce" xml:space="preserve">
     <value>凋落</value>

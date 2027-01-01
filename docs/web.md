@@ -100,7 +100,8 @@ at a time; the busy state is shown in the header of every page.
 The default data folder contains:
 
 - `auth/users.json` – local administrators (PBKDF2 hashes, roles, security stamps);
-- `audit/audit-YYYY-MM.jsonl` – append-only audit log (login success/failure/lockout, logout, first-run setup, operations);
+- `audit/audit-YYYY-MM.jsonl` - append-only audit log (login success/failure/lockout, logout, first-run setup, operations
+  with the client IP when available); viewable and manually prunable from **Audit log**;
 - `pki/` – local CA and server certificate when HTTPS is enabled;
 - `data/` and `backups/` – adapter operation logs, staged operations and save backups;
 - `dataprotection/` – ASP.NET Core DataProtection keys for panel session cookies, kept in the panel data folder;
@@ -308,6 +309,13 @@ view keeps **Monitoring** highlighted, with the matching sub-tab active inside t
   (with a server-side one-time confirmation) and download. Clear clears the selected source's in-memory view in the
   shared `WebLogHub`; Clear all clears every source's in-memory view; both notify all open panel sessions through
   `WebLogHub.Cleared` and never change the log files on disk.
+- **Audit log** - reads the newest 1,000 entries from `<data>/audit/audit-*.jsonl` (newest first) with search across
+  user/IP/action/result/detail, a result selector and From/To date filters. Operation entries written from an
+  authenticated HTTP/Blazor request carry the client IP (captured by middleware in an ambient context and used by
+  `AuditLog.Write` when no explicit address is supplied; login/logout/setup pass it explicitly). **Retention** previews
+  and, after a server-side one-time confirmation, permanently removes entries older than the chosen number of days
+  (1-3650; entries from the last day are always kept), deletes emptied monthly files and records `audit:prune` itself.
+  Retention deletes are atomic per affected file and keep the remaining audit lines untouched.
 - **Bug reports** – lists and edits the managed checkout's local bug reports from `<repo>/bug-reports/*.json` (or
   `LOCALEXILE_BUG_REPORTS_DIR`) through the shared `Launcher.Core.BugReports` store: compose a new report (environment,
   server version/commit, client version, OS and active mods), edit summary/category/description, preview the exact PoB
@@ -474,7 +482,7 @@ The **Language** selector in the sidebar changes the panel language immediately 
 `<data>/web-settings.json`; server restarts keep it. Login, first-run setup, logout, upload and the sidebar/navigation use
 the same catalogs, and the selected language is applied before the first page renders.
 
-All web pages (Overview, Install & setup, Players & network, Tools & dependencies, Logs, Bug reports, Mods, Modules,
+All web pages (Overview, Install & setup, Players & network, Tools & dependencies, Logs, Audit log, Bug reports, Mods, Modules,
 Leagues, Backups, Accounts, Versions, Settings, Settings forms, error/confirmation blocks), runtime result messages, progress/Busy labels and the standalone
 pages use `L.Text`, with English, Russian and Simplified Chinese catalog entries checked by
 `python tools/missing-translations.py` and `python tools/check-razor-translations.py` (the latter covers `.razor` /
@@ -719,8 +727,11 @@ a service wrapper such as NSSM if a Windows service is required.
   prevents a running desktop Waypoint and `Waypoint.Web` from mutating the same checkout at once (read-only checks
   remain allowed).
 - Audit `action` codes and details stay stable English strings independent of the panel language (localized titles are
-  only used for the UI busy/progress text); **Clear** / **Clear all** in Logs clear the shared in-memory `WebLogHub`
-  view for all open panel sessions (through its `Cleared` event) and leave log files on disk unchanged.
+  only used for the UI busy/progress text); runtime operations record the client IP from the active HTTP/Blazor request
+  context when available. **Retention** removes old audit entries only after a one-time confirmation and keeps at
+  least the last day; `audit:prune` is recorded with the number of removed entries. **Clear** / **Clear all** in Logs
+  clear the shared in-memory `WebLogHub` view for all open panel sessions (through its `Cleared` event) and leave log
+  files on disk unchanged.
 
 ## Build and test
 
