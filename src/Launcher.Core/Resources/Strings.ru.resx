@@ -1988,6 +1988,9 @@
   <data name="Text_16fab6cfda80" xml:space="preserve">
     <value>Закройте игру перед восстановлением сохранений. Остановите Gateway перед восстановлением выбора модов.</value>
   </data>
+  <data name="Text_170322a32f3c" xml:space="preserve">
+    <value>Информация</value>
+  </data>
   <data name="Text_1703ba5eec33" xml:space="preserve">
     <value>Кратчайший путь: комнат — {0}</value>
   </data>
@@ -4301,6 +4304,9 @@
   </data>
   <data name="Text_3194ceb3ac95" xml:space="preserve">
     <value>Выполняется {0}; переключите, когда завершится.</value>
+  </data>
+  <data name="Text_31a3773a7bad" xml:space="preserve">
+    <value>Для этого мода не объявлено связей.</value>
   </data>
   <data name="Text_31bcb8940fff" xml:space="preserve">
     <value>Геймплей</value>
@@ -7159,6 +7165,9 @@
   </data>
   <data name="Text_54941e76228c" xml:space="preserve">
     <value>Свернуть Waypoint</value>
+  </data>
+  <data name="Text_54a0e8c17ebb" xml:space="preserve">
+    <value>Ошибка</value>
   </data>
   <data name="Text_54a6527e5701" xml:space="preserve">
     <value>Чёрная бария — 1 из N ларцов</value>
@@ -18071,6 +18080,9 @@ Waypoint сначала создаст резервную копию сохра�
   <data name="Text_d75559811285" xml:space="preserve">
     <value>Убрать эту папку из списка. Сама папка и её файлы останутся на месте.</value>
   </data>
+  <data name="Text_d75c3a492481" xml:space="preserve">
+    <value>Проблемы совместимости</value>
+  </data>
   <data name="Text_d762e323adff" xml:space="preserve">
     <value>Игровые модули</value>
   </data>
@@ -19633,6 +19645,9 @@ Waypoint сначала создаст резервную копию сохра�
   </data>
   <data name="Text_e97e124e30fa" xml:space="preserve">
     <value>Сохранённый выбор включения не равен состоянию загрузки в игре. Состав модулей для лиг настраивается в разделе «Лиги».</value>
+  </data>
+  <data name="Text_e981ddae45d8" xml:space="preserve">
+    <value>Предупреждение</value>
   </data>
   <data name="Text_e984e8f6d556" xml:space="preserve">
     <value>У этой лиги свои персонажи и тайник. Ничего не будет перенесено в Standard.</value>

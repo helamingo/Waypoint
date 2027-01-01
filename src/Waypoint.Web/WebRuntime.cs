@@ -235,6 +235,9 @@ public sealed class WebRuntime : IDisposable
     public LauncherSettings Settings { get; }
 
     readonly RuntimeClient _client;
+    readonly ModCompatibilityCoordinator _modCompatibility = new();
+    IReadOnlyDictionary<string, ModListing> _latestModListings = new Dictionary<string, ModListing>(StringComparer.OrdinalIgnoreCase);
+    IReadOnlyDictionary<string, ModCatalogOffer> _latestModOffers = new Dictionary<string, ModCatalogOffer>(StringComparer.OrdinalIgnoreCase);
     readonly SemaphoreSlim _gate = new(1, 1);
     readonly SemaphoreSlim _craftedStoreGate = new(1, 1);
     readonly SemaphoreSlim _crafterLanguageGate = new(1, 1);
@@ -344,6 +347,7 @@ public sealed class WebRuntime : IDisposable
     public string? SteamAccount => _webSettings.SteamAccount;
 
     public event Action? Changed;
+    public event Action? ModCompatibilityChanged;
     public event Action<string>? Output;
 
     public WebRuntime(WebOptions options, AuditLog audit)
@@ -374,6 +378,7 @@ public sealed class WebRuntime : IDisposable
         RuntimeClient.RegisterCurrentProcessHelper();
         Logs = new WebLogHub(options.RepoPath, options.DataDirectory);
         _client = new RuntimeClient(BridgeScripts.Extract());
+        _modCompatibility.Changed += _ => ModCompatibilityChanged?.Invoke();
         Settings = new LauncherSettings(RepositoryPath: options.RepoPath, UseLocalProfile: true, AutomaticBackups: true,
             HotReload: true, Language: "en", CaptureAreaLayouts: false);
     }
@@ -626,6 +631,7 @@ public sealed class WebRuntime : IDisposable
                 .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
             var offers = new List<WebModOffer>();
             var catalogOffers = new Dictionary<string, ModCatalogOffer>(StringComparer.OrdinalIgnoreCase);
+            var listingsById = new Dictionary<string, ModListing>(StringComparer.OrdinalIgnoreCase);
             string? officialError = null;
             string? communityError = null;
             using var http = CreateToolHttpClient();
@@ -641,6 +647,7 @@ public sealed class WebRuntime : IDisposable
                         var history = view.History.GetValueOrDefault(listing.Id);
                         var release = history is { Count: > 0 } ? history[0] : null;
                         installedById.TryGetValue(listing.Id, out var entry);
+                        listingsById.TryAdd(listing.Id, listing);
                         offers.Add(CreateModOffer(listing, release, entry, serverVersion, WebModOffer.OfficialSource,
                             ModSource.Official.Key, view.TotalDownloads(listing.Id) ?? release?.DownloadCount));
                         string[] versions = [.. (history ?? []).Select(r => r.Version.ToString())
@@ -670,6 +677,7 @@ public sealed class WebRuntime : IDisposable
                         .ThenBy(m => m.Source.Key, StringComparer.OrdinalIgnoreCase))
                     {
                         installedById.TryGetValue(mod.Listing.Id, out var entry);
+                        listingsById.TryAdd(mod.Listing.Id, mod.Listing);
                         offers.Add(CreateModOffer(mod.Listing, mod.ToRelease(), entry, serverVersion,
                             WebModOffer.CommunitySource, mod.Source.Key, mod.DownloadCount));
                         string[] versions = string.IsNullOrWhiteSpace(mod.Listing.Version) ? [] : [mod.Listing.Version];
@@ -682,6 +690,8 @@ public sealed class WebRuntime : IDisposable
             {
                 communityError = L.Text("Could not read the community mod catalog: {0}", e.Message);
             }
+            _latestModListings = listingsById;
+            _latestModOffers = catalogOffers;
             IReadOnlySet<string> modules = ModCatalog.ModuleIds(RepoPath) is { Count: > 0 } found
                 ? found
                 : new HashSet<string>(StringComparer.Ordinal) { "Game" };
@@ -706,6 +716,54 @@ public sealed class WebRuntime : IDisposable
         catch (Exception e) when (CatalogReadError(e))
         {
             return new([], L.Text("Could not read the official mod catalog: {0}", e.Message));
+        }
+    }
+
+    /// <summary>Latest static loadout compatibility report for this checkout, if one has been computed.</summary>
+    public ModLoadoutCheckReport? ModCompatibilityReport => _modCompatibility.CurrentForRoot(Snapshot?.Root ?? RepoPath);
+    public bool ModCompatibilityChecking => _modCompatibility.IsChecking;
+
+    /// <summary>Runs the shared static loadout compatibility checks (server/client ABI, cross-mod conflicts,
+    /// client/LECE version ranges), plus the optional Gateway script dry-run when supported.</summary>
+    public Task<ModLoadoutCheckReport?> CheckModCompatibilityAsync(bool force = false)
+    {
+        if (Snapshot is not { ModEnvironment: { Supported: true } } snapshot)
+            return Task.FromResult<ModLoadoutCheckReport?>(null);
+        var environment = snapshot.ModEnvironment!;
+        ModEntry[] entries;
+        try { entries = ModCatalog.Read(snapshot); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException
+            or InvalidOperationException or ArgumentException)
+        {
+            return Task.FromResult<ModLoadoutCheckReport?>(null);
+        }
+        IReadOnlySet<string> modules = ModCatalog.ModuleIds(RepoPath) is { Count: > 0 } found
+            ? found
+            : new HashSet<string>(StringComparer.Ordinal) { "Game" };
+        string? clientVersion = LocalExileReleases.Installed(RepoPath)?.ToString();
+        return force
+            ? _modCompatibility.ForceRecheck(snapshot.Root, entries, environment.Folder, clientVersion, _latestModListings, modules)
+            : _modCompatibility.RequestCheck(snapshot.Root, entries, environment.Folder, clientVersion, _latestModListings, modules);
+    }
+
+    /// <summary>Declared required/recommended/used-by/incompatibility/overlap relationships for one mod, resolved
+    /// against installed mods and the most recently read catalog metadata.</summary>
+    public ModCompatibilityReport ModRelationships(string id)
+    {
+        var empty = new ModCompatibilityReport(id, [], [], [], []);
+        if (!ModCatalog.ValidId(id) || Snapshot is not { ModEnvironment: { Supported: true } } snapshot) return empty;
+        try
+        {
+            var entries = ModCatalog.Read(snapshot);
+            IReadOnlySet<string> modules = ModCatalog.ModuleIds(RepoPath) is { Count: > 0 } found
+                ? found
+                : new HashSet<string>(StringComparer.Ordinal) { "Game" };
+            return ModCompatibilityResolver.Resolve(id, entries, _latestModOffers, modules, preferInstalled: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException
+            or InvalidOperationException or ArgumentException)
+        {
+            return empty;
         }
     }
 
@@ -4830,6 +4888,7 @@ public sealed class WebRuntime : IDisposable
             _timingsSession = null;
         }
         _relay.Dispose();
+        _modCompatibility.Dispose();
         Logs.Dispose();
         _gate.Dispose();
         _gatewayAskGate.Dispose();

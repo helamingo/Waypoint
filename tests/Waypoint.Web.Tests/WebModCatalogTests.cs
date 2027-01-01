@@ -140,6 +140,49 @@ public sealed class WebModCatalogTests
     }
 
     [Fact]
+    public void Compatibility_view_reports_checking_clean_warning_and_error_states()
+    {
+        var warning = new ModCheckFinding("alpha", ModCheckSeverity.Warning, ModCheckCategory.Dependency, "DEP", "Version mismatch");
+        var error = new ModCheckFinding("beta", ModCheckSeverity.Error, ModCheckCategory.ServerAbi, "ABI", "Missing method");
+        var report = new ModLoadoutCheckReport("key", DateTime.UtcNow, [warning, error], false, false);
+        var view = WebModCompatibility.View(report, false, true);
+        Assert.Equal(L.Text("Compatibility issues found"), view.Headline);
+        Assert.Equal(L.Text("Errors: {0}, Warnings: {1}", 1, 1), view.Badge);
+        Assert.Equal(WebCompatTone.Bad, view.Tone);
+        Assert.True(view.CanExpand);
+        Assert.Contains("Missing method", view.Details);
+        Assert.Equal(L.Text("Errors: {0}", 1), WebModCompatibility.FindingBadge([error]));
+        Assert.Equal(L.Text("Warnings: {0}", 1), WebModCompatibility.FindingBadge([warning]));
+        Assert.Equal(L.Text("{0} (+{1} more)", "Missing method", 1), WebModCompatibility.SummaryLine([warning, error]));
+
+        var clean = report with { Findings = [] };
+        var cleanView = WebModCompatibility.View(clean, false, true);
+        Assert.Equal(L.Text("All enabled mods compatible"), cleanView.Headline);
+        Assert.Equal(WebCompatTone.Good, cleanView.Tone);
+        Assert.Equal(L.Text("No enabled mods to check"), WebModCompatibility.View(clean, false, false).Headline);
+        Assert.Equal(L.Text("Checking mod compatibility…"), WebModCompatibility.View(null, true, true).Headline);
+        Assert.Equal(L.Text("Mod compatibility not checked yet."), WebModCompatibility.View(null, false, true).Headline);
+    }
+
+    [Fact]
+    public void Relationship_helpers_describe_required_recommended_and_dependent_states()
+    {
+        var missing = new ResolvedModDependency("base", "Base", "Needed", ModRelationStatus.Available, false, true)
+        {
+            RequiredVersion = ">=1.0.0",
+        };
+        Assert.Equal(L.Text("Missing"), WebModCompatibility.RequiredStatus(missing));
+        Assert.Contains(">=1.0.0", WebModCompatibility.DependencyNote(missing));
+        var disabled = new ResolvedModDependency("base", "Base", "", ModRelationStatus.Installed, false, true);
+        Assert.Equal(L.Text("Installed (disabled)"), WebModCompatibility.RequiredStatus(disabled));
+        Assert.Equal(L.Text("Installed (disabled)"), WebModCompatibility.RecommendedStatus(disabled));
+        Assert.Equal(L.Text("Installed (disabled)"), WebModCompatibility.DependentStatus(
+            new ResolvedModDependent("base", "Base", "", "", ModRelationStatus.Installed, false, true)));
+        Assert.Equal(L.Text("In catalog"), WebModCompatibility.DependentStatus(
+            new ResolvedModDependent("base", "Base", "", "", ModRelationStatus.Available, false, true)));
+    }
+
+    [Fact]
     public async Task Install_catalog_rejects_an_unknown_source_before_any_work()
     {
         using var repo = new TempDirectory();

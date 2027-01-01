@@ -792,6 +792,24 @@ Start-Process $exe -ArgumentList '--repo','B:\proj\localExile\LocalExile','--lis
   mods (`survivors` 1.2.3 -> 1.3.1, `serverfilters` 0.1.1 -> 0.2.0) with confirmation and community warning, and a
   fresh catalog install (`killcounter`) writing its `.waypoint-origin` marker; no browser exceptions.
 
+## Web mod compatibility and relationships parity
+
+- `/mods` now shows the shared `ModCompatibilityCoordinator`/`ModLoadoutChecker` loadout compatibility bar (checking
+  state, clean/warning/error headline, error/warning badge, expandable details, **Re-check**), per-mod finding badges
+  and summary lines on installed rows, and full findings in the selected mod details. The selected mod also shows a
+  **Relationships** card from shared `ModCompatibilityResolver` (required, recommended/optional, used by,
+  incompatibilities, overlaps) using installed metadata and the latest loaded catalog offers.
+- `WebModCompatibility` centralizes the presentation (localized labels and relationship status/note text) with unit
+  tests; `WebRuntime.CheckModCompatibilityAsync` passes installed mods, mod folder, server version and cached catalog
+  listings to the shared coordinator. `WebRuntime.ModRelationships` resolves a mod against installed mods and cached
+  `ModCatalogOffer`s. The lab install is scanned by the checker without browser exceptions.
+- Still-open parity items to pick up next: custom third-party mod repositories, browser
+  mod-zip upload/local-folder install, optional recommended dependency selection and install-time conflict disabling,
+  advanced mod commands/changelog UI, gem crafter + enchanting UI, Bug reports page, Logs clear-all, GitHub token /
+  other settings, source-checkout Versions management. Desktop-only by design for the remote panel: launching the
+  local game client, local LECE proxy/import-patch/depot-asset client tooling, local client folder linking/Steam
+  region-lock dialogs, and local map viewer/loot-filter file editing.
+
 ## Useful commands
 
 ```powershell

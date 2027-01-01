@@ -144,6 +144,34 @@
 }
 else
 {
+    @if (_entries.Length > 0)
+    {
+        var compat = WebModCompatibility.View(_compatReport, _compatChecking, _entries.Any(e => e.Enabled));
+        <div class="card" style="padding:10px 12px; margin-bottom:12px">
+            <div class="row between" style="gap:10px">
+                <div class="row" style="gap:8px">
+                    <strong>@L.Text("Compatibility")</strong>
+                    <span class="badge @ToneClass(compat.Tone)">@compat.Headline</span>
+                    @if (!string.IsNullOrEmpty(compat.Badge))
+                    {
+                        <span class="badge @(compat.Tone == WebCompatTone.Bad ? "bad" : "warn")">@compat.Badge</span>
+                    }
+                </div>
+                <div class="row">
+                    @if (compat.CanExpand)
+                    {
+                        <button class="secondary" @onclick="ToggleCompatDetails" disabled="@(_compatChecking)">@(_compatExpanded ? L.Text("Hide details") : L.Text("Details"))</button>
+                    }
+                    <button class="secondary" @onclick="() => RequestCompatibilityAsync(true)" disabled="@(_compatChecking || Runtime.IsBusy)">@L.Text("Re-check")</button>
+                </div>
+            </div>
+            @if (_compatExpanded && compat.CanExpand)
+            {
+                <pre style="white-space:pre-wrap; margin:10px 0 0; font-size:12px">@compat.Details</pre>
+            }
+        </div>
+    }
+
     <div class="card">
         <div class="row between">
             <div>
@@ -296,6 +324,14 @@ else
                         <div class="muted" style="font-weight:400; font-size:12px">
                             @entry.Version · @(entry.Enabled ? L.Text("enabled") : L.Text("disabled")) · @entry.Status
                         </div>
+                        @if (CompatibilityFindings(entry.Id) is { Count: > 0 } entryFindings
+                            && WebModCompatibility.FindingBadge(entryFindings) is { Length: > 0 } entryBadge)
+                        {
+                            <div style="font-size:11px">
+                                <span class="badge @(entryFindings.Any(f => f.Severity == ModCheckSeverity.Error) ? "bad" : "warn")">@entryBadge</span>
+                                @WebModCompatibility.SummaryLine(entryFindings)
+                            </div>
+                        }
                     </button>
                 </div>
             }
@@ -304,6 +340,7 @@ else
             @if (_selected is { } mod)
             {
                 var selectedUpdate = UpdateOfferFor(mod);
+                var relationships = Runtime.ModRelationships(mod.Id);
                 <div class="card">
                     <div class="row between">
                         <div>
@@ -329,6 +366,25 @@ else
                         <dt>@L.Text("Project")</dt><dd class="mono">@(mod.Project.Length > 0 ? mod.Project : L.Text("—"))</dd>
                         <dt>@L.Text("Depends on")</dt><dd>@(mod.Depends.Length > 0 ? string.Join(", ", mod.Depends.Select(d => mod.DependencyVersions.TryGetValue(d, out string? version) ? $"{d} ({version})" : d)) : L.Text("—"))</dd>
                     </dl>
+                    @if (CompatibilityFindings(mod.Id) is { Count: > 0 } modFindings)
+                    {
+                        <div class="alert @(modFindings.Any(f => f.Severity == ModCheckSeverity.Error) ? "error" : "warn")" style="margin-top:12px">
+                            <strong>@L.Text("Compatibility findings")</strong>
+                            <ul style="margin:6px 0 0">
+                                @foreach (var finding in modFindings)
+                                {
+                                    <li>
+                                        <span class="badge @FindingClass(finding.Severity)">@WebModCompatibility.SeverityText(finding.Severity)</span>
+                                        <strong>@finding.Summary</strong>
+                                        @if (!string.IsNullOrWhiteSpace(finding.Detail))
+                                        {
+                                            <div class="muted" style="font-size:12px">@finding.Detail</div>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
                     <div class="row" style="margin-top:14px">
                         @if (selectedUpdate is not null)
                         {
@@ -347,6 +403,99 @@ else
                     @if (!CanReload && mod.Project.Length == 0)
                     {
                         <p class="muted" style="margin-top:8px">@L.Text("Reload in game needs a running Gateway and the game client in game.")</p>
+                    }
+                </div>
+
+                <div class="card">
+                    <h2>@L.Text("Relationships")</h2>
+                    @if (!relationships.HasAnyRelationships)
+                    {
+                        <p class="muted">@L.Text("No relationships are declared for this mod.")</p>
+                    }
+                    @if (relationships.Required.Count > 0)
+                    {
+                        <h3>@L.Text("Required Mods")</h3>
+                        <ul class="relationship-list">
+                            @foreach (var dep in relationships.Required)
+                            {
+                                <li>
+                                    <strong>@dep.Title</strong>
+                                    <span class="badge @(dep.IsSatisfied ? "good" : dep.Status is ModRelationStatus.Unavailable or ModRelationStatus.VersionUnavailable ? "bad" : "warn")">@WebModCompatibility.RequiredStatus(dep)</span>
+                                    @if (WebModCompatibility.DependencyNote(dep) is { Length: > 0 } note)
+                                    {
+                                        <span class="muted" style="font-size:12px">@note</span>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                    @if (relationships.Recommended.Count > 0)
+                    {
+                        <h3>@L.Text("Optional & Recommended")</h3>
+                        <ul class="relationship-list">
+                            @foreach (var rec in relationships.Recommended)
+                            {
+                                <li>
+                                    <strong>@rec.Title</strong>
+                                    <span class="badge @(rec.IsSatisfied ? "good" : rec.Status is ModRelationStatus.Unavailable or ModRelationStatus.VersionUnavailable ? "bad" : "warn")">@WebModCompatibility.RecommendedStatus(rec)</span>
+                                    @if (WebModCompatibility.DependencyNote(rec) is { Length: > 0 } note)
+                                    {
+                                        <span class="muted" style="font-size:12px">@note</span>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                    @if (relationships.UsedBy.Count > 0)
+                    {
+                        <h3>@L.Text("Used by")</h3>
+                        <ul class="relationship-list">
+                            @foreach (var user in relationships.UsedBy)
+                            {
+                                <li>
+                                    <strong>@user.Title</strong>
+                                    <span class="badge @(user.Status == ModRelationStatus.Installed && user.IsEnabled ? "good" : "")">@WebModCompatibility.DependentStatus(user)</span>
+                                    @if (WebModCompatibility.DependentNote(user) is { Length: > 0 } note)
+                                    {
+                                        <span class="muted" style="font-size:12px">@note</span>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                    @if (relationships.Incompatibilities.Count > 0)
+                    {
+                        <h3>@L.Text("Known Incompatibilities")</h3>
+                        <ul class="relationship-list">
+                            @foreach (var rel in relationships.Incompatibilities)
+                            {
+                                <li>
+                                    <strong>@rel.Title</strong>
+                                    <span class="badge @(rel.IsActive ? "bad" : "")">@WebModCompatibility.RelationStatus(rel)</span>
+                                    @if (rel.Reason.Length > 0)
+                                    {
+                                        <span class="muted" style="font-size:12px">@rel.Reason</span>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                    @if (relationships.Overlaps.Count > 0)
+                    {
+                        <h3>@L.Text("Feature Overlap")</h3>
+                        <ul class="relationship-list">
+                            @foreach (var rel in relationships.Overlaps)
+                            {
+                                <li>
+                                    <strong>@rel.Title</strong>
+                                    <span class="badge @(rel.IsActive ? "warn" : "")">@WebModCompatibility.RelationStatus(rel)</span>
+                                    @if (rel.Reason.Length > 0)
+                                    {
+                                        <span class="muted" style="font-size:12px">@rel.Reason</span>
+                                    }
+                                </li>
+                            }
+                        </ul>
                     }
                 </div>
 
@@ -403,6 +552,11 @@ else
     string? _installToken;
     PendingUpdateAll? _updateAll;
     bool _updatingAll;
+    ModLoadoutCheckReport? _compatReport;
+    bool _compatChecking;
+    bool _compatExpanded;
+    int _compatGeneration;
+    bool _disposed;
     PendingDisable? _disable;
     sealed record PendingDisable(ModEntry Mod, ModEntry[] Dependents, string Token);
     sealed record PendingUpdateAll(WebModOffer[] Offers, WebModOffer[] Skipped, string Token);
@@ -434,6 +588,60 @@ else
     static string UpdateSummary(IEnumerable<WebModOffer> offers) =>
         string.Join(", ", offers.Select(o => $"{o.Name} {o.InstalledVersion} → {o.Version}"));
 
+    static string ToneClass(WebCompatTone tone) => tone switch
+    {
+        WebCompatTone.Good => "good",
+        WebCompatTone.Warn => "warn",
+        WebCompatTone.Bad => "bad",
+        _ => "",
+    };
+
+    static string FindingClass(ModCheckSeverity severity) => severity switch
+    {
+        ModCheckSeverity.Error => "bad",
+        ModCheckSeverity.Warning => "warn",
+        _ => "",
+    };
+
+    IReadOnlyList<ModCheckFinding> CompatibilityFindings(string id) => _compatReport?.ForMod(id) ?? [];
+
+    void ToggleCompatDetails() => _compatExpanded = !_compatExpanded;
+
+    async Task RequestCompatibilityAsync(bool force)
+    {
+        if (_disposed) return;
+        int generation = ++_compatGeneration;
+        _compatChecking = true;
+        await InvokeAsync(StateHasChanged);
+        try
+        {
+            var report = await Runtime.CheckModCompatibilityAsync(force);
+            if (_disposed || generation != _compatGeneration) return;
+            _compatReport = report;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException
+            or InvalidOperationException or ArgumentException or ObjectDisposedException)
+        {
+            // The compatibility check is advisory; keep the previous report if it cannot run.
+        }
+        finally
+        {
+            if (!_disposed && generation == _compatGeneration)
+            {
+                _compatChecking = false;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+    }
+
+    void OnModCompatibilityChanged() => _ = InvokeAsync(() =>
+    {
+        if (_disposed) return;
+        _compatReport = Runtime.ModCompatibilityReport;
+        _compatChecking = Runtime.ModCompatibilityChecking;
+        StateHasChanged();
+    });
+
     bool CanReload => Runtime.Snapshot is { } snapshot
         && snapshot.Services.Any(s => s.Name == "Gateway" && s.Status == "Ready")
         && snapshot.GameRunning;
@@ -441,8 +649,9 @@ else
     protected override async Task OnInitializedAsync()
     {
         Runtime.Changed += OnChanged;
+        Runtime.ModCompatibilityChanged += OnModCompatibilityChanged;
         if (Runtime.Snapshot is null) await Runtime.RefreshAsync();
-        LoadEntries();
+        LoadEntries(checkCompatibility: false);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -450,6 +659,7 @@ else
         if (!firstRender || _catalogStarted) return;
         _catalogStarted = true;
         await LoadCatalogAsync();
+        _ = RequestCompatibilityAsync(false);
         StateHasChanged();
     }
 
@@ -666,7 +876,7 @@ else
         LoadEntries();
     }
 
-    void LoadEntries()
+    void LoadEntries(bool checkCompatibility = true)
     {
         _entries = [];
         _modEnvironment = Runtime.Snapshot?.ModEnvironment;
@@ -679,9 +889,11 @@ else
             _messageOk = false;
             _message = e.Message;
         }
+        _compatReport = Runtime.ModCompatibilityReport;
         if (_selected is not null) _selected = _entries.FirstOrDefault(e => e.Id == _selected.Id);
         _selected ??= _entries.FirstOrDefault();
         LoadSettings();
+        if (checkCompatibility) _ = RequestCompatibilityAsync(false);
     }
 
     void Select(ModEntry mod)
@@ -794,5 +1006,11 @@ else
 
     async Task<string?> User() => (await Auth.GetAuthenticationStateAsync()).User.Identity?.Name;
 
-    public void Dispose() => Runtime.Changed -= OnChanged;
+    public void Dispose()
+    {
+        _disposed = true;
+        _compatGeneration++;
+        Runtime.Changed -= OnChanged;
+        Runtime.ModCompatibilityChanged -= OnModCompatibilityChanged;
+    }
 }

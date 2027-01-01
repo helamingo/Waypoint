@@ -1988,6 +1988,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   <data name="Text_16fab6cfda80" xml:space="preserve">
     <value>Close the game before restoring saves. Stop Gateway before restoring mod choices.</value>
   </data>
+  <data name="Text_170322a32f3c" xml:space="preserve">
+    <value>Info</value>
+  </data>
   <data name="Text_1703ba5eec33" xml:space="preserve">
     <value>Shortest way: {0} rooms</value>
   </data>
@@ -4301,6 +4304,9 @@ Change location above to choose somewhere else.</value>
   </data>
   <data name="Text_3194ceb3ac95" xml:space="preserve">
     <value>{0} is running; switch when it is done.</value>
+  </data>
+  <data name="Text_31a3773a7bad" xml:space="preserve">
+    <value>No relationships are declared for this mod.</value>
   </data>
   <data name="Text_31bcb8940fff" xml:space="preserve">
     <value>Gameplay</value>
@@ -7159,6 +7165,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_54941e76228c" xml:space="preserve">
     <value>Minimize Waypoint</value>
+  </data>
+  <data name="Text_54a0e8c17ebb" xml:space="preserve">
+    <value>Error</value>
   </data>
   <data name="Text_54a6527e5701" xml:space="preserve">
     <value>The Black Barya from strongboxes: 1 in</value>
@@ -18071,6 +18080,9 @@ Client: {2}</value>
   <data name="Text_d75559811285" xml:space="preserve">
     <value>Take this folder off the list. The folder and its files stay where they are.</value>
   </data>
+  <data name="Text_d75c3a492481" xml:space="preserve">
+    <value>Compatibility findings</value>
+  </data>
   <data name="Text_d762e323adff" xml:space="preserve">
     <value>Gameplay modules</value>
   </data>
@@ -19633,6 +19645,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_e97e124e30fa" xml:space="preserve">
     <value>Saved enable choices are separate from live load status. League module choices are managed in Leagues.</value>
+  </data>
+  <data name="Text_e981ddae45d8" xml:space="preserve">
+    <value>Warning</value>
   </data>
   <data name="Text_e984e8f6d556" xml:space="preserve">
     <value>This league has its own characters and stash. Nothing will migrate into Standard.</value>

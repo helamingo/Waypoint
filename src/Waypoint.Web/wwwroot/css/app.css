@@ -69,6 +69,8 @@ label { font-size: 13px; font-weight: 600; display: block; margin: 10px 0 4px; }
 .list-row button.link { background: transparent; color: var(--text); padding: 2px 4px; text-align: left; font-weight: 600; width: 100%; }
 .list-row button.link:hover { background: var(--list-hover); }
 .list-row .grow { flex: 1; min-width: 0; }
+.relationship-list { list-style: none; padding: 0; margin: 6px 0 12px; display: flex; flex-direction: column; gap: 4px; }
+.relationship-list li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .mod-offer { display: flex; align-items: flex-start; gap: 12px; flex-wrap: nowrap; }
 .mod-offer-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .mod-offer-text .mod-offer-desc { font-size: 12px; overflow-wrap: anywhere; }

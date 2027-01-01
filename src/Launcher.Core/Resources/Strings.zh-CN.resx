@@ -1988,6 +1988,9 @@
   <data name="Text_16fab6cfda80" xml:space="preserve">
     <value>恢复存档前请关闭游戏。恢复模组选择前请停止 Gateway。</value>
   </data>
+  <data name="Text_170322a32f3c" xml:space="preserve">
+    <value>信息</value>
+  </data>
   <data name="Text_1703ba5eec33" xml:space="preserve">
     <value>最短路线：{0} 个房间</value>
   </data>
@@ -4301,6 +4304,9 @@
   </data>
   <data name="Text_3194ceb3ac95" xml:space="preserve">
     <value>{0} 正在运行；请在其完成后再切换。</value>
+  </data>
+  <data name="Text_31a3773a7bad" xml:space="preserve">
+    <value>此模组未声明任何关系。</value>
   </data>
   <data name="Text_31bcb8940fff" xml:space="preserve">
     <value>玩法</value>
@@ -7159,6 +7165,9 @@
   </data>
   <data name="Text_54941e76228c" xml:space="preserve">
     <value>最小化 Waypoint</value>
+  </data>
+  <data name="Text_54a0e8c17ebb" xml:space="preserve">
+    <value>错误</value>
   </data>
   <data name="Text_54a6527e5701" xml:space="preserve">
     <value>漆黑巨灵之币：保险箱掉率 1/N</value>
@@ -18071,6 +18080,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_d75559811285" xml:space="preserve">
     <value>将此文件夹从列表中移除。文件夹及其文件会保留在原处。</value>
   </data>
+  <data name="Text_d75c3a492481" xml:space="preserve">
+    <value>兼容性检查结果</value>
+  </data>
   <data name="Text_d762e323adff" xml:space="preserve">
     <value>玩法模块</value>
   </data>
@@ -19633,6 +19645,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_e97e124e30fa" xml:space="preserve">
     <value>已保存的启用选项与实时加载状态分开显示。联盟模块选项在“联盟”面板中管理。</value>
+  </data>
+  <data name="Text_e981ddae45d8" xml:space="preserve">
+    <value>警告</value>
   </data>
   <data name="Text_e984e8f6d556" xml:space="preserve">
     <value>此联盟拥有独立的角色和仓库，不会迁移至标准联盟。</value>
