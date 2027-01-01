@@ -154,6 +154,14 @@ public static class WebHost
             string name = $"waypoint-audit-{DateTime.UtcNow:yyyyMMdd-HHmmss}.{(fmt == "csv" ? "csv" : "jsonl")}";
             return Results.File(bytes, fmt == "csv" ? "text/csv; charset=utf-8" : "application/x-ndjson; charset=utf-8", name);
         }).RequireAuthorization("Admin");
+        app.MapGet("/lootfilter/download", (HttpContext context, WebRuntime web, string? name) =>
+        {
+            string? path = web.LootFilterDownloadPath(name);
+            if (path is null) return Results.NotFound();
+            string user = context.User.Identity?.Name ?? "web";
+            web.Audit.Write(user, null, "lootfilter:download", "ok", Path.GetFileName(path));
+            return Results.File(path, "text/plain; charset=utf-8", Path.GetFileName(path));
+        }).RequireAuthorization("Admin");
         app.MapGet("/logs/download/{source}", (string source, WebRuntime web) =>
         {
             var item = web.Logs.Sources.FirstOrDefault(s => s.Name.Equals(source, StringComparison.OrdinalIgnoreCase) && s.File is not null);

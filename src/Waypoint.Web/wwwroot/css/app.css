@@ -81,6 +81,19 @@ label { font-size: 13px; font-weight: 600; display: block; margin: 10px 0 4px; }
 .command-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 8px 4px; border-bottom: 1px solid var(--border-row); }
 .command-row:last-child { border-bottom: 0; }
 .command-main { min-width: 0; overflow-wrap: anywhere; }
+.lf-rule { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; border-left: 3px solid transparent; border-radius: 4px; background: transparent; color: var(--text); text-align: left; padding: 4px 6px; cursor: pointer; font: inherit; }
+.lf-rule:hover { background: var(--row-hover, var(--card)); }
+.lf-rule.selected { border-left-color: var(--accent); background: var(--banner, var(--card)); }
+.lf-sample { display: inline-block; min-width: 92px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 5px; border-radius: 3px; border: 1px solid transparent; font-family: Georgia, serif; text-align: center; }
+.lf-rule-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lf-rule-state { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.lf-items { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.lf-item { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 8px; border: 1px solid var(--border); border-radius: 999px; font-size: 12px; background: var(--input-bg); }
+.lf-item-remove { border: 0; background: transparent; color: var(--text-secondary); cursor: pointer; padding: 0 4px; font-size: 14px; line-height: 1; }
+.lf-drop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 5px 4px; border-bottom: 1px solid var(--border-row); }
+.lf-drop.hidden { opacity: .55; }
+.lf-drop-label { font-family: Georgia, serif; font-weight: 600; }
+.lf-drop:last-child { border-bottom: 0; }
 .lab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start; }
 .lab-map { width: 100%; min-width: 1000px; height: auto; display: block; }
 .lab-section-divider { stroke: var(--border-row); stroke-width: 1.5; stroke-dasharray: 4 4; }

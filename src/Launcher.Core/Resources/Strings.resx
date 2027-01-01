@@ -1121,6 +1121,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   <data name="Text_0cf0462b32ac" xml:space="preserve">
     <value>{0} is not empty. Choose an empty folder or a new one.</value>
   </data>
+  <data name="Text_0cfd5dddcff3" xml:space="preserve">
+    <value>Search rules</value>
+  </data>
   <data name="Text_0d0717954ac3" xml:space="preserve">
     <value>Steam's libraries</value>
   </data>
@@ -2344,6 +2347,9 @@ Your saves were backed up before applying. Start the servers and log in to play.
   </data>
   <data name="Text_1a6ff8f22cbb" xml:space="preserve">
     <value>Start when you are ready. You can stop at any point, and the game can stay closed the whole time.</value>
+  </data>
+  <data name="Text_1a74294465d0" xml:space="preserve">
+    <value>Filter deleted.</value>
   </data>
   <data name="Text_1a7e65f3375b" xml:space="preserve">
     <value>Blueprint of the Forged: replaced modifier ranges wider by (%)</value>
@@ -5092,6 +5098,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_38d7db28699e" xml:space="preserve">
     <value>Trap gauntlet</value>
   </data>
+  <data name="Text_38dae384d4bb" xml:space="preserve">
+    <value>Working with the loot filter…</value>
+  </data>
   <data name="Text_3901024e31ff" xml:space="preserve">
     <value>Shared gameplay modules of this LocalExile checkout</value>
   </data>
@@ -5127,6 +5136,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_396ae0300a5f" xml:space="preserve">
     <value>Empty: Documents\My Games\Path of Exile.</value>
+  </data>
+  <data name="Text_396afe74b64b" xml:space="preserve">
+    <value>Save to file</value>
   </data>
   <data name="Text_396bc690d5bd" xml:space="preserve">
     <value>Frida is ready.</value>
@@ -5374,6 +5386,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_3becf6d00182" xml:space="preserve">
     <value>Open Install &amp; setup to download a LocalExile release, get the game client and prepare the servers.</value>
   </data>
+  <data name="Text_3bee57f25a0b" xml:space="preserve">
+    <value>The saved filter {0} will be removed from the panel. Already exported .filter files are not changed.</value>
+  </data>
   <data name="Text_3bf95cac512b" xml:space="preserve">
     <value>{0} mods · {1}
 {2}</value>
@@ -5560,6 +5575,9 @@ This checkout has modified tracked files.</value>
   </data>
   <data name="Text_3e2d24eda853" xml:space="preserve">
     <value>Git downloads LocalExile and switches its branches</value>
+  </data>
+  <data name="Text_3e314dafdf7c" xml:space="preserve">
+    <value>Background color</value>
   </data>
   <data name="Text_3e42e385075b" xml:space="preserve">
     <value>Threads</value>
@@ -6539,6 +6557,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_4a61194ea0e3" xml:space="preserve">
     <value>Magic staff</value>
   </data>
+  <data name="Text_4a69d0166046" xml:space="preserve">
+    <value>Text color</value>
+  </data>
   <data name="Text_4a83511ffe2f" xml:space="preserve">
     <value>pull the server's main branch</value>
   </data>
@@ -7358,6 +7379,9 @@ This checkout has modified tracked files.</value>
   <data name="Text_53f3b695391a" xml:space="preserve">
     <value>The look an influence gives an item, on every ascendant jewel: one influence, both (Shaper and Elder), or all six. Only the look: a jewel has no influenced modifiers.</value>
   </data>
+  <data name="Text_53f58e1acb22" xml:space="preserve">
+    <value>Icon color</value>
+  </data>
   <data name="Text_540602424e39" xml:space="preserve">
     <value>Removing the client lets you copy or download another one. Saves, accounts, login keys and game data stay.</value>
   </data>
@@ -7918,6 +7942,9 @@ Current saves are unchanged. This backup will no longer be available to restore.
   <data name="Text_5a862d2e08b7" xml:space="preserve">
     <value>This copy was set aside half-way to another version, so it is not whole and cannot be used.</value>
   </data>
+  <data name="Text_5a89edf2867d" xml:space="preserve">
+    <value>Remove item</value>
+  </data>
   <data name="Text_5a916e1b2954" xml:space="preserve">
     <value>Not the chance: every card that drops comes this many times (2: two of it). 1: one, as the server has it.</value>
   </data>
@@ -8154,6 +8181,9 @@ Current saves are unchanged. This backup will no longer be available to restore.
   </data>
   <data name="Text_5dfe53882cf1" xml:space="preserve">
     <value>Launch options</value>
+  </data>
+  <data name="Text_5e09b5829b00" xml:space="preserve">
+    <value>Filter saved.</value>
   </data>
   <data name="Text_5e1417906c41" xml:space="preserve">
     <value>The league of the bots' characters.</value>
@@ -10074,6 +10104,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_74041c3dd536" xml:space="preserve">
     <value>Rare name suffix</value>
   </data>
+  <data name="Text_740b7e073e57" xml:space="preserve">
+    <value>Temporary beam</value>
+  </data>
   <data name="Text_740d285557d7" xml:space="preserve">
     <value>How do you want LocalExile?</value>
   </data>
@@ -11631,6 +11664,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_86291facf160" xml:space="preserve">
     <value>The crafted item has an invalid rare name.</value>
   </data>
+  <data name="Text_8642bfd15281" xml:space="preserve">
+    <value>Edit loot filters stored by the panel and download the resulting .filter file for your game's filter folder.</value>
+  </data>
   <data name="Text_86510f4cf5f7" xml:space="preserve">
     <value>Requires {0}; latest available {1}.</value>
   </data>
@@ -12209,6 +12245,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_8cca99b14074" xml:space="preserve">
     <value>Crafting currencies that move, empower and add modifiers, among them unique items' modifiers, Necropolis, runesmithing and Scourge modifiers, and a Forbidden Orb of Siphoning beside Siphon Orb.</value>
+  </data>
+  <data name="Text_8cda2d5cafac" xml:space="preserve">
+    <value>Saved filters live in the panel data folder. Save to file writes the filter there and Download filter gives you the .filter file to put in your game's filter folder.</value>
   </data>
   <data name="Text_8ce42612009d" xml:space="preserve">
     <value>0 keeps the game data's own floor (level 20). 68 requires area level 68 or higher. Its modifiers' tiers still follow the item level.</value>
@@ -12961,6 +13000,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   <data name="Text_94f14913db82" xml:space="preserve">
     <value>Close Path of Exile before changing LECE.</value>
   </data>
+  <data name="Text_94f19b240dc7" xml:space="preserve">
+    <value>Preview drops</value>
+  </data>
   <data name="Text_94f2016a6f74" xml:space="preserve">
     <value>LocalExile cloned into {0}. Start Waypoint.Web with --repo {0} to manage it.</value>
   </data>
@@ -13032,6 +13074,9 @@ Switching to it builds and runs that code on this computer with your rights, liv
   </data>
   <data name="Text_95971523d400" xml:space="preserve">
     <value>The modifier keeps the values it had (an empowered one stays empowered); off, they are rolled again in its range.</value>
+  </data>
+  <data name="Text_95a2f1edb08a" xml:space="preserve">
+    <value>Sample</value>
   </data>
   <data name="Text_95a7ecb8d651" xml:space="preserve">
     <value>Chance per drop: 1 in</value>
@@ -14522,6 +14567,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   <data name="Text_a549da446e61" xml:space="preserve">
     <value>Create league</value>
   </data>
+  <data name="Text_a55532cef846" xml:space="preserve">
+    <value>Border color</value>
+  </data>
   <data name="Text_a5711a549fa0" xml:space="preserve">
     <value>That Which Was Taken</value>
   </data>
@@ -14799,6 +14847,9 @@ Owned servers will stop. Automatic backup is {2}. Source, client and login keys 
   </data>
   <data name="Text_a86bfd7816e2" xml:space="preserve">
     <value>Upstream live.ps1</value>
+  </data>
+  <data name="Text_a86cafc75686" xml:space="preserve">
+    <value>Icon size</value>
   </data>
   <data name="Text_a86f4ca76f13" xml:space="preserve">
     <value>League uniques such as the Incursion temple's, Abyssal Depths', the Breach lords', Delve's, Ancestor's and Betrayal's.</value>
@@ -16760,6 +16811,9 @@ Only the summary, category, description, environment/area info, PoB code, and re
   <data name="Text_bf2bf204644e" xml:space="preserve">
     <value>Optional personal access token (public read-only, no repository scopes needed) to raise GitHub's API limit from 60 to 5,000 requests per hour. Stored privately on this PC, never in any server folder.</value>
   </data>
+  <data name="Text_bf32799f69e3" xml:space="preserve">
+    <value>Choose a sample to preview drops.</value>
+  </data>
   <data name="Text_bf364a87ff5b" xml:space="preserve">
     <value>Maximum mana gained each time the player chooses mana.</value>
   </data>
@@ -17221,6 +17275,9 @@ Only the summary, category, description, environment/area info, PoB code, and re
   </data>
   <data name="Text_c46d9d1ec2d2" xml:space="preserve">
     <value>The account service closed the connection.</value>
+  </data>
+  <data name="Text_c47b340fc9e7" xml:space="preserve">
+    <value>Loading the loot filter (the first open downloads the base filter)…</value>
   </data>
   <data name="Text_c481efeab782" xml:space="preserve">
     <value>Server time</value>
@@ -18328,6 +18385,9 @@ Client: {2}</value>
   </data>
   <data name="Text_d28667d78ece" xml:space="preserve">
     <value>Orb of Awakening drop chance</value>
+  </data>
+  <data name="Text_d289b9078872" xml:space="preserve">
+    <value>Choose a rule to edit it.</value>
   </data>
   <data name="Text_d28ba9543395" xml:space="preserve">
     <value>ProxyVersionDll mode requires a valid ProxyVersionDllSourcePath.</value>
@@ -19597,6 +19657,9 @@ Your previous character state was backed up before applying. Start the servers a
   <data name="Text_e0ad23f58ba8" xml:space="preserve">
     <value>The worst second's 99th percentile in the window</value>
   </data>
+  <data name="Text_e0ada88842da" xml:space="preserve">
+    <value>No rules match your search.</value>
+  </data>
   <data name="Text_e0b03d95aed1" xml:space="preserve">
     <value>This copy moves from its older version to LocalExile's newest changes. After that you update it yourself from Versions. The newest changes may be less stable. Your saves are backed up first.</value>
   </data>
@@ -19997,6 +20060,12 @@ Your previous character state was backed up before applying. Start the servers a
   <data name="Text_e4fc9040e9a9" xml:space="preserve">
     <value>Hideout layout editing and decorations.</value>
   </data>
+  <data name="Text_e504959d6452" xml:space="preserve">
+    <value>Download filter</value>
+  </data>
+  <data name="Text_e51cd74cd59a" xml:space="preserve">
+    <value>Delete filter {0}?</value>
+  </data>
   <data name="Text_e529fa9b009a" xml:space="preserve">
     <value>Cartographer's Pendulum: least more effect of Atlas Notables (%)</value>
   </data>
@@ -20338,6 +20407,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_e8c6f5fd769e" xml:space="preserve">
     <value>Moving this installation's saves aside; nothing is deleted.</value>
+  </data>
+  <data name="Text_e8d0d3644595" xml:space="preserve">
+    <value>Icon shape</value>
   </data>
   <data name="Text_e8da4fa8b199" xml:space="preserve">
     <value> failed: </value>
@@ -20767,6 +20839,9 @@ Your previous character state was backed up before applying. Start the servers a
   </data>
   <data name="Text_ed8e8a885ada" xml:space="preserve">
     <value>Bosses (unique monsters) drop one: 1 in</value>
+  </data>
+  <data name="Text_ed9ee8d7d77e" xml:space="preserve">
+    <value>The filter has no rules.</value>
   </data>
   <data name="Text_eda823fdc0c9" xml:space="preserve">
     <value>A character named '{0}' already exists. Pick a different name or choose the existing character.</value>

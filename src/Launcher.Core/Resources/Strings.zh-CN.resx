@@ -1121,6 +1121,9 @@
   <data name="Text_0cf0462b32ac" xml:space="preserve">
     <value>{0} 不是空的。请选择空文件夹或新文件夹。</value>
   </data>
+  <data name="Text_0cfd5dddcff3" xml:space="preserve">
+    <value>搜索规则</value>
+  </data>
   <data name="Text_0d0717954ac3" xml:space="preserve">
     <value>Steam 的游戏库</value>
   </data>
@@ -2344,6 +2347,9 @@
   </data>
   <data name="Text_1a6ff8f22cbb" xml:space="preserve">
     <value>准备好后即可开始。你可以随时停止，整个过程中游戏都可以保持关闭。</value>
+  </data>
+  <data name="Text_1a74294465d0" xml:space="preserve">
+    <value>筛选器已删除。</value>
   </data>
   <data name="Text_1a7e65f3375b" xml:space="preserve">
     <value>伪造蓝图：替换词缀的数值范围扩大（%）</value>
@@ -5092,6 +5098,9 @@
   <data name="Text_38d7db28699e" xml:space="preserve">
     <value>陷阱通道</value>
   </data>
+  <data name="Text_38dae384d4bb" xml:space="preserve">
+    <value>正在处理掉落过滤器…</value>
+  </data>
   <data name="Text_3901024e31ff" xml:space="preserve">
     <value>Shared gameplay modules of this LocalExile checkout</value>
   </data>
@@ -5127,6 +5136,9 @@
   </data>
   <data name="Text_396ae0300a5f" xml:space="preserve">
     <value>留空时使用 Documents\My Games\Path of Exile。</value>
+  </data>
+  <data name="Text_396afe74b64b" xml:space="preserve">
+    <value>保存到文件</value>
   </data>
   <data name="Text_396bc690d5bd" xml:space="preserve">
     <value>Frida 已就绪。</value>
@@ -5374,6 +5386,9 @@
   <data name="Text_3becf6d00182" xml:space="preserve">
     <value>Open Install &amp; setup to download a LocalExile release, get the game client and prepare the servers.</value>
   </data>
+  <data name="Text_3bee57f25a0b" xml:space="preserve">
+    <value>已保存的过滤器 {0} 将从此面板中删除。已导出的 .filter 文件不会改变。</value>
+  </data>
   <data name="Text_3bf95cac512b" xml:space="preserve">
     <value>{0} 个模组 · {1}
 {2}</value>
@@ -5560,6 +5575,9 @@
   </data>
   <data name="Text_3e2d24eda853" xml:space="preserve">
     <value>Git 用于下载 LocalExile 并切换其分支</value>
+  </data>
+  <data name="Text_3e314dafdf7c" xml:space="preserve">
+    <value>背景颜色</value>
   </data>
   <data name="Text_3e42e385075b" xml:space="preserve">
     <value>线程</value>
@@ -6539,6 +6557,9 @@
   <data name="Text_4a61194ea0e3" xml:space="preserve">
     <value>法杖</value>
   </data>
+  <data name="Text_4a69d0166046" xml:space="preserve">
+    <value>文字颜色</value>
+  </data>
   <data name="Text_4a83511ffe2f" xml:space="preserve">
     <value>拉取服务器的 main 分支</value>
   </data>
@@ -7358,6 +7379,9 @@
   <data name="Text_53f3b695391a" xml:space="preserve">
     <value>为每颗升华使徒珠宝显示一种势力、双势力（塑界者和裂界者）或全部六种势力的外观。仅影响外观，珠宝没有势力词缀。</value>
   </data>
+  <data name="Text_53f58e1acb22" xml:space="preserve">
+    <value>图标颜色</value>
+  </data>
   <data name="Text_540602424e39" xml:space="preserve">
     <value>Removing the client lets you copy or download another one. Saves, accounts, login keys and game data stay.</value>
   </data>
@@ -7918,6 +7942,9 @@
   <data name="Text_5a862d2e08b7" xml:space="preserve">
     <value>此副本在切换到另一版本的途中被保留，因此不完整且无法使用。</value>
   </data>
+  <data name="Text_5a89edf2867d" xml:space="preserve">
+    <value>移除物品</value>
+  </data>
   <data name="Text_5a916e1b2954" xml:space="preserve">
     <value>调整每次掉落的张数，不改变几率。2 表示两张，1 为服务端默认的一张。</value>
   </data>
@@ -8154,6 +8181,9 @@
   </data>
   <data name="Text_5dfe53882cf1" xml:space="preserve">
     <value>启动选项</value>
+  </data>
+  <data name="Text_5e09b5829b00" xml:space="preserve">
+    <value>筛选器已保存。</value>
   </data>
   <data name="Text_5e1417906c41" xml:space="preserve">
     <value>机器人角色所在的赛季。</value>
@@ -10074,6 +10104,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_74041c3dd536" xml:space="preserve">
     <value>稀有名称后缀</value>
   </data>
+  <data name="Text_740b7e073e57" xml:space="preserve">
+    <value>临时光柱</value>
+  </data>
   <data name="Text_740d285557d7" xml:space="preserve">
     <value>你想要哪种 LocalExile？</value>
   </data>
@@ -11631,6 +11664,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_86291facf160" xml:space="preserve">
     <value>制作的物品具有无效的稀有名称。</value>
   </data>
+  <data name="Text_8642bfd15281" xml:space="preserve">
+    <value>编辑面板保存的掉落过滤器，并下载生成的 .filter 文件放到游戏的过滤器文件夹中。</value>
+  </data>
   <data name="Text_86510f4cf5f7" xml:space="preserve">
     <value>需要 {0}；最新可用 {1}。</value>
   </data>
@@ -12209,6 +12245,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_8cca99b14074" xml:space="preserve">
     <value>新增可转移、强化和添加词缀的工艺通货，支持传奇物品、死寂亡城、符文锻造和灾魇词缀，还加入可与虹吸石共存的禁忌虹吸石。</value>
+  </data>
+  <data name="Text_8cda2d5cafac" xml:space="preserve">
+    <value>已保存的过滤器位于面板数据文件夹中。“保存到文件”会写入过滤器，“下载过滤器”提供用于游戏过滤器文件夹的 .filter 文件。</value>
   </data>
   <data name="Text_8ce42612009d" xml:space="preserve">
     <value>设为 0 时沿用游戏的最低等级 20。设为 68 时仅在 68 级及以上区域掉落。词缀阶级仍取决于物品等级。</value>
@@ -12961,6 +13000,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_94f14913db82" xml:space="preserve">
     <value>更改 LECE 前请先关闭 Path of Exile。</value>
   </data>
+  <data name="Text_94f19b240dc7" xml:space="preserve">
+    <value>预览掉落</value>
+  </data>
   <data name="Text_94f2016a6f74" xml:space="preserve">
     <value>LocalExile 已克隆到 {0}。使用 --repo {0} 启动 Waypoint.Web 以管理它。</value>
   </data>
@@ -13032,6 +13074,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_95971523d400" xml:space="preserve">
     <value>保留词缀原数值，包括强化效果。关闭后在词缀的数值范围内重骰。</value>
+  </data>
+  <data name="Text_95a2f1edb08a" xml:space="preserve">
+    <value>示例</value>
   </data>
   <data name="Text_95a7ecb8d651" xml:space="preserve">
     <value>每次掉落的几率：1/N</value>
@@ -14522,6 +14567,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   <data name="Text_a549da446e61" xml:space="preserve">
     <value>创建联盟</value>
   </data>
+  <data name="Text_a55532cef846" xml:space="preserve">
+    <value>边框颜色</value>
+  </data>
   <data name="Text_a5711a549fa0" xml:space="preserve">
     <value>被夺走之物（That Which Was Taken）</value>
   </data>
@@ -14799,6 +14847,9 @@ Waypoint 会先创建备份。已装备物品、药剂、插槽/宝石、天赋�
   </data>
   <data name="Text_a86bfd7816e2" xml:space="preserve">
     <value>上游 live.ps1</value>
+  </data>
+  <data name="Text_a86cafc75686" xml:space="preserve">
+    <value>图标大小</value>
   </data>
   <data name="Text_a86f4ca76f13" xml:space="preserve">
     <value>包括穿越神庙、深渊深处、裂隙领主、矿坑、先祖和背叛等联盟的传奇物品。</value>
@@ -16760,6 +16811,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   <data name="Text_bf2bf204644e" xml:space="preserve">
     <value>可选的个人访问令牌（仅公开只读，无需仓库权限），可将 GitHub API 限额从每小时 60 次提升至 5,000 次。仅私密保存在此电脑上，绝不写入服务器文件夹。</value>
   </data>
+  <data name="Text_bf32799f69e3" xml:space="preserve">
+    <value>选择一个示例以预览掉落。</value>
+  </data>
   <data name="Text_bf364a87ff5b" xml:space="preserve">
     <value>玩家每次选择魔力时获得的最大魔力值。</value>
   </data>
@@ -17221,6 +17275,9 @@ Waypoint 会先创建存档备份，然后创建包含全部导入装备、药�
   </data>
   <data name="Text_c46d9d1ec2d2" xml:space="preserve">
     <value>账户服务已关闭连接。</value>
+  </data>
+  <data name="Text_c47b340fc9e7" xml:space="preserve">
+    <value>正在加载掉落过滤器（首次打开时会下载基础过滤器）…</value>
   </data>
   <data name="Text_c481efeab782" xml:space="preserve">
     <value>服务器耗时</value>
@@ -18328,6 +18385,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_d28667d78ece" xml:space="preserve">
     <value>觉醒石掉落几率</value>
+  </data>
+  <data name="Text_d289b9078872" xml:space="preserve">
+    <value>选择一条规则进行编辑。</value>
   </data>
   <data name="Text_d28ba9543395" xml:space="preserve">
     <value>代理模式（version.dll）需要有效的 ProxyVersionDllSourcePath。</value>
@@ -19597,6 +19657,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_e0ad23f58ba8" xml:space="preserve">
     <value>时间窗口内最差一秒的第 99 百分位数</value>
   </data>
+  <data name="Text_e0ada88842da" xml:space="preserve">
+    <value>没有符合搜索条件的规则。</value>
+  </data>
   <data name="Text_e0b03d95aed1" xml:space="preserve">
     <value>这个副本将从旧版本改为 LocalExile 的最新更改。之后由你自己在“版本”部分更新它。最新更改可能不够稳定。会先备份你的存档。</value>
   </data>
@@ -19997,6 +20060,12 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   <data name="Text_e4fc9040e9a9" xml:space="preserve">
     <value>编辑藏身处布局和装饰。</value>
   </data>
+  <data name="Text_e504959d6452" xml:space="preserve">
+    <value>下载过滤器</value>
+  </data>
+  <data name="Text_e51cd74cd59a" xml:space="preserve">
+    <value>删除过滤器 {0}？</value>
+  </data>
   <data name="Text_e529fa9b009a" xml:space="preserve">
     <value>制图师摆锤：异界核心天赋最低额外效果（%）</value>
   </data>
@@ -20338,6 +20407,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_e8c6f5fd769e" xml:space="preserve">
     <value>正在将此安装的存档移至别处；不会删除任何内容。</value>
+  </data>
+  <data name="Text_e8d0d3644595" xml:space="preserve">
+    <value>图标形状</value>
   </data>
   <data name="Text_e8da4fa8b199" xml:space="preserve">
     <value> 失败：</value>
@@ -20767,6 +20839,9 @@ Gateway 最近报告的事件。打开 Gateway 输出查看详情。</value>
   </data>
   <data name="Text_ed8e8a885ada" xml:space="preserve">
     <value>首领（传奇怪物）掉落一件：1/N</value>
+  </data>
+  <data name="Text_ed9ee8d7d77e" xml:space="preserve">
+    <value>该筛选器没有规则。</value>
   </data>
   <data name="Text_eda823fdc0c9" xml:space="preserve">
     <value>名为“{0}”的角色已存在。请更换名称或选择已有角色。</value>

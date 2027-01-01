@@ -1,0 +1,329 @@
+@page "/lootfilter"
+@attribute [Authorize(Roles = "Admin")]
+@using System.Globalization
+@using Launcher.Core.LootFilter
+@using Microsoft.AspNetCore.Components.Authorization
+@inject WebRuntime Runtime
+@inject AuthenticationStateProvider Auth
+@inject PendingConfirmations Confirmations
+
+<PageTitle>Waypoint Web - @L.Text("Loot filter")</PageTitle>
+
+<ToolsTabs />
+
+<div class="row between">
+    <div>
+        <h1>@L.Text("Loot filter")</h1>
+        <p class="subtitle">@L.Text("Edit loot filters stored by the panel and download the resulting .filter file for your game's filter folder.")</p>
+    </div>
+</div>
+
+@if (_message is not null)
+{
+    <div class="alert @(_messageOk ? "ok" : "error")">@_message</div>
+}
+@if (_error is not null)
+{
+    <div class="alert error">@_error</div>
+}
+@if (_loading)
+{
+    <div class="alert warn">@L.Text("Loading the loot filter (the first open downloads the base filter)…")</div>
+}
+@if (_busy)
+{
+    <div class="alert warn">@L.Text("Working with the loot filter…")</div>
+}
+
+@if (_editor is { } editor)
+{
+    <div class="card">
+        <div class="row" style="flex-wrap:wrap; align-items:flex-end">
+            <div>
+                <label for="lf-filter">@L.Text("Filter")</label>
+                <select id="lf-filter" @onchange="FilterSelected" disabled="@_busy">
+                    @foreach (var filter in editor.Filters)
+                    {
+                        <option value="@filter.Key" selected="@(filter.Key == editor.Id)">@filter.Value</option>
+                    }
+                </select>
+            </div>
+            <button id="lf-new" class="secondary" @onclick="() => NewFilterAsync(false)" disabled="@_busy">@L.Text("New")</button>
+            <button id="lf-copy" class="secondary" @onclick="() => NewFilterAsync(true)" disabled="@_busy">@L.Text("Copy")</button>
+            <button id="lf-delete" class="danger" @onclick="RequestDelete" disabled="@(_busy || editor.Filters.Count <= 1)">@L.Text("Delete")</button>
+            <div>
+                <label for="lf-name">@L.Text("Filter name")</label>
+                <input id="lf-name" @bind="_name" @bind:event="oninput" disabled="@_busy" />
+            </div>
+            <button id="lf-rename" class="secondary" @onclick="RenameAsync" disabled="@_busy">@L.Text("Rename")</button>
+            <div>
+                <label for="lf-strictness">@L.Text("Strictness")</label>
+                <select id="lf-strictness" @onchange="StrictnessChanged" disabled="@_busy">
+                    @foreach (var item in FilterSources.Strictness)
+                    {
+                        <option value="@item.Id" selected="@(item.Id == editor.Custom.Strictness)">@L.Text(item.Name)</option>
+                    }
+                </select>
+            </div>
+            <label class="check-row" style="margin:0">
+                <input id="lf-temp-beams" type="checkbox" checked="@editor.Custom.TemporaryBeams" @onchange="TemporaryBeamsChanged" disabled="@_busy" />
+                @L.Text("Temporary beams only")
+            </label>
+            <button id="lf-save" class="secondary" @onclick="SaveAsync" disabled="@_busy">@L.Text("Save")</button>
+            <button id="lf-write" @onclick="WriteAsync" disabled="@_busy">@L.Text("Save to file")</button>
+            @if (_writtenFile is not null)
+            {
+                <a id="lf-download" class="button secondary" href="@($"/lootfilter/download?name={Uri.EscapeDataString(_writtenFile)}")">@L.Text("Download filter")</a>
+            }
+        </div>
+        <p class="muted" style="font-size:12px; margin:8px 0 0">@L.Text("Saved filters live in the panel data folder. Save to file writes the filter there and Download filter gives you the .filter file to put in your game's filter folder.")</p>
+        @if (SelectedStrictnessAbout is { Length: > 0 } about)
+        {
+            <p class="muted" style="font-size:12px; margin:4px 0 0">@about</p>
+        }
+    </div>
+
+    @if (_deleteToken is not null)
+    {
+        <div class="alert warn">
+            <strong>@L.Text("Delete filter {0}?", _deleteName)</strong>
+            <p style="margin:6px 0 10px">@L.Text("The saved filter {0} will be removed from the panel. Already exported .filter files are not changed.", _deleteName)</p>
+            <div class="row">
+                <button id="lf-delete-confirm" class="danger" @onclick="ConfirmDeleteAsync" disabled="@_busy">@L.Text("Delete")</button>
+                <button class="secondary" @onclick="CancelDelete" disabled="@_busy">@L.Text("Cancel")</button>
+            </div>
+        </div>
+    }
+
+    <div class="two-col">
+        <div class="card">
+            <div class="row" style="flex-wrap:wrap">
+                <input id="lf-search" type="search" @bind="_search" @bind:event="oninput" placeholder="@L.Text("Search rules")" disabled="@_busy" style="flex:1; min-width:180px" />
+                @if (string.IsNullOrWhiteSpace(_search) && editor.Sections.Count > 0)
+                {
+                    <select id="lf-section" @onchange="SectionChanged" disabled="@_busy">
+                        @for (int i = 0; i < editor.Sections.Count; i++)
+                        {
+                            <option value="@i" selected="@(i == _sectionIndex)">@editor.Sections[i].Chapter › @editor.Sections[i].Title</option>
+                        }
+                    </select>
+                }
+            </div>
+            <div id="lf-rule-list" style="max-height:60vh; overflow:auto; margin-top:8px">
+                @if (Rows.Count == 0)
+                {
+                    <p class="muted">@(editor.Rules.Count == 0 ? L.Text("The filter has no rules.") : L.Text("No rules match your search."))</p>
+                }
+                else
+                {
+                    @foreach (var row in Rows)
+                    {
+                        if (row is EditorHeading heading)
+                        {
+                            <div class="muted" style="padding:8px 4px 4px; font-weight:600; font-size:12px">@heading.Text</div>
+                        }
+                        else if (row is EditorRule listRule)
+                        {
+                            <button type="button" class="lf-rule @(_ruleId == listRule.Id ? "selected" : "")" @onclick="() => SelectRule(listRule)" data-rule-id="@listRule.Id">
+                                <span class="lf-sample" style="@SampleStyle(listRule)">@listRule.Sample</span>
+                                <span class="lf-rule-main">
+                                    @listRule.Title
+                                    @if (listRule.IsChanged)
+                                    {
+                                        <span class="badge warn">@L.Text("Changed")</span>
+                                    }
+                                </span>
+                                <span class="lf-rule-state">@StateLabel(listRule)</span>
+                            </button>
+                        }
+                    }
+                }
+            </div>
+        </div>
+
+        <div class="card" id="lf-rule-details">
+            @if (SelectedRule is { } rule)
+            {
+                <div class="row between">
+                    <div>
+                        <h2 style="margin-bottom:2px">@rule.Title</h2>
+                        <span class="muted" style="font-size:12px">@rule.Path</span>
+                    </div>
+                    <button id="lf-reset-rule" class="secondary" @onclick="() => ResetRuleAsync(rule)" disabled="@(!rule.IsChanged || _busy)">@L.Text("Reset")</button>
+                </div>
+                @if (!string.IsNullOrEmpty(rule.Description))
+                {
+                    <p class="muted">@rule.Description</p>
+                }
+                <div class="row" style="margin:8px 0 12px">
+                    <button id="lf-action-show" class="@(rule.Action is "Show" or "Minimal" ? "" : "secondary")" @onclick='() => SetActionAsync(rule, "Show")'
+                            disabled="@(_busy || (!rule.Can("Show") && rule.Action is not ("Show" or "Minimal")))">@L.Text("Show")</button>
+                    <button id="lf-action-hide" class="@(rule.Action == "Hide" ? "" : "secondary")" @onclick='() => SetActionAsync(rule, "Hide")'
+                            disabled="@(_busy || (!rule.Can("Hide") && rule.Action != "Hide"))">@L.Text("Hide")</button>
+                    <button id="lf-action-off" class="@(rule.Action == "Disable" ? "" : "secondary")" @onclick='() => SetActionAsync(rule, "Disable")'
+                            disabled="@(_busy || (!rule.Can("Disable") && rule.Action != "Disable"))">@L.Text("Off")</button>
+                </div>
+
+                <div class="form-grid">
+                    <div>
+                        <label for="lf-font-size">@L.Text("Font size")</label>
+                        <input id="lf-font-size" type="number" min="1" max="200" value="@rule.Look.FontSize" @onchange="e => FontSizeChanged(rule, e)" disabled="@_busy" />
+                    </div>
+                    <div>
+                        <label for="lf-text-color">@L.Text("Text color")</label>
+                        <div class="row" style="flex-wrap:nowrap">
+                            <input id="lf-text-color" type="color" value="@Hex(rule.Look.Text)" @onchange='e => ColorChanged(rule, "SetTextColor", e)' disabled="@_busy" />
+                            <button class="secondary" @onclick='() => ClearColor(rule, "SetTextColor")' disabled="@(_busy || rule.Look.Text is null)">@L.Text("None")</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="lf-border-color">@L.Text("Border color")</label>
+                        <div class="row" style="flex-wrap:nowrap">
+                            <input id="lf-border-color" type="color" value="@Hex(rule.Look.Border)" @onchange='e => ColorChanged(rule, "SetBorderColor", e)' disabled="@_busy" />
+                            <button class="secondary" @onclick='() => ClearColor(rule, "SetBorderColor")' disabled="@(_busy || rule.Look.Border is null)">@L.Text("None")</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="lf-back-color">@L.Text("Background color")</label>
+                        <div class="row" style="flex-wrap:nowrap">
+                            <input id="lf-back-color" type="color" value="@Hex(rule.Look.Back)" @onchange='e => ColorChanged(rule, "SetBackgroundColor", e)' disabled="@_busy" />
+                            <button class="secondary" @onclick='() => ClearColor(rule, "SetBackgroundColor")' disabled="@(_busy || rule.Look.Back is null)">@L.Text("None")</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="lf-sound">@L.Text("Sound")</label>
+                        <select id="lf-sound" @onchange="e => SoundChanged(rule, e)" disabled="@_busy">
+                            @foreach (var sound in SoundsFor(rule))
+                            {
+                                <option value="@sound.Key" selected="@(sound.Key == SoundValue(rule))">@sound.Value</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label for="lf-volume">@L.Text("Volume")</label>
+                        <input id="lf-volume" type="number" min="0" max="300" value="@rule.Look.Volume" @onchange="e => VolumeChanged(rule, e)" disabled="@_busy" />
+                    </div>
+                    <div>
+                        <label for="lf-icon-color">@L.Text("Icon color")</label>
+                        <select id="lf-icon-color" @onchange="e => IconColorChanged(rule, e)" disabled="@_busy">
+                            @foreach (var color in FilterEditorTexts.Colors())
+                            {
+                                <option value="@color.Key" selected="@(color.Key == (rule.Look.IconColor ?? ""))">@color.Value</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label for="lf-icon-shape">@L.Text("Icon shape")</label>
+                        <select id="lf-icon-shape" @onchange="e => IconShapeChanged(rule, e)" disabled="@(_busy || rule.Look.IconColor is null)">
+                            @foreach (var shape in FilterEditorTexts.Shapes())
+                            {
+                                <option value="@shape.Key" selected="@(shape.Key == (rule.Look.IconShape ?? "Circle"))">@shape.Value</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label for="lf-icon-size">@L.Text("Icon size")</label>
+                        <select id="lf-icon-size" @onchange="e => IconSizeChanged(rule, e)" disabled="@(_busy || rule.Look.IconColor is null)">
+                            @foreach (var size in FilterEditorTexts.Sizes())
+                            {
+                                <option value="@size.Key" selected="@(size.Key == rule.Look.IconSize)">@size.Value</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label for="lf-beam">@L.Text("Beam")</label>
+                        <select id="lf-beam" @onchange="e => BeamChanged(rule, e)" disabled="@_busy">
+                            @foreach (var color in FilterEditorTexts.Colors())
+                            {
+                                <option value="@color.Key" selected="@(color.Key == (rule.Look.Beam ?? ""))">@color.Value</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label for="lf-beam-temp" class="check-row" style="margin-top:22px">
+                            <input id="lf-beam-temp" type="checkbox" checked="@rule.Look.BeamTemporary" @onchange="e => BeamTempChanged(rule, e)" disabled="@(_busy || rule.Look.Beam is null)" />
+                            @L.Text("Temporary beam")
+                        </label>
+                    </div>
+                </div>
+
+                @if (rule.Numbers.Count > 0)
+                {
+                    <h3>@L.Text("Conditions")</h3>
+                    <div class="form-grid">
+                        @foreach (var number in rule.Numbers)
+                        {
+                            <div>
+                                <label>@number.Keyword</label>
+                                <div class="row" style="flex-wrap:nowrap">
+                                    <select value="@number.Operator" @onchange="e => NumberOperatorChanged(rule, number.Keyword, e)" disabled="@_busy">
+                                        @foreach (string op in new[] { ">=", "<=", "=", ">", "<" })
+                                        {
+                                            <option value="@op" selected="@(op == number.Operator)">@op</option>
+                                        }
+                                    </select>
+                                    <input type="number" min="0" value="@number.Number" @onchange="e => NumberValueChanged(rule, number.Keyword, e)" disabled="@_busy" style="width:100px" />
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+
+                @if (rule.HasItems)
+                {
+                    <h3>@L.Text("Items ({0})", rule.Items.Count)</h3>
+                    <div class="lf-items">
+                        @foreach (string item in rule.Items)
+                        {
+                            <span class="lf-item">
+                                @item
+                                <button type="button" class="lf-item-remove" @onclick="() => RemoveItemAsync(rule, item)" disabled="@_busy" title="@L.Text("Remove item")">×</button>
+                            </span>
+                        }
+                    </div>
+                    <div class="row" style="margin-top:8px">
+                        <input id="lf-add-item" @bind="_newItem" @bind:event="oninput" placeholder="@L.Text("Add item")" disabled="@_busy" />
+                        <button id="lf-add-item-button" class="secondary" @onclick="() => AddItemAsync(rule)" disabled="@_busy">@L.Text("Add")</button>
+                    </div>
+                    @if (_itemProblem is { Length: > 0 } problem)
+                    {
+                        <div class="alert warn" style="margin-top:6px">@problem</div>
+                    }
+                }
+            }
+            else
+            {
+                <p class="muted" style="margin:0">@L.Text("Choose a rule to edit it.")</p>
+            }
+        </div>
+    </div>
+
+    <div class="card" id="lf-preview">
+        <h2>@L.Text("Preview drops")</h2>
+        <div class="row" style="flex-wrap:wrap; align-items:flex-end">
+            <span class="muted" style="margin-right:4px">@L.Text("Sample")</span>
+            @foreach (var preset in FilterEditorTexts.Presets)
+            {
+                <button id="@($"lf-preset-{preset.Id}")" class="secondary" @onclick="() => PreviewAsync(preset.Id)" disabled="@_busy">@L.Text(preset.Name)</button>
+            }
+            <label for="lf-preview-level" style="margin:0">@L.Text("Area level")</label>
+            <input id="lf-preview-level" type="number" min="1" max="100" @bind="_previewLevel" disabled="@_busy" style="width:90px" />
+        </div>
+        @if (_preview.Count == 0)
+        {
+            <p class="muted" style="margin:10px 0 0">@L.Text("Choose a sample to preview drops.")</p>
+        }
+        else
+        {
+            <div id="lf-preview-list" style="margin-top:10px; max-height:45vh; overflow:auto">
+                @foreach (var drop in _preview)
+                {
+                    <div class="lf-drop @(drop.Hidden ? "hidden" : "")">
+                        <span class="lf-drop-label" style="@($"color:{Rgba(drop.Text)}")">@drop.Label</span>
+                        <span class="muted" style="font-size:12px">@drop.Why</span>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}

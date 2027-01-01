@@ -1,0 +1,60 @@
+using Waypoint.Web;
+
+namespace Waypoint.Web.Tests;
+
+[Collection("web-host")]
+public sealed class WebLootFilterTests
+{
+    [Fact]
+    public async Task Download_path_is_limited_to_exported_filter_files_and_editor_actions_are_serialized()
+    {
+        using var root = new TempDirectory();
+        string repo = Path.Combine(root.Path, "repo");
+        string data = Path.Combine(root.Path, "data");
+        Directory.CreateDirectory(repo);
+        string previous = Directory.GetCurrentDirectory();
+        try
+        {
+            using var runtime = new WebRuntime(WebOptions.Parse(["--repo", repo, "--data", data, "--listen", "http://127.0.0.1:0"]), new AuditLog(data));
+            string export = runtime.LootFilterExportDirectory;
+            Directory.CreateDirectory(export);
+            string filter = Path.Combine(export, "LocalExile - Test.filter");
+            File.WriteAllText(filter, "Show\n\tBaseType == \"Divine Orb\"\n");
+            Assert.Equal(Path.GetFullPath(filter), runtime.LootFilterDownloadPath("LocalExile - Test.filter"));
+            Assert.Null(runtime.LootFilterDownloadPath(null));
+            Assert.Null(runtime.LootFilterDownloadPath(""));
+            Assert.Null(runtime.LootFilterDownloadPath("..\\Test.filter"));
+            Assert.Null(runtime.LootFilterDownloadPath("../Test.filter"));
+            Assert.Null(runtime.LootFilterDownloadPath("sub/Test.filter"));
+            Assert.Null(runtime.LootFilterDownloadPath("Test.txt"));
+            Assert.Null(runtime.LootFilterDownloadPath("Missing.filter"));
+            Assert.Null(runtime.LootFilterDownloadPath(new string('a', 201) + ".filter"));
+
+            string gameFolder = await runtime.WithLootFilterAsync(editor => Task.FromResult(editor.GameFolder));
+            Assert.Equal(Path.GetFullPath(export), Path.GetFullPath(gameFolder));
+
+            var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var first = runtime.WithLootFilterAsync(async _ =>
+            {
+                started.SetResult();
+                await release.Task;
+                return 1;
+            });
+            await started.Task;
+            bool secondStarted = false;
+            var second = runtime.WithLootFilterAsync(_ =>
+            {
+                secondStarted = true;
+                return Task.FromResult(2);
+            });
+            await Task.Delay(150);
+            Assert.False(secondStarted);
+            release.SetResult();
+            Assert.Equal(1, await first);
+            Assert.Equal(2, await second);
+            Assert.True(secondStarted);
+        }
+        finally { Directory.SetCurrentDirectory(previous); }
+    }
+}

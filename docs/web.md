@@ -385,6 +385,16 @@ the Admin role server-side and show an access-denied page otherwise.
   server-side one-time confirmation naming the target, backs up saves first (falling back to a direct SQLite backup),
   writes through the offline save applier, and records `pob:import` in the audit log. If imbued supports are left out,
   the message says to start and stop LocalExile once before importing again.
+- **Loot filter** – wraps the shared `Launcher.Core/LootFilter` `FilterEditor` engine (the same base NeverSink filter
+  and options as desktop, downloaded once from pinned commits into `<data>/loot-filter/`): filter library (new, copy,
+  rename, delete with a one-time confirmation), strictness (Soft … Uber+ strict), temporary beams, section browsing and
+  rule search, rule editing (Show/Hide/Off action, reset, font size, text/border/background colors, sound and volume,
+  minimap icon color/shape/size, beam and temporary beam, numeric conditions, tier items add/remove with item
+  validation), drop preview presets with area level, and **Save to file** into `<data>/loot-filter/export` plus
+  **Download filter** (`/lootfilter/download?name=...`, Admin only, limited to a plain `.filter` file in that folder,
+  audited `lootfilter:download`). Filters live in the panel data folder; put the downloaded `.filter` in the game's
+  filter folder yourself. Sound playback, own rules, importing an outside filter and checking a copied item are not
+  offered on this page yet.
 - **Item, unique & gem crafter** – composes items from the Gateway's `GameServer.Gateway crafter` catalog (cached per
   build; the first read takes tens of seconds while the Gateway loads its data and mods). The **Unique items** tab
   searches the 1475 uniques by name, base or class, rolls random modifier pools, lets you pick a corruption implicit for
@@ -545,9 +555,10 @@ the Admin role server-side and show an access-denied page otherwise.
   `versions:restore-stash` and `versions:cleanup`; no GitHub token is needed for public reads.
 
 Not included in this version: launching the game client from the browser (the panel controls the servers; the client is
-started locally) and desktop-only game tools (map viewer, loot filter editor). Sending console commands needs the panel
+started locally) and the desktop-only map viewer. Sending console commands needs the panel
 and the running client on the same machine (Python with Frida), because the client control bridge attaches to the local
-game process.
+game process. The loot filter page covers editing and exporting filters; sound playback, own rules, filter import and
+copied-item checking stay desktop-only for now.
 
 ## Language and translations
 
